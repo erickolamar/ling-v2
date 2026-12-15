@@ -1,0 +1,283 @@
+LING INTELLIGENCE  •  Spécifications fonctionnelles 1
+LING INTELLIGENCE
+Cahier de spécifications fonctionnelles — création, exécution,
+reporting et pilotage en langage naturel
+Principe directeur : améliorer l’accès aux fonctions de Ling, sans modifier les types de Ling,
+les valeurs suivies, les règles de calcul, les workflows ni les mécanismes de reporting
+existants.
+Document de cadrage pour l’équipe produit et développement • Version de travail — 09 décembre 2026
+Ce document distingue les principes déjà décrits pour Ling des propositions de fonctionnalités à
+implémenter. Les exemples illustrent des comportements attendus ; ils ne signifient pas que ces
+fonctions sont déjà développées.
+01 Fondations à préserver
+Une Ling est l’indicateur principal permettant de mesurer la progression d’un engagement.
+Chaque engagement suit une valeur principale, transformable en donnée exploitable pour
+calculer progression, rythme, écarts et tendances. Les Sous-Ling et combinaisons permettent
+des vues plus larges, sans effacer les suivis individuels.
+Le cycle demeure : création → paramétrage → exécution → Reporting Form → calcul →
+dashboard. La nouvelle intelligence agit comme une couche d’interprétation et de navigation
+au-dessus de ce cycle.
+À conserver Amélioration proposée
+Types et valeurs propres à chaque Ling Reconnaissance de l’intention et suggestion du type adapté.
+Formulaires de reporting paramétrables Préremplissage intelligent, avec validation humaine.
+Combinaisons et Sous-Ling Création et consultation en langage naturel.
+Groupes et supervision Configuration guidée, permissions et validations inchangées.
+Moteur de calcul et dashboards Explications en langage naturel à partir des résultats calculés.
+LING INTELLIGENCE  •  Spécifications fonctionnelles 2
+02 Une zone intelligente universelle
+Une zone de saisie simple, disponible sur l’accueil et réutilisable dans les parcours de création et
+d’exécution. Texte et voix sont des moyens d’entrée ; la zone interprète l’intention et oriente
+vers les écrans existants. Elle n’est pas un chatbot séparé.
+Intentions à reconnaître
+Intention Exemple de phrase Résultat attendu
+Créer « Je veux marcher 3 km chaque matin
+pendant 30 jours. »
+Préparer une Ling et ses paramètres.
+Exécuter « 3 km hier » Identifier la Ling et préparer une exécution.
+Rapporter « J’ai marché 3 km en 35 minutes, avec
+fatigue. »
+Préremplir le Reporting Form.
+Organiser « Regroupe mes trois Ling de prière. » Proposer une combinaison compatible.
+Collaborer « Suis la lecture des 12 membres de mon
+groupe. »
+Préparer un suivi collectif.
+Consulter « Où en est mon chantier ce mois-ci ? » Afficher les données et indicateurs
+existants.
+Modifier « Passe mon objectif à 5 km par jour. » Prévisualiser le changement avant
+confirmation.
+Reconnaissance progressive
+À la frappe de « 3 », Ling suggère des suivis numériques plausibles. Avec « 3 hier », il détecte
+une valeur et une date. Avec « 3 hier kilomètres », il privilégie les Ling de distance. Avec « 3 hier
+kilomètres marche », il propose « Ma marche quotidienne ». La suggestion doit être
+contextualisée, jamais validée silencieusement si plusieurs Ling correspondent.
+Règle UX : afficher une proposition principale et quelques alternatives, sans formulaire lourd.
+Si le texte est ambigu, demander la seule précision bloquante.
+LING INTELLIGENCE  •  Spécifications fonctionnelles 3
+03 Création et paramétrage intelligents
+Exemple 1 — Marche quotidienne
+Entrée : « Je veux marcher 3 km chaque matin pendant 30 jours. » Ling extrait l’activité, la
+distance, la fréquence et la période. Il propose une Ling de valeur simple : objectif journalier 3
+km, 30 occurrences, total indicatif 90 km si le calendrier contient bien 30 jours de réalisation.
+L’utilisateur peut personnaliser ou confirmer.
+Exemple 2 — Intention incomplète
+Entrée : « Je veux lire davantage. » Ling ne présume pas de l’unité : il propose pages, minutes ou
+livres terminés, puis demande une cible et une fréquence si nécessaires.
+Exemple 3 — Chantier
+Entrée : « Je veux suivre les dépenses de mon chantier avec un budget de 2 000 000 FCFA. »
+Ling propose une valeur monétaire, le budget et le suivi du consommé/restant. Il demande la
+période ou les catégories uniquement si elles sont requises par le paramétrage choisi.
+Exemple 4 — Inspection
+Entrée : « Contrôler 20 véhicules par semaine, avec conforme / non conforme et observations. »
+Ling propose une Liste de pointage avec les champs de contrôle adaptés ; les véhicules et règles
+de validation doivent être confirmés.
+04 Modes d’enregistrement rapide
+Le mode par défaut est la zone intelligente, identique à celle utilisée pour planifier. Un bouton
+discret « Modes » donne accès aux interfaces rapides. Les modes sont des méthodes de saisie,
+pas de nouveaux types de Ling.
+Mode Usage Interaction
+Intelligent (défaut) Toute Ling compatible « 3 km hier » ou dictée.
+Tap rapide Petites quantités unitaires 3 clics = 3 unités dans un lot provisoire.
+Compteur Quantités plus grandes Boutons +/− ou saisie directe.
+Liste Todo, pointage, contrôle Cocher, noter ou qualifier les éléments.
+Chronomètre Durées Démarrer, pause, arrêter puis enregistrer.
+Groupé Plusieurs exécutions Une phrase ou un lot de valeurs.
+LING INTELLIGENCE  •  Spécifications fonctionnelles 4
+Tap rapide — comportement détaillé
+Ling « Verres d’eau », objectif 8/jour : l’utilisateur ouvre le favori « +1 verre », tape trois fois, et
+voit « 3 verres ». Un bouton « Enregistrer » consolide ces clics en une exécution de valeur 3,
+sans trois rapports séparés. Annuler retire la dernière unité du lot non validé. Un appui long peut
+ouvrir la saisie directe. Les doubles taps ne doivent pas produire de doublons involontaires.
+Liste — comportement détaillé
+Ling « Routine du matin » : l’utilisateur coche Prière, Lecture et Sport parmi quatre éléments.
+Ling calcule 3/4, conserve le détail des coches et prépare le rapport. Dans une inspection,
+chaque ligne peut demander « conforme / non conforme / non applicable » et un commentaire en
+cas d’anomalie.
+Favoris
+Sous la zone universelle, une bande discrète de favoris donne accès à « +1 eau », « Démarrer
+prière », « Pages lues », « Marche ». Chaque raccourci ouvre le mode adapté ; l’utilisateur peut
+personnaliser l’ordre et le comportement.
+05 Deux parcours après identification de
+l’exécution
+Saisie → reconnaissance de la Ling, de la valeur et de la date → choix : [Enregistrer] ou [Faire
+le rapport]. Les deux chemins reposent sur le même objet d’exécution et les mêmes règles de
+calcul.
+Parcours A — Enregistrer
+Exemple : « 3 km hier ». Après confirmation de « Ma marche quotidienne », Ling sauvegarde la
+valeur 3 km datée d’hier et actualise les indicateurs applicables. Il conserve les informations
+disponibles pour un rapport minimal ou un rapport à compléter, selon les obligations de la Ling.
+Message : « 3 km enregistrés » avec accès « Compléter le rapport ».
+Parcours B — Faire le rapport
+La même saisie ouvre directement le Reporting Form existant, déjà renseigné : Ling, date, 3 km,
+objectif et pourcentage calculé. L’utilisateur complète, par exemple, durée, difficultés,
+commentaire ou photo. Il clique sur « Envoyer le rapport » ; si la Ling est supervisée, le workflow
+prévu s’applique.
+LING INTELLIGENCE  •  Spécifications fonctionnelles 5
+États à distinguer
+État Signification
+Exécution enregistrée Valeur sauvegardée ; statistiques actualisées selon les règles.
+Rapport préparé / à compléter Informations conservées, mais pas encore soumises.
+Rapport envoyé Soumission officielle ; validation ou correction éventuelle selon workflow.
+Les champs obligatoires d’un workflow, d’une inspection ou d’une supervision restent
+obligatoires au moment approprié. Une exécution ne doit jamais être envoyée à un superviseur
+simplement parce qu’une valeur a été saisie.
+06 Reporting intelligent, sans perte de
+précision
+Le Reporting Form reste le cœur du suivi. L’intelligence remplit seulement ce qu’elle peut
+extraire ou calculer ; elle n’invente ni durée, ni ressenti, ni pièces jointes. L’utilisateur conserve
+le contrôle des données envoyées.
+Exemple — Rapport de marche
+Phrase : « Hier, j’ai marché 3 kilomètres en 35 minutes ; j’étais fatigué mais satisfait. »
+Extraction : distance 3 km ; date hier ; durée 35 min ; ressenti fatigue ; appréciation positive. Si
+l’objectif du jour est 5 km, le taux journalier affiché est 60 %. Le rythme global est calculé par le
+moteur existant, pas deviné par l’IA.
+Exemple — Rapport de chantier
+Phrase : « Dépensé 150 000 FCFA pour le ciment aujourd’hui ; facture disponible. » Ling prépare
+le montant, la date et la catégorie suggérée. Il demande la pièce justificative si la règle du
+formulaire l’exige. Le budget restant est recalculé après confirmation.
+Exemple — Rapport de contrôle
+Phrase : « Véhicules 12, 15 et 18 contrôlés ; seul le 15 présente une anomalie de freinage. » Ling
+propose trois lignes de pointage, deux conformes et une non conforme, puis demande les
+informations obligatoires de l’anomalie avant envoi.
+07 Saisie multiple et regroupement
+Entrée : « J’ai prié 30 minutes, marché 4 km et lu 12 pages aujourd’hui. » Ling prépare trois
+exécutions distinctes, chacune liée à son type et son Reporting Form. L’utilisateur peut corriger
+l’association, valider une partie ou accéder aux trois rapports.
+LING INTELLIGENCE  •  Spécifications fonctionnelles 6
+Règle technique : une phrase peut créer plusieurs propositions, mais chaque exécution doit
+garder son identifiant, son unité, sa date, sa Ling d’origine et son statut de rapport. Aucune
+addition entre unités incompatibles.
+08 Groupes et supervision par langage naturel
+Exemple — Prière collective
+« Je veux que 12 membres prient au moins 30 minutes par jour pendant un mois et qu’ils
+m’envoient leur rapport chaque semaine. » Ling prépare le groupe, la Ling de durée, l’objectif, la
+période, les participants et la fréquence de soumission. Il demande l’identité des membres, les
+invitations et les autorisations manquantes.
+Exemple — Lecture biblique en équipe
+« Crée un suivi de lecture pour 10 personnes : 3 chapitres par jour pendant 30 jours, avec un
+tableau collectif. » Ling propose une structure de suivi appropriée et les indicateurs
+individuels/collectifs. Les droits de visibilité, de correction et de validation restent ceux du
+module de groupe.
+Une phrase comme « Qui est en retard cette semaine ? » doit interroger les données autorisées
+et renvoyer un résultat vérifiable, sans exposer des informations d’un membre à une personne
+non habilitée.
+09 Combinaisons, consolidations et Sous-Ling
+Cas A — Consolidation homogène : Ma vie de prière
+« Combine ChronoComptage prière du matin, prière pour les projets et autres prières dans Ma
+vie de prière. » Ling retrouve les trois suivis de même nature et propose une consolidation par
+empilement des exécutions. L’historique combiné conserve la source de chaque ligne ; les Ling
+originales restent indépendantes.
+Cas B — Objectif transversal : Discipline personnelle
+« Regroupe ma prière, ma lecture et mon sport pour voir ma discipline globale. » Les unités
+minutes, pages et kilomètres sont incompatibles : Ling ne les additionne pas. Il propose une vue
+de progression par objectif et, seulement si une règle de combinaison le permet, un score
+composite explicitement paramétré (par exemple moyenne de taux de réalisation à poids
+égaux).
+Cas C — Sous-Ling de chiffre d’affaires
+« Je vise 100 000 FCFA de ventes : oranges 25 000, ananas 25 000, cacao 50 000. » Ling propose
+une Ling mère et trois Sous-Ling contribuant au total. Les montants peuvent être additionnés car
+l’unité et la nature de la mesure sont compatibles.
+LING INTELLIGENCE  •  Spécifications fonctionnelles 7
+Point à confirmer avec le développeur : quelles combinaisons sont déjà prises en charge,
+quelles règles de consolidation existent et quels cas nécessitent une extension explicite du
+moteur ? Ne pas introduire un calcul implicite non prévu.
+10 Consultation, analyse et accompagnement
+L’utilisateur interroge les résultats : « Combien de kilomètres cette semaine ? », « Quel chantier
+consomme le budget le plus vite ? », « Quelles actions restent à valider ? », « Pourquoi ma
+lecture est-elle en retard ? ». Ling identifie le périmètre, récupère les calculs du dashboard et les
+explique avec les périodes et unités correctes.
+L’accompagnement peut proposer un ajustement (« répartir les 12 pages restantes sur trois
+jours »), mais ne doit jamais modifier un objectif ou reprogrammer une action sans confirmation.
+Les prévisions doivent distinguer faits mesurés et hypothèses.
+11 Personnalisation, apprentissage et voix
+Ling mémorise, avec les contrôles appropriés, les favoris, modes de saisie et Ling souvent
+sélectionnées. Après plusieurs saisies « 3 hier » affectées à la marche, cette Ling peut remonter
+en premier, sans attribution automatique ambiguë. La dictée suit exactement le même pipeline
+que le texte, avec confirmation des nombres, unités et dates sensibles.
+12 Règles fonctionnelles et garde-fous
+• Une Ling conserve une valeur principale ; les mesures secondaires appartiennent à ses champs
+ou Sous-Ling selon les règles existantes.
+• Les types de Ling et leurs écrans classiques restent accessibles, même sans utiliser
+l’intelligence.
+• Chaque proposition affiche l’engagement, la date, la valeur, l’unité et les éventuelles
+incertitudes.
+• Une ambiguïté de Ling, d’unité, de période ou de destinataire doit déclencher une clarification
+ciblée.
+• Les calculs, KPI, écarts et rythmes proviennent du moteur métier, jamais d’un calcul libre de
+l’IA.
+• Enregistrer une exécution, préparer un rapport, envoyer un rapport et valider un workflow sont
+des actions distinctes.
+• Les opérations groupées sont réversibles avant validation ; les doublons accidentels doivent
+être détectés.
+• Les droits des groupes, la traçabilité et l’historique des modifications doivent être respectés.
+LING INTELLIGENCE  •  Spécifications fonctionnelles 8
+• Les valeurs saisies après coup (« hier », « lundi dernier ») doivent être datées correctement,
+avec fuseau horaire de l’utilisateur.
+• Les suggestions sont modifiables ; aucune création de groupe, invitation ou modification
+structurante sans confirmation.
+13 Architecture fonctionnelle indicative
+1. Interface : zone intelligente, microphone, modes rapides, favoris, modales de confirmation et
+rapports existants.
+2. Interprétation : intention, extraction des entités (valeur, unité, date, fréquence, Ling, groupe),
+score de confiance et suggestions.
+3. Orchestration : recherche des Ling autorisées, compatibilité des types, validation des champs,
+préparation des actions.
+4. Moteur Ling : création, exécution, formulaires, combinaisons, groupes, calculs et tableaux de
+bord existants.
+5. Traçabilité : source de la saisie, corrections, validations, statuts de rapport et prévention des
+doublons.
+Structure de proposition d’exécution (indicative)
+intent = execution ; ling_id = identifiant confirmé ; value = 3 ; unit = km ; occurred_at = date
+résolue ; source = texte / voix / tap ; report_status = à compléter ; confidence = niveau de
+correspondance ; confirmation_required = vrai si ambiguïté.
+LING INTELLIGENCE  •  Spécifications fonctionnelles 9
+14 Scénarios de recette à prévoir
+Test Résultat attendu
+« 3 hier » avec plusieurs Ling numériques Liste de suggestions ; aucune attribution automatique.
+« 3 km hier » avec une Ling distance Valeur, unité, date et Ling proposées.
+Trois taps rapides Une exécution de 3 unités après confirmation.
+Saisie puis « Faire le rapport » Formulaire prérempli ; aucune ressaisie.
+Saisie puis « Enregistrer » Exécution sauvegardée, rapport non envoyé.
+Phrase contenant trois réalisations Trois propositions indépendantes.
+Regrouper trois ChronoComptage Historique empilé, origine préservée.
+Combiner pages + minutes + km Pas de somme brute ; règle explicite demandée.
+Créer un groupe de 12 membres Invitation et permissions à confirmer.
+Rapport supervisé Soumission et validation selon workflow.
+Saisie identique répétée involontairement Alerte doublon ou mécanisme d’idempotence.
+Question sur une donnée non autorisée Accès refusé, aucune fuite d’information.
+15 Plan de réalisation proposé
+Phase Livrables Critère de succès
+1 — Fondations Inventaire des API/types Ling ; zone
+intelligente ; reconnaissance et suggestions.
+Création et recherche fiables, sans
+régression.
+2 — Exécution Modes Tap, Compteur, Liste, Chrono ; favoris ;
+deux parcours.
+Enregistrer et rapporter sans
+ressaisie.
+3 — Opérations
+avancées
+Saisie multiple, groupes, combinaisons,
+modification guidée.
+Respect des règles métier et
+autorisations.
+4 — Intelligence
+de suivi
+Consultation conversationnelle, analyses,
+préférences, voix.
+Réponses traçables et gains d’usage
+mesurés.
+LING INTELLIGENCE  •  Spécifications fonctionnelles 10
+16 Décisions à valider avant développement
+• Cartographier précisément les 12 types de Ling de la version cible et leurs champs obligatoires.
+• Confirmer les modes de combinaison déjà disponibles et la différence entre combinaison,
+consolidation et Sous-Ling.
+• Définir quand une exécution enregistrée sans rapport est prise en compte dans les KPI et dans
+les validations.
+• Définir le comportement du Tap : délai de regroupement, validation, annulation et doublons.
+• Fixer les règles de confidentialité, les autorisations de groupe et les exigences de reporting
+obligatoire.
+• Déterminer la place exacte de la zone intelligente sur mobile et les points d’accès depuis les
+écrans existants.
+Vision cible : « Vous exprimez ce que vous voulez faire ou ce que vous avez fait. Ling
+comprend, prépare, mesure et vous accompagne. »
+LING — Réussir tout simplement.

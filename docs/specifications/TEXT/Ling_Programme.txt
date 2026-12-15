@@ -1,0 +1,298 @@
+
+
+===== PAGE 1 =====
+
+LING  •  PROGRAMME  /  Spécification fonctionnelle 1
+Ling Programme
+SPÉCIFICATION FONCTIONNELLE • DOCUMENT DÉVELOPPEUR
+LING / Réussir tout simplement
+Le programme
+Planifier • Exécuter • Mesurer • Progresser
+1. Description
+La Ling Programme permet de planifier, exécuter, suivre et évaluer un engagement
+structuré autour de plusieurs séances, avec des activités avant, pendant et entre les
+séances. Elle suit tout ce qui contribue à la réussite du programme, depuis sa préparation
+jusqu’à son achèvement.
+Applications : formation, sport, accompagnement spirituel, coaching, lecture ou
+développement personnel. Sa valeur principale est le nombre de séances réalisées par
+rapport au nombre prévu. La Ling mère conserve son type, sa valeur et son
+fonctionnement ; les sous-Ling enrichissent le suivi.
+EXEMPLE • Formation Excel
+40 % | 2/5 séances
+Programme en cours · Inter-séance 2 → 3
+Moment Finalité
+Avant Préparation et prérequis
+Pendant Apprentissage, exercices, évaluation
+Inter-séance Pratique, révision et engagements personnels
+
+===== PAGE 2 =====
+
+LING  •  PROGRAMME  /  Spécification fonctionnelle 2
+2. Paramétrages spécifiques
+Paramètre Exemple
+Nom / objectif Formation Excel / Maîtriser Excel
+Nombre de séances 5
+Début / échéance 8 décembre / 8 janvier
+Durée 80 minutes par séance
+Fréquence 2 séances par semaine
+Planification Fixe, progressive ou libre
+Participants Individuel ou collectif
+Chaque séance peut avoir son titre, objectif, date, heure, durée, contenu, responsable,
+activités obligatoires et conditions de validation. Créer une séance type réutilisable.
+Séance Thème Durée
+1 Fondamentaux Excel 80 min
+2 Formules et fonctions 80 min
+3 Tableaux croisés dynamiques 80 min
+4 Tableaux de bord 80 min
+5 Évaluation et application 80 min
+Total 400 min
+Paramètres avancés : confirmation à la clôture, après activités obligatoires ou validation
+du superviseur ; replanification, rappels et commentaire obligatoire configurables.
+
+===== PAGE 3 =====
+
+LING  •  PROGRAMME  /  Spécification fonctionnelle 3
+2. Sous-Ling et fusion
+Chaque sous-Ling est rattachée à un moment du programme : avant, pendant,
+inter-séance ou tout au long du programme. Elle peut concerner toutes les séances ou
+une sélection. La préparation vise la prochaine séance ; l’inter-séance applique les acquis
+de la précédente.
+Sous-Ling Type Moment Fusion
+Préparer les supports Todo List Avant Non
+Confirmer sa présence Exécution Avant Non
+Présence effective Exécution Pendant Oui
+Temps de formation Durée Pendant Oui
+Horaires réels Début-Fin Pendant Oui
+Exercices réussis Comptage Pendant Non
+Révision personnelle Durée Inter-séance Non
+Travaux pratiques Todo List Inter-séance Non
+Exercices supplémentaires Comptage Inter-séance Non
+Relation Fonction
+Contribution Alimente un objectif global
+Indépendance Conserve sa propre valeur
+Calcul Produit un indicateur
+Performance Consolide les résultats
+Fusion Réutilise les commandes de la séance
+Déroulement Simultané, successif ou indépendant
+Réutiliser les boutons Lancer et Terminer : aucun bouton ni chronomètre redondant pour
+les Ling fusionnées.
+
+===== PAGE 4 =====
+
+LING  •  PROGRAMME  /  Spécification fonctionnelle 4
+3. Exécution
+État Interface et comportement
+Non démarré Présentation, préparation, compte à rebours
+Avant la séance Activités préparatoires et conditions de lancement
+En cours Chronométrage, actions et sous-Ling
+Clôture Confirmation, commentaire et rapport
+Inter-séance Engagements et prochaine séance
+Terminé Bilan final et appréciation
+Maquette : avant le démarrage
+Programme à venir
+0/5 séances
+Première séance : Fondamentaux Excel · 8 décembre à 18h00
+Maquette : inter-séance
+Programme en cours
+40 % | 2/5
+Inter-séance 2 → 3 · Prochaine séance : 15 décembre, 18h00
+Engagement Résultat
+Révision personnelle 60/100 min
+Travaux pratiques 2/3 actions
+Prochaine étape Préparer la séance 3
+
+===== PAGE 5 =====
+
+LING  •  PROGRAMME  /  Spécification fonctionnelle 5
+3. Fenêtres de séance
+Avant la séance
+Séance 3 • Tableaux croisés
+18h00 | 80 min
+Préparation : 2/3 activités réalisées
+Télécharger le fichier : réalisé. Relire le support : réalisé. Préparer les questions : à faire.
+Commande commune
+Lancer la séance
+Active automatiquement Exécution, Durée et Début-Fin si fusionnées.
+Pendant la séance
+Séance en cours
+01:25:00
+Début réel : 18h10 · Retard : 10 min · Objectif : 80 min
+Activité Résultat
+Présentation Réalisée
+Démonstration Réalisée
+Exercices réussis 4/5
+Commande Terminer la séance
+À la clôture : arrêter les chronomètres, enregistrer les valeurs, confirmer selon les règles,
+générer le rapport et ouvrir l’inter-séance. Ajouter +1 séance une seule fois. Une séance
+interrompue ou en attente de validation ne compte pas automatiquement comme
+achevée.
+
+===== PAGE 6 =====
+
+LING  •  PROGRAMME  /  Spécification fonctionnelle 6
+4. Rapport d’exécution
+Séance 3 réalisée
++1 | 3/5
+Valeur ajoutée : 20 % du programme · Cumul : 60 %
+Indicateur Résultat
+Rythme 100 % (3/3 attendues)
+Durée 85/80 min · 106,3 %
+Heure prévue / réelle 18h00 / 18h10
+Fin réelle 19h35
+Retard 10 minutes
+Présence effective 1/1 · 100 %
+Exercices réussis 4/5 · 80 %
+Appréciation : le programme avance conformément à la planification. La durée prévue
+est respectée ; quatre exercices sur cinq sont réussis. Révision complémentaire
+recommandée.
+Commentaire : revoir les filtres et les segments des tableaux croisés dynamiques.
+Prochaine étape : inter-séance 3 → 4.
+Action
+Envoyer le rapport
+Transmission selon les règles de partage et de supervision.
+
+===== PAGE 7 =====
+
+LING  •  PROGRAMME  /  Spécification fonctionnelle 7
+4. Rapport d’inter-séance
+Entre les séances 2 et 3
+63,3 %
+Performance globale si relation de performance définie
+Objectif Réalisé Performance
+Révision 60/100 min 60 %
+Travaux pratiques 2/3 66,7 %
+Travaux réalisés : créer un tableau, appliquer les formules. Reste : analyser les résultats.
+Appréciation : il reste 40 minutes de révision et un travail pratique à terminer.
+5. Historique des séances
+S Date Début Fin Exéc. Durée Retard Exerc.
+1 08 déc. 18h00 19h20 1 80 0 5
+2 11 déc. 18h05 19h25 1 80 5 4
+3 15 déc. 18h10 19h35 1 85 10 4
+4 18 déc. 18h00 19h25 1 85 0 5
+5 05 jan. 18h15 19h35 1 80 15 4
+Total 5 410 30 22
+Durées et retards en minutes. Une séance = une ligne logique ; les valeurs fusionnées
+alimentent cette ligne. Les exécutions isolées gardent leurs propres dates et heures.
+
+===== PAGE 8 =====
+
+LING  •  PROGRAMME  /  Spécification fonctionnelle 8
+5. Reporting consolidé
+Inter-séance Révision prévue Réalisée Travaux Perf.
+S1 → S2 60 60 3/3 100 %
+S2 → S3 100 60 2/3 63,3 %
+S3 → S4 60 45 3/3 87,5 %
+S4 → S5 120 100 2/3 75 %
+Cumul 340 265 10/12 80,6 %
+Performance consolidée : moyenne à poids égaux des deux taux globaux, si configurée.
+Groupage par cycle
+Cycle Séance Formation Révision Exerc. Travaux
+1 1 80 60 5 3
+2 1 80 60 4 2
+3 1 85 45 4 3
+4 1 85 100 5 2
+5 1 80 — 4 —
+Total 5 410 265 22 10
+Groupage mensuel
+Mois Séances Formation Exercices Retard
+Décembre 4 330 18 15
+Janvier 1 80 4 15
+Total 5 410 22 30
+Les activités d’inter-séance sont groupées par mois selon leurs dates réelles. Groupages
+disponibles : période, séance, inter-séance, cycle, participant et programme.
+
+===== PAGE 9 =====
+
+LING  •  PROGRAMME  /  Spécification fonctionnelle 9
+6. Dashboard
+Formation Excel • Programme complet
+100 % | 5/5
+Programme achevé · Rythme : 100 %
+Indicateur Valeur
+Volume de formation 410/400 min · 102,5 %
+Ponctualité (tolérance 10 min) 4/5 · 80 %
+Retard cumulé / moyen 30 min / 6 min
+Exercices réussis 22/25 · 88 %
+Révision 265/340 min · 77,9 %
+Travaux pratiques 10/12 · 83,3 %
+Évolution des exercices
+100%
+S1
+80%
+S2
+80%
+S3
+100%
+S4
+80%
+S5
+Indicateurs fondamentaux
+Progression = séances réalisées / prévues. Rythme = réalisées / attendues à date.
+Volume = durée réalisée / prévue. Ponctualité = séances dans les délais / séances
+réalisées avec contrainte horaire. Retard = somme des écarts positifs. Séances restantes
+= prévues − réalisées. Respect de l’échéance = date réelle comparée à la date limite.
+Performance des sous-Ling selon les relations définies.
+
+===== PAGE 10 =====
+
+LING  •  PROGRAMME  /  Spécification fonctionnelle 10
+7. Rapport final
+Formation Excel • 8 décembre – 5 janvier
+100 %
+5 séances sur 5 réalisées
+Objectif Résultat
+Temps de formation 6h50 / 6h40
+Temps de révision 4h25 / 5h40
+Exercices 88 %
+Travaux pratiques 83,3 %
+Points forts : nombre de séances, échéance globale et volume de formation respectés.
+Axes d’amélioration : renforcer les révisions personnelles et terminer les travaux
+pratiques.
+Le rapport final est consultable, partageable et transmissible au superviseur.
+L’achèvement du programme ne signifie pas automatiquement que tous les objectifs sont
+atteints.
+8. Gestion collaborative
+Participant Présence Ponct. Exerc. Révision Travaux
+Arnaud 5/5 100 % 96 % 100 % 100 %
+Paul 4/5 75 % 80 % 65 % 75 %
+David 5/5 80 % 88 % 77,9 % 83,3 %
+Groupe 14/15 85,7 % 88 % 81 % 86,1 %
+Invitations, règles, rapports individuels et collectifs, catégorie participant et supervision.
+La présence effective doit être confirmée par le participant ou une personne autorisée ; le
+lancement collectif ne valide pas automatiquement toutes les présences. Les résultats de
+groupe illustrés utilisent des moyennes individuelles pour les objectifs complémentaires.
+
+===== PAGE 11 =====
+
+LING  •  PROGRAMME  /  Spécification fonctionnelle 11
+9. Intelligence spécifique
+Situation Comportement
+5 séances d’1h20 Détecter Programme et calculer 6h40
+Heure fixe Proposer Exécution fusionnée
+Durée définie Proposer Durée fusionnée
+Lancement Alimenter les Ling fusionnées
+Clôture Rapport et ouverture de l’inter-séance
+Activité préparatoire Afficher au moment pertinent
+Report Recalculer les échéances après confirmation
+Retard du programme Estimer le risque de dépassement
+Travaux insuffisants Identifier les objectifs en difficulté
+Annulation Proposer replanification sans compter la séance
+Achèvement Bilan et recommandations
+Proposer une séance supplémentaire si nécessaire, sans modifier automatiquement le
+nombre initialement convenu.
+10. Architecture générale
+Ling mère Programme
+Séances réalisées
+Avant • Pendant • Inter-séance
+Sous-Ling et relations multiples → base de données commune (valeurs, séances, cycles,
+dates, participants) → rapports de séance, d’inter-séance et global.
+11. Originalité
+Ling transforme la planification en suivi d’engagements, exploite l’inter-séance, combine
+les mesures, automatise les rapports et évalue tout le parcours.
+À valider : groupage par cycle, conditions de validation, présence individuelle et
+collective, pondération de la performance. Les exemples sont simulés ; les maquettes PDF
+
+===== PAGE 12 =====
+
+LING  •  PROGRAMME  /  Spécification fonctionnelle 12
+sont statiques. Compatibilité avec le code actuel non vérifiée.

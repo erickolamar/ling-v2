@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import ts from 'typescript';
+const src = fs.readFileSync(new URL('../utils/coach.ts', import.meta.url), 'utf8');
+const m = { exports: {} };
+new Function('module', 'exports', ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(m, m.exports);
+const { coachAdvice } = m.exports;
+const base = { total: 24, done: 3, running: 0, late: 0, upcoming: 10, hour: 11 };
+assert.equal(coachAdvice({ ...base, total: 0, done: 0, upcoming: 0 }).action, 'create');
+assert.equal(coachAdvice({ ...base, done: 24 }).tone, 'win');
+assert.equal(coachAdvice({ ...base, running: 1, runningTitle: 'Chantier' }).tone, 'focus');
+let a = coachAdvice({ ...base, late: 11, lateTitle: 'Traitement' });
+assert.equal(a.tone, 'push'); assert.match(a.title, /11 engagements en retard/); assert.match(a.body, /Traitement/);
+assert.match(coachAdvice({ ...base, late: 1, lateTitle: 'X' }).title, /1 engagement en retard/);
+assert.equal(coachAdvice({ ...base, late: 3, hour: 21 }).tone, 'close');
+a = coachAdvice({ ...base, nextTitle: 'Appels clients', nextTime: '14h00' });
+assert.equal(a.tone, 'next'); assert.match(a.body, /14h00/);
+// priorité : en cours avant retard
+assert.equal(coachAdvice({ ...base, running: 1, late: 5 }).tone, 'focus');
+console.log('OK · coach (8 contrôles)');

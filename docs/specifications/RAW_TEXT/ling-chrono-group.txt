@@ -1,0 +1,126 @@
+LING • ChronoComptage Groupe — Spécification du dashboard 1
+LING | CHRONOCOMPTAGE GROUPE
+Spécification fonctionnelle du
+tableau de bord
+Prompt de référence pour l’implémentation des trois vues validées : Jour, Semaine en boutons et
+Semaine en barres.
+Objet du document
+Décrire exclusivement le fonctionnement du dashboard de supervision d’une Ling
+ChronoComptage gérée en groupe. Ce document ne redéfinit ni le chronomètre individuel ni les
+autres écrans de Ling.
+Principe du groupe
+Chaque membre exécute et gère son propre ChronoComptage. Les valeurs proviennent de ses
+exécutions et rapports personnels. Le groupe consolide ces données pour suivre les objectifs, le
+rythme, le statut et les résultats individuels, sans lancer les chronomètres à la place des membres.
+Contrainte graphique stricte
+Les trois captures intégrées aux pages suivantes sont les références visuelles validées. Respecter
+leur bleu nuit, leurs cartes, les proportions, la disposition compacte sur téléphone, les valeurs
+affichées et la navigation. Le bandeau Jour | Semaine | Mois | Période reste discret.
+Périmètre
+Le paramétrage du groupe Ling ChronoComptage permet de choisir le mode d’affichage Boutons
+ou Barres. Le choix ne modifie pas les calculs, seulement la représentation des résultats
+individuels.
+Références 01 / 02 / 03 : copies fidèles des visuels fournis. Les chiffres sont illustratifs ; ils ne constituent pas un
+jeu de données validé pour calculer des sommes.
+LING • ChronoComptage Groupe — Spécification du dashboard 2
+01 — Filtre Jour | affichage en boutons
+Vue quotidienne : une seule pastille par membre, accompagnée de la valeur « Jour : réalisé / cible ».
+Référence visuelle validée — ne pas redessiner librement ce modèle.
+LING • ChronoComptage Groupe — Spécification du dashboard 3
+02 — Semaine en cours | affichage en boutons
+Vue hebdomadaire : jusqu’à sept pastilles colorées par membre, correspondant aux journées de la semaine.
+Référence visuelle validée — ne pas redessiner librement ce modèle.
+LING • ChronoComptage Groupe — Spécification du dashboard 4
+03 — Semaine en cours | affichage en barres
+Même dashboard et mêmes informations : seule la ligne des pastilles est remplacée par une barre de progression.
+Référence visuelle validée — ne pas redessiner librement ce modèle.
+LING • ChronoComptage Groupe — Spécification du dashboard 5
+01 — Structure et données
+Organisation de l’écran
+• En-tête : « Suivi du groupe », type ChronoComptage et nom du groupe ou programme.
+• Bloc collectif : valeur réalisée, progression en %, objectif collectif, total réalisé/objectif, anneau et
+barre de progression.
+• Deux cartes : Rythme (réalisé / attendu à date) et Statut (en avance, à jour ou en retard ; écart
+chiffré).
+• Filtres : Jour, Semaine, Mois, Période, sur une seule ligne sobre et compacte.
+• Liste des membres : initiales, nom, réalisé/objectif, progression, indicateur central (pastille(s) ou
+barre), statut et rythme individuel, chevron de consultation.
+• Légende : code couleur discret au bas de la liste, principalement utile en mode Boutons.
+Formules conceptuelles
+• Progression = valeur réalisée / objectif × 100 (si objectif non nul).
+• Rythme = réalisé cumulé / attendu cumulé à la date ou à la fin de la période analysée. Il ne s’agit
+pas d’une note sur 5.
+• Écart de rythme = réalisé − attendu. L’écart négatif entraîne « En retard » ; positif « En avance »
+; nul « À jour ».
+• Les totaux collectifs agrègent les membres d’une même unité de mesure et d’un même
+programme. Ne jamais additionner directement des unités incompatibles.
+Important sur les chiffres des illustrations
+Les captures représentent des maquettes. Certaines valeurs illustratives ne concordent pas
+parfaitement entre elles (par exemple une pastille verte associée à une valeur inférieure à 100 %,
+ou des totaux individuels ne recomposant pas le total collectif). Ne pas coder ces incohérences. Les
+valeurs affichées et leurs couleurs doivent être déduites des données réelles, avec une source
+unique de calcul.
+LING • ChronoComptage Groupe — Spécification du dashboard 6
+02 — Filtres, couleur et interactions
+Périodes de consultation
+• Jour : sélectionner le jour courant ou un jour consultable ; afficher la valeur journalière de chaque
+membre, une pastille unique et son statut. La capture 01 sert de référence de mise en page.
+• Semaine : afficher la semaine en cours ; en mode Boutons, 7 pastilles maximum par membre
+(une par jour), les journées futures en gris. Les captures 02 et 03 servent de référence de mise en
+page.
+• Mois : en mode Boutons, résumer le mois par quatre regroupements hebdomadaires ; préciser en
+développement la gestion des mois couvrant plus de quatre semaines calendaires pour ne perdre
+aucune journée.
+• Période : choisir une plage de dates ; les boutons représentent alors les mois compris dans la
+plage. En mode Barres, montrer une synthèse de réalisation pour la période sélectionnée.
+Pastilles : règle colorimétrique métier
+• Vert : au moins 100 % de la cible de l’intervalle (jour / semaine / mois).
+• Orange : de 20 % inclus à moins de 100 % de la cible.
+• Rouge : moins de 20 % de la cible, y compris 0.
+• Gris : intervalle futur ou non encore évaluable.
+La couleur d’une pastille dépend de son intervalle uniquement : une journée réussie reste verte
+même si le rythme global cumulé est en retard. Le statut global reste visible indépendamment.
+Une journée en cours doit être identifiée comme provisoire jusqu’à sa clôture.
+Comportements au toucher
+• Toucher la carte ou le nom d’un membre : ouvrir son détail en modal de consultation, avec ses
+résultats et rapports de la période.
+• Toucher une pastille : ouvrir le résultat et les rapports de la journée / semaine / mois
+correspondant.
+• Toucher une barre : consulter les valeurs réalisé, attendu, écart et les rapports qui expliquent le
+résultat.
+• Changer de filtre : recalculer de manière cohérente les résultats du groupe et ceux de chaque
+membre.
+• Changer Boutons / Barres dans les paramètres du groupe : conserver le filtre et les données,
+remplacer seulement le visuel individuel.
+LING • ChronoComptage Groupe — Spécification du dashboard 7
+03 — Prompt de réalisation à
+transmettre
+Implémente uniquement le dashboard « Suivi du groupe » pour une Ling ChronoComptage
+collaborative, en respectant strictement les trois captures de référence intégrées à ce PDF. Chaque
+membre gère indépendamment son ChronoComptage ; les rapports de ses propres exécutions
+alimentent les résultats du groupe.
+• Construire un seul dashboard mobile avec le bloc collectif, les cartes Rythme/Statut, le filtre
+discret et la liste des membres.
+• Afficher Réalisé, Objectif, Progression, Rythme et Statut selon les calculs décrits ; ne jamais
+confondre progression totale et rythme par rapport à l’attendu.
+• Ajouter au paramétrage du groupe le choix du mode Boutons ou Barres, sans effet sur les
+données et avec conservation de la présentation déjà validée.
+• Mode Boutons : Jour = une pastille et « Jour : x/y » ; Semaine = au plus sept pastilles ; Mois =
+quatre synthèses hebdomadaires ; Période = pastilles mensuelles.
+• Mode Barres : afficher pour chaque membre une barre lisible du réalisé par rapport à l’attendu de
+la période, avec statut et valeurs, selon la capture 03.
+• Utiliser les règles : vert ≥100 %, orange 20 % à <100 %, rouge <20 %, gris futur. Une pastille est
+indépendante du retard cumulé.
+• Au clic sur une fiche membre ou un indicateur, accéder par modal au détail de consultation et
+aux rapports correspondants ; aucune commande du chronomètre d’autrui.
+• Ne pas reproduire aveuglément les incohérences des chiffres fictifs des captures ; faire dépendre
+les indicateurs de calculs réels et traçables.
+Critères de réception
+• Les trois écrans de référence restent reconnaissables sans modification majeure du style.
+• La sélection Jour / Semaine / Mois / Période reste simple et tient sur une seule ligne sur
+téléphone.
+• Les pastilles et les barres racontent les mêmes résultats, sans divergence numérique.
+• Un jour à 100 % est vert même si le cumul est en retard ; un jour à 0 % ou <20 % est rouge.
+• Toutes les fiches sont lisibles et leurs interactions ouvrent le bon détail, en consultation.
+Hors périmètre : refonte du chrono individuel, refonte des écrans de reporting existants, système de présence
+aux séances, nouvelles notes sur 5 et modification de la charte graphique.

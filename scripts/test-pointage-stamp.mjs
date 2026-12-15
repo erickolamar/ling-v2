@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import ts from 'typescript';
+const src = fs.readFileSync(new URL('../utils/pointageChecklist.ts', import.meta.url), 'utf8').replace(/import .*;\n/g, '');
+const m = { exports: {} };
+new Function('module', 'exports', 'pointagePeriodStart', ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(m, m.exports, () => '');
+const c = m.exports;
+const now = new Date(2026, 11, 15, 12, 0);
+const iso = new Date(2026, 11, 15, 6, 40).toISOString();
+assert.equal(c.formatItemStamp(iso), '15/12 · 06:40');
+assert.equal(c.formatItemStamp(undefined), '');
+assert.equal(c.formatItemStamp(c.editItemStamp(iso, { dayOffset: -1 }, now)), '14/12 · 06:40');
+assert.equal(c.formatItemStamp(c.editItemStamp(iso, { time: '21:05' }, now)), '15/12 · 21:05');
+assert.equal(c.formatItemStamp(c.editItemStamp(iso, { time: '99:99' }, now)), '15/12 · 06:40');
+assert.equal(c.formatItemStamp(c.editItemStamp(iso, { dayOffset: -2, time: '7h30' }, now)), '13/12 · 07:30');
+console.log('OK · date de pointage (6 contrôles)');

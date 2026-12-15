@@ -1,0 +1,11 @@
+node scripts/test-reform-v2.mjs
+Legacy program plan: OK
+Relation units: OK
+Reform V2 pure tests: OK
+Focus Programme : 5 vérifications réussies.
+Séances à confirmer, horaires personnalisés et clôture idempotente : OK
+
+node scripts/test-pointage-occurrence.mjs
+Pointage : 10 vérifications réussies.
+Pointage : ancien libellé, ancien résultat et réponses d'origine conservés.
+Checklist · 8/20 → 11/20 avec 4 coches et 1 retrait.

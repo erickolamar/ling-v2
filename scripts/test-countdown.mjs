@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import ts from 'typescript';
+const src = fs.readFileSync(new URL('../utils/countdown.ts', import.meta.url), 'utf8');
+const m = { exports: {} };
+new Function('module', 'exports', ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(m, m.exports);
+const c = m.exports;
+assert.deepEqual(c.countdownView(600, 1800), { seconds: 1200, over: false });
+assert.deepEqual(c.countdownView(1800, 1800), { seconds: 0, over: true });
+assert.deepEqual(c.countdownView(1990, 1800), { seconds: 190, over: true });
+assert.equal(c.parseMinutes('30'), 1800); assert.equal(c.parseMinutes('1,5'), 90);
+assert.equal(c.parseMinutes('0'), null); assert.equal(c.parseMinutes('abc'), null); assert.equal(c.parseMinutes('2000'), null);
+console.log('OK · compte à rebours (7 contrôles)');

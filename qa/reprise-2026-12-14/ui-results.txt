@@ -1,0 +1,18 @@
+Build testée : dist-reprise-final3 (npm ci, versions du lockfile)
+
+Test 13 types : scripts/test-native-tools-mobile.mjs
+→ Rapports natifs vérifiés 13/13
+
+Test variantes : LING_QA_VARIANTS=1
+→ Variantes vérifiées 3/3
+
+Test Todo / combinaison simple / groupe par lien :
+→ Parcours réparés 3/3
+
+Tracking-focus hors navigateur : 11/11 modèles métier.
+Reform / pointage / routes : OK.
+
+Nettoyage des fixtures : effectué après chaque exécution.
+TypeScript : 0 erreur (npm ci).
+Build web : réussi (npm ci).
+Vercel : protection toujours active (302), aucune publication.

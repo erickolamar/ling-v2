@@ -1,0 +1,190 @@
+DÉBUT list_calculated
+OPTIONS list_calculated · réglages et retour à la fenêtre originale
+VALEUR list_calculated {"value":100}
+SUIVI · activation explicite, même Ling et même exécution conservées
+RAPPORT 1/13 · list_calculated
+DÉBUT counting_list
+OPTIONS counting_list · réglages et retour à la fenêtre originale
+VALEUR counting_list {"value":1}
+RAPPORT 2/13 · counting_list
+DÉBUT pointage
+OPTIONS pointage · réglages et retour à la fenêtre originale
+VALEUR pointage {"value":1}
+RAPPORT 3/13 · pointage
+DÉBUT pointage_calculation
+ÉCHEC pointage_calculation locator.waitFor: Timeout 45000ms exceeded.
+Call log:
+[2m  - waiting for getByText('Sauvegarder l\'exécution', { exact: true }).visible().last() to be visible[22m
+ Mes outils
+Options
+Suivre cette Ling
+
+Recette originale pointage_calculation 1797189325146
+Objectif 0 · fin le 13 déc. 2026
+
+
+
+Score obtenu
+Aucune saisie
+Recette originale pointage_calculation 1797189325146
+Objectif
+Sans objectif
+Appréciation du score
+Sans cible
+Scores par contrôle
+Jour
+Semaine
+Mois
+Période
+Aucune occurrence sur cette période.
+Comprendre les valeurs
+Plus · vues détaillées
+Exécuter
+Suivi en temps réel des montants
+Options
+
+Date : 13 déc. 2026
+Score du contrôle
+0 /30 points
+0/2
+0%
+
+
+Coller plusieurs lignes
+Appuyez sur Entrée ↵ pour ajouter la ligne et revenir à la saisie.
+Securite
+10
+Stock
+20
+
+Photo preuve
+facultatif
+
+Prendre
+
+Choisir
+
+
+DÉBUT valeur_simple
+OPTIONS valeur_simple · réglages et retour à la fenêtre originale
+VALEUR valeur_simple {"value":3}
+RAPPORT 4/13 · valeur_simple
+DÉBUT counter
+OPTIONS counter · réglages et retour à la fenêtre originale
+ÉCHEC counter locator.click: Timeout 45000ms exceeded.
+Call log:
+[2m  - waiting for getByText('Valider', { exact: true }).visible().last()[22m
+[2m    - locator resolved to <div dir="auto" class="css-146c3p1 r-ubezar r-b88u0q r-1qh71sw">Valider</div>[22m
+[2m  - attempting click action[22m
+[2m    - waiting for element to be visible, enabled and stable[22m
+[2m    - element is not stable[22m
+[2m  - retrying click action[22m
+[2m    - waiting for element to be visible, enabled and stable[22m
+[2m    - element is visible, enabled and stable[22m
+[2m    - scrolling into view if needed[22m
+[2m    - done scrolling[22m
+[2m    - element is outside of the viewport[22m
+[2m  - retrying click action[22m
+[2m    - waiting 20ms[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is visible, enabled and stable[22m
+[2m      - scrolling into view if needed[22m
+[2m      - done scrolling[22m
+[2m      - element is outside of the viewport[22m
+[2m    - retrying click action[22m
+[2m      - waiting 100ms[22m
+[2m    83 × waiting for element to be visible, enabled and stable[22m
+[2m       - element is visible, enabled and stable[22m
+[2m       - scrolling into view if needed[22m
+[2m       - done scrolling[22m
+[2m       - element is outside of the viewport[22m
+[2m     - retrying click action[22m
+[2m       - waiting 500ms[22m
+ Mes outils
+Options
+Suivre cette Ling
+
+Recette originale counter 1797189325146
+Objectif 0 · fin le 13 déc. 2026
+
+
+
+Total actuel
+2 unités
+Recette originale counter 1797189325146
+Objectif
+Sans objectif
+Appréciation
+Sans cible
+Compteur par palier
+Jour
+Semaine
+Mois
+Période
+Aucune occurrence sur cette période.
+Comprendre les valeurs
+Plus · vues détaillées
+Exécuter
+Sauvegarder l'exécution
+Options
+RESUME DE LA SAISIE
+Valeur comptage
+0%
+3
+Cible : 0
+Valeur saisie : 3
+Entrez la valeur puis une note optionnelle. Elles apparaîtront dans l'historique.
+
+Date : 13 déc. 2026
+Total actuel
+2 unités
+
+Ajouter / retirer
+
+Saisir le total
+Quantité
+1
+5
+10
+25
+50
+
+Nouveau total après validation : 5 unités
+
+Photo preuve
+facultatif
+
+Prendre
+
+Choisir
+Annuler
+Valider
+DÉBUT execution
+OPTIONS execution · réglages et retour à la fenêtre originale
+VALEUR execution {"value":1}
+RAPPORT 5/13 · execution
+DÉBUT evolution
+OPTIONS evolution · réglages et retour à la fenêtre originale
+VALEUR evolution {"value":50}
+RAPPORT 6/13 · evolution
+DÉBUT simple
+OPTIONS simple · réglages et retour à la fenêtre originale
+VALEUR simple {"value":0,"durationSeconds":0}
+RAPPORT 7/13 · simple
+DÉBUT chronometer
+OPTIONS chronometer · réglages et retour à la fenêtre originale
+VALEUR chronometer {"value":120,"durationSeconds":120}
+RAPPORT 8/13 · chronometer
+DÉBUT chronocompta
+OPTIONS chronocompta · réglages et retour à la fenêtre originale
+VALEUR chronocompta {"value":0,"durationSeconds":0}
+RAPPORT 9/13 · chronocompta
+DÉBUT rechute
+OPTIONS rechute · réglages et retour à la fenêtre originale
+VALEUR rechute {"value":1}
+RAPPORT 10/13 · rechute
+DÉBUT program
+OPTIONS program · réglages et retour à la fenêtre originale
+RAPPORT 11/13 · program
+Rapports natifs vérifiés 11/13
+Données temporaires retirées.

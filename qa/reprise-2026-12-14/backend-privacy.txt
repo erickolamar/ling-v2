@@ -1,0 +1,10 @@
+WRITE owner task/group: OK (diag-reprise-1797207162906)
+OWNER task exists: true
+OWNER group exists: true
+PUBLIC task read: AUTORISÉ
+PUBLIC group read: AUTORISÉ
+PUBLIC user read: AUTORISÉ
+CLEANUP: OK
+
+Conclusion : les règles Firebase déployées autorisent la lecture anonyme de documents privés.
+Les règles locales ne correspondent pas aux règles effectives.

@@ -1,0 +1,91 @@
+VALIDÉ 1/3 · Todo accessible
+VALIDÉ 2/3 · Combinaison simple
+ÉCHEC Groupe par lien locator.fill: Error: strict mode violation: getByPlaceholder('Adresse e-mail') resolved to 3 elements:
+    1) <input rows="1" value="" dir="auto" type="email" autocorrect="off" spellcheck="false" enterkeyhint="next" autocomplete="email" autocapitalize="none" placeholder="Adresse e-mail" virtualkeyboardpolicy="auto" class="css-11aywtz r-6taxm2 r-10bdurr r-13awgt0 r-ubezar r-1mkv55d"/> aka getByPlaceholder('Adresse e-mail').first()
+    2) <input rows="1" value="" dir="auto" type="email" autocorrect="off" spellcheck="false" enterkeyhint="next" autocomplete="email" autocapitalize="none" placeholder="Adresse e-mail" virtualkeyboardpolicy="auto" class="css-11aywtz r-6taxm2 r-10bdurr r-13awgt0 r-ubezar r-1mkv55d"/> aka getByPlaceholder('Adresse e-mail').nth(1)
+    3) <input rows="1" value="" dir="auto" type="email" autocorrect="off" spellcheck="false" enterkeyhint="next" autocomplete="email" autocapitalize="none" placeholder="Adresse e-mail" virtualkeyboardpolicy="auto" class="css-11aywtz r-6taxm2 r-10bdurr r-13awgt0 r-ubezar r-1mkv55d"/> aka getByRole('textbox', { name: 'Adresse e-mail' })
+
+Call log:
+[2m  - waiting for getByPlaceholder('Adresse e-mail')[22m
+
+ÉCRAN http://127.0.0.1:54517/GroupDetailScreen?groupId=qa-access-1797194307475-group 
+QA groupe lien 1797194307475
+Supervision · 1 membres
+
+GROUPE
+QA groupe lien 1797194307475
+Présentation publique de recette
+13 déc. 2026 → 13 déc. 2026
+Performance
+—
+Rapports
+0/0
+Attention
+1
+
+Mon attention
+
+Rapport
+
+Scores
+Membres
+
+Inviter
+I
+INFORMATION PRIVEE NON PUBLIQUE
+Superviseur · — · 0 rapport
+Superviseur
+
+Discipline
+Période observée
+Exécution
+Non applicable
+Ponctualité
+Non applicable
+À temps
+0
+En tolérance
+0
+En retard / manquants
+0 / 0
+
+Mon attention
+INFORMATION PRIVEE NON PUBLIQUE · aucun rapport sur la période
+Ling du groupe
+
+Aucune ressource liée
+Touchez pour choisir une Ling ou une combinaison
+
+
+Rapports du groupe
+Contributions et rapports des membres
+
+
+Supprimer le groupe
+Inviter un membre
+Email
+Rôle
+Membre
+Observateur
+Superviseur
+Créer l’invitation
+Créer un lien de groupe
+
+http://127.0.0.1:54517/GroupInviteScreen?token=5559f2d1fecafff9ff4fbf37eb14b70a3c71772a42be8ae43143f09801c03d96
+Le lien token permet de consulter le défi, puis d’accepter après connexion.
+ÉCRAN http://127.0.0.1:54517/login?returnTo=%2FGroupInviteScreen%3Ftoken%3D5559f2d1fecafff9ff4fbf37eb14b70a3c71772a42be8ae43143f09801c03d96 Bienvenue !
+Connectez-vous pour continuer
+
+
+
+Mot de passe oublié ?
+Se connecter
+
+ou
+Continuer avec Google
+Pas encore de compte ?
+Créer un compte
+
+Vos données sont sécurisées
+Parcours réparés 2/3
+Documents et compte temporaires retirés.

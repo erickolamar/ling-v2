@@ -1,0 +1,13 @@
+Command: node node_modules/typescript/bin/tsc --noEmit --pretty false
+Errors: 0
+
+Corrections apportées :
+- styles manquants (CombinationsScreen, LingWizardScreen, legacy Mes Ling)
+- alias de palette dayColors (surface, surfaceSecondary, textSecondary, borderLight)
+- gardes null dans GroupDetail/GroupExecution
+- callbacks subscribeTaskById compatibles
+- import updateExecution dans ExecutionReportPanel
+- doublons de champs de formulaire supprimés
+- type des champs de rapport et date valueInfo corrigés
+- schéma program ajouté
+- dépendances Expo ajoutées (asset, file-system, keep-awake)

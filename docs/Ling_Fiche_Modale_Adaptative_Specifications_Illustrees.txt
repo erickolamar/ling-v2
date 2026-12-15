@@ -1,0 +1,723 @@
+
+
+===== PAGE 1 =====
+
+LING   /   CONCEPTION PRODUIT
+Fiche Ling
+Une modale adaptée à chaque type
+Spécifications illustrées pour consulter une Ling, retrouver ses
+réglages et comprendre les accès et le partage.
+ANNEXE FONCTIONNELLE  ·  DÉCEMBRE 2026
+Une structure commune
+Les trois blocs
+Indicateur principal, rythme
+ou repère utile, prochaine
+échéance applicable.
+Infos
+Contenu suivi, paramètres,
+rapports et prochaines
+actions du type.
+Accès
+Rôle, membres, invitations
+et partage des données
+autorisées.
+Point de départ
+Captures et maquette commune
+02–03
+Règles de la fiche
+Dates, états et navigation
+04
+Variantes par type
+Mesures, Check-list, Liste Calculée, Programme et combinaisons
+05–12
+Collaboration
+Droits, liens, invitations et recettes
+13–15
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 01 / 15
+
+===== PAGE 2 =====
+
+LING   /   FICHE MODALE ÉCRANS EXISTANTS
+Les deux écrans de référence
+Les captures fournies fixent l’en-tête, les trois blocs, le bleu nuit et le bouton jaune de la fiche
+existante.
+01  FICHE ACTUELLE
+02  MENU AUTRES ACTIONS
+Retouche du haut
+Renommer « Échéance » en « Prochaine
+échéance ». L’exemple 3km par jour conserve
+sa progression et son rythme.
+Réorganisation du bas
+Poser les deux onglets sous les trois blocs.
+Regrouper rapports et bilans dans Infos.
+Réserver le menu aux autres actions.
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 02 / 15
+
+===== PAGE 3 =====
+
+LING   /   FICHE MODALE MODALE COMMUNE
+Infos et Accès
+Le haut de la fiche reste visible au changement d’onglet. Le contenu du bas défile au-dessus des
+actions.
+×3km par jour
+Travail & projets · Valeur simple
+À venir
+0 %
+Progression globale
+0 / 3
+Rythme
+En retard
+Prochaine échéance
+09 janv. 2027
+Infos Accès
+Rapports et bilans
+Rapports d’exécution et bilans
+›
+Paramètres de la Ling
+Cible · km · fréquence
+›
+Programme et éditions
+Ouvrir la configuration
+›
+Dossier
+Aucun dossier
+›
+Exécuter Tableau de bord
+×3km par jour
+Travail & projets · Valeur simple
+À venir
+0 %
+Progression globale
+0 / 3
+Rythme
+En retard
+Prochaine échéance
+09 janv. 2027
+Infos Accès
+Mon accès
+Propriétaire · contrôle de la Ling
+›
+Membres
+Vous · Propriétaire
+›
+Invitations
+Aucune invitation en attente
+›
+Partage
+Inviter, copier le lien ou partager un rapport
+›
+Exécuter Tableau de bord
+Onglet Infos
+Rapports et bilans, accès aux paramètres
+existants, organisation et actions utiles au type.
+Onglet Accès
+Rôle actuel, membres, invitations et commandes
+de partage disponibles.
+Points d’entrée
+La carte de la Ling et son menu « Fiche Ling » ouvrent la même modale. Le menu Autres actions
+propose Dupliquer, Suspendre ou reprendre, Changer de catégorie et Archiver selon les droits.
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 03 / 15
+
+===== PAGE 4 =====
+
+LING   /   FICHE MODALE ÉTATS ET ÉCHÉANCES
+Le sens des trois blocs
+Conserver la grille visuelle de la fiche. Les libellés, valeurs, unités et dates dépendent du type et
+des réglages disponibles.
+01  Indicateur principal
+Objectif mesurable : réalisé sur cible, avec unité réelle. Sans cible : valeur cumulée, nombre de
+lignes ou état de suivi selon le type.
+02  Rythme ou repère utile
+Le rythme compare le réalisé à l’attendu à date. Sans règle de rythme, afficher un repère pertinent,
+comme « Reste du budget », ou omettre le bloc.
+03  Prochaine échéance
+Afficher la limite applicable la plus proche. Employer un libellé spécifique si le bloc représente la
+prochaine séance ou la clôture du jour.
+État de la date
+Limite future 09 janv. 2027 · décompte calculé dans le fuseau de la Ling.
+Aujourd’hui Aujourd’hui · 18 h si une heure est définie.
+Date dépassée · objectif ouvert Garder la date concernée et afficher « Échéance dépassée ».
+Aucune date ou suivi terminé « Non planifiée » si la date peut être configurée. « Aucune échéance
+restante » si le suivi est terminé.
+Récurrence ou séance Afficher la limite de l’occurrence ouverte. Indiquer la période ou séance
+suivante dans Infos.
+Avant le premier événement attendu
+Si l’attendu à date est nul, afficher « À venir » dans le bloc Rythme. Une progression et un rythme
+utilisent des références différentes : la cible complète et l’attendu à date.
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 04 / 15
+
+===== PAGE 5 =====
+
+LING   /   FICHE MODALE MESURES ÉLÉMENTAIRES
+Valeur simple et Exécution
+Une valeur saisie et une action confirmée produisent des indicateurs différents, même avec la
+même modale.
+×3km par jour
+Travail & projets · Valeur simple
+À venir
+0 %
+Progression globale
+0 / 3
+Rythme
+En retard
+Prochaine échéance
+09 janv. 2027
+Infos Accès
+Valeur suivie
+Distance · km
+›
+Objectif et règle de rythme
+3 km par jour
+›
+Rapports et bilans
+Valeurs enregistrées et cumul
+›
+Paramètres de la Ling
+Unité · cible · fréquence · rappels
+›
+Exécuter Tableau de bord
+×Ouvrir la boutique
+Travail · Ling Exécution
+En cours
+Exécutions confirmées
+2 / 3
+Rythme
+2 sur 2 attendues
+Prochaine échéance
+Lun. · 08 h
+Infos Accès
+Action suivie
+Ouverture du jour
+›
+Occurrences
+3 par semaine · confirmation
+›
+Historique
+Deux ouvertures confirmées
+›
+Paramètres de la Ling
+Horaire · preuve si configurée
+›
+Confirmer Tableau de bord
+Valeur simple
+Afficher la mesure et son unité. Le cas « 3km
+par jour » conserve les trois blocs de la capture.
+Ling Exécution
+Compter les occurrences confirmées selon la
+règle du type. Afficher la dernière confirmation
+et le prochain créneau attendu.
+Dans Accès
+Afficher qui peut saisir la mesure ou confirmer l’action, ainsi que le périmètre de lecture des rapports.
+Une attribution peut distinguer exécutant, auteur de la saisie et validateur.
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 05 / 15
+
+===== PAGE 6 =====
+
+LING   /   FICHE MODALE MESURES DE TEMPS
+Durée et Début-Fin
+La fiche utilise l’unité du suivi et met l’état de la session ou du créneau au premier plan.
+×Marche du matin
+Santé · Ling Durée
+En cours
+Durée réalisée
+18 / 30 min
+Rythme à date
+18 / 15 min
+Prochaine échéance
+Aujourd’hui · 07 h
+Infos Accès
+Temps suivi
+18 min cumulées aujourd’hui
+›
+Session
+Chronomètre en cours
+›
+Paramètres de la Ling
+Cible · plage · mode de saisie
+›
+Rapports
+Durées par session et par jour
+›
+Reprendre Tableau de bord
+×Horaire d’ouverture
+Travail · Ling Début-Fin
+Session ouverte
+Créneau réel
+08 h 07 → en cours
+Depuis 08 h 07
+Ponctualité
++7 min au début
+Fin prévue
+17 h 00
+Infos Accès
+Horaires prévus
+08 h 00 → 17 h 00
+›
+Tolérance
+5 min au démarrage
+›
+Session réelle
+Début enregistré · fin à saisir
+›
+Rapports
+Heures prévues et réelles
+›
+Terminer Tableau de bord
+Ling Durée
+Cumul, cible, chronomètre et détail des
+sessions. Signaler une session active ou à
+reprendre.
+Ling Début-Fin
+Horaires prévus et réels, écart, tolérance et
+prochaine borne utile. Afficher la fin réelle après
+clôture.
+Sessions fusionnées
+Si le Programme pilote les actions de lancement et de clôture, afficher « Piloté par la séance » et
+ouvrir la séance source. Une commande commune évite les démarrages en double.
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 06 / 15
+
+===== PAGE 7 =====
+
+LING   /   FICHE MODALE POINTAGE
+Ling Check-list
+Les informations du haut dépendent du mode de suivi et de la manière dont les réponses sont
+comptées.
+×Préparation du dossier
+Travail · Ling Check-list
+En cours
+Progression de la liste
+11 / 20 réalisés
+Rythme du jour
+3 / 5 attendus
+Prochaine échéance
+Lun. · 18 h
+Infos Accès
+Liste à suivre
+20 éléments · ouvrir la liste
+›
+Mode et réponses
+Liste unique · Coche simple
+›
+Objectif et justification
+5 par jour · motif si retard
+›
+Dernière exécution
++3 · 11 / 20 · voir le rapport
+›
+Exécuter Tableau de bord
+Liste unique
+Reprendre les réponses existantes.
+Montrer le total cumulé et le reste à faire.
+Même liste par occurrence
+Reprendre les lignes et ouvrir des
+réponses neuves à la nouvelle période.
+Dater les rapports et montrer
+l’occurrence en cours.
+Appréciations
+Afficher la répartition et les lignes
+renseignées. Calculer le réalisé selon les
+choix définis comme tels.
+Accès
+Préciser qui peut pointer, valider et lire
+les commentaires. Le rapport peut être
+partagé sur une exécution autorisée.
+Liste vide au premier lancement
+« Exécuter » ouvre l’éditeur Liste à suivre, également disponible dans Paramètres. Après
+l’enregistrement, l’utilisateur revient au pointage.
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 07 / 15
+
+===== PAGE 8 =====
+
+LING   /   FICHE MODALE TÂCHES ET ORGANISATION
+Ling Todo List
+Pour une liste de tâches, le résumé met en avant ce qu’il reste à faire et l’action ouverte la plus
+urgente.
+×Préparer la formation
+Formation · Ling Todo List
+En cours
+Actions terminées
+2 / 5 actions
+Actions en retard
+1 à traiter
+Prochaine échéance
+Lun. · 12 h
+Infos Accès
+Actions à faire
+3 restantes · tri par échéance
+›
+Priorité
+Envoyer le support
+›
+Règles de la liste
+Affectations et rappels si définis
+›
+Historique
+Actions terminées ou reportées
+›
+Voir les actions Tableau de bord
+Contenu de la liste
+Afficher les actions, leur état, leurs dates
+et leurs responsables lorsque ces
+champs sont renseignés.
+Prochaine action
+Donner accès aux actions en retard ou à
+la plus proche échéance. Une tâche
+ouverte sans date reste visible dans la
+liste.
+Todo rattachée
+Si les actions préparent une séance ou
+prolongent une séance passée, indiquer
+le contexte avant ou inter-séance.
+Accès
+Afficher qui peut s’attribuer, modifier ou
+terminer une tâche selon les droits
+configurés.
+Variante proposée
+La fiche peut ouvrir directement la liste d’actions filtrée sur les éléments à traiter. Dans le Programme,
+elle ouvre le même contenu avec le contexte de la séance.
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 08 / 15
+
+===== PAGE 9 =====
+
+LING   /   FICHE MODALE MONTANTS ET LIGNES
+Ling Liste Calculée
+La référence peut être un budget, un objectif ou aucune cible. La fiche affiche le cumul et les
+repères applicables.
+×Suivi chantier
+Projet · Ling Liste Calculée
+À compléter
+Dépenses cumulées
+305 000 FCFA
+Budget restant
+195 000 FCFA
+Listes ouvertes
+1 à compléter
+Infos Accès
+Budget
+500 000 FCFA · révisions
+›
+Organisation
+Listes multiples
+›
+Achat plomberie
+À compléter · 6 lignes
+›
+Dernier rapport
++130 000 FCFA · détail
+›
+Reprendre Tableau de bord
+Trois références
+Sans cible, afficher le cumul et un repère
+comme le nombre de lignes. Avec un
+objectif, afficher l’écart à la cible. Avec
+un budget, afficher le solde restant.
+Liste unique ou multiple
+Afficher le nom de la liste reprise. En
+mode multiple, distinguer les listes à
+compléter et les listes complètes.
+Rapports et documents
+Le rapport d’exécution montre les
+nouvelles lignes. Le détail consolidé
+regroupe les lignes datées. Devis ou
+export si applicable.
+Accès
+Afficher le périmètre attribué, l’auteur de
+la saisie et les droits de lecture sur
+montants, justificatifs et exports.
+Vérifier les unités
+Le budget restant est le budget actuel diminué des dépenses cumulées. Dans l’exemple : 500 000
+FCFA moins 305 000 FCFA, soit 195 000 FCFA.
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 09 / 15
+
+===== PAGE 10 =====
+
+LING   /   FICHE MODALE SÉANCES ET INTER-SÉANCES
+Ling Programme
+La progression compte les séances validées. La prochaine séance et la date limite globale ont
+chacune leur emplacement.
+×Formation Excel
+Formation · Ling Programme
+Inter-séance 2 → 3
+Séances réalisées
+2 / 5 séances
+Rythme des séances
+2 sur 2 attendues
+Prochaine séance
+15 déc. · 18 h
+Infos Accès
+Séance à venir
+Tableaux croisés · 80 min
+›
+Préparation
+2 sur 3 activités réalisées
+›
+Inter-séance
+Révision et travaux pratiques
+›
+Paramètres du programme
+Séances · validation · échéance finale
+›
+Voir la séance Tableau de bord
+Avant la séance
+Afficher le thème, la date et les
+prérequis. Donner accès aux activités de
+préparation.
+Pendant et après
+Accéder à la séance en cours, au rapport
+de séance, à la validation et à
+l’inter-séance selon l’état.
+Planning et bilan final
+Renseigner fréquence, replanification,
+échéance globale, durée et conditions
+de confirmation.
+Accès collectif
+Distinguer participant, animateur et
+superviseur. Les rapports individuels et
+la vue collective suivent les droits
+accordés.
+Comptage des séances
+Une séance ajoute +1 à la clôture conforme aux règles. Une séance interrompue ou en attente de
+confirmation garde son état jusqu’à décision.
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 10 / 15
+
+===== PAGE 11 =====
+
+LING   /   FICHE MODALE LING MÈRE ET SOUS-LING
+Combinaison de Ling
+La fiche prend le type de la Ling mère comme référence et donne accès aux sous-Ling et à leurs
+relations.
+×Ouverture de la boutique
+Travail · Ling mère Exécution
+En cours
+Ouvertures confirmées
+2 / 3
+Rythme
+2 sur 2 attendues
+Prochaine échéance
+Lun. · 08 h
+Infos Accès
+Sous-Ling
+Durée · Début-Fin
+›
+Relations
+Fusion des commandes
+›
+Session en cours
+Horaires et durée alimentés ensemble
+›
+Rapports
+Vue commune · détails par Ling
+›
+Ouvrir session Tableau de bord
+Valeur de la mère
+Afficher ses propres unités, objectif et
+rythme dans les trois blocs principaux.
+Sous-Ling
+Afficher leur type, valeur, rôle et état.
+Distinguer les éléments obligatoires,
+facultatifs et pilotés par une autre Ling.
+Relations
+Rendre lisibles contribution,
+performance et fusion. Une même
+commande peut alimenter plusieurs
+mesures à partir d’un événement.
+Accès
+Indiquer qui peut ouvrir la combinaison
+et les sous-Ling concernées. L’accès à
+une fiche mère ne suffit pas à autoriser
+toutes ses données sources.
+Rapport consolidé
+Afficher la contribution de chaque sous-Ling et son unité. Utiliser les événements sources pour éviter
+un double comptage quand plusieurs vues exploitent la même exécution.
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 11 / 15
+
+===== PAGE 12 =====
+
+LING   /   FICHE MODALE CONSOLIDATION QUOTIDIENNE
+Ma journée
+La fiche présente les objectifs de la journée, leur rythme à l’heure de consultation et l’état du bilan.
+×Ma journée
+Personnel · Ling combinée
+Rapport provisoire
+Avancement journalier
+64,5 %
+Part de l’objectif complet
+Rythme à 12 h
+100 % à date
+Clôture du jour
+00 h 00
+Infos Accès
+Engagements du jour
+Prière · lecture · sport
+›
+Ce qui influence le score
+Ouvrir les Ling concernées
+›
+Paramètres de Ma journée
+Périmètre · poids · horaires
+›
+Bilans
+Jour · semaine · mois · période
+›
+Voir le bilan Tableau de bord
+Deux mesures
+L’avancement compare le réalisé à la
+cible complète du jour. Le rythme utilise
+la part attendue à l’heure de
+consultation.
+Périmètre et points
+Montrer les Ling sources, les exclusions,
+les poids et la règle de calcul. Identifier
+les engagements à venir.
+Rapport assisté
+Afficher l’état provisoire ou final, la
+génération, la clôture et le rappel de
+confirmation selon la configuration.
+Accès
+Limiter le détail aux Ling sources
+autorisées. Vérifier les destinataires et
+l’étendue des données avant partage.
+Journée sans engagement
+Afficher « Aucun engagement prévu » et un état non applicable pour la performance. Le bilan peut
+rester accessible pour les jours précédents.
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 12 / 15
+
+===== PAGE 13 =====
+
+LING   /   FICHE MODALE MEMBRES ET DROITS
+Accès selon le rôle
+L’onglet utilise la même présentation pour toutes les Ling. Il précise ensuite les personnes,
+données et actions accessibles pour le type concerné.
+×Formation Excel
+Formation · Ling Programme
+Collectif
+Séances réalisées
+2 / 5 séances
+Rythme
+Dans le rythme
+Prochaine séance
+15 déc. · 18 h
+Infos Accès
+Mon accès
+Participant · mes résultats
+›
+Membres
+1 animateur · 4 participants
+›
+Invitations
+Réservées au gestionnaire
+›
+Partage
+Rapports autorisés
+›
+Voir ma séance Tableau de bord
+Propriétaire
+Gère la Ling, ses règles et le partage. Le
+transfert de propriété est une action
+distincte.
+Gestionnaire
+Peut régler et superviser la Ling selon
+délégation, avec des droits d’invitation
+explicites.
+Exécutant ou participant
+Contribue dans son périmètre. L’accès au
+résultat individuel et au tableau du groupe
+peut différer.
+Lecteur ou superviseur
+Le lecteur consulte les données autorisées.
+Le superviseur peut recevoir un droit de
+validation explicite.
+Distinguer les responsabilités
+Le propriétaire, le responsable du suivi, l’exécutant réel, l’auteur de la saisie et le validateur peuvent
+être des personnes différentes. Présenter les rôles utiles à la Ling.
+Appliquer les droits à chaque niveau
+Pour une Ling mère, un Programme ou Ma journée, vérifier les droits sur chaque sous-Ling, rapport
+ou synthèse. Une personne suivie dans une liste n’obtient pas d’accès du seul fait d’y figurer.
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 13 / 15
+
+===== PAGE 14 =====
+
+LING   /   FICHE MODALE PARCOURS DE PARTAGE
+Choisir ce que l’on partage
+Chaque commande dit au destinataire s’il rejoint une Ling, reçoit une mission ou consulte un
+document.
+Faire en groupe
+Configurer les objectifs individuels ou
+collectifs, les règles de visibilité et le rôle.
+Envoyer l’invitation et activer l’adhésion après
+acceptation selon le protocole.
+Attribuer à quelqu’un
+Indiquer la personne attendue, la Ling et la
+responsabilité. En attribution nominative,
+confirmer le compte réel avant de considérer la
+personne comme affectée.
+Copier le lien de la fiche
+Donner un accès direct à la fiche aux
+personnes déjà autorisées. Un lien d’invitation
+est identifiable et suit le parcours
+d’acceptation.
+Partager un rapport
+Choisir le rapport, la période et le périmètre
+des données. Vérifier les destinataires, le détail
+des lignes et les commentaires affichés avant
+l’envoi.
+Partager comme modèle
+Option proposée. Générer une copie
+indépendante de la structure. Présenter dans
+l’aperçu les éléments de configuration repris.
+Gérer les partages
+Distinguer invitations créées, acceptées, à
+confirmer, actives, expirées ou révoquées. Un
+accès déjà accordé se retire depuis Membres.
+Exemple : attribuer un contrôle
+01
+Préparer
+Choisir la personne et les droits.
+02
+Envoyer
+Afficher le protocole au
+destinataire.
+03
+Confirmer
+Vérifier le compte et activer
+l’accès.
+Effet d’une révocation
+Révoquer un lien bloque les nouvelles adhésions via ce lien. Retirer l’accès d’un membre déjà actif est
+une action distincte.
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 14 / 15
+
+===== PAGE 15 =====
+
+LING   /   FICHE MODALE IMPLÉMENTATION ET RECETTE
+Règles à vérifier
+Utiliser le type, l’état, les paramètres, les données disponibles et les droits du compte pour
+déterminer le contenu affiché.
+01 Fiche existante
+Ouvrir « 3km par jour ». Retrouver les mêmes trois informations et lire « Prochaine échéance » dans le
+troisième bloc.
+02 Calcul et dates
+Tester une Ling avec objectif, sans objectif, sans échéance, en retard sur le rythme et en retard sur la date.
+03 Check-list
+Ouvrir une liste vide depuis Exécuter. Tester une liste unique puis une liste hebdomadaire à la nouvelle
+occurrence.
+04 Calculs et Programme
+Sans budget, afficher le cumul. Avec un budget, afficher le solde. Vérifier le +1 d’une séance confirmée et le
+lien vers la prochaine séance.
+05 Ling combinée
+Consulter la valeur de la mère et le détail d’une sous-Ling. Vérifier la visibilité des données et l’absence de
+double comptage.
+06 Navigation
+Depuis Infos, modifier un réglage et revenir à la fiche actualisée. Basculer d’onglet, ouvrir un rapport et
+revenir au même contexte.
+07 Accès et partage
+Tester lecteur, exécutant et gestionnaire. Vérifier le détail visible dans les rapports, le parcours d’invitation
+et le retrait d’un accès.
+Références de conception
+Captures de la fiche « 3km par jour » et du menu Autres actions. Spécifications Ling Check-list (Paramètres, liste,
+pointage et rapports), Ling Liste Calculée V2 (référence, listes multiples et partage), Ling Programme (séances et
+collaboration), Ma journée (rythme, points et rapports) et Réforme des combinaisons (relations, fusion, invitations
+et attributions).
+Périmètre du document
+Les maquettes sont statiques et les exemples sont fictifs, sauf les informations reprises visuellement
+des captures. Les rôles proposés et la présentation des variantes restent à intégrer au produit.
+LING  /  SPÉCIFICATIONS FONCTIONNELLES 15 / 15

@@ -1,0 +1,1 @@
+{"cleanUrls": true, "trailingSlash": false, "rewrites": [{"source": "/assets/node_modules/(.*)", "destination": "/assets/vendor_assets/$1"}]}

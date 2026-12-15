@@ -1,0 +1,55 @@
+DÉBUT list_calculated
+OPTIONS list_calculated · réglages et retour à la fenêtre originale
+VALEUR list_calculated {"value":100}
+SUIVI · activation explicite, même Ling et même exécution conservées
+RAPPORT 1/13 · list_calculated
+DÉBUT counting_list
+ACCÈS PARAMÈTRES ORIGINAL · suivi masqué tant qu’il n’est pas demandé
+OPTIONS counting_list · réglages et retour à la fenêtre originale
+VALEUR counting_list {"value":1}
+RAPPORT 2/13 · counting_list
+DÉBUT pointage
+OPTIONS pointage · réglages et retour à la fenêtre originale
+VALEUR pointage {"value":1}
+RAPPORT 3/13 · pointage
+DÉBUT pointage_calculation
+OPTIONS pointage_calculation · réglages et retour à la fenêtre originale
+VALEUR pointage_calculation {"value":10}
+RAPPORT 4/13 · pointage_calculation
+DÉBUT valeur_simple
+OPTIONS valeur_simple · réglages et retour à la fenêtre originale
+VALEUR valeur_simple {"value":3}
+RAPPORT 5/13 · valeur_simple
+DÉBUT counter
+OPTIONS counter · réglages et retour à la fenêtre originale
+VALEUR counter {"value":3}
+RAPPORT 6/13 · counter
+DÉBUT execution
+OPTIONS execution · réglages et retour à la fenêtre originale
+VALEUR execution {"value":1}
+RAPPORT 7/13 · execution
+DÉBUT evolution
+OPTIONS evolution · réglages et retour à la fenêtre originale
+VALEUR evolution {"value":50}
+RAPPORT 8/13 · evolution
+DÉBUT simple
+OPTIONS simple · réglages et retour à la fenêtre originale
+VALEUR simple {"value":2,"durationSeconds":120}
+RAPPORT 9/13 · simple
+DÉBUT chronometer
+OPTIONS chronometer · réglages et retour à la fenêtre originale
+VALEUR chronometer {"value":240,"durationSeconds":240}
+RAPPORT 10/13 · chronometer
+DÉBUT chronocompta
+OPTIONS chronocompta · réglages et retour à la fenêtre originale
+VALEUR chronocompta {"value":1,"durationSeconds":780}
+RAPPORT 11/13 · chronocompta
+DÉBUT rechute
+OPTIONS rechute · réglages et retour à la fenêtre originale
+VALEUR rechute {"value":1}
+RAPPORT 12/13 · rechute
+DÉBUT program
+OPTIONS program · réglages et retour à la fenêtre originale
+RAPPORT 13/13 · program
+Rapports natifs vérifiés 13/13
+Données temporaires retirées.

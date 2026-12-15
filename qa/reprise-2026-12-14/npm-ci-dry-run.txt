@@ -1,0 +1,7 @@
+npm ci --dry-run --ignore-scripts (npm 10.9.4)
+Résultat : exit 0
+1003 paquets ajoutés, 40 changés (versions verrouillées).
+Le lockfile reste cohérent avec package.json après ajout de :
+- expo-asset 12.0.13
+- expo-file-system 19.0.22
+- expo-keep-awake 15.0.8

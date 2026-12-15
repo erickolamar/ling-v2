@@ -1,0 +1,204 @@
+LING • Spécification illustrée • Adaptation visuelle bnk+ 1
+LING GROUPES
+Spécification fonctionnelle et références visuelles —
+Adaptation au style bnk+
+Dossier d’implémentation pour DeepSeek Harness • version illustrée
+Ce document rassemble les règles de groupe, de discipline et de reporting discutées, et intègre les
+visuels disponibles. Les captures sont des références de contenu et de parcours, non des maquettes
+esthétiques définitives : leur présentation doit être revue dans le style bnk+.
+Principe Application
+Focus Trois informations principales maximum au premier niveau ; le détail
+s’ouvre à la demande.
+Reporting Séparer ce qui a été exécuté de la ponctualité d’envoi du rapport.
+Style bnk+ Hiérarchie éditoriale, espace, sobriété, typographie lisible, composants
+cohérents ; préserver le vert identitaire de Ling sans surcharge.
+Sources Une exécution est stockée dans sa Ling source ; aucune duplication dans les
+groupes ou combinaisons.
+Parcours global
+Superviseur : créer → paramétrer → inviter → suivre les engagements → recevoir les rapports →
+intervenir → partager une synthèse.
+Membre : ouvrir le lien token → comprendre → accepter → attendre le début → exécuter → envoyer le
+rapport → consulter son bilan.
+Six composantes de chaque Ling : description, paramètres, exécution, rapport d’exécution, Dashboard
+et historique.
+LING • Spécification illustrée • Adaptation visuelle bnk+ 2
+1 — Fonctionnement des groupes
+Mode Règle
+Ling partagée Tous les membres suivent une même Ling avec objectifs et historiques
+individuels. Exemple : 300 pages par membre.
+Combinaison
+collaborative
+Chaque membre est responsable d’une ou plusieurs Ling ; le Dashboard
+rassemble les résultats sans fusionner des unités incompatibles.
+Supervision
+individuelle
+Le superviseur invite une personne à accepter une Ling et à partager ses
+rapports selon des permissions explicites.
+Contribution
+collective
+Plusieurs membres alimentent un objectif réellement commun, par exemple
+1 000 ventes.
+2 — Configuration de la discipline
+Le superviseur définit la date de début et de fin, le calendrier d’exécution, les heures d’ouverture et
+limite de reporting, une éventuelle tolérance, les exemptions, les rappels, les droits de lecture et les
+modèles de rapports.
+Statut Définition
+À venir / attendu L’obligation est future ou ouverte, sans rapport reçu.
+À temps Rapport reçu au plus tard à l’échéance.
+En tolérance Rapport reçu après l’échéance mais avant la fin de tolérance.
+En retard /
+manquant
+Rapport reçu après la tolérance / aucun rapport reçu à la clôture de
+référence.
+Exempté Obligation non exigible, avec motif et traçabilité.
+Taux d’envoi : reçus / exigibles. Ponctualité stricte : à temps / exigibles. Exécution : occurrences
+réalisées / occurrences exigibles. Exclure les exemptions et les échéances futures des dénominateurs.
+3 — Rapport consolidé du groupe
+Le rapport collectif conserve le canevas Ling : (1) réalisé dans la période, (2) cumul, (3) rythme et écart
+par rapport au programme, (4) détail des contributions et accès aux sources, (5) observations. Ajouter
+un volet discipline : rapports attendus, reçus, ponctuels, en tolérance, en retard et manquants.
+Pour un club de lecture, la somme des pages individuelles est une mesure descriptive ; elle ne
+remplace pas la progression personnelle. Pour une combinaison hétérogène, afficher les indicateurs
+propres à chaque Ling sans total artificiel.
+LING • Spécification illustrée • Adaptation visuelle bnk+ 3
+4 — Modèles et partage
+Modèle Usage
+Essentiel Synthèse courte de la période.
+Individuel détaillé Exécutions, cumul, rythme, discipline, commentaires.
+Collectif Contributions de tous, agrégats compatibles, obligations de reporting.
+Comparatif Comparaison sur mêmes périodes, unités et règles.
+Compétition Classement facultatif par performance, discipline ou progression.
+Supervision Retards, rapports manquants, difficultés et interventions.
+Parcours : choisir la période → sélectionner un ou plusieurs modèles favoris → aperçu → vérifier
+destinataires et permissions → partager. Les modèles changent la présentation, jamais les données
+sources.
+5 — Consignes visuelles bnk+ pour toutes les captures
+Les images ci-après documentent les informations et la navigation, mais leur rendu actuel est souvent
+trop décoratif : nombreuses cartes, icônes, couleurs et fonds illustrés. DeepSeek doit conserver la
+logique fonctionnelle tout en repensant l’interface dans le langage visuel bnk+.
+Règles : limiter les éléments visibles au premier niveau ; hiérarchie très lisible en cinq secondes ;
+espaces généreux ; une action principale ; menus secondaires discrets ; tableaux ou modales pour les
+détails ; couleurs de statut parcimonieuses ; responsive mobile 9:16 ; conserver l’identité Ling intégrée
+à bnk+.
+Ne pas reproduire les chiffres, dates, avatars ou libellés illustratifs comme données réelles. Ne pas
+ajouter de fonctionnalités non spécifiées simplement parce qu’une icône apparaît sur une capture.
+LING • Spécification illustrée • Adaptation visuelle bnk+ 4
+LING • Spécification illustrée • Adaptation visuelle bnk+ 5
+RÉFÉRENCE VISUELLE 01
+Invitation : comprendre le défi
+Informations à conserver : Nom, objectif, période, organisateur, règles essentielles. Le lien token
+donne accès à cette présentation, pas directement aux données privées.
+Fonctionnement : Découvrir → parcours d’engagement. Lien expiré ou révoqué : message et demande
+d’une nouvelle invitation.
+Consigne bnk+ : reprendre les fonctions et la hiérarchie, puis simplifier l’habillage, réduire les icônes et
+harmoniser typographies, espacements, couleurs et navigation.
+LING • Spécification illustrée • Adaptation visuelle bnk+ 6
+RÉFÉRENCE VISUELLE 02
+Engagement progressif
+Informations à conserver : Étapes découverte, objectif, exécution, reporting, discipline, consentement.
+Une étape à la fois, progression discrète.
+Fonctionnement : Retour et suivant ; montrer un exemple non enregistré ; enregistrer la version des
+règles acceptées.
+Consigne bnk+ : reprendre les fonctions et la hiérarchie, puis simplifier l’habillage, réduire les icônes et
+harmoniser typographies, espacements, couleurs et navigation.
+LING • Spécification illustrée • Adaptation visuelle bnk+ 7
+RÉFÉRENCE VISUELLE 03
+Avant démarrage : compte à rebours
+Informations à conserver : Grand décompte central, date de début, objectif, première échéance.
+Aucune statistique vide.
+Fonctionnement : Revoir mon engagement ; à la date de début, basculer vers le Dashboard actif.
+Consigne bnk+ : reprendre les fonctions et la hiérarchie, puis simplifier l’habillage, réduire les icônes et
+harmoniser typographies, espacements, couleurs et navigation.
+LING • Spécification illustrée • Adaptation visuelle bnk+ 8
+RÉFÉRENCE VISUELLE 04
+Membre et superviseur : vues distinctes
+Informations à conserver : Côté membre : progression, rythme, prochain rapport ; côté superviseur :
+performance, rapports, situations à traiter.
+Fonctionnement : Exécuter → prévisualiser → envoyer ; superviser → ouvrir rapport → intervenir.
+Consigne bnk+ : reprendre les fonctions et la hiérarchie, puis simplifier l’habillage, réduire les icônes et
+harmoniser typographies, espacements, couleurs et navigation.
+LING • Spécification illustrée • Adaptation visuelle bnk+ 9
+RÉFÉRENCE VISUELLE 05
+Dashboard principal du superviseur
+Informations à conserver : Trois indicateurs prioritaires : performance, rapports reçus/attendus,
+attention. Les membres et actions sont accessibles en dessous.
+Fonctionnement : Chaque indicateur est cliquable ; ouvrir les rapports sources et les actions
+autorisées.
+Consigne bnk+ : reprendre les fonctions et la hiérarchie, puis simplifier l’habillage, réduire les icônes et
+harmoniser typographies, espacements, couleurs et navigation.
+LING • Spécification illustrée • Adaptation visuelle bnk+ 10
+RÉFÉRENCE VISUELLE 06
+Mon attention : supervision par exception
+Informations à conserver : Retards calculés, rapports manquants, difficultés signalées, avec motif et
+échéance.
+Fonctionnement : Ouvrir la situation, consulter la source, commenter, relancer, ajuster et tracer
+l’intervention.
+Consigne bnk+ : reprendre les fonctions et la hiérarchie, puis simplifier l’habillage, réduire les icônes et
+harmoniser typographies, espacements, couleurs et navigation.
+LING • Spécification illustrée • Adaptation visuelle bnk+ 11
+RÉFÉRENCE VISUELLE 07
+Classement et comparaison
+Informations à conserver : Classement facultatif par performance, discipline ou progression ; période
+et règle visibles.
+Fonctionnement : Changer d’indicateur ; comparaison équitable ; désactivation possible ; pas de score
+global inventé.
+Consigne bnk+ : reprendre les fonctions et la hiérarchie, puis simplifier l’habillage, réduire les icônes et
+harmoniser typographies, espacements, couleurs et navigation.
+LING • Spécification illustrée • Adaptation visuelle bnk+ 12
+RÉFÉRENCE VISUELLE 08
+Paramètres du groupe
+Informations à conserver : Nom, membres, objectif, rythme, reporting, classements, rappels et accès
+aux réglages détaillés.
+Fonctionnement : Édition progressive ; droits de rôle ; modifications d’engagement versionnées et
+notifiées.
+Consigne bnk+ : reprendre les fonctions et la hiérarchie, puis simplifier l’habillage, réduire les icônes et
+harmoniser typographies, espacements, couleurs et navigation.
+LING • Spécification illustrée • Adaptation visuelle bnk+ 13
+RÉFÉRENCE VISUELLE 09
+Rapports et analyses du groupe
+Informations à conserver : Vue analytique : cumul, tendance, répartition et classement. Compléter
+obligatoirement par discipline d’envoi et canevas du rapport consolidé.
+Fonctionnement : Filtrer par période/membre ; ouvrir le rapport détaillé ; choisir le modèle
+partageable.
+Consigne bnk+ : reprendre les fonctions et la hiérarchie, puis simplifier l’habillage, réduire les icônes et
+harmoniser typographies, espacements, couleurs et navigation.
+LING • Spécification illustrée • Adaptation visuelle bnk+ 14
+RÉFÉRENCE VISUELLE 10
+Plus : options avancées
+Informations à conserver : Accès secondaire aux analyses, organisation, permissions, exports et
+archivage. Ne pas surcharger la navigation principale.
+Fonctionnement : Afficher uniquement les options existantes et autorisées ; confirmation avant action
+destructive.
+Consigne bnk+ : reprendre les fonctions et la hiérarchie, puis simplifier l’habillage, réduire les icônes et
+harmoniser typographies, espacements, couleurs et navigation.
+LING • Spécification illustrée • Adaptation visuelle bnk+ 15
+6 — Incohérences à corriger avant implémentation
+Les captures sont des propositions créatives, pas des règles métier. La référence 08 montre des
+paramètres et la 09 des rapports, alors que la liste initiale des dix écrans les nommait dans un autre
+ordre. Le document identifie les captures par leur contenu réel et DeepSeek doit normaliser la
+numérotation dans l’application.
+Certains exemples affichent « membres actifs », « taux global » ou « progression du groupe » sans
+définition suffisante. Il faut nommer les indicateurs avec précision : membres ayant exécuté dans la
+période ; pages cumulées sur somme des objectifs individuels ; taux d’envoi des rapports, etc.
+Les exemples peuvent afficher un rapport « attendu aujourd’hui » comme anomalie alors que
+l’échéance n’est pas encore dépassée. Ne générer une alerte de manquement qu’après le seuil
+configuré ; un simple rappel avant échéance est une autre catégorie.
+Les options « forum », « sauvegarde cloud » ou « récompenses » apparaissant dans les captures ne
+constituent pas une validation fonctionnelle : les masquer ou les soumettre à arbitrage si elles ne sont
+pas déjà prévues.
+7 — Ordre d’intégration pour DeepSeek Harness
+Passe Livrable vérifiable
+0. Audit Inspecter l’existant, tous les rapports Ling et les combinaisons ; identifier les
+écarts.
+1. Normaliser Canevas d’exécution commun, historique et calculs fiables.
+2. Groupe Création, affectations, rôles, Ling partagée et combinaison.
+3. Discipline Horaires, obligations, statuts, exemptions, taux et rappels.
+4. Invitation Token sécurisé, engagement en étapes, consentement, compte à rebours.
+5. Supervision Dashboard focus, Mon attention, interventions et historique.
+6. Reporting Six modèles, comparaison, compétition facultative, partage sécurisé.
+7. Style bnk+ Refonte cohérente des dix références ; captures finales et recette mobile.
+Livrables requis : code intégré, tests, captures des dix écrans revus, note de correspondance entre
+chaque référence et son implémentation, anomalies corrigées et décisions restantes.
+Critère de validation : un membre comprend ses engagements avant de rejoindre ; le superviseur voit
+immédiatement performance, reporting et attention ; chaque rapport collectif reste traçable jusqu’aux
+exécutions sources.

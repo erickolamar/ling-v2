@@ -1,0 +1,21 @@
+import fs from 'node:fs';
+import {initializeApp} from 'firebase/app';
+import {getAuth,signInWithEmailAndPassword} from 'firebase/auth';
+import {getFirestore,collection,query,where,getDocsFromServer,writeBatch} from 'firebase/firestore';
+const e=process.env;
+const h={Authorization:'Bearer '+e.LING_VERCEL_TOKEN};
+const response=await fetch('https://api.vercel.com/v4/aliases/ling-restructuration-test.vercel.app?teamId=team_EsovGfgwvowmgMXMLs8r40R8',{headers:h});
+const alias=await response.json();
+if((alias.deploymentId??alias.deployment?.id)!=='dpl_5BhsFUNFbeDqkUfwjWiXxqyU5pAa')throw Error('Le lien ne correspond plus à la version antérieure : nettoyage automatique arrêté.');
+const oldDir='dist-outils-variantes-reprise/_expo/static/js/web';
+const oldBundle=fs.readdirSync(oldDir).find(f=>f.endsWith('.js'));
+if(fs.readFileSync(oldDir+'/'+oldBundle,'utf8').includes('outil-natif-'))throw Error('Ancienne version compatible avec les outils natifs : revue nécessaire.');
+const app=initializeApp({apiKey:e.EXPO_PUBLIC_FIREBASE_API_KEY,authDomain:e.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,projectId:e.EXPO_PUBLIC_FIREBASE_PROJECT_ID});
+const {user}=await signInWithEmailAndPassword(getAuth(app),e.LING_QA_EMAIL,e.LING_QA_PASSWORD);
+const db=getFirestore(app),all=await getDocsFromServer(query(collection(db,'tasks'),where('ownerId','==',user.uid)));
+const labels=new Set(['Valeur liste calculée','Liste comptage','Valeur pointage','Valeur pointage calculé','Valeur simple','Valeur comptage','Valeur exécution','Valeur évolution','Valeur Début-Fin','Valeur chronomètre','Valeur chronocompta','Rechute','Programme']);
+const rows=all.docs.filter(row=>row.id.startsWith('outil-natif-'+user.uid+'-')&&(labels.has(row.data().title)||String(row.data().title).startsWith('Recette originale ')));
+let count=0;
+for(const row of rows){const batch=writeBatch(db);for(const folder of ['executions','programSessions'])for(const child of (await getDocsFromServer(collection(row.ref,folder))).docs)batch.delete(child.ref);batch.delete(row.ref);await batch.commit();count++;}
+fs.writeFileSync('qa/native-mobile/nettoyage.json',JSON.stringify({at:new Date().toISOString(),count,scope:'Documents techniques créés pendant la recette avant leur première publication'},null,2));
+console.log('Essais techniques antérieurs retirés : '+count);process.exit(0);

@@ -1,0 +1,43 @@
+{
+  "cli": {
+    "version": ">= 10.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "release": {
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyDmKsLymhqZShsAfVGe7-6CGYtqJJArN98",
+        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "ling-eec54.firebaseapp.com",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "ling-eec54",
+        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "ling-eec54.firebasestorage.app",
+        "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "591680591175",
+        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:591680591175:web:e0dc1b16c4c85f3ee4a862"
+      },
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "distribution": "internal"
+      }
+    },
+    "production": {
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyDmKsLymhqZShsAfVGe7-6CGYtqJJArN98",
+        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "ling-eec54.firebaseapp.com",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "ling-eec54",
+        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "ling-eec54.firebasestorage.app",
+        "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "591680591175",
+        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:591680591175:web:e0dc1b16c4c85f3ee4a862"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "ios": {
+        "distribution": "store",
+        "autoIncrement": true
+      }
+    }
+  }
+}

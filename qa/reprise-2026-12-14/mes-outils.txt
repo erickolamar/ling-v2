@@ -1,0 +1,13 @@
+QuickToolsScreen → Valeur simple → Exécuter
+URL: http://127.0.0.1:8081/ValeurSimpleScreen?taskId=xM4qc3OJykH08HvFU9xa&openExecution=1
+
+QuickToolsScreen → Valeur simple → Options
+URL: http://127.0.0.1:8081/Parameters?taskId=Uq09KHRICdvQbOUiAsOs&toolMode=window
+
+L'écran Options affiche :
+- Options de la fenêtre
+- Réglages de saisie de cette Ling
+- Paramètres de la fenêtre
+
+Aucun formulaire rapide de remplacement observé.
+Aucune erreur JavaScript de page.

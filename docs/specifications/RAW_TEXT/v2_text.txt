@@ -1,0 +1,654 @@
+
+===== PAGE 1 =====
+PRO VERSETS+  |  Addendum fonctionnel  |  30.11.2026 1
+ADDENDUM — Pro Versets+
+Extension et révision du cahier existant : corpus populaire, quatre niveaux de passages, distribution des questions,
+parcours des douze tribus, étoiles, invitations et défis multijoueurs. Les 12 pages du cahier précédent sont conservées
+à la suite de cet addendum. En cas de divergence, les règles de cet addendum prévalent.
+1. Corpus biblique : populaire avant tout
+Constituer une bibliothèque éditoriale de 500 passages les plus connus et utilisés, classés par score de popularité
+estimé (usage liturgique, mémorisation, fréquence de citation, reconnaissance). Ne pas découper arbitrairement la
+Bible pour remplir les niveaux. Chaque passage retenu est validé, sourcé, puis étiqueté : niveau de passage 1 à 4,
+thèmes (amour, obéissance, foi, prière, salut, etc.), traduction, texte intégral, références de début/fin, extrait(s) clés et
+position exacte de chaque extrait dans le texte.
+Un passage peut traverser plusieurs versets consécutifs. Conserver la référence complète, par exemple Jean 3:16–17.
+Ne jamais présenter une référence isolée comme si elle couvrait un extrait de plusieurs versets. Prévoir revue
+éditoriale des formulations et des droits de traduction.
+2. Quatre niveaux intrinsèques de passages
+Niveau Passage admissible Présentation de la réponse
+1 Un verset court ; si long, une partie clé. Une seconde partie clé
+du même verset peut servir à une autre question.
+Afficher le verset entier, souligner exactement la partie
+citée.
+2 Un verset plus long avec extrait clé, ou deux versets
+consécutifs ; extrait pouvant chevaucher les deux.
+Afficher les versets complets et souligner l’extrait.
+3 Deux longs versets complets, ou trois versets avec extrait clé
+traversant éventuellement les trois.
+Afficher tous les versets et souligner la sélection.
+4 Plus de trois versets consécutifs ; longueur et difficulté
+croissantes.
+Afficher l’ensemble du passage, souligner la sélection si
+extrait.
+Une question sur la référence peut partir de n’importe quelle partie clé approuvée. Pour les jeux de récitation, de mots
+et de référence, les 10 points de réussite liés au passage ne sont accordés que si la réponse porte sur au moins une
+partie clé configurée et est validée selon les règles du jeu. Ne pas confondre ces 10 points avec le barème de 20
+points par question du parcours : le parcours a son propre score.
+3. Affichage et soulignement
+Le moteur affiche l’extrait pendant la question selon le mode choisi. Après validation, il révèle le texte intégral du ou
+des versets, avec soulignement visible et accessible de la portion effectivement utilisée. Si l’extrait traverse plusieurs
+versets, le soulignement se poursuit sans rupture sémantique. Le mode machine à écrire et la lecture audio restent
+paramétrables ; la lecture doit couvrir le texte affiché, avec possibilité de réécoute. Aucun texte inventé ou tronqué ne
+doit être présenté comme citation complète.
+4. Répartition probabiliste des questions
+Mode N1 N2 N3 N4
+Solo Facile 70 % 30 % 0 % 0 %
+Solo Moyen 30 % 40 % 30 % 0 %
+Solo Maîtrise — proposition 10 % 25 % 45 % 20 %
+===== PAGE 2 =====
+PRO VERSETS+  |  Addendum fonctionnel  |  30.11.2026 2
+Mode N1 N2 N3 N4
+Solo Pro — correction nécessaire 10 % 10 % 20 % 60 %
+Groupe Facile 100 % 0 % 0 % 0 %
+Groupe Moyen 0 % 100 % 0 % 0 %
+Groupe Maîtrise 0 % 0 % 100 % 0 %
+Groupe Pro 0 % 0 % 0 % 100 %
+La répartition Pro fournie (10 + 10 + 10 + 60) totalise 90 %. Proposition normalisée ici : 10/10/20/60, à valider. La
+répartition Maîtrise n’était pas précisée : proposition 10/25/45/20. Ces valeurs sont des probabilités de tirage à chaque
+question, non des quotas exacts pour cinq questions. Tirage pondéré reproductible, éviter les répétitions rapprochées,
+respecter les passages admissibles et journaliser le niveau réellement tiré.
+===== PAGE 3 =====
+PRO VERSETS+  |  Addendum fonctionnel  |  30.11.2026 3
+Parcours — les douze tribus
+5. Une progression indépendante des difficultés de jeu
+Le parcours comporte 12 paliers nommés par les tribus, au lieu d’afficher « Niveau 1 » à « Niveau 12 ». Ordre ludique
+proposé, non présenté comme un ordre biblique officiel : Ruben, Siméon, Lévi, Issacar, Zabulon, Dan, Nephtali, Gad,
+Aser, Benjamin, Joseph, Juda. Juda est obligatoirement le dernier palier. Les variantes bibliques de liste des tribus
+doivent être explicitées dans l’aide.
+Chaque partie de parcours comporte exactement cinq questions, à 20 points chacune (score brut de 0 à 100). Les
+difficultés des questions évoluent par paliers : 1–3 surtout Facile ; 4–6 surtout Moyen ; 7–9 surtout Maîtrise ; 10–12
+surtout Pro. Proposition détaillée : 1–3 = 80 % Facile/20 % Moyen ; 4–6 = 20 % Facile/60 % Moyen/20 % Maîtrise ; 7–9
+= 15 % Moyen/65 % Maîtrise/20 % Pro ; 10–12 = 20 % Maîtrise/80 % Pro. À distinguer de la distribution intrinsèque
+des passages à l’intérieur de chaque difficulté.
+6. Étoiles de partie : règles proposées et arbitrages
+La formulation « 0, 1 ou 3 étoiles » est conservée pour les étoiles de résultat ; les bonus d’activité s’ajoutent
+séparément. « Note supérieure à » est interprété strictement (>), sans égalité. Un résultat insuffisant retire 3 étoiles au
+solde du parcours, sans passer sous zéro. Une partie gagnée ne retire aucune étoile.
+Paliers Score brut / 100 Étoiles de résultat Bonus entraînement
+1–3 0–10 : échec ; 11–50 : 1 ; 51–100 : 3 0 / 1 / 3 0–3 points bonus à 80 ; 0–3 à 100,
+majorés ×1,5
+4–6 0–30 : échec ; 31–60 : 1 ; 61–100 : 3 0 / 1 / 3 0–3 points bonus à 80 ; 0–3 à 100,
+majorés ×1,7
+7–9 (proposé) 0–40 : échec ; 41–70 : 1 ; 71–100 : 3 0 / 1 / 3 0–3 points bonus à 80 ; 0–3 à 100,
+majorés ×2
+10–12 (proposé) 0–50 : échec ; 51–80 : 1 ; 81–100 : 3 0 / 1 / 3 0–3 points bonus à 80 ; 0–3 à 100,
+majorés ×2,2
+Clarification indispensable : « 80 bonus spécial » et « 100 bonus spécial » sont ici interprétés comme des scores de
+80/100 et 100/100 qui déclenchent le bonus, et non comme 80 ou 100 étoiles offertes. Le bonus de
+régularité/progression est calculé sur une échelle 0 à 3, puis majoré selon le palier ; conversion en étoiles : arrondi à
+l’entier inférieur, maximum 6 étoiles bonus par partie. Une seule tranche est appliquée (100 remplace 80). Cette
+interprétation doit être validée avant codage définitif.
+Score bonus 0–3 : 1 point si au moins 3 séances distinctes sur 7 jours ; 1 si une amélioration de réussite est observée
+sur une fenêtre comparable ; 1 si une révision ciblée est terminée. Absence de données = critère non acquis, pas de
+pénalité cachée. Afficher une modale « Pourquoi ce bonus ? » détaillant les critères atteints et non atteints.
+7. Seuils de déblocage et amortisseurs
+Tribu / palier Plage d’étoiles proposée Entrée dans le palier
+1 Ruben 0–49 0
+2 Siméon 50–119 50
+3 Lévi 120–209 120
+4 Issacar 210–319 210
+===== PAGE 4 =====
+PRO VERSETS+  |  Addendum fonctionnel  |  30.11.2026 4
+Tribu / palier Plage d’étoiles proposée Entrée dans le palier
+5 Zabulon 320–449 320
+6 Dan 450–599 450
+7 Nephtali 600–769 600
+8 Gad 770–959 770
+9 Aser 960–1169 960
+10 Benjamin 1170–1399 1170
+11 Joseph 1400–1649 1400
+12 Juda 1650 et plus 1650
+À la première montée : bonus de protection +10 étoiles (paliers 2–3), +15 (4–6), +20 (7–9), +25 (10–12), appliqué une
+fois par palier atteint. Pour éviter une redescente immédiate, une rétrogradation n’est déclenchée que lorsque le solde
+descend sous le seuil d’entrée moins 10 étoiles. À la descente, pénalité supplémentaire de 8 étoiles, une fois par
+événement, sans descendre sous zéro. La remontée exige à nouveau le seuil normal. Ces valeurs sont des
+propositions de game design à tester, avec journal anti-boucle et garde-fou contre les rétrogradations multiples sur une
+même partie.
+===== PAGE 5 =====
+PRO VERSETS+  |  Addendum fonctionnel  |  30.11.2026 5
+Invitations et défis multijoueurs
+8. Jetons d’accès et partage
+Inviter via un lien-jeton signé et à durée de validité configurable. Trois types : invitation au jeu gratuit (accès direct au
+mode Facile), jeton Classique prépayé (2 000, devise à préciser), jeton Premium prépayé (5 000, devise à préciser),
+chacun pour 21 mois à compter de l’activation. Les prix, taxes, moyens de paiement et droits de remboursement
+doivent être confirmés avant commercialisation. Un jeton payant doit être émis seulement après paiement confirmé,
+être à usage unique pour l’activation de l’offre, et ne jamais exposer de secrets ou informations personnelles dans
+l’URL.
+À l’ouverture : page d’accueil légère présentant l’invitation et le bouton « Entrer ». Si le pseudo n’existe pas, inscription
+rapide pseudo unique + mot de passe ; si déjà connecté, rejoindre directement. Le jeton donne accès à l’offre achetée
+sans seconde facturation. Gestion des jetons expirés, utilisés, révoqués, partagés et de la récupération de compte.
+9. Inscription simplifiée et sécurité évolutive
+Première étape : pseudo disponible + mot de passe, sans e-mail ni téléphone obligatoire. Validation immédiate après
+contrôle d’unicité insensible à la casse, normalisation Unicode, mots interdits, limitation des tentatives et stockage
+sécurisé des mots de passe (hachage fort). Ensuite, dans le profil, possibilité d’ajouter e-mail ou téléphone vérifié pour
+récupération et sécurisation. Signaler clairement qu’un compte sans moyen de récupération peut être perdu si le mot
+de passe est oublié. Pour les mineurs et la supervision de groupe, prévoir consentements et droits d’accès adaptés.
+10. Salon de défi de groupe
+L’organisateur crée un défi : difficulté Facile/Moyen/Maîtrise/Pro, nombre de participants, tours ou simultané, horaire,
+délai de réponse et éventuel code d’accès. Il partage le lien-jeton. À l’ouverture, le participant voit le salon, les pseudos
+présents, le compte à rebours et « Accepter et rejoindre » ; son nom apparaît dès acceptation. Les questions ne
+démarrent qu’au signal synchronisé du serveur. En mode tours, afficher joueur actif et ordre ; en mode simultané,
+chacun répond aux cinq questions de la manche et les scores sont révélés à la fin. Ne pas révéler les bonnes réponses
+aux joueurs encore en cours.
+11. Qualification, demi-finale, finale
+Chaque manche : 5 questions, score brut maximum 100. À 2 joueurs : finale directe. À 3 joueurs ou plus : qualification
+puis demi-finale si le nombre de participants le permet ; sinon organiser une phase éliminatoire adaptée avec
+exemption (« bye ») explicite pour obtenir une finale à deux. Proposition : classer par score, puis temps total des
+réponses correctes, puis question de départage en cas d’égalité persistante. Les règles de qualification, les places et
+le tableau doivent être visibles avant le début. Gérer déconnexion, abandon, absence au départ, reconnexion et
+expiration du délai sans bloquer les autres.
+12. Score et progression des défis
+Les points des manches de groupe déterminent le classement du défi. Les étoiles de parcours personnel restent un
+compteur distinct : une manche multijoueur ne doit pas faire perdre automatiquement 3 étoiles du parcours, sauf règle
+explicitement annoncée et validée. Chaque partie alimente néanmoins statistiques, révisions et maîtrise des passages
+; éviter les doubles comptages.
+13. Mention discrète obligatoire
+En bas de l’écran de défi, afficher exactement : « pas d’ia, nourrissez votre intelligence et que Dieu vous bénisse ».
+Prévoir également « © bnk+ » dans le pied de page ou les mentions légales. La mention « pas d’ia » signifie qu’aucune
+aide IA n’est autorisée pendant le défi ; ne pas prétendre que toute l’application n’utilise jamais d’IA si ce n’est pas le
+cas.
+===== PAGE 6 =====
+PRO VERSETS+  |  Addendum fonctionnel  |  30.11.2026 6
+14. Ergonomie, effets et traçabilité
+Une seule action principale par étape ; trois informations maximum visibles par fenêtre. Animation courte des points
+(0–100), constellation d’étoiles gagnées, transition solennelle mais encourageante à la montée de tribu, transition
+douce et motivante à la descente (« Entraîne-toi pour reconquérir ta tribu »). Effets désactivables et respect du réglage
+de réduction des animations. Tous les nombres sont interrogeables : score → réponses → passage → erreurs →
+entraînement ciblé ; étoiles → détail des bonus/pénalités ; tribu → seuil et historique. Conserver l’historique des parties
+et des changements de palier.
+15. Tests d’acceptation obligatoires
+Tester : extrait traversant deux ou trois versets avec soulignement exact ; référence de plage correcte ; 5 questions
+avec tirages probabilistes reproductibles ; somme des probabilités = 100 % ; score brut/bonus/étoiles distincts ; seuil
+de montée, bonus unique, descente et anti-boucle ; jeton utilisé ou expiré ; inscription pseudo déjà pris ; salon 2/3/4/5
+joueurs ; latence, déconnexion et égalités ; masquage des réponses avant fin de manche ; lecture audio et machine à
+écrire désactivables ; statistiques et rapports reflétant les événements réels.
+Décisions à confirmer avant développement
+1) Répartition de la difficulté solo Maîtrise ; 2) 10 % manquants du solo Pro ; 3) interprétation des seuils 80/100 et
+majorations 1,5/1,7 ; 4) seuils d’étoiles et amortisseurs ; 5) devise des offres 2 000/5 000 ; 6) noms et ordre des douze
+tribus. Les propositions ci-dessus rendent le cahier implémentable sans masquer ces arbitrages.
+===== PAGE 7 =====
+CHAMPION EN VERSET  •  Spécifications d’amélioration 1
+CHAMPION EN VERSET
+Cahier des spécifications fonctionnelles et UX/UI — Nouveau
+mode de jeu, progression intelligente, rapports Premium,
+supervision de groupe et offres commerciales.
+Version de cadrage • 30 novembre 2026 • Document de
+référence pour l’implémentation
+Périmètre : toutes les améliorations discutées depuis l’introduction du jeu de
+mots-clés et de la recherche de références. Les règles antérieures du projet
+demeurent applicables lorsqu’elles ne sont pas remplacées explicitement.
+1. Vision et principes transversaux
+• Une application ludique et pédagogique : commencer par des passages
+courts et populaires, puis augmenter progressivement la difficulté.
+• Interface mobile « focus » : trois informations principales maximum par
+fenêtre ; boutons et cartes en priorité, modales et détails à la demande.
+• Chaque indicateur important est interrogeable : chiffre → composition →
+historique / évolution → passage ou membre → action.
+• Même moteur de progression, d’erreurs, de statistiques et de permissions
+dans les différents jeux ; pas de duplication de logique.
+• Les données affichées sont traçables ; les appréciations et projections
+reposent sur des calculs explicables, jamais sur des nombres inventés.
+2. Bibliothèque biblique et progression
+initiale
+• Préparer et stocker une base de 500 passages avec texte intégral,
+traduction, livre, chapitre, numéro, catégorie, popularité estimée, longueur
+et difficulté.
+• Ordonner les premiers défis selon popularité, brièveté et simplicité : les
+premiers passages doivent souvent tenir en une phrase.
+===== PAGE 8 =====
+CHAMPION EN VERSET  •  Spécifications d’amélioration 2
+• Distinguer texte biblique intégral et extrait utilisé pour le jeu. Afficher la
+source/traduction et contrôler la fidélité des citations avant publication.
+• Préparer et valider les questions à l’avance ; les questions ne doivent pas
+dépendre d’une génération imprévisible en cours de partie.
+3. Nouveau jeu A — Les mots du verset
+Objectif : parmi 10 boutons contenant des mots-clés mélangés, retrouver les
+mots du passage dans leur ordre exact. Les intrus proviennent d’autres
+passages.
+Niveau Bonnes réponses Intrus Total affiché
+Facile 3 7 10
+Moyen 4 6 10
+Pro 5 5 10
+Exemple jouable — Psaumes 23:1
+Propositions : Berger, Lumière, Amour, Éternel, Montagne, Manquerai,
+Victoire, Pain, Royaume, Chemin. Réponse attendue : Éternel → Berger →
+Manquerai.
+• Les mots sélectionnés rejoignent une zone de réponse ordonnée ; ils sont
+retirés ou désactivés dans la grille. Un bouton discret permet d’annuler le
+dernier choix.
+• La vérification respecte l’ordre du texte ; les mots retenus doivent être
+distinctifs et non de simples articles. Une seule séquence valide par
+question.
+• Après réussite : animation de révélation du passage, mise en évidence des
+mots et possibilité de continuer ou de réécouter.
+• Mode découverte : passage présenté brièvement avant l’exercice. Mode
+défi : référence seule ou indice contextuel, selon la difficulté.
+===== PAGE 9 =====
+CHAMPION EN VERSET  •  Spécifications d’amélioration 3
+4. Nouveau jeu B — Retrouver la
+référence
+Le passage est affiché. Le joueur retrouve sa référence dans trois blocs
+successifs, chacun comportant exactement cinq propositions et une seule
+bonne réponse.
+Bloc 5 propositions Exemple correct
+1. Livre 5 noms de livres Psaumes
+2. Chapitre 5 nombres de chapitres 23
+3. Verset 5 nombres de versets 1
+Parcours de la fenêtre
+• En-tête : texte du passage et progression de la référence « ? → ? → ? ».
+• Bloc 1 : cinq livres ; une sélection correcte verrouille le livre et ouvre le bloc
+2 dans la même fenêtre.
+• Bloc 2 : cinq chapitres valides dans le livre cible ; une bonne sélection
+ouvre le bloc 3.
+• Bloc 3 : cinq numéros valides dans le chapitre cible ; une bonne sélection
+termine la manche.
+• Après validation : révéler « Psaumes 23:1 », résultat, points et action
+Continuer. Les blocs précédents restent consultables en version rétractée.
+• Mélanger l’ordre des propositions ; exclure les doublons et les nombres
+inexistants. Les distracteurs doivent être crédibles sans ambiguïté.
+Difficulté et fautes
+• Facile, Moyen et Pro conservent les trois blocs de cinq ; la difficulté varie
+selon popularité du passage et aides disponibles.
+• Réutiliser exactement les limites de fautes déjà définies pour le jeu des
+passages : ne pas inventer de nouveaux quotas.
+===== PAGE 10 =====
+CHAMPION EN VERSET  •  Spécifications d’amélioration 4
+• Les fautes sont cumulées sur Livre + Chapitre + Verset, sans remise à zéro
+entre blocs. Une mauvaise sélection compte pour une faute ; la manche
+s’arrête lorsque le seuil configuré est atteint.
+• Affichage discret du solde de fautes, mêmes animations et règles de
+victoire/défaite que le jeu existant.
+5. Animation des passages et lecture
+vocale
+• Par défaut, chaque passage apparaît en effet machine à écrire, caractère
+par caractère ; curseur discret facultatif, animation rapide et fluide.
+• Un toucher sur le passage termine instantanément l’animation et révèle
+tout le texte ; aucune relance après une erreur.
+• Option « Lecture automatique à l’affichage », désactivée par défaut ;
+bouton discret écouter/réécouter, arrêt immédiat en quittant la fenêtre.
+• Si animation et audio sont actifs ensemble, démarrer la lecture au moment
+de l’apparition du texte ; synchroniser autant que techniquement possible
+sans bloquer l’interaction.
+Réglage Valeur initiale
+Effet machine à écrire Activé
+Lecture automatique Désactivée
+Vitesse de lecture Normale (lente / normale /
+rapide)
+Ces préférences sont globales, persistantes et accessibles dans Paramètres
+→ Affichage et lecture. Le composant doit être partagé entre tous les modes
+de jeu.
+6. Statistiques, maîtrise et traçabilité
+• Enregistrer chaque séance, défi et évaluation : date, passage, jeu, niveau,
+réponses, erreurs, indices, durée si pertinente, résultat et version de la règle
+de maîtrise.
+===== PAGE 11 =====
+CHAMPION EN VERSET  •  Spécifications d’amélioration 5
+• Distinguer « travaillé », « appris », « nouvellement maîtrisé », « maîtrise
+consolidée » et « à revoir » ; une même maîtrise ne doit pas être comptée
+deux fois.
+• Conserver un cumul historique de passages maîtrisés et un indicateur
+distinct de solidité actuelle de la maîtrise.
+• Solidité estimée : répétition des réussites, ancienneté de la dernière
+réussite, erreurs et réussite sans aide ; afficher les règles de calcul et la date
+d’actualisation.
+• Tous les chiffres cliquables ouvrent des détails cohérents et vérifiables,
+avec retour facile au tableau d’origine.
+7. Premium individuel — Tableau de
+progression
+Trois questions à couvrir immédiatement : où en suis-je ? Est-ce que mon
+rythme suffit ? Quelle est ma prochaine action ?
+• Carte principale : passages maîtrisés / objectif, pourcentage et nouveaux
+passages depuis le rapport précédent.
+• Courbe d’évolution discrète et consultable ; rythme observé par
+semaine/mois et projection d’atteinte si une date cible est définie.
+• Engagements initiaux proposés : maîtriser 40 passages au total et 10
+nouveaux passages par mois ; chacun est modifiable.
+• Calculer le rythme nécessaire pour atteindre l’objectif, et non seulement le
+rythme actuel ; éviter les projections si les données sont insuffisantes.
+• Accès direct aux passages fragiles et bouton « Renforcer ma maîtrise »
+pour produire une séance ciblée.
+8. Rapport individuel commenté — PDF
+mobile 9:16
+Rapport professionnel, sobre, lisible sans zoom, avec courbe d’évolution et
+commentaires contextualisés. Maximum cinq pages ; quatre par défaut,
+cinquième facultative.
+===== PAGE 12 =====
+CHAMPION EN VERSET  •  Spécifications d’amélioration 6
+Page Contenu obligatoire / conseillé
+1. Bilan Valeur ajoutée depuis le dernier rapport, niveau global atteint,
+courbe, appréciation synthétique.
+2. Engagement Objectif total et mensuel, réalisé, écart, rythme actuel, rythme
+requis et projection.
+3. Travail Nombre d’entraînements, défis, évaluations, participation, taux
+de réussite et interprétation.
+4. Intelligence Points forts, difficultés, passages fragiles, recommandations et
+prochaine action.
+5. Annexe facultative Passages nouvellement maîtrisés, à consolider, en cours ; selon
+les paramètres.
+• Commencer par la valeur ajoutée depuis le dernier rapport, puis niveau
+atteint, appréciation, activité et recommandations.
+• Commentaires automatiques fondés sur les résultats réels ; permettre une
+édition manuelle avant partage, avec indication d’une modification si
+nécessaire.
+• Comparer les périodes à durée comparable ou normaliser les mesures par
+jour/semaine. Indiquer explicitement les périodes de référence.
+• Proposer un aperçu complet avant export ; PDF vertical 9:16, pagination
+limitée à cinq pages et adaptation automatique des sections activées.
+9. Premium Groupe — Supervision des
+enfants
+• Créer un groupe avec nom, responsable, membres, engagement collectif et
+objectifs individuels optionnels.
+• Vue d’ensemble : nombre d’enfants, nouveaux passages maîtrisés,
+participation et courbe collective ; détails à la demande.
+• Séparer les « maîtrises individuelles » (somme par enfant) des « passages
+distincts » (références uniques connues par le groupe).
+===== PAGE 13 =====
+CHAMPION EN VERSET  •  Spécifications d’amélioration 7
+• Mettre en avant les plus grandes avancées sur la période, la meilleure
+amélioration personnelle et la meilleure régularité ; éviter les classements
+humiliants.
+• Toucher un nom ouvre la fiche enfant : objectif, progression, activités,
+évaluations, difficultés, courbes et rapport individuel.
+• Générer un rapport collectif PDF 9:16, cinq pages maximum : bilan,
+engagements, activités, progressions individuelles, appréciation et plan
+d’action.
+• Proposer deux modes de partage : rapport privé nominatif avec droits
+contrôlés ; rapport collectif anonymisé pour diffusion plus large.
+• Exiger autorisations appropriées pour les mineurs, gestion des rôles et
+accès, minimisation des données et partage sécurisé.
+10. Analyse intelligente et
+accompagnement
+• Comparer le dernier rapport au précédent : nouvelles maîtrises, variation
+des évaluations, participation et consolidation.
+• Détecter les passages fragiles et les domaines de difficulté (mots-clés,
+livres, chapitres, versets) à partir d’erreurs observées.
+• Transformer un constat en action : « Programmer 3 séances de références
+» ; permettre au responsable d’accepter, modifier ou ignorer.
+• Au rapport suivant, mesurer l’exécution du plan et l’évolution observée
+sans affirmer abusivement une causalité.
+• Pour les groupes : distinguer participation, progression et consolidation ;
+générer des recommandations pédagogiques adaptées.
+===== PAGE 14 =====
+CHAMPION EN VERSET  •  Spécifications d’amélioration 8
+11. Séance du jour — Paramétrage
+avancé
+Mode Règle
+Automatique Choix selon niveau, objectifs, erreurs, révisions et dernières
+performances ; défaut.
+Aléatoire Tirage dans un périmètre défini : catégorie, niveau, passages
+appris ou non.
+Prédéfini Passages, exercices, quantités, ordre et évaluations fixés par
+joueur ou responsable.
+• Après la séance : synthèse de trois indicateurs maximum, bouton Terminer
+et action secondaire « Nouvelle séance ».
+• Une nouvelle séance peut être automatique, ciblée sur les difficultés,
+aléatoire ou prédéfinie ; enregistrer chaque séance distinctement.
+• Le responsable peut programmer plusieurs séances obligatoires pour son
+groupe ; afficher l’état prévu / effectué et les échéances.
+• Toutes les séances, y compris supplémentaires, alimentent les statistiques
+sans dupliquer les nouveaux passages maîtrisés.
+12. Paramétrage modulaire des
+rapports
+Parcours en trois étapes : 1. Type et période ; 2. Contenu et personnalisation
+; 3. Prévisualisation et partage.
+• Type : individuel / groupe ; période : semaine, mois, trimestre ou dates
+personnalisées ; comparaison : dernier rapport ou période précédente.
+• Objectifs : 40 passages au total et 10 nouveaux par mois par défaut,
+modifiables ; date cible facultative.
+• Blocs activables : activités, évaluations, courbes, classements,
+recommandations, liste des passages, commentaires, projection.
+===== PAGE 15 =====
+CHAMPION EN VERSET  •  Spécifications d’amélioration 9
+• Personnalisation : nom, identité visuelle, logo, thème sobre,
+anonymisation, commentaires automatiques ou édités.
+• Enregistrer des modèles de rapport réutilisables ; recalculer et vérifier le
+résultat avant chaque export.
+13. Offres : Gratuit, Classique,
+Premium, Premium Groupe
+Capacité Gratuit Classique Premium
+Passages 50 proposés 500 500
+Niveaux Facile + essais Tous Tous
+Séances 1 / jour Illimitées Illimitées
+Historique 7 jours Complet Complet
+Objectifs Défaut Défaut Modifiables
+Rapports Aperçu Synthèse Commentés + PDF
+Analyse Aperçu Simple Avancée
+Groupe Démo — Offre Groupe
+Les seuils commerciaux (50 passages, une séance quotidienne, 7 jours) sont
+des propositions à valider avant publication. « Premium Groupe » ajoute
+membres, supervision et rapports collectifs au Premium.
+Découverte avant paiement
+• Toutes les fonctionnalités restent visibles dans les menus, y compris celles
+des offres supérieures.
+• Permettre trois niveaux : visible → explorable avec aperçu réel ou démo
+explicitement signalée → déblocage au moment de l’action payante.
+• Exemple : ouvrir un rapport, voir la courbe et les indicateurs, puis proposer
+Premium au moment d’exporter ou d’accéder à l’analyse approfondie.
+===== PAGE 16 =====
+CHAMPION EN VERSET  •  Spécifications d’amélioration 10
+• Proposer l’offre correspondant au besoin : davantage de jeux → Classique ;
+analyse et PDF → Premium ; supervision → Premium Groupe.
+• Modale commerciale non intrusive, bouton « Continuer gratuitement », prix
+et conditions transparents avant achat ; ne jamais interrompre un défi.
+• Conserver toutes les données lors des changements d’offre ; en
+rétrogradation, préserver les historiques et limiter seulement les fonctions
+autorisées.
+• Contrôler les droits côté serveur, et non uniquement par masquage des
+boutons.
+14. Fenêtres prioritaires à implémenter
+Fenêtre Affichage principal Détails connexes
+Jeu mots-clés Défi, réponse, 10 boutons Indice, erreur, révélation, résultat
+Jeu référence Passage, référence en
+construction, bloc de 5
+Résultat, écoute, aide
+Ma progression Maîtrise, gain, courbe Détail, rythme, passages fragiles
+Mon rapport Type, période, aperçu Configuration, export, partage
+Mon groupe Effectif, progression,
+participation
+Liste, fiche enfant, rapport
+Fiche champion Objectif, évolution, activité Historique, évaluations, séances
+Ma séance Mode, contenu, lancement Paramètres, nouvelle séance
+Conserver la charte visuelle du projet et utiliser des cartes/boutons,
+panneaux rétractables et modales ; les actions secondaires ne doivent pas
+saturer l’écran.
+===== PAGE 17 =====
+CHAMPION EN VERSET  •  Spécifications d’amélioration 11
+15. Règles de données et critères
+d’acceptation
+Entités recommandées
+Passage, ExtraitJeu, MotCle, QuestionJeu, Session, Réponse, Évaluation,
+Maîtrise, Objectif, Groupe, MembreGroupe, PlanSéance, Rapport,
+ConfigurationRapport, Abonnement, PermissionPartage.
+Contrôles indispensables
+• Chaque question de mots-clés possède 10 propositions uniques et
+exactement 3/4/5 bonnes réponses ordonnées selon le niveau.
+• Chaque question de référence possède trois blocs de cinq propositions, une
+seule bonne par bloc, et des numéros bibliquement valides.
+• Le cumul de fautes est commun aux trois blocs et reprend le moteur
+existant ; aucune remise à zéro au changement de bloc.
+• Machine à écrire activée et lecture automatique désactivée par défaut ; les
+préférences persistent après reconnexion.
+• Les statistiques sont recalculables à partir des événements et ne
+doublonnent pas les maîtrises.
+• Chaque indicateur chiffré ouvre sa composition et son historique ; la
+navigation permet de revenir au point de départ.
+• Les PDF individuels et collectifs sont lisibles sur téléphone, en 9:16 et
+limités à cinq pages, même avec des modules optionnels.
+• Les aperçus Premium sont accessibles sans achat ; les actions réservées
+sont protégées et les données ne disparaissent pas après rétrogradation.
+• Les rapports de mineurs ne sont partageables nominativement qu’avec les
+autorisations et droits adaptés.
+16. Ordre de réalisation recommandé
+Phase 1 : fiabiliser la base biblique, le modèle de progression et les deux
+nouveaux jeux, puis tester fautes, distracteurs, audio et animation.
+===== PAGE 18 =====
+CHAMPION EN VERSET  •  Spécifications d’amélioration 12
+Phase 2 : construire les événements statistiques, les indicateurs
+interrogeables, les objectifs et le paramétrage des séances.
+Phase 3 : livrer tableau Premium, rapports individuels commentés,
+génération PDF 9:16 et réglages modulaires.
+Phase 4 : livrer groupes, fiches enfants, droits, rapports collectifs, plans
+d’action et supervision.
+Phase 5 : activer les quatre offres, aperçus, paiement, tests de conversion et
+contrôle qualité final.
+Principe directeur : Apprendre → Mesurer → Comprendre → Agir
+→ Vérifier.
+===== PAGE 19 =====
+PRO VERSETS+  Addendum de spécifications 1
+ADDENDUM — Accès, défis et ergonomie
+Statut : prescriptions complémentaires à intégrer aux spécifications existantes de
+Pro Versets+. Les règles ci-dessous s’appliquent à tous les parcours concernés et
+prévalent en cas de contradiction avec une formulation antérieure.
+17. Invitations directes à un groupe supervisé
+ Le responsable ouvre « Mon groupe » → « Inviter » → « Pass d’accès ». Il choisit
+le nombre de passes individuels à générer, leur durée de validité éventuelle et, si
+nécessaire, les autorisations du membre.
+ Le système produit autant de liens/jetons distincts que de passes demandés.
+Chaque jeton ne peut être utilisé qu’une seule fois pour adhérer au groupe ; après
+utilisation, il devient inutilisable pour une nouvelle adhésion.
+ Le destinataire ouvre le lien, visualise le nom du groupe et le responsable, puis
+confirme son adhésion. Si aucun compte n’est actif, le parcours d’identification
+simplifié s’affiche.
+ Le responsable peut consulter les passes créés, utilisés, expirés et révoqués, et
+désactiver immédiatement un lien non utilisé. Les inscriptions apparaissent en
+temps réel dans la liste des membres.
+ Pour les groupes d’enfants, l’accès à la supervision et aux rapports personnels
+doit respecter les autorisations du responsable légal et les rôles autorisés. Un
+jeton ne donne jamais accès à toutes les données du groupe par défaut.
+18. Pass d’accès direct à un défi collectif
+ À la création du défi, l’organisateur définit une capacité maximale de participants
+et génère un lien d’invitation. Le serveur contrôle le nombre de places
+effectivement occupées ; lorsque la capacité est atteinte, les nouvelles adhésions
+sont refusées avec un message clair.
+ Le lien ouvre directement le salon d’attente du défi : titre, mode, joueurs inscrits,
+nombre de places restantes et compte à rebours visible jusqu’au début prévu. Les
+noms des challengers s’actualisent en temps réel.
+ Au lancement, chaque joueur doit confirmer « Je suis présent ». La présence est
+distincte de l’inscription. Le défi ne démarre qu’après la règle de confirmation
+choisie (tous les inscrits ou quorum configuré).
+ Si un joueur ne confirme pas avant le délai prévu, l’organisateur peut prolonger
+l’attente, retirer l’absent ou démarrer avec les joueurs confirmés, sous réserve du
+nombre minimum requis.
+ Gérer explicitement les connexions simultanées, les doubles clics, les liens
+expirés, les reconnexions et les places libérées ; les limites sont vérifiées côté
+serveur, pas seulement dans l’interface.
+19. Modes de déroulement du défi en direct
+ Le créateur choisit « Tour par tour » ou « Tous en même temps » avant le
+lancement, y compris pour un défi en ligne.
+===== PAGE 20 =====
+PRO VERSETS+  Addendum de spécifications 2
+ Tour par tour : un joueur actif à la fois ; l’ordre et le temps restant sont visibles ;
+les autres attendent sans pouvoir répondre à sa place.
+ Tous en même temps : les participants répondent chacun à leurs cinq questions ;
+les résultats sont dévoilés à la fin de la manche, selon les règles de classement
+existantes.
+ Conserver les phases déjà prévues : manche de cinq questions, demi-finale
+lorsqu’il y a plus de deux participants, puis finale ; définir les égalités et les
+absences avant mise en production.
+COMPTES ET JEU SUR UN APPAREIL
+20. Défi local sur un seul téléphone
+ Le paramétrage propose « Ajouter un joueur » ; le responsable saisit les pseudos
+directement dans une liste de participants modifiable avant le lancement.
+ Si un joueur possède déjà un compte sur l’appareil, le champ de nom propose
+son profil existant à sélectionner plutôt qu’à ressaisir.
+ Lorsque le compte possède une photo de profil autorisée, elle apparaît à côté du
+nom ; sinon, afficher un avatar neutre.
+ En mode local tour par tour, afficher clairement « Au tour de… » et prévoir un
+écran de transition avant de passer le téléphone ; masquer les réponses du joueur
+précédent.
+ Ne jamais fusionner les statistiques d’un joueur invité avec celles d’un compte
+identifié sans association explicite.
+21. Plusieurs comptes dans une seule application
+ Autoriser plusieurs profils enregistrés sur un même appareil et proposer «
+Changer de compte » depuis le profil ou les paramètres.
+ Le sélecteur présente photo/initiales, pseudo et profil actif. Un seul compte est
+actif pour les actions personnelles à un instant donné.
+ Chaque compte conserve séparément progression, points, étoiles, abonnement,
+préférences, rapports et droits de supervision.
+ La bascule de compte doit être rapide, mais les opérations sensibles (paiement,
+données d’enfants, gestion de groupe) peuvent exiger une vérification
+supplémentaire.
+ Le partage d’un téléphone ne doit pas exposer les rapports privés, mots de
+passe ni sessions d’un autre utilisateur.
+ERGONOMIE MOBILE — RÈGLES GLOBALES
+22. Dates : calendrier et sélection
+ Toute date saisie ou modifiée dans l’application ouvre un calendrier mobile avec
+sélection directe du jour, du mois et de l’année.
+===== PAGE 21 =====
+PRO VERSETS+  Addendum de spécifications 3
+ Les contraintes de date (min/max, date passée/future, plage) sont explicites ; les
+dates invalides ne peuvent pas être confirmées.
+ La saisie naturelle peut compléter le calendrier (« demain », « lundi prochain », «
+15 décembre ») ; afficher la date interprétée et permettre sa correction avant
+validation.
+ Afficher les dates dans un format local cohérent, avec fuseau horaire adapté pour
+les défis et comptes à rebours.
+23. Saisie intelligente et progressive
+ Dans les zones de saisie, privilégier propositions contextuelles, autocomplétion,
+valeurs par défaut, boutons de sélection et reconnaissance des formulations
+naturelles.
+ Lorsque le système interprète une saisie (date, pseudo, objectif, durée, nombre
+de places), rendre l’interprétation visible et modifiable avant validation.
+ Ne jamais multiplier les champs obligatoires : demander seulement l’information
+nécessaire à l’étape en cours.
+ Pour les options complexes, proposer des modales ou feuilles inférieures
+guidées, avec choix radio pour une option unique, cases à cocher pour plusieurs
+choix et interrupteurs pour activation/désactivation.
+24. Présentation et lisibilité
+ Respecter le principe « trois informations principales maximum par écran » ;
+regrouper les autres fonctions dans des cartes rétractables, menus contextuels et
+modales.
+ Garantir des zones tactiles confortables, un contraste lisible, une hiérarchie
+typographique stable et une présentation adaptée aux petits écrans.
+ Ne pas afficher les options en vrac. Chaque écran doit avoir une action principale
+évidente et un chemin de retour clair.
+ Les modales ne doivent pas recouvrir des informations essentielles ni multiplier
+les niveaux d’imbrication ; elles se ferment et se rouvrent sans perte de saisie.
+ANIMATIONS, SYNCHRONISATION ET
+RECETTE
+25. Effets sur points, étoiles et graphiques
+ Lorsqu’un score change, afficher une animation de décompte fluide de l’ancienne
+à la nouvelle valeur, à la hausse comme à la baisse ; la valeur finale reste exacte
+et accessible immédiatement.
+ Les étoiles gagnées ou perdues s’animent individuellement, avec un retour visuel
+distinct pour réussite, bonus, promotion et rétrogradation ; éviter les effets
+humiliants lors d’une descente.
+ Les graphiques s’actualisent avec une transition fluide lors du changement de
+période, de filtre ou de résultat, sans déformer les données.
+===== PAGE 22 =====
+PRO VERSETS+  Addendum de spécifications 4
+ Les animations ne doivent jamais bloquer le jeu ni retarder la confirmation d’un
+résultat ; prévoir « Réduire les animations » et respecter les préférences
+d’accessibilité du téléphone.
+ Pour le multijoueur, les changements de présence, de score et de compte à
+rebours sont synchronisés depuis une source de temps fiable ; ne pas faire
+dépendre les résultats de l’horloge locale.
+26. Critères d’acceptation obligatoires
+ Un groupe de supervision peut générer N passes : chacun permet au plus une
+adhésion et peut être révoqué avant usage.
+ Un défi à capacité N n’admet jamais N+1 participants, même lors de deux
+adhésions simultanées.
+ Les joueurs voient les mêmes informations de salon et le compte à rebours ;
+chaque participant confirme sa présence avant le démarrage selon la règle
+configurée.
+ Le jeu en direct fonctionne aussi bien en tour par tour qu’en simultané ; le jeu sur
+un téléphone affiche le bon pseudo et l’avatar autorisé.
+ Plusieurs comptes peuvent être sélectionnés sur un appareil sans mélange de
+données privées ou de progression.
+ Chaque date passe par un calendrier ; chaque champ intelligent permet de
+corriger la valeur reconnue.
+ Les points et graphiques s’animent correctement, avec possibilité de réduire les
+mouvements et sans différence entre valeur animée et valeur enregistrée.
+Rappel d’identité : mention discrète « Pas d’IA, nourrissez votre intelligence et
+que Dieu vous bénisse » dans les écrans de défi ; copyright bnk+ selon la charte
+existante.

@@ -1,0 +1,16 @@
+import ts from 'typescript';import fs from 'fs';
+const src=fs.readFileSync(new URL('../utils/intervalTimes.ts',import.meta.url),'utf8');
+const js=ts.transpileModule(src,{compilerOptions:{module:'ES2020',target:'ES2020'}}).outputText;
+const m=await import('data:text/javascript,'+encodeURIComponent(js));
+let ok=0,ko=0;const t=(n,c)=>{c?ok++:(ko++,console.log('FAIL',n))};
+t('parse',m.parseClockMinutes('14:02')===842);t('parse h',m.parseClockMinutes('9h05')===545);t('parse bad',m.parseClockMinutes('25:00')===null);t('parse junk',m.parseClockMinutes('abc')===null);
+const at=(h,mi)=>new Date(2026,11,15,h,mi,0).getTime();
+t('clockOnDay',m.clockOnDay('14:02',at(14,14))===at(14,2));
+t('future→veille',m.clockOnDay('23:00',at(10,0))===at(23,0)-86400000);
+const s={startedAt:at(14,2),finishedAt:at(14,14),accumulatedMs:12*60000};
+const r=m.correctInterval(s,'14:02','14:14');t('same',r&&r.durationSeconds===720&&r.pauseSeconds===0);
+const p=m.correctInterval({startedAt:at(14,2),finishedAt:at(14,14),accumulatedMs:10*60000},'14:02','14:14');t('pause',p&&p.pauseSeconds===120&&p.durationSeconds===600);
+const e=m.correctInterval(s,'14:00','14:14');t('start earlier',e&&e.durationSeconds===840);
+t('end before start',m.correctInterval(s,'14:10','14:05')!==null);
+t('invalid',m.correctInterval(s,'zz','14:14')===null);
+console.log(ok,'ok',ko,'ko');process.exit(ko?1:0);

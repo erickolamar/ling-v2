@@ -1,0 +1,574 @@
+
+
+===== PAGE 1 =====
+
+LING  /  Réforme des combinaisons 1
+CAHIER DES CHARGES / 00
+LING | Réforme des combinaisons
+Réussir tout simplement — Spécification fonctionnelle et guide d’implémentation •
+Décembre 2026
+LA NOUVELLE LOGIQUE
+Une Ling mesure une valeur. Une combinaison rassemble plusieurs valeurs. Une catégorie
+ajoute une dimension d’analyse. Une fusion rassemble les manipulations.
+Le moteur conserve les données élémentaires et construit les rapports selon les relations,
+les sessions et les périodes.
+Objectif du chantier
+Faire évoluer les combinaisons sans reconstruire les types de Ling existants. Préserver les
+historiques et rendre la création, l’exécution et la collaboration plus simples malgré la
+richesse du modèle.
+Plan du document
+Partie Contenu
+01–04 Réforme, transformation, relations, création
+05–09 Sessions, fusion, Exécution, Durée, Début-Fin, Programme
+10–13 Rapports, historique, consolidation et dashboards
+14–17 Groupes, invitations, attributions et partages
+18–20 Architecture, migration, tests et décisions
+Base : spécification Ling fournie, échanges de conception et PDF Ling Programme. Les choix techniques et
+maquettes sont des propositions, pas un audit du code.
+
+===== PAGE 2 =====
+
+LING  /  Réforme des combinaisons 2
+CAHIER DES CHARGES / 01
+Ce qui change
+Le principe initial d’une valeur par Ling reste vrai au niveau élémentaire. La réforme
+autorise plusieurs valeurs dans un même engagement sans les confondre.
+Avant Après
+Une valeur principale par engagement Une Ling élémentaire = une valeur ; combinaison =
+plusieurs valeurs
+Sous-objectifs principalement hiérarchiques Relations multiples entre mère et sous-Ling
+Exécutions suivies séparément Session commune ou événements isolés
+Rapports propres à chaque type Rapport commun et vues par valeur
+Collaboration sur un engagement Même modèle de données avec catégorie personne
+Architecture fonctionnelle
+Engagement → Ling mère + sous-Ling → relations de valeur / déroulement / fusion →
+événements et sessions → reporting → suivi personnel, collectif, supervision.
+Ne pas remplacer les types existants par un type universel. Chaque sous-Ling conserve son
+formulaire, son unité, son objectif et ses règles de consolidation. La combinaison est une
+structure de coordination.
+
+===== PAGE 3 =====
+
+LING  /  Réforme des combinaisons 3
+CAHIER DES CHARGES / 02
+Transformer une Ling existante
+Au premier ajout de sous-Ling, détecter la nature de la transformation et demander
+confirmation si ambiguë.
+Mode Exemple Traitement
+Première sous-Ling Pompes → Mon sport Déplacer logiquement Pompes dans la
+combinaison ; conserver son historique
+Objectif global Prière 60 min/jour Les prières du matin et autres contribuent au
+total
+Valeur mère conservée Programme 5 séances La progression des séances reste propre au
+programme
+Date Non détaillé Matin Projets Autres Total
+09/12 45 — — — 45
+10/12 60 — — — 60
+11/12 — 20 15 15 50
+Cumul 105 20 15 15 155
+Les valeurs historiques de prière ne sont pas réparties artificiellement. Une rubrique Non
+détaillé conserve les 105 minutes anciennes ; elle peut aussi accueillir des saisies globales
+futures si autorisées.
+Règle de migration
+Préserver identifiants, objectifs, dates, rapports, associations et droits. Ne pas copier les
+événements. Conserver une trace de la transformation et des versions de règles.
+
+===== PAGE 4 =====
+
+LING  /  Réforme des combinaisons 4
+CAHIER DES CHARGES / 03
+Relations multiples
+Une combinaison n’a pas une relation unique. Chaque relation identifie sa source, sa cible
+et sa règle. Plusieurs relations compatibles peuvent coexister.
+Relation Règle Exemple
+Indépendance Pas de total horizontal Pompes et abdos
+Contribution Somme de valeurs compatibles Ventes → chiffre d’affaires
+Calcul Formule explicite Bénéfice = CA − dépenses
+Performance Normaliser par objectif Ma journée : moyenne ou poids
+Fusion Réutiliser événements de commande Durée liée à une séance
+Déroulement Ordre / simultanéité / autonomie Pompes puis abdos
+Exemple de relations coexistantes
+Arachides 150 000 + haricots 200 000 + maïs 250 000 = CA 600 000 FCFA.
+Dépenses 350 000 FCFA : indépendantes du CA. Bénéfice = 250 000 FCFA ; marge = 41,7
+%.
+Jours d’ouverture : Ling Exécution ; durée d’ouverture : fusion avec ouverture et
+fermeture. Aucun total mélangeant argent, jours et minutes.
+Interdire les cycles de calcul, les unités incompatibles et les contributions multiples d’un
+même événement au même total. Les règles de fusion sont indépendantes des règles de
+valeur.
+
+===== PAGE 5 =====
+
+LING  /  Réforme des combinaisons 5
+CAHIER DES CHARGES / 04
+Création et paramétrage
+L’utilisateur liste d’abord ses engagements. La saisie intelligente détecte les types, les
+unités, les objectifs et les horaires ; les paramètres détaillés restent accessibles au clic.
+01 / Créer une combinaison
+Mon sport quotidien
+Faire du sport 30 min à 8h chaque jour
++ Pompes 3 par jour ↵
++ Abdos 5 par jour ↵
+Exécuté • Exécution (proposée)
+Durée • 30 min (proposée)
+[ Ajouter une Ling existante ]
+[ Continuer ]
+02 / Paramètres de combinaison
+Valeurs : indépendantes
+Déroulement : successif, ordre libre
+Session commune : oui
+Fusion : Exécution + Durée + Début-Fin
+Horaire : 08h00 • tolérance 10 min
+Confirmation : à la clôture
+Rapports : détaillé + groupé
+[ Enregistrer ]
+Maquettes fonctionnelles : les commandes et les valeurs sont illustratives.
+Chaque ligne peut être développée : type, unité, objectif, fréquence, obligatoire/facultatif,
+formulaire de reporting. Les valeurs héritées de la mère sont proposées et modifiables.
+Associer une Ling existante sans créer de doublon.
+Paramètres avancés : clé de groupage, ordre imposé ou libre, conditions de clôture,
+commentaire, validation, relations entre sous-Ling, choix des indicateurs et tableaux. Ne
+montrer que les options pertinentes.
+
+===== PAGE 6 =====
+
+LING  /  Réforme des combinaisons 6
+CAHIER DES CHARGES / 05
+Moteur de session
+Une session est un mécanisme commun, pas un nouveau type de Ling. Elle donne une
+identité commune aux actions exécutées ensemble ou successivement.
+Mode Comportement Rapport
+Ensemble Actions dans une session commune Une ligne logique
+Successif Actions l’une après l’autre, ordre libre ou
+imposé
+Une ligne logique de session
+Indépendant Actions à des heures distinctes, sans
+session commune
+Une ligne par événement
+Mixte (option) Session et actions isolées autorisées Lignes distinctes, consolidation par
+période
+03 / Avant lancement
+Mon sport • 08h00
+Objectif : 30 minutes
+Pompes 3 • Abdos 5
+Heure réelle : 08h12
+[ COMMENCER ]
+04 / Session active
+Début : 08h12 • retard 12 min
+Chrono : 00:35:00
+Pompes : 3/3 [−] [+]
+Abdos : 4/5 [−] [+]
+[ TERMINER ]
+Maquettes fonctionnelles : les commandes et les valeurs sont illustratives.
+Commencer crée la session et enregistre le début ; Terminer enregistre la fin et confirme
+selon la règle. Les actions peuvent avoir leurs propres horodatages. Ne pas confondre
+durée écoulée et durée effective si des pauses sont gérées.
+
+===== PAGE 7 =====
+
+LING  /  Réforme des combinaisons 7
+CAHIER DES CHARGES / 06
+Fusion : une seule manipulation
+La fusion est une relation d’exécution. Une Ling fusionnée garde son type, sa valeur et ses
+objectifs, mais exploite les événements de la Ling cible.
+Événement Exécution Durée Début-Fin
+Commencer Début réel, retard Démarrer chrono Début réel
+Pause / reprise* État session Suspendre / reprendre Conserver bornes
+Terminer Confirmer selon règle Arrêter chrono Fin réelle
+Annuler Non confirmé Conserver brouillon Tracer annulation
+Exemple : sport à 8h
+08h12 : lancement unique. Exécution détecte 12 min de retard ; Durée démarre ;
+Début-Fin enregistre 08h12.
+08h47 : clôture unique. Durée = 35 min ; Début-Fin = 08h12–08h47 ; Exécuté = 1 si la
+condition est satisfaite.
+Réutiliser les commandes déjà présentes dans Programme, Chronomètre ou autres types.
+Si aucune commande n’existe, ajouter Commencer / Terminer seulement si nécessaire.
+Une fusion peut viser toute la combinaison ou une sous-Ling particulière.
+* Gestion des pauses et reprise : proposition à valider selon les capacités actuelles.
+
+===== PAGE 8 =====
+
+LING  /  Réforme des combinaisons 8
+CAHIER DES CHARGES / 07
+Ling Exécution
+Type officiel : Ling Exécution. « Exécuté » est un nom de sous-Ling ; Fait / Non fait sont des
+valeurs, pas un type.
+Paramètre Options
+Objectif Nombre d’occurrences par jour, semaine, mois ou période
+Horaire Libre, fixe, plage, heure limite
+Tolérance Minutes de retard ; avance autorisée selon règle
+Confirmation Directe, lancement, clôture, actions obligatoires, validation
+Fusion Cible et événement déclencheur
+Reporting Commentaire, justification, rappels et validation
+Prévu 08h00 Réel Valeur Statut
+Tolérance 10 min 07h55 1 En avance autorisée
+08h00 1 À l’heure
+08h07 1 Retard toléré
+08h12 1 Retard non toléré
+Échéance passée — 0 Non exécuté
+Échéance future — — En attente
+Le retard ne supprime jamais une réalisation réelle. Distinguer lancement, confirmation et
+clôture ; un lancement seul ne vaut pas réalisation si la règle exige la fin. Ne compter une
+occurrence qu’une fois.
+
+===== PAGE 9 =====
+
+LING  /  Réforme des combinaisons 9
+CAHIER DES CHARGES / 08
+Durée et Début-Fin
+Les deux types peuvent exploiter les mêmes événements sans multiplier les saisies. Ils
+répondent cependant à des besoins différents.
+Type Valeur / objectif Exécution et reporting
+Durée Temps mesuré, ex. 30 min/jour Chrono ou saisie ; durée effective ; cumul
+et taux
+Début-Fin Bornes temporelles, délai ou temps
+écoulé
+Début, fin, échéance ; intervalle et état
+Exécution 1/0 par occurrence Réalisation, ponctualité, régularité
+05 / Durée fusionnée
+Objectif : 30 min
+Chrono : 35 min
+Performance : 116,7 %
+Source : session sport
+Aucun bouton supplémentaire
+06 / Début-Fin fusionnée
+Début prévu : 08h00
+Début réel : 08h12
+Fin réelle : 08h47
+Temps écoulé : 35 min
+Source : même session
+Maquettes fonctionnelles : les commandes et les valeurs sont illustratives.
+Si une activité nécessite un chrono propre (ex. étirements 5 min), elle peut disposer de son
+propre intervalle à l’intérieur de la session. Ne pas additionner automatiquement des
+durées qui se chevauchent. Les heures de début et fin ne se somment pas.
+
+===== PAGE 10 =====
+
+LING  /  Réforme des combinaisons 10
+CAHIER DES CHARGES / 09
+Ling mère Programme
+La Ling Programme conserve son type et sa valeur principale : séances réalisées / séances
+prévues. Elle organise les sous-Ling selon leur moment dans le parcours.
+Moment Sous-Ling Relation
+Avant séance Préparer supports (Todo List) Préparation de la prochaine
+séance
+Pendant Présence (Exécution), Durée, Début-Fin Fusion avec lancement / clôture
+Pendant Exercices (Comptage) Valeur indépendante
+Inter-séance Révision (Durée), travaux (Todo List) Exécutions isolées
+Tout le programme* Objectif transversal Contribution ou indépendance
+07 / Programme en cours
+Formation Excel • 2/5 séances
+INTER-SÉANCE 2 → 3
+Progression : 40 %
+Révision : 60/100 min
+Travaux : 2/3
+Prochaine séance : 15 déc. 18h
+[ Préparer la séance ]
+08 / Séance 3
+Tableaux croisés dynamiques
+Préparation : 2/3
+[ LANCER LA SÉANCE ]
+Chrono / présence / horaires fusionnés
+Exercices : 4/5
+[ TERMINER LA SÉANCE ]
+Maquettes fonctionnelles : les commandes et les valeurs sont illustratives.
+La clôture ouvre l’inter-séance et produit le rapport. Une activité inter-séance ne relance
+pas la séance précédente. Une séance compte +1 uniquement après confirmation. *
+Moment transversal et sélection de séances : propositions.
+
+===== PAGE 11 =====
+
+LING  /  Réforme des combinaisons 11
+CAHIER DES CHARGES / 10
+Rapport après exécution
+Le Reporting Form reste le cœur de Ling. Il s’adapte aux types et relations présents ; les
+champs inutiles sont masqués.
+09 / Rapport sport
+Exécution enregistrée
+Valeur ajoutée : +1 séance
+Cumul : 10/31 • 32,3 %
+Rythme : 10/12 • 83,3 %
+Début 08h12 • Fin 08h47
+Retard : 12 min (tol. 10)
+Durée : 35/30 min • 116,7 %
+Pompes 3/3 • Abdos 4/5
+10 / Compléter le rapport
+Appréciation : séance réalisée ; objectif abdos
+incomplet.
+Commentaire : …
+Justification du retard : …
+Photos / pièces jointes si activées
+[ Envoyer le rapport ]
+[ Consulter historique ]
+Maquettes fonctionnelles : les commandes et les valeurs sont illustratives.
+Afficher valeur ajoutée, part de l’objectif global, valeur cumulée, rythme à date, résultats
+par sous-Ling, appréciation et commentaire. Le rapport ne doit pas inventer un total entre
+unités différentes.
+En mode groupe, appliquer les droits de consultation et de validation. Enregistrer une
+version du rapport et permettre les corrections tracées sans dupliquer la réalisation.
+
+===== PAGE 12 =====
+
+LING  /  Réforme des combinaisons 12
+CAHIER DES CHARGES / 11
+Historique : valeurs indépendantes
+Exemple sport : objectif quotidien 3 pompes, 5 abdos, une exécution. Les lignes groupées
+partagent une session ; les actions isolées ont chacune leur heure.
+Date / heure Exécuté Pompes Abdos
+28/11 08h00 1 3 5
+29/11 08h15 1 4 6
+30/11 08h05 1 3 5
+01/12 08h15 — 3 —
+01/12 18h30 1 — 5
+02/12 08h00 — 3 —
+02/12 12h30 1 — 6
+03/12 08h10 — 2 —
+Groupage Exécuté Pompes Abdos
+Novembre 3 10 16
+Décembre au 03 2 8 11
+Cumul 5 18 27
+La confirmation est ici enregistrée lors de la dernière action obligatoire. Le 3 décembre
+reste en cours dans cet exemple. Un tiret signifie absence de valeur, pas zéro. Les totaux
+verticaux sont propres à chaque colonne ; aucun total horizontal.
+
+===== PAGE 13 =====
+
+LING  /  Réforme des combinaisons 13
+CAHIER DES CHARGES / 12
+Historique : calculs et performance
+Les valeurs additionnables conservent chacune leur colonne et alimentent une colonne de
+total. Les ratios sont recalculés à chaque niveau.
+Date Arachides Haricots Maïs Total FCFA
+28/11 15 000 8 000 20 000 43 000
+29/11 10 000 12 000 30 000 52 000
+30/11 20 000 5 000 25 000 50 000
+01/12 25 000 15 000 30 000 70 000
+02/12 10 000 20 000 15 000 45 000
+Novembre 45 000 25 000 75 000 145 000
+Décembre (2 j) 35 000 35 000 45 000 115 000
+Cumul 80 000 60 000 120 000 260 000
+Période CA Dépenses Bénéfice Marge
+Nov. 100 000 60 000 40 000 40 %
+Déc. 200 000 150 000 50 000 25 %
+Total 300 000 210 000 90 000 30 %
+Ma journée : prière 30/30 min, lecture 15/20 pages, sport 1/1, prospects 3/5, formation
+30/60 min. Performance à poids égaux = (100 + 75 + 100 + 60 + 50)/5 = 77 %.
+Pondération et plafonnement configurables après validation.
+
+===== PAGE 14 =====
+
+LING  /  Réforme des combinaisons 14
+CAHIER DES CHARGES / 13
+Dashboards et groupages
+Le moteur doit permettre de passer du détail au jour, à la semaine, au mois, au trimestre, à
+l’année ou à une période personnalisée, avec filtres et accès au détail.
+11 / Dashboard sport
+Réalisation : 5/6 attendues
+Pompes : 18/18 • 100 %
+Abdos : 27/30 • 90 %
+Ponctualité : selon événements confirmés
+[ Jour ] [ Mois ] [ Personne ]
+Historique et tendances
+12 / Dashboard commerce
+CA : 600 000 / 1 000 000
+Progression : 60 %
+Dépenses : 350 000
+Bénéfice : 250 000
+Marge : 41,7 %
+[ Détail par produit ]
+Maquettes fonctionnelles : les commandes et les valeurs sont illustratives.
+Consolidation : somme pour comptage, durée et montants compatibles ; nombre
+d’occurrences pour Exécution ; dernière valeur, moyenne ou variation selon le type
+Évolution ; ratios recalculés ; bornes temporelles selon leur sens. Les objectifs sont évalués
+selon leur version et leur période.
+Ponctualité = réalisations dans les délais / réalisations avec contrainte horaire. Discipline
+intégrale = réalisations dans les délais / occurrences attendues échues avec contrainte. Les
+échéances futures et heures libres sont exclues des dénominateurs horaires.
+
+===== PAGE 15 =====
+
+LING  /  Réforme des combinaisons 15
+CAHIER DES CHARGES / 14
+Transformer en suivi de groupe
+Une combinaison devient collaborative en ajoutant la catégorie « Réalisé par » aux
+données, et les règles de participation et de visibilité. Ne pas reconstruire les valeurs.
+13 / Partager une Ling
+Mon sport quotidien
+[ Faire en groupe ]
+[ Attribuer à quelqu’un ]
+[ Partager le modèle ]*
+14 / Configurer le groupe
+Nom : Sport ensemble
+Objectifs : individuels / collectifs
+Règles d’exécution et rapports
+Droits : membres / superviseur
+Tableau : collectif + individuel
+[ Générer le lien d’invitation ]
+Maquettes fonctionnelles : les commandes et les valeurs sont illustratives.
+Le protocole partagé présente les objectifs, horaires, règles, données visibles,
+responsabilités et conditions de validation. Le destinataire accepte ou décline. Après
+acceptation, la Ling apparaît dans ses engagements ; ses exécutions alimentent le même
+suivi collectif.
+La catégorie personne identifie l’exécutant réel ; distinguer la personne qui saisit ou valide.
+Les catégories agence, projet, chantier, etc. utilisent le même principe. * Partage de
+modèle indépendant : proposition complémentaire.
+
+===== PAGE 16 =====
+
+LING  /  Réforme des combinaisons 16
+CAHIER DES CHARGES / 15
+Rapports de groupe
+Exemple de sport : chaque membre a un objectif journalier de 3 pompes et 5 abdos. Les
+actions isolées restent séparées dans le détail.
+Date / heure Personne Exécuté Pompes Abdos
+01/12 06h Arnaud 1 3 5
+01/12 06h30 Paul 1 4 5
+01/12 07h David 1 3 —
+01/12 18h David — — 5
+02/12 06h10 Arnaud 1 3 6
+02/12 06h40 Paul 1 2 4
+03/12 06h Arnaud 1 3 5
+03/12 07h David 1 4 6
+Décembre 1–3 Exécuté Pompes Abdos
+Arnaud 3 9 16
+Paul 2 6 9
+David 2 7 11
+Total 7 22 36
+Objectif collectif 9 27 45
+Performance 77,8 % 81,5 % 80 %
+Hypothèse : tous les membres sont inscrits pendant les trois jours. La confirmation de
+David est ici au premier événement, selon une règle différente de l’exemple page 12. La
+règle doit être explicite. Les objectifs collectifs tiennent compte des dates d’adhésion.
+
+===== PAGE 17 =====
+
+LING  /  Réforme des combinaisons 17
+CAHIER DES CHARGES / 16
+Attribution nominative
+L’attribution est une invitation ciblée à exécuter une Ling pour le compte d’un responsable.
+Le nom saisi initialement est provisoire.
+15 / Attribuer
+Ling : dépenses chantier
+Destinataire prévu : Paul
+Objectif et fréquence
+Rapport : montant + justificatif
+Droits de supervision
+[ Générer le lien ciblé ]
+16 / Confirmer identité
+Invitation : Paul
+Compte ayant accepté : Paul N. Mbarga
+Statut : confirmation requise
+[ Confirmer l’association ]
+[ Refuser / corriger ]
+Maquettes fonctionnelles : les commandes et les valeurs sont illustratives.
+Le destinataire voit le protocole avant d’accepter. Le responsable confirme la
+correspondance entre le nom prévu et le compte réel. Utiliser ensuite l’identifiant stable du
+compte ; conserver le nom provisoire et l’historique. Un lien ouvert ne prouve pas une
+identité.
+La validation de l’identité et la validation d’un rapport sont deux actions distinctes. Prévoir
+les états à faire, accepté, en cours, rapport transmis et validé selon le workflow du type
+concerné.
+
+===== PAGE 18 =====
+
+LING  /  Réforme des combinaisons 18
+CAHIER DES CHARGES / 17
+Invitations et suivi des partages
+Centraliser les liens créés, leurs usages et les intégrations réellement effectuées.
+Distinguer ouverture, acceptation, confirmation et intégration.
+17 / Protocole reçu
+Sport ensemble
+Objectifs : 3 pompes, 5 abdos/jour
+Règles : 06h, tolérance 15 min
+Rapports visibles au superviseur
+[ Accepter ] [ Décliner ]
+18 / Mes partages
+Sport ensemble • Groupe
+Ouvertures : 12 • Intégrations : 5
+Dépenses chantier • Attribution
+Accepté • identité à confirmer
+[ Détail du lien ]
+[ Révoquer le lien ]
+Maquettes fonctionnelles : les commandes et les valeurs sont illustratives.
+État Signification
+Créé / ouvert Lien généré / consultation observée
+Accepté / décliné Décision d’un compte identifié
+À confirmer Association nominative à vérifier
+Intégré / actif Adhésion effective / activité enregistrée
+Expiré / révoqué Lien inutilisable pour de nouvelles adhésions
+Ne pas assimiler ouvertures à personnes uniques. Un modèle partagé crée une copie
+indépendante si cette option est retenue ; ses données privées ne remontent pas au
+créateur par défaut. Révoquer un lien ne supprime pas automatiquement les adhésions
+existantes.
+
+===== PAGE 19 =====
+
+LING  /  Réforme des combinaisons 19
+CAHIER DES CHARGES / 18
+Architecture logique des données
+Le rapport à plusieurs colonnes est une vue logique. Il ne nécessite pas de créer une
+colonne physique pour chaque sous-Ling.
+Entité logique Informations essentielles
+Ling ID, type, unité, objectif, fréquence, propriétaire, version
+Combinaison / membre Mère, sous-Ling, rôle, obligatoire, moment programme
+Relation Source, cible, type, formule, poids, événements, version
+Session ID, combinaison, occurrence, début, fin, état, acteur
+Événement / valeur ID, Ling, session facultative, date réelle, valeur, unité, acteur, source
+Occurrence Échéance, attendu, état, confirmation, règle historique
+Programme Séance, cycle, inter-séance, dates prévues et réelles
+Groupe / adhésion Compte, rôle, dates, protocole accepté, droits
+Invitation Lien, cible, état, événements, compte confirmé
+Rapport Références aux événements, commentaire, pièces, validation
+Conserver les événements sources immuables ou versionnés ; les vues calculées sont
+reproductibles. Utiliser une clé d’idempotence pour les commandes fusionnées. Les règles
+de droits sont séparées des règles de calcul. La structure physique doit être adaptée au
+code existant.
+
+===== PAGE 20 =====
+
+LING  /  Réforme des combinaisons 20
+CAHIER DES CHARGES / 19
+Plan de développement
+Procéder par étapes, en préservant les écrans et fonctionnalités existants autant que
+possible.
+Phase Travaux / résultat attendu
+1. Audit Inventorier types, données, rapports, commandes, groupes ; repérer
+migrations nécessaires
+2. Modèle Relations multiples, membres, sessions, occurrences, versions ; compatibilité
+anciennes Ling
+3. Création Saisie intelligente, association existante, trois transformations, aperçu
+4. Exécution Modes ensemble/successif/isolé, fusion, confirmation et idempotence
+5. Reporting Rapport commun, pivot, groupage, objectifs, ratios, drill-down
+6. Programme Moments avant/pendant/inter-séance, réutilisation des commandes
+7. Collaboration Catégorie personne, protocoles, liens, attribution, droits et supervision
+8. Vérification Tests de migration, calculs, accès, doublons, parcours et régression
+Consigne développeur IA
+Auditer avant de modifier. Réutiliser les composants et les moteurs existants. Ne pas
+renommer arbitrairement les types ni supprimer des données. Livrer par incréments
+testables et signaler les incompatibilités avant migration.
+
+===== PAGE 21 =====
+
+LING  /  Réforme des combinaisons 21
+CAHIER DES CHARGES / 20
+Critères de recette et décisions
+Les scénarios suivants doivent être vérifiés de bout en bout avant de considérer la réforme
+terminée.
+Test Résultat attendu
+Transformation Historique initial intact dans chacun des trois modes
+Session sport Une ligne, 3/5 valeurs indépendantes, aucun total artificiel
+Actions isolées Lignes horodatées distinctes ; regroupement mensuel correct
+Ventes Total horizontal et vertical exact ; marge recalculée
+Fusion Un lancement / une clôture ; aucune valeur dupliquée
+Retard Réalisé = 1 même hors tolérance ; ponctualité séparée
+Programme Une séance confirmée = +1 ; inter-séance autonome
+Groupe Même événement personnel et collectif ; droits respectés
+Attribution Nom provisoire puis compte confirmé ; trace conservée
+Correction Rapport recalculé, historique et version conservés
+À valider : pondérations et plafonds de performance, pauses, confirmation par défaut,
+mode mixte, cycles de programme, partage de modèle, règles d’expiration et de
+revalidation des protocoles. Les maquettes sont des propositions fonctionnelles, pas des
+captures de l’application.
+Sources de conception : Développement spécification Ling.txt ; Ling_Programme.pdf ; échanges de
+conception de la réforme. Le présent document précise et remplace les anciennes règles de combinaison
+lorsqu’elles sont incompatibles. Aucun audit du dépôt applicatif n’a été effectué.

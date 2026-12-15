@@ -1,0 +1,439 @@
+
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 1
+POWER APPS+
+CAHIER DES CHARGES D’IMPLÉMENTATION — VERSION 2.0
+DeepSeek Harness  Spécification fonctionnelle, visuelle, technique et protocole ZIP  2 décembre 2026
+Mission : permettre à un concepteur non développeur d’explorer une application créée par IA, d’annoter
+librement ses fenêtres et parcours, de transmettre les corrections dans un ZIP interopérable, puis de
+comparer et valider les retours de l’IA développeur.
+Document normatif : les 12 captures de référence, le logo et l’icône fournis sont des références obligatoires de
+réalisation. Reproduire leur langage visuel, les blocs et les parcours décrits, en adaptant les dispositions aux écrans
+mobile, tablette et ordinateur. Les captures sont des maquettes d’intention, non des preuves d’un produit fonctionnel.
+Livraison attendue : code source exécutable, tests, jeu de démonstration F4, générateur/validateur ZIP, exemples
+aller-retour et documentation. Aucune fonctionnalité décrite ne doit être simulée par un bouton inactif.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 2
+1. Règles impératives et périmètre
+ Application web responsive mobile-first, installable en PWA si possible ; navigation clavier, souris et tactile.
+ Quatre espaces de premier niveau : Projets, Maquette/Studio, Travaux, Validation/Échanges. Les écrans 1 à 12 sont
+des vues et parcours de ces espaces, non douze onglets permanents.
+ Trois informations principales au premier regard ; détails, propriétés et aides dans des panneaux ou modales à la
+demande.
+ Une seule source de vérité par projet : identifiants stables, version de référence, graphes de navigation, demandes,
+images et décisions.
+ Ne jamais confondre image statique, simulation déclarative, prévisualisation issue du code et comportement réel
+testé. Afficher le niveau de fidélité.
+ Le ZIP de départ vierge ne contient pas l’application réelle : l’IA développeur doit le compléter à partir du code/projet
+source, selon le contrat.
+ L’application ne modifie pas automatiquement le code de production : elle transmet des instructions, vérifie les
+retours et conserve les décisions.
+ Toutes les données de démonstration et les pourcentages des captures sont illustratifs ; ne pas les coder en dur.
+Critères d’acceptation globaux
+ Créer un projet, exporter son ZIP d’amorçage, l’enrichir, l’importer et parcourir au moins 12 écrans/branches d’un
+exemple F4.
+ Créer une demande sur une carte ISF, joindre une image « à l’identique » ou « inspiration », insérer une nouvelle
+fenêtre au clic et définir un embranchement.
+ Exporter la demande, importer un retour, comparer les changements et refuser une tentative sans perdre l’historique.
+ Retrouver toute demande depuis son indicateur cumulé dans le Studio et depuis la liste des travaux.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 3
+2. Architecture fonctionnelle et parcours de bout en bout
+Nouveau projet → ZIP d’amorçage → IA développeur complète le ZIP avec la structure réelle → import de la maquette
+→ navigation et Studio → demandes contextualisées → travaux → export ZIP → IA corrige son application et renvoie
+un ZIP synchronisé → import sécurisé → analyse des différences → inspection/test → validation ou refus → cycle
+suivant.
+Entités indispensables
+Entité Rôle
+Projet Identité, préférences, propriétaire, versions, métriques.
+Écran / composant ID stable, type, propriétés, design, données, références.
+Interaction / parcours Source, déclencheur, condition, destination, transition.
+Demande Cible, description, intention, référence image, priorité, statut.
+Échange / tentative Export, retour, base, preuves, décisions et refus.
+Artefact Images, croquis, captures, pièces jointes, hashes.
+Modèle de navigation
+Un graphe orienté, non une simple liste. Un écran peut être atteint depuis plusieurs points ; un élément peut ouvrir une
+modale, une nouvelle page, un panneau ou exécuter une action. Le Studio affiche une projection hiérarchique
+navigable du graphe, avec liens croisés et protection contre les boucles.
+États des demandes
+Brouillon → À transmettre → Envoyée → Réponse reçue → À vérifier → Validée / Refusée / À ajuster / Non traitée /
+Abandonnée. Chaque transition conserve auteur, date, version et commentaire. « Conforme détecté » n’est jamais «
+Validé par l’utilisateur ».
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 4
+3.1 — Fenêtre 1 : Accueil — Mes projets
+Référence visuelle obligatoire : reprendre la hiérarchie, les groupes de commandes, les libellés métier et le style de cette capture.
+Réorganiser les colonnes sans réduire la lisibilité sur mobile.
+Contenu et intention
+Afficher les projets actifs sous forme de cartes avec nom, progression, travaux prioritaires et bouton Nouveau projet.
+Interactions à implémenter
+Toucher une carte ouvre son tableau de bord ; Nouveau projet crée un ID et un ZIP d’amorçage ; filtres et recherche
+doivent fonctionner.
+Garde-fou / recette
+Ne pas inventer de projet réel ; les exemples sont des données de démonstration.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 5
+3.2 — Fenêtre 2 : Tableau de bord F4
+Référence visuelle obligatoire : reprendre la hiérarchie, les groupes de commandes, les libellés métier et le style de cette capture.
+Réorganiser les colonnes sans réduire la lisibilité sur mobile.
+Contenu et intention
+Afficher parcouru, validations, corrections demandées, corrections validées, allers-retours IA et évolution.
+Interactions à implémenter
+Chaque indicateur est cliquable et ouvre une liste filtrée justifiant le numérateur et le dénominateur ; accès Maquette,
+Studio, Travaux, Export.
+Garde-fou / recette
+Définir précisément les formules et conserver des dénominateurs distincts.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 6
+3.3 — Fenêtre 3 : Maquette interactive
+Référence visuelle obligatoire : reprendre la hiérarchie, les groupes de commandes, les libellés métier et le style de cette capture.
+Réorganiser les colonnes sans réduire la lisibilité sur mobile.
+Contenu et intention
+Afficher la fenêtre de l’application au plus près de son interface réelle et un accès discret aux outils de correction.
+Interactions à implémenter
+Les clics sur éléments exécutent les interactions déclarées ; le mode sélection suspend la navigation pour choisir une
+cible ; retour vers Studio à position conservée.
+Garde-fou / recette
+Les actions indisponibles ou non simulables doivent être signalées, jamais feintes.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 7
+3.4 — Fenêtre 4 : Studio hiérarchique
+Référence visuelle obligatoire : reprendre la hiérarchie, les groupes de commandes, les libellés métier et le style de cette capture.
+Réorganiser les colonnes sans réduire la lisibilité sur mobile.
+Contenu et intention
+Arbre repliable des écrans, fonctions, éléments et chemins, avec compteurs cumulés et aperçu de la fenêtre
+sélectionnée.
+Interactions à implémenter
+Clic simple ouvre/referme une branche ; double-clic ouvre la fenêtre ; sur mobile bouton Ouvrir ; clic sur badge affiche
+la liste des demandes de la branche en modale.
+Garde-fou / recette
+Compter les demandes uniques dans le sous-graphe ; éviter les doubles comptes en cas de liens multiples.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 8
+3.5 — Fenêtre 5 : Atelier de modification
+Référence visuelle obligatoire : reprendre la hiérarchie, les groupes de commandes, les libellés métier et le style de cette capture.
+Réorganiser les colonnes sans réduire la lisibilité sur mobile.
+Contenu et intention
+Sélection visuelle d’une carte ou d’un bouton, ici ISF ; actions Modifier, Ajouter une fenêtre au clic, Modifier parcours,
+Supprimer, Consulter.
+Interactions à implémenter
+Choisir une action lance un assistant court ; attacher une image et une description ; ajouter la demande à Travaux
+avec ID et contexte précis.
+Garde-fou / recette
+Supprimer l’élément, son action et sa destination sont trois opérations distinctes.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 9
+3.6 — Fenêtre 6 : Mes travaux
+Référence visuelle obligatoire : reprendre la hiérarchie, les groupes de commandes, les libellés métier et le style de cette capture.
+Réorganiser les colonnes sans réduire la lisibilité sur mobile.
+Contenu et intention
+Afficher les tâches par projet et état ; cartes de tâche avec fenêtre, description, priorité et raccourci.
+Interactions à implémenter
+Filtres et statuts actifs ; ouvrir une tâche revient exactement à l’écran, au composant et à la version concernés ; reprise
+de brouillon.
+Garde-fou / recette
+Les compteurs et les totaux doivent rester cohérents avec le tableau de bord.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 10
+3.7 — Fenêtre 7 : Détail d’une fenêtre — exemple ISF
+Référence visuelle obligatoire : reprendre la hiérarchie, les groupes de commandes, les libellés métier et le style de cette capture.
+Réorganiser les colonnes sans réduire la lisibilité sur mobile.
+Contenu et intention
+Montrer une fiche riche de l’ISF, ses facteurs, recommandations, historique et actions d’édition.
+Interactions à implémenter
+Modifier, Ajouter une fenêtre au clic, Supprimer et Modifier parcours agissent sur l’élément sélectionné et non sur tout
+le projet.
+Garde-fou / recette
+Cette capture illustre une fenêtre de détail F4 ; ne pas confondre son contenu métier avec les commandes POWER
+APPS+.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 11
+3.8 — Fenêtre 8 : Assistant — Ajouter une fenêtre au clic
+Référence visuelle obligatoire : reprendre la hiérarchie, les groupes de commandes, les libellés métier et le style de cette capture.
+Réorganiser les colonnes sans réduire la lisibilité sur mobile.
+Contenu et intention
+Visualiser Focus → ISF → Nouvelle fenêtre → étape suivante optionnelle.
+Interactions à implémenter
+Choisir image, description ou écran existant ; définir déclencheur, contenu, comportement et suite ; permettre de
+rallonger ou bifurquer le parcours.
+Garde-fou / recette
+Si ISF a déjà une destination, demander remplacer, insérer avant, ou ajouter un autre chemin conditionnel.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 12
+3.9 — Fenêtre 9 : Préparer et exporter le ZIP
+Référence visuelle obligatoire : reprendre la hiérarchie, les groupes de commandes, les libellés métier et le style de cette capture.
+Réorganiser les colonnes sans réduire la lisibilité sur mobile.
+Contenu et intention
+Lister demandes nouvelles, refusées à reprendre, partielles ; vérifier les pièces et la cohérence ; afficher le contenu du
+paquet.
+Interactions à implémenter
+Cocher/décocher des demandes ; prévisualiser ; options ZIP ; générer et télécharger le fichier signé par hash et
+version de base.
+Garde-fou / recette
+Bloquer uniquement les erreurs bloquantes ; expliciter les avertissements.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 13
+3.10 — Fenêtre 10 : Importer le ZIP corrigé
+Référence visuelle obligatoire : reprendre la hiérarchie, les groupes de commandes, les libellés métier et le style de cette capture.
+Réorganiser les colonnes sans réduire la lisibilité sur mobile.
+Contenu et intention
+Zone de dépôt et sélection de fichier ; résumé de la version et des contrôles de conformité.
+Interactions à implémenter
+Vérifier manifeste, schéma, ID projet, échange, base, hashes et sécurité ; analyser sans écraser la version existante.
+Garde-fou / recette
+Ne pas annoncer des différences avant l’analyse effective ; gérer retours partiels et erreurs.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 14
+3.11 — Fenêtre 11 : Rapport des différences
+Référence visuelle obligatoire : reprendre la hiérarchie, les groupes de commandes, les libellés métier et le style de cette capture.
+Réorganiser les colonnes sans réduire la lisibilité sur mobile.
+Contenu et intention
+Synthèse par demandes conformes détectées, partielles, non traitées et changements supplémentaires ; filtres et liste.
+Interactions à implémenter
+Chaque Examiner ouvre la comparaison contextualisée ; toutes les catégories filtrables ; détails des preuves et
+incertitudes.
+Garde-fou / recette
+Ne pas confondre nombre de demandes et nombre de changements : ils peuvent différer.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 15
+3.12 — Fenêtre 12 : Comparateur avant/après
+Référence visuelle obligatoire : reprendre la hiérarchie, les groupes de commandes, les libellés métier et le style de cette capture.
+Réorganiser les colonnes sans réduire la lisibilité sur mobile.
+Contenu et intention
+Avant V5 et après V6, demande initiale, référence, différences, test rapide et décisions.
+Interactions à implémenter
+Ouvrir le parcours réel simulé à la cible ; basculer avant/après ; Valider, À ajuster ou Refuser avec commentaire et
+image ; passer à la demande suivante.
+Garde-fou / recette
+Sur mobile comparer par bascule, sur tablette/PC côte à côte ; aucune validation automatique.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 16
+4. Logo, icône et règles de fidélité visuelle
+Les deux visuels ci-dessous sont des ressources obligatoires : ne pas remplacer l’identité POWER APPS+ par un logo
+générique. Fournir les versions adaptées aux fonds clairs et foncés et une icône carrée pour PWA.
+Les captures sont des références obligatoires, mais contiennent des données et des nombres de démonstration,
+parfois incohérents entre écrans. La logique calculée et les règles d’accessibilité priment sur ces chiffres illustratifs. Ne
+pas figer des métriques fictives.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 17
+5. Éditeur léger, images et liberté de parcours
+Éditer une fenêtre ou un composant
+ Toucher la cible ; choisir Design, Informations, Comportement, Formule, Parcours, Supprimer ou Consulter.
+ Mode Design : joindre une image et préciser « à l’identique » ou « inspiration », annoter, déplacer, remplacer,
+redimensionner, modifier ordre, couleurs et texte.
+ Mode Informations : changer labels, données affichées, règles de calcul déclaratives et conditions de visibilité.
+ Mode Parcours : créer un écran/modale depuis n’importe quel composant, choisir la destination existante ou
+nouvelle, le déclencheur et les conditions.
+ Chaque écran nouvellement demandé peut être « à positionner » et reste dans les travaux jusqu’à insertion explicite.
+ Conserver les éléments validés hors du périmètre modifié ; afficher l’impact probable sur les parcours voisins.
+Description d’une nouvelle fenêtre
+Chaque nouvelle fenêtre doit avoir ID, nom, type (page, modale, bottom-sheet), écran source, composant
+déclencheur, intention, image éventuelle, mode de fidélité, contenu, données, actions cliquables, destinations,
+retour/fermeture, conditions et critères d’acceptation.
+Simulation des formules
+Exécuter seulement un sous-ensemble déclaratif autorisé (arithmétique, comparaison, conditions, agrégats sur
+données fictives). Ne jamais exécuter de code arbitraire fourni par ZIP. Afficher les entrées de test, les résultats
+attendus et les limites de simulation.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 18
+6. Contrat ZIP — format normatif v1
+Un ZIP doit être lisible et modifiable par l’IA développeur sans ambiguïté. POWER APPS+ produit un paquet
+d’amorçage, puis un paquet de demandes. L’IA retourne un paquet enrichi synchronisé avec son application réelle.
+Tous les chemins sont relatifs et validés.
+Arborescence minimale
+manifest.json
+project/project.json
+model/screens.json
+model/components.json
+model/interactions.json
+model/rules.json
+requests/requests.json
+reviews/history.json
+exchange/exchange.json
+exchange/ai-response.json
+assets/references/*
+assets/previews/*
+tests/scenarios.json
+README_FOR_DEVELOPER.md
+SCHEMA_VERSION.txt
+Manifest obligatoire
+schema_version, package_kind (bootstrap | requests | response), project_id, project_name, base_version_id,
+version_id, exchange_id, created_at ISO 8601, app_source_revision, files[] avec path, sha256, media_type, size,
+producer, capabilities[] et fidelity_level. Un retour doit référencer l’ID d’échange et la version de base.
+Identifiants et compatibilité
+project_id, screen_id, component_id, interaction_id, request_id et exchange_id sont immuables. Un renommage
+modifie le label, pas l’ID. La suppression est enregistrée en tombstone. Les migrations de schéma sont versionnées et
+testées ; les champs inconnus sont préservés lorsque possible et signalés.
+Exemple de demande sérialisée
+{ "request_id":"req-isf-02", "target_id":"cmp-isf",
+"operation":"add_screen_on_click", "source_screen_id":"focus",
+"trigger":"tap", "destination_screen_id":"isf-detail",
+"reference_asset":"assets/references/isf.png",
+"reference_mode":"identical", "instructions":"Afficher score, facteurs et évolution",
+"acceptance_criteria":["Le clic ouvre la fenêtre", "Retour vers Focus"],
+"status":"to_send", "attempt_number":1 }
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 19
+7. Protocole d’aller-retour IA et comparaison
+Instructions impératives à l’IA développeur
+ Lire README_FOR_DEVELOPER.md et manifest.json avant tout changement ; compléter le ZIP d’amorçage depuis
+l’application source, sans inventer de fenêtres non observées.
+ Associer chaque écran et composant à un ID stable ; générer une prévisualisation compatible et des interactions
+déclaratives, ou indiquer explicitement les limites.
+ Traiter chaque request_id ; corriger le code réel si le projet est accessible ; mettre à jour le modèle et les captures ;
+ne pas renvoyer seulement des images.
+ Retourner ai-response.json avec, pour chaque demande : statut revendiqué, fichiers/éléments modifiés, preuves,
+tests effectués, limites, demandes non traitées et changements supplémentaires.
+ Conserver la base_version et exchange_id ; fournir la nouvelle version et les ressources complètes ; ne pas effacer
+l’historique des refus.
+Comparaison en plusieurs couches
+ Structure : écrans et composants ajoutés, modifiés, supprimés ; propriétés et chemins.
+ Comportement : interactions, conditions, destinations, règles et tests de scénarios.
+ Visuel : captures comparables à dimensions identiques, surimpression et diff perceptuel ; résultat indicatif à vérifier.
+ Traçabilité : associer chaque changement à une ou plusieurs demandes ; signaler les changements orphelins.
+ Validation humaine : l’utilisateur inspecte, teste, valide ou refuse chaque demande ; le verdict est journalisé.
+Refus et insatisfaction
+Un refus exige une raison libre ou structurée et peut comporter une image. Il augmente le nombre de tentatives
+insatisfaisantes pour la demande, sans augmenter artificiellement les allers-retours. La demande reste active jusqu’à
+validation ou abandon explicite. Le prochain ZIP transporte l’historique et les instructions corrigées.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 20
+8. Tableau de bord — définitions mathématiques
+Mesure Calcul / comportement
+% parcouru Écrans uniques visités / écrans navigables connus × 100 ; détail au clic.
+% validations Éléments soumis à validation et approuvés / éléments soumis à validation × 100.
+% corrections demandées Éléments uniques avec demande active / éléments inspectables connus × 100 ; afficher aussi
+nombre absolu.
+% corrections validées Demandes validées / demandes ayant reçu au moins une réponse × 100 ; afficher aussi
+validées / demandes totales.
+Évolution globale Indice composite configurable, par défaut ne pas le calculer sans règles explicites ; afficher
+progression des validations comme métrique primaire.
+Allers-retours IA Nombre d’échanges exportés avec retour importé et analysé.
+Tentatives insatisfaisantes Nombre de réponses refusées ou à ajuster par demande, et total projet.
+Satisfaction au 1er retour Demandes validées dès première réponse / demandes ayant reçu une première réponse ×
+100.
+Cas particuliers : si dénominateur = 0, afficher « Non disponible » plutôt que 0 % trompeur. Les nouveaux écrans
+ajoutés peuvent modifier les dénominateurs ; conserver les instantanés de version pour comparer les tendances. Les
+badges du Studio comptent les demandes uniques descendant d’une branche, y compris branches repliées.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 21
+9. Responsive : mobile, tablette, ordinateur
+Support Règles non négociables
+Mobile ≤ 599 px Une colonne ; aperçu maquette en premier ; outils dans bottom-sheet ; comparateur Avant/Après
+par onglets ; cibles ≥ 44 px ; textes corps ≥ 16 px ; aucune barre horizontale globale.
+Tablette 600–1023 px Studio arbre + aperçu si place ; panneaux repliables ; comparateur deux vues si largeur utile
+suffisante ; mode portrait utilisable.
+PC ≥ 1024 px Studio arborescence gauche + maquette droite ; atelier panneau latéral ; comparaison côte à côte
+; raccourcis clavier non obligatoires.
+Accessibilité et performance
+ Navigation clavier complète, focus visible, libellés accessibles, contraste suffisant, pas de couleur seule pour les
+statuts.
+ Respect des préférences de mouvement réduit ; animations non essentielles désactivables.
+ Chargement différé des images et branches, virtualisation des grands arbres, indicateur de progression pour
+analyses longues.
+ Autosauvegarde des brouillons, confirmation des suppressions, reprise après interruption, fonctionnement sans perte
+en cas de réseau intermittent.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 22
+10. Sécurité, robustesse et limites réelles
+ Validation stricte ZIP : taille et nombre de fichiers limités, décompression plafonnée, refus de zip-slip, liens
+symboliques, extensions exécutables et chemins absolus.
+ Vérification des hashes et du schéma ; import transactionnel, version précédente conservée et restauration possible.
+ Aucun code HTML/JS non fiable du ZIP ne s’exécute dans l’origine principale. Prévisualiser via moteur déclaratif sûr
+ou bac à sable isolé avec politique CSP restrictive.
+ Ne pas stocker de secrets/API keys dans les exports ; masquage des données personnelles dans captures et jeux de
+test.
+ Déclarer les limites : reproduire « tel que l’application réelle » exige que l’IA fournisse modèle, ressources et
+interactions fiables ; la fidélité parfaite n’est pas garantie pour toute technologie.
+ Journal d’audit des décisions, provenance des images, conservation et export des versions, droits d’accès par projet
+si multi-utilisateurs.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 23
+11. Scénarios de recette obligatoires
+T01. Créer F4 et exporter ZIP d’amorçage valide.
+T02. Compléter le ZIP depuis une application source avec au moins 5 écrans et 2 modales.
+T03. Importer et naviguer réellement entre Focus, Consultation et ISF.
+T04. Sélectionner ISF, modifier uniquement sa couleur sans toucher aux règles.
+T05. Joindre image de référence à l’identique et description de fonctionnement.
+T06. Créer une fenêtre au clic ISF et ajouter un deuxième niveau de parcours.
+T07. Ajouter une bifurcation conditionnelle et un lien vers écran existant.
+T08. Mettre une fenêtre « à positionner », puis l’insérer plus tard.
+T09. Déplier/replier Studio, compter les demandes uniques et ouvrir la modale de badge.
+T10. Depuis une tâche, retrouver la fenêtre et le composant exacts.
+T11. Exporter 3 nouvelles demandes, 1 refusée, 1 partielle.
+T12. Importer un ZIP conforme et produire les différences réelles.
+T13. Refuser un ZIP de mauvais projet, version de base ou manifest corrompu.
+T14. Détecter une modification supplémentaire non demandée.
+T15. Comparer avant/après et tester une nouvelle navigation.
+T16. Refuser une correction avec motif et image ; renvoyer la demande sans perte.
+T17. Valider au deuxième retour et afficher 2 tentatives, 1 refus.
+T18. Vérifier % parcouru, validations, demandes, corrections validées et allers-retours.
+T19. Tester sur mobile 320 px, tablette portrait et PC 1440 px.
+T20. Tester clavier, lecteur d’écran, annulation, autosauvegarde et reprise.
+
+===PAGE %d===
+
+POWER APPS+  |  Spécifications d’implémentation v2.0 24
+12. Plan de réalisation et livrables exigés
+Ordre de construction
+ Phase A : modèle de données, schéma ZIP, validateur, import/export, stockage/versioning et tests.
+ Phase B : Projets, dashboard, maquette interactive et Studio hiérarchique synchronisés.
+ Phase C : atelier d’édition léger, images, parcours, tâches et annotations.
+ Phase D : retour IA, diff multi-couches, comparateur, refus/validation et suivi des tentatives.
+ Phase E : responsive, accessibilité, sécurité, performance et recette complète.
+Livrables
+ Application exécutable et instructions de lancement ; dépôt du code source.
+ Contrat JSON Schema versionné, ZIP d’amorçage, ZIP rempli F4 et ZIP retour corrigé.
+ Moteur de prévisualisation et rapport de fidélité par fonctionnalité.
+ Tests unitaires, intégration et parcours utilisateur automatisés ; captures de validation mobile/tablette/PC.
+ Toutes les références visuelles intégrées aux ressources du projet et reprises dans l’implémentation.
+ Guide pour l’IA développeur expliquant comment compléter, corriger et retourner les ZIP.
+CONDITION DE FIN : aucune fenêtre de référence ne doit rester une simple image non interactive ; tous
+les boutons et parcours spécifiés doivent fonctionner ou être explicitement signalés comme limités,
+avec un test et une justification.

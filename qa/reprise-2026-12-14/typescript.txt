@@ -1,0 +1,5 @@
+Command: node node_modules/typescript/bin/tsc --noEmit --pretty false
+Errors: 59
+Status: not green (pre-existing snapshot state)
+
+The changed file app/GroupInviteScreen.tsx has no TypeScript error in this run.

@@ -1,0 +1,35 @@
+{
+  "baseBundle": "entry-acc0fd2283204b1d43e3ab9f240b28bb.js",
+  "baseCases": [
+    "list_calculated",
+    "counting_list",
+    "pointage",
+    "pointage_calculation",
+    "valeur_simple",
+    "counter",
+    "execution",
+    "evolution",
+    "simple",
+    "chronometer",
+    "chronocompta",
+    "rechute",
+    "program"
+  ],
+  "baseWidths": [
+    320,
+    390,
+    430
+  ],
+  "finalChange": "Sauvegarde immédiate des intitulés de choix dans les paramètres de colonnes",
+  "variantBundle": "entry-9f77c39812f0e8d6f3364f8b70a51b4f.js",
+  "variantCases": [
+    "liste calculée multiple avec budget",
+    "liste comptage texte/nombre/oui-non/choix personnalisés",
+    "valeur cumulée par différence"
+  ],
+  "variantCasesPassed": 3,
+  "finalDist": "dist-outils-natifs-choices-fix",
+  "deployment": "dpl_5SYLni411QWsdUuMovuDYpk64b3R",
+  "alias": "https://ling-restructuration-test.vercel.app/login",
+  "remoteProtection": "Vercel authentication"
+}

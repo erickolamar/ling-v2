@@ -1,0 +1,18 @@
+import ts from 'typescript';import fs from 'fs';
+const src=fs.readFileSync(new URL('../utils/executionTiming.ts',import.meta.url),'utf8');
+const js=ts.transpileModule(src,{compilerOptions:{module:'ES2020',target:'ES2020'}}).outputText;
+const m=await import('data:text/javascript,'+encodeURIComponent(js));
+let ok=0,ko=0;const t=(n,c)=>{c?ok++:(ko++,console.log('FAIL',n))};
+const at=(h)=>Date.parse(`2026-12-15T${h}:00`);
+t('late',m.executionTiming('2026-12-15','15:30',at('15:42')).kind==='late');
+t('late min',m.executionTiming('2026-12-15','15:30',at('15:42')).minutes===12);
+t('ontime',m.executionTiming('2026-12-15','15:30',at('15:33')).kind==='ontime');
+t('early',m.executionTiming('2026-12-15','15:30',at('14:00')).kind==='early');
+t('none',m.executionTiming('2026-12-15',undefined,at('14:00')).kind==='none');
+t('label',m.timingLabel(m.executionTiming('2026-12-15','15:30',at('15:42')))==='Prévu à 15:30 · + 00:12 de retard');
+t('spont',m.isSpontaneousExecution({trackingType:'execution',reporting:{frequency:'once'}}));
+t('suivi',!m.isSpontaneousExecution({trackingType:'execution',reporting:{frequency:'daily'}}));
+t('lp past',m.longPressMark('2026-12-10','2026-12-15','15:30',at('16:00'))==='ontime');
+t('lp today late',m.longPressMark('2026-12-15','2026-12-15','15:30',at('15:42'))==='late');
+t('lp today ok',m.longPressMark('2026-12-15','2026-12-15','15:30',at('15:20'))==='ontime');
+console.log(ok,'ok',ko,'ko');process.exit(ko?1:0);

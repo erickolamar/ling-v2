@@ -1,0 +1,496 @@
+
+
+===== PAGE 1 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 1
+LING
+COMBINAISON DES LING
+Spécification fonctionnelle, UX et technique pour intégration par
+DeepSeek
+Plusieurs Ling indépendantes → une lecture commune → un reporting
+consolidé
+Document de référence pour audit, conception, développement progressif et validation.
+Version du 27 novembre 2026.
+Décision centrale
+Une combinaison regroupe des Ling existantes sans modifier leurs données ni leur
+fonctionnement. Elle offre un niveau supérieur de consultation, d’analyse et de reporting.
+La consolidation homogène repose sur l’empilement des enregistrements, et non sur la
+fusion définitive des Ling.
+Deux expériences distinctes
+Homogène : même type Hétérogène : types différents
+Historique empilé, mêmes champs compatibles,
+indicateurs recalculés.
+Chronologie et tableau de bord transversaux,
+unités séparées.
+Principe UX : trois informations prioritaires maximum par écran ; détail progressif,
+accessible sur demande.
+
+===== PAGE 2 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 2
+01 Périmètre et règles non négociables
+• Une Ling garde son identifiant, son type, ses paramètres, ses exécutions, ses rapports et
+ses droits.
+• Une Ling peut figurer dans plusieurs combinaisons ; une combinaison contient au moins
+deux Ling à sa création.
+• Une combinaison n’écrit pas dans les exécutions sources lors de la consultation.
+• Un retrait ou une suppression de combinaison ne détruit aucune Ling ni aucune
+exécution.
+• Les valeurs incompatibles (minutes, pages, séances, FCFA) ne sont jamais additionnées.
+• Les pourcentages individuels ne sont jamais additionnés ; une progression globale n’est
+calculée que si une règle métier valable existe.
+• La combinaison est un regroupement de consultation ; elle ne remplace pas la relation
+hiérarchique Ling / Sous-Ling.
+Schéma conceptuel
+Ling A
+Source
+Ling B
+Source
+Ling C
+Source
+COMBINAISON : références vers les Ling + règles de lecture et de
+reporting
+Les Sous-Ling décomposent un objectif ; une combinaison rapproche des suivis existants,
+même sans dépendance hiérarchique.
+
+===== PAGE 3 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 3
+02 Combinaison homogène : fonctionnement exact
+Exemple de référence : « Ma vie de prière » rassemble trois Ling de type ChronoComptage
+: Prière du matin, Prière pour les projets, Autres prières.
+Illustration — données d’origine
+Ling source Date Durée Comptage
+Prière du matin 20/11 20 min 1
+Prière du matin 21/11 15 min 1
+Prière projets 20/11 30 min 1
+Autres prières 21/11 10 min 1
+Illustration — vue empilée, triée par date
+Date Origine Durée Comptage
+20/11 Prière du matin 20 min 1
+20/11 Prière projets 30 min 1
+21/11 Prière du matin 15 min 1
+21/11 Autres prières 10 min 1
+4 séances | 75 minutes | 3 Ling contributrices
+L’origine de chaque ligne est toujours conservée. Le total de durée et le nombre de séances
+sont calculés à partir des quatre enregistrements uniques, jamais par copie permanente
+des historiques.
+
+===== PAGE 4 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 4
+03 Compatibilité et calculs
+Reconnaissance automatique
+À la sélection des Ling, comparer leurs types techniques réels. Même type = combinaison
+homogène ; types différents = hétérogène. Ne pas demander ce choix à l’utilisateur.
+Attention : même type ne signifie pas toujours même unité
+DeepSeek doit vérifier les champs, unités, définitions de mesure et paramètres de calcul.
+Exemple : deux Ling « Valeur simple » peuvent mesurer des pages et des FCFA : leurs
+valeurs ne sont pas additionnables malgré un type identique.
+Situation Comportement
+Même type, unités compatibles Empiler les exécutions ; calculer les agrégats autorisés.
+Même type, unités incompatibles Empiler si structure compatible ; afficher valeurs par unité ;
+masquer le total non pertinent.
+Types différents Chronologie commune ; indicateurs individuels uniquement.
+Objectifs / périodes différents Ne pas fabriquer un pourcentage ou rythme global ; montrer
+les valeurs par Ling.
+Enregistrement modifié Actualiser la vue et les statistiques dérivées.
+Règles de calcul
+Calculer les totaux sur les enregistrements sources distincts. Définir par type les
+agrégations autorisées (somme, nombre, durée, moyenne pondérée si pertinente) et celles
+interdites. Les ratios et rythmes globaux nécessitent des dénominateurs et calendriers
+compatibles. Sinon : « Non applicable ».
+
+===== PAGE 5 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 5
+04 Combinaison hétérogène
+Exemple : « Mon développement personnel » associe Lecture (pages), Sport (séances) et
+Prière (minutes). La combinaison rapproche les résultats sans mélanger les unités.
+Ling Valeur affichée Progression Rythme
+Lecture 35 / 50 pages 70 % En avance
+Sport 17 / 20 séances 85 % Dans le rythme
+Prière 120 / 200 min 60 % En retard
+Vue commune ≠ score global inventé
+Historique transversal
+Créer un fil chronologique unique d’événements. Chaque événement indique date/heure,
+Ling source, type, valeur avec unité, statut et lien vers le rapport d’origine. Un clic ouvre le
+détail natif de la Ling.
+Reporting transversal
+Synthèse des Ling en avance, dans le rythme ou en retard ; liste des contributions ;
+difficultés et commentaires lorsque disponibles. Ne pas afficher un « total » numérique de
+valeurs hétérogènes. Toute pondération future fera l’objet d’une décision distincte.
+
+===== PAGE 6 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 6
+05 Parcours de création et gestion
+1. Nommer
+2. Choisir les
+Ling 3. Vérifier 4. Créer
+Écran 1 — modal de création
+Champs : nom obligatoire ; description facultative. Action principale : Continuer. Aucun
+paramétrage avancé imposé.
+Écran 2 — sélection
+Liste des Ling accessibles avec nom, type et case à cocher. Recherche si nécessaire. Au
+moins deux sélections ; éviter les doublons. Montrer discrètement le nombre sélectionné.
+Écran 3 — confirmation
+Afficher nom, Ling choisies et type automatiquement détecté. Si les unités sont
+incompatibles, avertir sans bloquer la création : les indicateurs non pertinents seront
+masqués.
+Gestion ultérieure
+Menu compact : Renommer, Modifier la description, Ajouter une Ling, Retirer une Ling,
+Paramètres, Supprimer la combinaison. Demander confirmation avant suppression et
+préciser que les Ling sources sont conservées.
+Cas de transition
+Si l’ajout ou le retrait d’une Ling change la nature homogène/hétérogène, recalculer le type
+automatiquement et adapter la présentation sans altérer les données.
+
+===== PAGE 7 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 7
+06 Interfaces mobiles — schémas fonctionnels
+Combinaison homogène : écran d’accueil
+MA VIE DE PRIÈRE
+75 min · 4 séances · 3 Ling
+[ Historique consolidé ] [ Rapport ]
+Prière du matin → 35 min
+Prière projets → 30 min
+Autres prières → 10 min
+Illustration de structure, non maquette graphique définitive. Les indicateurs de tête varient
+selon le type et leur pertinence.
+Combinaison hétérogène : écran d’accueil
+MON DÉVELOPPEMENT PERSONNEL
+3 Ling suivies · 1 Ling en retard
+Lecture 70 % En avance ›
+Sport 85 % Dans le rythme ›
+Prière 60 % En retard ›
+[ Historique ] [ Rapport ]
+Navigation attendue : Combinaison → Ling → Exécution / rapport ; retour contextuel vers la
+combinaison. Actions secondaires dans un menu discret ou modal. Respecter la charte Ling
+existante.
+
+===== PAGE 8 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 8
+07 Rapports et filtres
+Rapport homogène
+1. Synthèse : valeur totale consolidée, progression, rythme et appréciation si calculables. 2.
+Contributions : résultats par Ling. 3. Détails : exécutions datées, commentaires et pièces
+jointes accessibles depuis le rapport source.
+Rapport hétérogène
+1. Synthèse qualitative : nombre de Ling et répartition par rythme. 2. Tableau des résultats
+individuels avec unités. 3. Chronologie des exécutions et accès aux rapports natifs.
+Filtres
+Période, Ling d’origine et tri chronologique ; les filtres s’appliquent de façon cohérente à la
+synthèse et aux détails. Prévoir une indication claire de la période observée.
+Exemple de parcours de consultation
+Vue synthèse Ouvrir rapport
+Voir
+contributions Ouvrir source
+La combinaison ne crée pas automatiquement une nouvelle exécution et ne remplace pas
+le Reporting Form propre à chaque Ling. Un rapport de combinaison est une vue calculée à
+partir des rapports existants.
+
+===== PAGE 9 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 9
+08 Proposition d’architecture à adapter au code
+existant
+Modèle minimal
+Entité Champs / responsabilité
+combination id, owner_id, name, description, created_at, updated_at
+combination_member combination_id, ling_id, added_at ; unicité (combination_id, ling_id)
+combination_type Dérivé des types des membres ; éviter la divergence avec un état
+stocké.
+event view Source id + Ling id + date + type + valeur + unité + rapport lié.
+Services à isoler
+CombinationRepository (liens et droits), CompatibilityResolver (types / unités),
+ConsolidationService (lecture, déduplication, tri, filtres), MetricsEngine (calculs autorisés),
+ReportPresenter (résumés et détails). Adapter les noms aux conventions du projet.
+Sécurité et robustesse
+Contrôler les droits sur chaque Ling à chaque lecture. Une Ling inaccessible doit être exclue
+des calculs et signalée sans révéler ses données. Gérer suppression, archivage,
+changement de type, périodes vides, pagination, fuseaux horaires et modifications
+rétroactives. Indexer les relations et les dates des exécutions selon le stockage existant.
+Non-régression
+Ne pas réécrire les moteurs de Ling, formulaires d’exécution, historiques ou rapports natifs
+si réutilisables. Préférer des adaptateurs de lecture et tests ciblés.
+
+===== PAGE 10 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 10
+09 Plan d’intégration pour DeepSeek
+Passe Livrable Validation
+0 — Audit Inventaire des types, données, unités,
+services et écrans.
+Plan d’intégration avant modification.
+1 — Homogène Création, sélection, empilement, filtres,
+statistiques, rapport.
+« Ma vie de prière » : 4 lignes, 75 min,
+3 sources.
+2 — Hétérogène Dashboard, chronologie, rapport
+transversal.
+Aucune addition d’unités
+incompatibles.
+3 — Gestion Ajout, retrait, suppression, droits, cas
+limites, mobile.
+Sources intactes et tests de
+non-régression.
+Scénarios de test obligatoires
+• Modifier une durée source : le total change automatiquement.
+• Retirer une Ling : ses exécutions disparaissent de la combinaison, pas de la source.
+• Supprimer la combinaison : les Ling restent disponibles.
+• Insérer deux fois la même Ling : aucune duplication acceptée.
+• Associer des valeurs de même type mais d’unités incompatibles : pas de somme
+trompeuse.
+• Révoquer l’accès à une Ling : aucune fuite de données.
+• Passer d’homogène à hétérogène par ajout : la vue s’adapte.
+• Tester un historique vide, long, filtré et modifié rétroactivement.
+
+===== PAGE 11 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 11
+10 PRÉREQUIS BLOQUANT — Audit et correction des
+rapports de TOUTES les Ling
+PHASE A OBLIGATOIRE : corriger les rapports natifs AVANT toute
+combinaison
+DeepSeek doit d’abord examiner le code et les écrans réels de chaque type de Ling
+existant. Ne pas supposer que les rapports sont conformes. Pour chaque type, identifier le
+formulaire d’exécution, le rapport produit, le calcul du rythme, le détail et les observations ;
+conserver les fonctions correctes, corriger les écarts et compléter les éléments manquants.
+Canevas standard obligatoire pour chaque rapport d’exécution
+Ord
+re
+Rubrique Sens et règle
+1 Ce qui a été fait Valeur réalisée pendant CETTE exécution, avec unité ou
+statut.
+2 Ce que cela fait au total Cumul à la date de cette exécution, avec objectif et
+pourcentage lorsque pertinents.
+3 Rythme et appréciation En avance / Dans le rythme / En retard, avec écart chiffré et
+unité lorsque calculables.
+4 Détail de ce qui a été fait Liste des éléments, sous-actions, temps, quantités ou étapes
+réellement réalisés.
+5 Observation Commentaire de l’utilisateur, difficultés et justifications ;
+facultatif.
+Les rubriques 1 à 3 sont visibles en priorité ; les détails et observations suivent, sans
+encombrer le premier écran. Afficher « non applicable » ou un état neutre si le rythme n’est
+pas défini ; ne jamais inventer de retard, d’objectif ou de pourcentage.
+Exigences d’audit type par type
+Vérifier notamment Exécution Fait/Non fait, Valeur simple, Chronomètre/ChronoComptage,
+Début-Fin, Évolution, listes, pointage, listes calculées, Todo et tout autre type
+effectivement présent dans le code. Les noms définitifs proviennent de l’inventaire du
+projet. Tester les valeurs nulles, exécutions partielles, annulations, objectifs absents,
+fréquences et calendriers.
+
+===== PAGE 12 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 12
+11 Contrat de calcul du rapport individuel
+Une exécution n’est pas une période
+« Fait dans cette exécution » correspond strictement à l’événement courant. « Total »
+correspond au cumul des événements admissibles jusqu’à cet événement, selon les règles
+du type. « Rythme » compare le réalisé au prévu à cette même date ou échéance, pas à un
+objectif final isolé.
+Réalisé à date – Attendu à date = écart de rythme (si valeurs
+comparables)
+Exemple : 45 minutes réalisées aujourd’hui sur 60 attendues aujourd’hui : retard quotidien
+de 15 minutes. Si le cumul est de 225 minutes sur 300 attendues à date, le retard cumulé
+est de 75 minutes. Ne jamais annoncer « retard de 15 min » comme rythme cumulé.
+Contrôles de conformité avant combinaison
+Test Résultat attendu
+Exécution simple Les cinq rubriques sont correctement renseignées ou
+explicitement non applicables.
+Exécution partielle Valeur réalisée et cumul cohérents ; rythme calculé à la bonne
+échéance.
+Correction rétroactive Cumul et rythme sont recalculés à partir des données à jour.
+Observation vide Aucun texte inventé ; rubrique discrète ou masquée.
+Type sans objectif Aucune progression ou appréciation artificielle.
+Rapport historique Conserve les informations de l’exécution originale et sa date.
+Livrable obligatoire : matrice « type de Ling / état initial / écarts / corrections / tests /
+validation », captures mobiles avant-après et preuve de non-régression. Validation explicite
+de cette phase avant la phase combinaison.
+
+===== PAGE 13 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 13
+12 Rapport d’exécution d’une combinaison
+homogène
+Une combinaison peut produire un rapport d’une SESSION d’exécution commune (plusieurs
+exécutions sources reliées à la même session), ou un rapport de PÉRIODE
+(jour/semaine/mois). Ces deux objets utilisent le même canevas mais ne doivent jamais
+être confondus. Une simple consultation ne crée aucune exécution.
+Exemple illustré — Ma vie de prière, session du jour
+Rubrique standard Résultat
+1. Ce qui a été fait 45 min de prière dans cette session
+2. Ce que cela fait au total 225 min réalisées / 300 min attendues à date (75 %)
+3. Rythme et appréciation En retard de 75 min sur le cumul attendu à date
+4. Détail Matin 20 min ; Projets 15 min ; Autres 10 min
+5. Observation Journée chargée (si saisi par l’utilisateur)
+20 min + 15 min + 10 min = 45 min pour la session
+Le détail présente les contributions avec un lien vers les rapports individuels. Si l’objectif
+global de la combinaison est de 60 min/jour, on peut afficher séparément « écart du jour :
+-15 min », sans le confondre avec le retard cumulé de -75 min.
+Moteur de calcul
+Sélectionner les événements sources appartenant à la session ou période, dédupliquer par
+identifiant, contrôler les unités, sommer uniquement les mesures compatibles, recalculer
+cumul, objectif à date et rythme global selon les paramètres propres à la combinaison. Les
+objectifs individuels ne sont jamais remplacés.
+Rapport déclenché automatiquement ou demandé ?
+Une exécution individuelle met à jour la combinaison sans créer de rapport-session fictif.
+Depuis la combinaison, exécuter une ou plusieurs Ling peut constituer une session explicite
+; le rapport-session est alors généré à sa clôture. Les synthèses périodiques restent
+consultables à la demande.
+
+===== PAGE 14 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 14
+13 Rapport d’exécution d’une combinaison
+hétérogène
+Même canevas, mais la valeur principale du rapport commun est une mesure de réalisation
+des engagements programmés, uniquement si un programme ou une règle de comptage
+existe. Elle ne représente PAS la somme des valeurs métier ni leur progression moyenne.
+Exemple illustré — Mon développement personnel
+Rubrique standard Résultat
+1. Ce qui a été fait 3 engagements prévus réalisés sur 3 pendant la session
+2. Ce que cela fait au total 18 exécutions réalisées sur 21 attendues à date : 85,7 % de
+régularité
+3. Rythme et appréciation En retard de 3 exécutions sur le programme attendu à date
+4. Détail Lecture : 15 pages ; Sport : 1 séance ; Prière : 30 min
+5. Observation Bonne journée (si saisi)
+Ce résultat suppose que les 21 exécutions attendues sont explicitement planifiées et
+comparables en termes d’occurrences. Sans programme commun : afficher les réalisations
+individuelles, et indiquer que le total et le rythme transversaux ne sont pas définis.
+Ne pas confondre les deux lectures
+Mesure Interprétation
+18 / 21 = 85,7 % Régularité des exécutions attendues, si elles sont planifiées.
+Lecture 15 pages Performance métier de la Ling Lecture uniquement.
+Sport 1 séance Performance métier de la Ling Sport uniquement.
+Prière 30 min Performance métier de la Ling Prière uniquement.
+Présentation progressive
+Premier niveau : réalisé dans la session, total/régularité si applicable, rythme si calculable.
+Second niveau : contributions par Ling avec leurs propres appréciations. Troisième niveau :
+rapport source et observation. Aucun score pondéré inventé.
+
+===== PAGE 15 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 15
+14 Six composantes obligatoires de toute Ling
+combinée
+Composante Homogène Hétérogène
+Description Engagement global commun. Finalité commune des suivis.
+Paramètres
+spécifiques
+Membres, unité compatible, objectif
+global optionnel, période.
+Membres, période, programme
+commun optionnel ; aucune
+pondération par défaut.
+Exécution Depuis une Ling ou la combinaison ;
+enregistre dans la source.
+Choix de la Ling ; formulaire natif ;
+source unique.
+Rapport
+d’exécution
+Canevas standard + valeur consolidée
+et contributions.
+Canevas standard + régularité si
+définie, sinon résultats séparés.
+Dashboard Valeur, rythme, contributions ; 3 infos
+prioritaires.
+Ling dans le rythme / en retard ;
+résultats individuels.
+Historique Empilement des événements avec
+source.
+Chronologie d’événements avec unités
+distinctes.
+Illustration du flux de données et des rapports
+Exécution
+Ling source
+Rapport individuel
+standard
+Actualisation
+combinaison
+Session ou période
+identifiée
+Calcul autorisé
+sans doublons
+Rapport commun
+même canevas
+Les rapports sources restent la vérité de chaque exécution. La combinaison est une vue
+calculée et, pour une session explicite, une couche de reporting sur les événements
+associés. Les observations globales saisies pour une session sont conservées séparément
+des observations individuelles.
+
+===== PAGE 16 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 16
+15 Ordre de développement corrigé et critères de
+passage
+Phase Travaux Condition de passage
+A — PRIORITÉ
+ABSOLUE
+Audit de tous les types et amélioration
+des rapports d’exécution individuels
+selon les 5 rubriques.
+Matrice complète, tests et validation
+des rapports natifs.
+B — Socle
+combinaison
+Modèle de membres, droits, sélection,
+compatibilité, sessions et périodes.
+Aucune écriture dans les données
+sources en consultation.
+C — Homogène Empilement, objectifs globaux facultatifs,
+dashboard, historique, rapport-session et
+périodique.
+Cas prière : 45 min session ; cumul
+225/300 ; rythme -75 min.
+D —
+Hétérogène
+Chronologie, reporting transversal,
+régularité si programme défini.
+Aucune addition de
+pages/minutes/séances ; pas de score
+inventé.
+E —
+Finalisation
+UX mobile, gestion, sécurité, régression,
+performance.
+Tous les cas limites et parcours
+validés.
+Instruction bloquante à DeepSeek
+NE PAS commencer le développement des combinaisons tant que les
+rapports natifs ne sont pas audités, corrigés et validés.
+Avant de coder, remettre le diagnostic réel du dépôt : liste des types, état des rapports,
+composants à conserver, corrections nécessaires, dépendances, risques et plan de tests.
+Après validation, réaliser les modifications par petites passes vérifiables. Ne pas réécrire ce
+qui fonctionne déjà.
+
+===== PAGE 17 =====
+
+LING  •  Spécification Combinaisons V2  •  DeepSeek 17
+16 Consignes finales à DeepSeek
+AUDITER → PROPOSER L’INTÉGRATION → DÉVELOPPER PAR PASSES →
+TESTER
+Tu interviens sur le projet Ling existant. Commence par inspecter le code et les contrats de
+données réels. Identifie les composants déjà opérationnels pour les historiques, les
+statistiques, le reporting et la navigation mobile. Présente les écarts entre cette
+spécification et le code avant de modifier.
+Implémente d’abord le cas homogène ChronoComptage « Ma vie de prière ». La
+consolidation est un empilement virtuel d’enregistrements avec conservation de la source
+et recalcul des indicateurs. Ne confonds jamais empilement de données et addition
+automatique de résultats.
+Puis implémente le cas hétérogène comme une vue transversale : chaque Ling garde ses
+valeurs et unités. N’invente aucun score global, aucune pondération et aucun indicateur
+sans définition métier.
+Préserve l’identité visuelle de Ling et les composants existants. Affiche au maximum trois
+informations prioritaires par niveau, et réserve les détails aux interactions volontaires. Livre
+pour chaque passe : fichiers modifiés, comportement obtenu, captures ou aperçu mobile,
+tests exécutés, limites et points nécessitant arbitrage.
+Points à arbitrer avant d’aller plus loin
+• Quels types de Ling possèdent des agrégations métier spécifiques ?
+• Quelles règles rendent les objectifs et rythmes consolidables ?
+• Faut-il autoriser à terme des combinaisons imbriquées ? (hors périmètre actuel)
+• Quelles règles de partage pour les combinaisons collaboratives ? (à définir)
+Ling — Réussir tout simplement.

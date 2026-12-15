@@ -1,0 +1,74 @@
+import { Ionicons } from '@expo/vector-icons';
+import type { ComponentProps, PropsWithChildren } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { activePalette as p } from '@/utils/activePalette';
+import { shape } from './elevation';
+import { Press } from './Press';
+
+type IconName = ComponentProps<typeof Ionicons>['name'];
+
+/** Feuille d'options : tout ce qui n'est pas l'essentiel de la fenêtre y est rangé. */
+export function OptionsSheet({ visible, onClose, title = 'Options', children }: PropsWithChildren<{ visible: boolean; onClose: () => void; title?: string }>) {
+  return (
+    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
+      <Pressable accessibilityLabel="Fermer les options" onPress={onClose} style={styles.scrim}>
+        <Pressable onPress={() => undefined} style={styles.sheet}>
+          <View style={styles.grab} />
+          <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+          <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }} contentContainerStyle={{ gap: 10, paddingBottom: 4 }}>{children}</ScrollView>
+          <Press accessibilityRole="button" onPress={onClose} style={styles.done}><Text style={styles.doneText}>Terminé</Text></Press>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+/** Choix d'une valeur parmi quelques-unes (période, tri, affichage…). */
+export function OptionGroup<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly { id: T; label: string }[]; onChange: (id: T) => void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.row}>
+        {options.map((option) => (
+          <Press accessibilityRole="button" accessibilityState={{ selected: value === option.id }} feedback="select" key={option.id}
+            onPress={() => onChange(option.id)} style={[styles.opt, value === option.id && styles.optOn]}>
+            <Text style={[styles.optText, value === option.id && styles.optTextOn]}>{option.label}</Text>
+          </Press>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Action rangée dans les options (gérer le groupe, calendrier, outils…). */
+export function OptionLink({ icon, label, hint, onPress }: { icon: IconName; label: string; hint?: string; onPress: () => void }) {
+  return (
+    <Press accessibilityRole="button" onPress={onPress} style={styles.link}>
+      <View style={styles.linkIcon}><Ionicons color={p.primary} name={icon} size={19} /></View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.linkText}>{label}</Text>
+        {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+      </View>
+      <Ionicons color={p.textMuted} name="chevron-forward" size={18} />
+    </Press>
+  );
+}
+
+const styles = StyleSheet.create({
+  scrim: { backgroundColor: p.scrim, flex: 1, justifyContent: 'flex-end' },
+  sheet: { alignSelf: 'center', backgroundColor: p.surface, borderTopLeftRadius: shape.sheet, borderTopRightRadius: shape.sheet, gap: 12, maxWidth: 560, padding: 20, paddingBottom: 28, width: '100%' },
+  grab: { alignSelf: 'center', backgroundColor: p.border, borderRadius: 3, height: 5, width: 42 },
+  title: { color: p.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },
+  label: { color: p.textMuted, fontSize: 12.5, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  opt: { alignItems: 'center', backgroundColor: p.surfaceSecondary, borderRadius: 99, justifyContent: 'center', minHeight: 44, paddingHorizontal: 16 },
+  optOn: { backgroundColor: p.primary },
+  optText: { color: p.text, fontSize: 14.5, fontWeight: '700' },
+  optTextOn: { color: p.primaryText },
+  link: { alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 52 },
+  linkIcon: { alignItems: 'center', backgroundColor: p.primaryContainer, borderRadius: 14, height: 38, justifyContent: 'center', width: 38 },
+  linkText: { color: p.text, fontSize: 15.5, fontWeight: '700' },
+  hint: { color: p.textMuted, fontSize: 12.5 },
+  done: { alignItems: 'center', backgroundColor: p.primary, borderRadius: shape.control, justifyContent: 'center', minHeight: 50 },
+  doneText: { color: p.primaryText, fontSize: 16, fontWeight: '800' },
+});

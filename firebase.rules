@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function ownsDocument() {
+      return isSignedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function createsOwnDocument() {
+      return isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+    }
+
+    function isSharedWithRequester(taskData) {
+      return isSignedIn()
+        && request.auth.token.email != null
+        && taskData.sharedWithEmails is list
+        && request.auth.token.email in taskData.sharedWithEmails;
+    }
+
+    function isSharedEditor(taskData) {
+      return isSignedIn()
+        && request.auth.token.email != null
+        && taskData.sharedWithWriteEmails is list
+        && request.auth.token.email in taskData.sharedWithWriteEmails;
+    }
+
+    function canReadTask(taskData) {
+      return isSignedIn()
+        && (
+          taskData.ownerId == request.auth.uid
+          || isSharedWithRequester(taskData)
+        );
+    }
+
+    function canWriteTask(taskData) {
+      return isSignedIn()
+        && (
+          taskData.ownerId == request.auth.uid
+          || isSharedEditor(taskData)
+        );
+    }
+
+    function sharedAccessUnchanged() {
+      return request.resource.data.sharedWithEmails == resource.data.sharedWithEmails
+        && request.resource.data.sharedWithWriteEmails == resource.data.sharedWithWriteEmails
+        && request.resource.data.sharedWithAccessModes == resource.data.sharedWithAccessModes;
+    }
+
+    function canReadTaskById(taskId) {
+      return canReadTask(get(/databases/$(database)/documents/tasks/$(taskId)).data);
+    }
+
+    match /tasks/{taskId} {
+      allow read: if canReadTask(resource.data);
+      allow create: if createsOwnDocument();
+      allow update: if ownsDocument() && request.resource.data.ownerId == resource.data.ownerId;
+      allow update: if canWriteTask(resource.data)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && sharedAccessUnchanged();
+      allow delete: if ownsDocument();
+
+      match /executions/{dateId} {
+        allow read: if canReadTaskById(taskId);
+        allow create: if canWriteTask(get(/databases/$(database)/documents/tasks/$(taskId)).data)
+          && request.resource.data.ownerId == request.auth.uid;
+        allow update: if canReadTaskById(taskId)
+          && request.auth.uid == resource.data.ownerId
+          && canWriteTask(get(/databases/$(database)/documents/tasks/$(taskId)).data)
+          && request.resource.data.ownerId == resource.data.ownerId;
+        allow delete: if canReadTaskById(taskId)
+          && request.auth.uid == resource.data.ownerId
+          && canWriteTask(get(/databases/$(database)/documents/tasks/$(taskId)).data);
+      }
+
+      match /engagementPlans/{planId} {
+        allow read: if canReadTaskById(taskId);
+        allow create, update: if canWriteTask(get(/databases/$(database)/documents/tasks/$(taskId)).data);
+        allow delete: if canWriteTask(get(/databases/$(database)/documents/tasks/$(taskId)).data);
+      }
+    }
+
+    match /groups/{groupId} {
+      allow read: if ownsDocument();
+      allow create: if createsOwnDocument();
+      allow update, delete: if ownsDocument() && request.resource.data.ownerId == resource.data.ownerId;
+    }
+
+    match /users/{userId}/reportReads/{reportId} {
+      allow read, create, update, delete: if isSignedIn() && request.auth.uid == userId;
+    }
+  }
+}

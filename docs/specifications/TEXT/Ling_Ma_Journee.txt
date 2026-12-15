@@ -1,0 +1,329 @@
+
+
+===== PAGE 1 =====
+
+LING  /  MA JOURNÉE 1
+Ma journée
+LING / SPÉCIFICATION FONCTIONNELLE
+Le centre de performance quotidienne. Réussir tout simplement.
+Ma journée
+72 %  |  7,2 / 10 points
+Prière : 60/60 min
+Lecture : 12/24 pages
+Sport : 1/1 séance
+Prospection : 3/5 clients
+Comprendre ma performance
+Cahier des charges pour le développeur IA • Décembre 2026. Inclut le moteur de
+rythme, les paramètres, les écrans, le reporting automatique assisté et les rapports
+verticaux 9:16.
+Les exemples sont simulés. Les choix complémentaires sont identifiés à la fin.
+
+===== PAGE 2 =====
+
+LING  /  MA JOURNÉE 2
+01 / Description et architecture
+Ma journée est une Ling combinée transversale dont les sous-Ling sont les
+engagements attendus pour la journée. Elle exploite les exécutions existantes sans
+créer de doublons. Sa valeur principale est la performance globale en pourcentage.
+Composant Rôle
+Ling existantes Valeurs, objectifs, échéances, rythme et historique
+Composition dynamique Sélection des engagements attendus aujourd’hui
+Relation de performance Conversion en points comparables et pondération
+Rapports Jour, semaine, mois, date ou période personnalisée
+Une Ling mère et ses sous-Ling contributrices ne doivent pas être comptées deux
+fois. Les activités sans objectif de réalisation pertinent sont exclues par défaut. Les
+catégories et droits de supervision restent ceux des Ling sources.
+Deux mesures distinctes
+Performance à date : réalisé par rapport à l’attendu à l’heure de consultation.
+Avancement journalier : réalisé par rapport à la cible complète. Une activité future ne
+pénalise pas le rythme actuel.
+
+===== PAGE 3 =====
+
+LING  /  MA JOURNÉE 3
+02 / Rythme dynamique
+Exemple : 24 unités attendues sur 24 heures, avec 12 unités réalisées avant midi puis
+aucune réalisation supplémentaire.
+Heure Attendu Réalisé Rythme
+06h 6 6 100 %
+09h 9 9 100 %
+12h 12 12 100 %
+15h 15 12 80 %
+18h 18 12 66,7 %
+21h 21 12 57,1 %
+24h 24 12 50 %
+00h 24h
+Vert : attendu. Orange : réalisé. À midi, le rythme est de 100 %, mais seulement 50 %
+de la cible journalière est atteinte.
+
+===== PAGE 4 =====
+
+LING  /  MA JOURNÉE 4
+03 / Règles par type de Ling
+Engagement Attendu à date
+Comptage : 24 unités Progression linéaire sur la plage définie
+Exécution à 12h20 Une réalisation attendue à l’échéance ; 100 % dès
+réalisation
+Durée : marche 30 min à 6h Selon la plage et la règle de rythme de la Ling
+Lecture avant 22h Échéance ou progression définie
+Programme : séance à 18h Selon la planification et la confirmation de séance
+Todo List Selon les échéances des actions
+Heure libre Cible attendue à la clôture
+La ponctualité reste distincte de la réalisation. Une activité réalisée en retard peut
+atteindre 100 % de réalisation. Lorsque l’attendu est nul, ne pas diviser par zéro :
+afficher « à venir » et exclure du dénominateur du rythme. Une activité déjà achevée
+en avance reste visible comme terminée.
+À la clôture, toutes les cibles journalières applicables sont prises en compte. Une
+journée sans engagement est non applicable, et non 0 %.
+
+===== PAGE 5 =====
+
+LING  /  MA JOURNÉE 5
+04 / Points et performance
+Ling Cible / réalisé Poids Points
+Prière 60 / 60 min 3 3
+Lecture 24 / 12 pages 2 1
+Sport 1 / 1 2 2
+Prospection 5 / 3 2 1,2
+Formation 1 / 0 1 0
+Total 10 7,2
+Performance finale = 7,2 / 10 = 72 %. Pour chaque Ling, points obtenus = poids ×
+taux de réalisation. Par défaut, plafonner la contribution à 100 % pour éviter qu’un
+surplus masque un engagement manqué.
+Performance à date : moyenne pondérée des ratios réalisé / attendu des Ling déjà
+exigibles. Avancement : moyenne pondérée des ratios réalisé / cible complète de
+toutes les Ling prévues.
+Ce qui influence ma journée
+28 points de % manquants
+Lecture : −10 points de %
+Formation : −10 points de %
+Prospection : −8 points de %
+Ouvrir la Ling concernée
+
+===== PAGE 6 =====
+
+LING  /  MA JOURNÉE 6
+05 / Paramètres de Ma journée
+Rubrique Options
+Journée Fuseau, début, fin, jours de repos, exceptions
+Composition Intégration automatique, inclusion/exclusion par Ling,
+catégories
+Points Poids par défaut (proposé : 1), poids spécifiques, plafond et
+compensation
+Rythme Hériter des règles sources ; définir une plage si nécessaire
+Rapport journalier Heure de génération, clôture, rappel, validation
+Rapport hebdomadaire Jour, heure, début de semaine, contenu
+Rapport mensuel Fin de mois ou jour choisi, heure, contenu
+À la demande Date précise ou intervalle personnalisé
+Présentation Sections visibles, format 9:16, destinataires autorisés
+Assistance Étapes obligatoires, commentaires, rappels et corrections
+Le rapport généré avant la fin de journée est provisoire. Le rapport définitif utilise la
+cible complète à la clôture. Les changements de poids et de périmètre sont datés et
+ne réécrivent pas silencieusement les rapports passés.
+
+===== PAGE 7 =====
+
+LING  /  MA JOURNÉE 7
+06 / Écran principal
+Ma journée • 12h00
+100 % dans le rythme
+Avancement journalier : 64,5 %
+Prière : 45/60 min
+Lecture : 12/24 pages
+Sport : objectif atteint
+Voir les engagements
+Afficher en premier le rythme à date et l’avancement de la cible. Chaque carte de
+Ling affiche le réalisé, la cible, l’attendu actuel et le statut. Les engagements futurs
+sont identifiés sans pénalité. Un clic ouvre la Ling source, puis le retour actualise les
+résultats.
+Focus intelligent
+Trier les écarts selon leur impact en points de pourcentage, l’urgence et la possibilité
+réelle de rattrapage. Ne pas imposer un ordre d’exécution si les Ling sont
+indépendantes.
+Sauver ma journée
+72 % → 90 % estimés
+Lecture : +10 points de %
+Prospection : +8 points de %
+45 minutes estimées
+Formation : non rattrapable ce soir
+Voir les actions possibles
+
+===== PAGE 8 =====
+
+LING  /  MA JOURNÉE 8
+07 / Rapport automatique et assisté
+Le moteur génère automatiquement le brouillon à l’heure configurée, même si
+l’utilisateur n’ouvre pas l’application. La validation est un parcours assisté, pas une
+ressaisie du rapport.
+Fenêtre Action
+1. Bilan automatique Afficher score, points, objectifs, évolution et état
+provisoire/final
+2. Influences Classer les écarts et ouvrir les Ling sources
+3. Vérification Corriger les données réellement erronées, avec date réelle
+4. Traitement des écarts Reporter, annuler, justifier ou confirmer non réalisé
+5. Commentaire Appréciation automatique et commentaire personnel
+6. Confirmation Prévisualiser, vérifier et confirmer la version
+7. Rapport 9:16 Afficher le rapport vertical, consulter et partager
+Navigation précédent/suivant, sauvegarde du brouillon à chaque étape, reprise au
+dernier écran. Sauter les étapes sans objet. Le rapport ne doit pas être bloqué par
+une étape facultative. Les envois automatiques sont paramétrables et respectent les
+droits de partage.
+
+===== PAGE 9 =====
+
+LING  /  MA JOURNÉE 9
+08 / Maquettes du parcours assisté
+Étape 1 / Bilan
+72 %  |  7,2 / 10
+2 engagements terminés
+2 partiellement réalisés
+1 non réalisé
+Voir évolution du rythme
+Analyser les écarts
+Étape 2 / Influences
+−28 points de %
+Lecture : −10
+Formation : −10
+Prospection : −8
+Ouvrir une Ling pour vérifier
+Vérifier les données
+Le bouton d’accès à une Ling conserve le contexte du rapport et permet de revenir à
+la même étape.
+
+===== PAGE 10 =====
+
+LING  /  MA JOURNÉE 10
+09 / Maquettes : traitement et
+validation
+Étape 3–4 / Écarts
+3 engagements à traiter
+Lecture : reporter 12 pages
+Prospection : justifier 2 clients
+Formation : annuler la séance
+Score initial conservé : 72 %
+Continuer
+Étape 5–6 / Confirmation
+Rapport prêt
+Appréciation automatique
+Commentaire personnel
+Vérification des corrections
+Version finale à confirmer
+Confirmer et afficher
+Reporter ou annuler ne change pas le score historique. Une correction factuelle peut
+le recalculer avec une trace de l’ancienne valeur. Le lendemain, inviter à reprendre le
+rapport non confirmé ; le rappel reste non bloquant.
+
+===== PAGE 11 =====
+
+LING  /  MA JOURNÉE 11
+10 / Historique hebdomadaire
+Jour Prière Lecture Sport Prospect. Formation Global
+Lun 100 100 100 80 100 96 %
+Mar 80 75 100 100 — 87,8 %
+Mer 100 50 0 80 100 66 %
+Jeu 100 100 100 100 — 100 %
+Ven 75 80 100 60 100 80,5 %
+Sam 100 50 100 60 0 72 %
+Dim 100 100 — — — 100 %
+Poids : 3, 2, 2, 2, 1. Le tiret indique une Ling non prévue. Total corrigé : 53,35 points
+sur 63, soit 84,7 %. Les jours à 100 % sont jeudi et dimanche.
+Rapport hebdomadaire : performance globale, évolution par jour, engagements les
+plus influents, jours difficiles, points forts, commentaires et actions de la semaine
+suivante. Les rapports non confirmés sont signalés, sans exclure silencieusement
+leurs résultats.
+
+===== PAGE 12 =====
+
+LING  /  MA JOURNÉE 12
+11 / Dashboard et rapport mensuel
+Ma performance • Décembre
+85,6 %  (exemple)
+Évolution : +6,4 points de %
+Calendrier des scores journaliers
+Comparaison des engagements
+Rapports à confirmer : 2
+Explorer le mois
+Afficher calendrier coloré, courbe mensuelle, meilleurs jours, jours difficiles, série de
+journées réussies et classement des causes de baisse. Un clic sur une date ouvre le
+rapport correspondant.
+Consolidation
+Sommer les points obtenus et les points attendus de toutes les journées applicables.
+Recalculer le ratio global, sans moyenner les pourcentages journaliers. Présenter
+séparément les jours sans objectif et les jours non confirmés.
+Rapport à la demande
+Sélectionner une date ou un intervalle inclusif. Générer les mêmes indicateurs, avec
+filtres par Ling et catégorie. Indiquer les périodes partielles et l’état des rapports
+sources.
+
+===== PAGE 13 =====
+
+LING  /  MA JOURNÉE 13
+12 / Architecture et tests
+Conserver une référence par journée : identifiant, fuseau, dates de début/fin, Ling et
+objectifs applicables, poids, règles de rythme, événements sources, points, versions
+du rapport, décisions et commentaires. Ne pas dupliquer les exécutions.
+Test Résultat attendu
+24 unités, 12 à midi 100 % à midi ; 50 % en fin de journée
+Exécution prévue à 18h Aucune pénalité avant échéance
+Report après clôture Score initial inchangé
+Correction réelle Nouvelle version traçable
+Ling mère + enfants Pas de double comptage
+Rapport à 22h30, fin 24h Provisoire puis définitif
+Rapport non confirmé Invitation à reprendre le lendemain
+Semaine / mois Somme des points puis ratio
+Export 9:16 Lisible sur téléphone, sans débordement
+À valider : poids par défaut, plafonnement, compensation, seuils d’appréciation,
+étapes obligatoires et fréquence des rappels. Le code actuel n’a pas été audité. Les
+maquettes sont statiques et illustratives.
+
+===== PAGE 14 =====
+
+Bilan journalier
+LING / MA JOURNÉE
+72 %
+12 décembre • 7,2 / 10 points
+Prière 100 % • Lecture 50 %
+Sport 100 % • Prospection 60 %
+Formation 0 %
+Écarts : lecture −10, formation −10, prospection −8
+points de %.
+Commentaire : séance non réalisée.
+Statut : exemple de rapport confirmé.
+Réussir tout simplement. • Maquette 9:16
+
+===== PAGE 15 =====
+
+Bilan hebdomadaire
+LING / MA JOURNÉE
+84,7 %
+7–13 décembre • 53,35 / 63 points
+Lun 96 % • Mar 87,8 % • Mer 66 %
+Jeu 100 % • Ven 80,5 %
+Sam 72 % • Dim 100 %
+Priorité : formation et lecture.
+Deux journées à 100 %.
+Réussir tout simplement. • Maquette 9:16
+
+===== PAGE 16 =====
+
+Bilan mensuel
+LING / MA JOURNÉE
+85,6 %
+Décembre • exemple indépendant
+Progression : +6,4 points de %.
+Calendrier et évolution des journées.
+Principaux écarts par engagement.
+Les points sources déterminent le score réel.
+Réussir tout simplement. • Maquette 9:16
+
+===== PAGE 17 =====
+
+Rapport personnalisé
+LING / MA JOURNÉE
+Période
+choisie
+Date unique ou intervalle inclusif.
+Score et points attendus / obtenus.
+Évolution, écarts, commentaires.
+Indiquer les jours non confirmés.
+Réussir tout simplement. • Maquette 9:16

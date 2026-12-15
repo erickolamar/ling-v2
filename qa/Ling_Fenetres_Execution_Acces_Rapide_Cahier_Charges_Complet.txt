@@ -1,0 +1,518 @@
+
+===== PAGE 1 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+1
+LING
+Cahier des charges fonctionnel — fenêtres d’exécution, accès rapide,
+affichage modulable et paramétrage progressif
+Finalité : apporter une couche de simplification à Ling, sans remplacer son concept, ses 12 outils
+ni les cahiers des charges métier existants. Faire d’abord, configurer au besoin, puis suivre
+intelligemment.
+Version de travail • 13 décembre 2026 • Document destiné à l’équipe de développement
+1. Intention et périmètre
+Ling suit une valeur mesurable associée à un engagement. Cette évolution concerne la porte d’entrée
+et l’ergonomie d’exécution : l’utilisateur peut effectuer une action ponctuelle immédiatement, puis
+enregistrer ou activer un suivi sans recommencer. Les paramètres avancés déjà définis continuent de
+s’appliquer.
+Les exemples ci-dessous sont des parcours de référence à implémenter et à adapter aux règles métier
+des cahiers des charges spécialisés. Les libellés et chiffres illustratifs ne constituent pas des données
+réelles.
+2. Structure commune de toute fenêtre
+En-tête
+Type de Ling, nom si disponible, résultat principal, accès aux Options et à la
+fiche.
+Commandes directes
+Actions et paramètres fréquemment sollicités, visibles sans ouvrir un panneau.
+Zone d’exécution
+Composant dominant adapté à la nature de la valeur : liste, montre, compteur,
+coche, séance.
+Retour immédiat
+Total, temps, score ou statut actualisé pendant l’utilisation, sans objectif fictif.
+Suite
+Terminer l’usage ponctuel, enregistrer, rapport d’exécution, activer le suivi
+selon le contexte.
+
+
+===== PAGE 2 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+2
+3. Hiérarchie des paramètres
+Niveau 1 — Direct : réglages utilisés souvent ou nécessaires à l’action (palier, statut, unité, formule
+courante). Niveau 2 — Options : affichage, colonnes, règles, sons, pondérations, saisie et préférences.
+Niveau 3 — Suivi : objectif, périodicité, dates, rappels, affectation, supervision, rapports. Les niveaux
+ne sont pas des étapes imposées : tout paramètre pertinent peut être ouvert pendant l’exécution. À la
+conversion en suivi, Ling réutilise ce qui est déjà renseigné.
+4. Famille LISTES
+4.1 Liste comptage
+Saisir des éléments successifs, les conserver et afficher leur nombre. Jusqu’à deux informations
+principales et trois secondaires dans la présentation compacte ; les colonnes supplémentaires ne sont
+jamais perdues.
+Zone d’exécution — aperçu fonctionnel
+ LISTE COMPTAGE 24 éléments ⚙ Options
+Véhicule : [Toyota Hilux]
+Immatriculation : [LT 245 AB]
+Service : [Direction]
+[+ Enregistrer] [Coller] [Photo]
+Derniers : 23 Toyota Prado | 24 Toyota Hilux
+Réglages et actions visibles immédiatement
+• Saisie séquentielle : après validation, passer à la ligne suivante.
+• Ajouter, corriger le dernier élément, coller une série, importer une photo à vérifier.
+• Afficher le total enregistré et le nombre de lignes de la saisie courante.
+⚙ Options pendant l’exécution
+• Renommer/réordonner les colonnes ; désigner principales et secondaires.
+• Changer types de champs, tri, filtre, recherche, disposition compacte/détaillée.
+• Activer/désactiver le passage automatique à l’élément suivant.
+Parcours utilisateur concret
+Étape 1. Ouvrir Listes → Liste comptage : formulaire prêt sans nom de Ling.
+Étape 2. Entrer « Toyota Hilux », « LT 245 AB », « Direction » puis Enregistrer.
+Étape 3. Ling incrémente 23 → 24 et prépare une nouvelle ligne vide.
+Étape 4. Coller ensuite 10 lignes ; vérifier l’aperçu des colonnes avant insertion.
+
+
+===== PAGE 3 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+3
+Étape 5. Ouvrir Options → Affichage : mettre immatriculation sur la première ligne.
+Résultat et poursuite du suivi
+Résultat : 34 éléments enregistrés. En choisissant « Activer le suivi », proposer éventuellement nom
+de l’inventaire, fréquence de mise à jour et objectif de quantité ; conserver les 34 éléments comme
+première mesure.
+Règle de développement. Si une importation comporte plus de cinq colonnes, garder les colonnes
+supplémentaires en détail : ne jamais supprimer silencieusement des données.
+4.2 Liste calculée
+Créer une liste de données dont le résultat dépend d’une formule ou d’une agrégation. Les résultats
+doivent se recalculer lors de la modification des entrées.
+Zone d’exécution — aperçu fonctionnel
+ LISTE CALCULÉE Total : 105 000 FCFA
+Ciment 5 × 8 000 = 40 000
+Sable 2 × 25 000 = 50 000
+Transport 1 × 15 000 = 15 000
+[+ Ligne] [Coller] Formule : Qté × Prix ⚙
+Réglages et actions visibles immédiatement
+• Saisir ou coller des lignes et modifier directement les quantités/prix.
+• Afficher la formule courante si elle est identifiable ; proposer confirmation si ambiguë.
+• Afficher total et unités sans exiger un objectif.
+⚙ Options pendant l’exécution
+• Définir les colonnes, types numériques, formules, arrondis et sous-totaux.
+• Choisir unités, regroupements, ordre et colonnes visibles.
+• Personnaliser la position du résultat global et la présentation par ligne.
+Parcours utilisateur concret
+Étape 1. Ouvrir Liste calculée et coller « Ciment | 5 | 8000 », « Sable | 2 | 25000 ».
+Étape 2. Ling propose « quantité × prix » ; l’utilisateur confirme.
+Étape 3. Ajouter « Transport | 1 | 15000 » ; le total devient 105 000 FCFA.
+Étape 4. Changer la quantité de ciment de 5 à 6 ; le total devient 113 000 FCFA.
+
+
+===== PAGE 4 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+4
+Résultat et poursuite du suivi
+Rapport ponctuel : lignes, formules et total. Pour le suivi, proposer un nom de chantier, budget de
+référence, rythme de relevé et responsables uniquement si utiles.
+Règle de développement. Une formule incertaine ne doit pas être exécutée comme certaine ;
+proposer une prévisualisation et demander confirmation.
+4.3 Liste pointage
+Évaluer une liste d’éléments par catégories non pondérées. Le contrôle de pointage est à droite de la
+première ligne ; seule la réponse retenue reste visible.
+Zone d’exécution — aperçu fonctionnel
+ LISTE POINTAGE Évalués 3/4 ⚙
+01 Toyota Hilux Bon
+LT 245 AB · Direction
+02 Toyota Prado Moyen
+LT 526 CD · Commercial
+03 Toyota Corolla Mauvais
+04 Toyota Yaris ○ Non évalué
+Réglages et actions visibles immédiatement
+• Pointer en touchant le contrôle à droite ; pour trois états, ouvrir un petit choix.
+• Modifier le statut ; distinguer « non évalué » de « mauvais » ou « non fait ».
+• Afficher évalués/total et permettre un pointage rapide par catégorie.
+⚙ Options pendant l’exécution
+• Créer/modifier les catégories, libellés et couleurs.
+• Réordonner informations principales/secondaires ; filtrer par statut.
+• Configurer pointage groupé, tri et affichage des statistiques.
+Parcours utilisateur concret
+Étape 1. Coller quatre véhicules avec immatriculation et service.
+Étape 2. Ling place le véhicule sur la ligne 1 et les détails sur la ligne 2.
+Étape 3. Toucher le contrôle du premier : sélectionner « Bon » ; le choix seul s’affiche.
+Étape 4. Évaluer deux autres véhicules et laisser le quatrième sans réponse.
+Étape 5. Ouvrir Options → Affichage : masquer le service, garder l’immatriculation.
+
+
+===== PAGE 5 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+5
+Résultat et poursuite du suivi
+Rapport : nombre évalué et répartition par catégorie, avec accès aux éléments concernés. Le suivi
+mensuel peut être activé en réutilisant la liste et les catégories.
+4.4 Liste pointage calculée
+Même geste que le pointage simple, avec une valeur associée à chaque catégorie et un score calculé
+séparément de la distribution des statuts.
+Zone d’exécution — aperçu fonctionnel
+ POINTAGE CALCULÉ Score : 75 % ⚙
+01 Véhicule A Bon · 100 %
+02 Véhicule B Moyen · 50 %
+03 Véhicule C Bon · 100 %
+Bon : 2/3 (66,7 %) | Score : 75 %*
+Réglages et actions visibles immédiatement
+• Pointer à droite de chaque élément.
+• Afficher le score courant et les valeurs de catégories en accès rapide si elles doivent être définies.
+• Afficher séparément distribution des statuts et score pondéré.
+⚙ Options pendant l’exécution
+• Modifier les coefficients Bon/Moyen/Mauvais et les règles d’agrégation.
+• Définir poids par élément si autorisé ; choisir arrondis et seuils.
+• Configurer les indicateurs de la ligne 3 et les couleurs.
+Parcours utilisateur concret
+Étape 1. Coller quatre véhicules puis sélectionner trois catégories : Bon=100, Moyen=50, Mauvais=0.
+Étape 2. Pointer deux « Bon » et un « Moyen » ; un élément reste non évalué.
+Étape 3. Ling affiche la distribution sur 3 évalués et calcule (100+100+50)/3 = 83,3 %.
+Étape 4. L’utilisateur modifie une valeur ; le score se recalcule après confirmation.
+Résultat et poursuite du suivi
+Rapport : distribution, score, base de calcul, éléments non évalués. Lors de l’activation du suivi,
+proposer objectif de score et cadence de contrôle.
+
+
+===== PAGE 6 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+6
+Règle de développement. La maquette ci-dessus illustre les composants ; le score exact doit
+toujours être calculé à partir des réponses effectivement évaluées, sans intégrer les non évalués
+comme des zéros. Les valeurs affichées doivent être cohérentes avec les données.
+5. Famille CHRONOS
+5.1 Chronomètre
+Mesurer une durée d’activité par une montre numérique lisible, avec les commandes essentielles en
+premier plan.
+Zone d’exécution — aperçu fonctionnel
+ CHRONOMÈTRE ⚙ Options
+00:32:15
+[Pause] [Reprendre] [Terminer]
+Durée de cette exécution : 32 min 15 s
+Réglages et actions visibles immédiatement
+• Démarrer, pause, reprendre et terminer.
+• Afficher la durée active en grand ; éviter toute configuration préalable.
+⚙ Options pendant l’exécution
+• Format du temps, comportement des pauses, alertes, sons et vibrations.
+• Objectif de durée facultatif et indicateurs affichés.
+Parcours utilisateur concret
+Étape 1. Ouvrir Chronomètre : écran à 00:00:00.
+Étape 2. Appuyer Démarrer, puis Pause après 12 minutes.
+Étape 3. Reprendre et terminer à 32 min 15 s de temps actif.
+Étape 4. Consulter le résultat ; choisir « Activer le suivi ».
+Résultat et poursuite du suivi
+Si suivi : reprendre la durée et proposer « Prière du matin », objectif 30 minutes, fréquence
+quotidienne, heure prévue 6 h. La séance initiale reste enregistrée.
+Règle de développement. Mesurer le temps à partir d’horodatages fiables pour continuer
+correctement en arrière-plan.
+
+
+===== PAGE 7 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+7
+5.2 Chronocomptage
+Afficher une montre circulaire animée et un compteur de paliers. Chaque palier de durée franchi
+incrémente le compteur automatiquement.
+Zone d’exécution — aperçu fonctionnel
+ CHRONOCOMPTAGE ⚙ Options
+◉ 23 min 45 s
+Paliers atteints : 4
+Palier : [5 minutes ▼] Prochain : 25:00
+[Pause] [Terminer]
+Réglages et actions visibles immédiatement
+• Démarrer, pause, reprendre et terminer.
+• Choisir la durée du palier dans la zone d’exécution.
+• Voir le nombre de paliers et la progression vers le prochain.
+⚙ Options pendant l’exécution
+• Alertes de palier, sons, vibrations et apparence de la montre.
+• Règles de comptage, pauses et modification du palier en cours.
+• Objectif de paliers et visibilité des statistiques.
+Parcours utilisateur concret
+Étape 1. Ouvrir Chronocomptage ; régler le palier à 5 minutes.
+Étape 2. Démarrer : à 5 minutes, compteur = 1 ; à 10 minutes, compteur = 2.
+Étape 3. À 23 min 45 s, Ling affiche 4 paliers et le prochain à 25 minutes.
+Étape 4. Terminer et ouvrir le rapport : durée 23 min 45 s, quatre paliers complets.
+Résultat et poursuite du suivi
+Pour suivre la prière chaque matin, Ling conserve le palier de 5 minutes, les alertes et la première
+exécution ; il demande uniquement nom, objectif, fréquence et rappels.
+Règle de développement. Si le palier change pendant l’exécution, demander si le recalcul est
+rétroactif ou s’applique seulement à partir du changement. Historiser la décision.
+
+
+===== PAGE 8 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+8
+6. Famille VALEURS
+6.1 Valeur simple
+Enregistrer immédiatement une valeur numérique et son unité, en précisant si la valeur représente un
+ajout ou un état courant.
+Zone d’exécution — aperçu fonctionnel
+ VALEUR SIMPLE ⚙ Options
+25 000
+[FCFA ▼]
+[−] [+] [Enregistrer]
+Mode : [Ajouter ▼]
+Réglages et actions visibles immédiatement
+• Champ numérique principal, unité et validation.
+• Boutons d’incrémentation si adaptés ; mode ajout/remplacement accessible.
+⚙ Options pendant l’exécution
+• Format, décimales, incréments, cumul/remplacement, libellé et affichage.
+• Commentaire et règles de contrôle de saisie.
+Parcours utilisateur concret
+Étape 1. Ouvrir Valeur simple ; entrer 25 000 FCFA.
+Étape 2. Choisir « Ajouter » pour une collecte cumulative, puis Enregistrer.
+Étape 3. Plus tard, saisir 10 000 FCFA : cumul = 35 000 FCFA.
+Étape 4. Ou choisir « Valeur actuelle » si la mesure doit remplacer la précédente.
+Résultat et poursuite du suivi
+Pour suivre une collecte, proposer nom, objectif global, fréquence de mise à jour et échéance. Le
+premier montant reste disponible.
+Règle de développement. Le choix cumul/remplacement affecte la valeur métier ; ne pas déduire
+arbitrairement ce choix de l’unité.
+6.2 Exécution binaire
+Enregistrer une réalisation à deux réponses, dont les libellés et valeurs peuvent être personnalisés.
+
+
+===== PAGE 9 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+9
+Zone d’exécution — aperçu fonctionnel
+ EXÉCUTION BINAIRE ⚙ Options
+Faire du sport aujourd’hui ?
+[Fait] [Non fait]
+[Commentaire facultatif]
+Réglages et actions visibles immédiatement
+• Deux réponses claires, modification possible et commentaire facultatif.
+• Ne pas confondre aucune réponse avec « Non fait ».
+⚙ Options pendant l’exécution
+• Libellés, couleurs, conversion numérique, présentation et commentaire.
+• Règles de révision d’une réponse enregistrée.
+Parcours utilisateur concret
+Étape 1. Ouvrir l’outil et saisir « Faire du sport ».
+Étape 2. Toucher « Fait » ; Ling enregistre la réalisation.
+Étape 3. Ajouter éventuellement « 20 minutes de marche ».
+Étape 4. Activer un suivi quotidien ; l’action du jour est déjà comptée.
+Résultat et poursuite du suivi
+Pour un suivi quotidien, proposer calendrier, rappels et objectif de régularité. Le taux de réussite n’est
+calculé qu’avec une période et une base définies.
+7. Famille ACTIONS
+7.1 Todo List — simple, planifiée, Workflow
+Saisir et cocher des actions sans paramétrage préalable. Le même outil peut ensuite recevoir des
+échéances, affectations et circuits de validation sans ressaisie.
+
+
+===== PAGE 10 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+10
+Zone d’exécution — aperçu fonctionnel
+ TODO LIST 1/3 terminée ⚙
+01 Préparer le rapport □
+Arnaud · 15 décembre
+02 Envoyer les invitations ✓
+Bernant · 16 décembre
+03 Réserver la salle □
+Arnaud · 17 décembre
+[+ Action] [Coller] [Photo]
+Réglages et actions visibles immédiatement
+• Saisir, coller, cocher, modifier et supprimer une action.
+• Ajouter une information secondaire au fil de la saisie.
+• Basculer compact/détaillé et consulter le nombre terminé/total.
+⚙ Options pendant l’exécution
+• Colonnes, ordre, informations principales/secondaires, troisième ligne de performance.
+• Dates, priorités, affectations, rappels et étapes.
+• Workflow, validations, demandes de correction, supervision et reporting selon le cahier des charges
+spécialisé.
+Parcours utilisateur concret
+Étape 1. Ouvrir Todo List et coller « Préparer le rapport | Arnaud | 15/12 » puis deux autres lignes.
+Étape 2. Ling reconnaît l’action comme principale ; responsable et date comme secondaires.
+Étape 3. Cocher « Envoyer les invitations » ; la liste reste immédiatement exploitable.
+Étape 4. Dans Options → Affichage, placer la date avant le responsable.
+Étape 5. Dans Options → Planification, confirmer les affectations et ajouter les rappels.
+Étape 6. Plus tard, activer Workflow ; Ling demande les règles de validation manquantes et conserve
+les coches déjà faites.
+Résultat et poursuite du suivi
+Rapport : actions terminées/restantes, liste des actions cochées, commentaires, et performance
+seulement si objectif/planning disponible. Le suivi peut rester simple ou devenir planifié/Workflow.
+Règle de développement. Ne jamais transformer automatiquement une coche en validation
+hiérarchique ; la validation relève d’une étape explicite du Workflow.
+
+
+===== PAGE 11 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+11
+8. Famille PROGRAMMES
+8.1 Programme
+Organiser des séances et lancer leur exécution ; présenter l’état du programme, la séance en cours et
+la prochaine séance.
+Zone d’exécution — aperçu fonctionnel
+ PROGRAMME 2/12 séances ⚙
+Programme en cours : 2 réalisées
+Prochaine : 03 Exercices pratiques
+[Lancer la séance]
+01 Introduction ✓
+02 Présentation des outils ✓
+03 Exercices pratiques ○
+Réglages et actions visibles immédiatement
+• Ajouter, modifier, lancer ou marquer une séance réalisée.
+• Afficher séance courante/prochaine et progression globale.
+⚙ Options pendant l’exécution
+• Dates, durée, intervalle entre séances, rappels et responsables.
+• Organisation, règles de réalisation, objectifs et affichage.
+Parcours utilisateur concret
+Étape 1. Ouvrir Programme et coller 12 intitulés de séances.
+Étape 2. Ling crée la liste sans exiger immédiatement un calendrier.
+Étape 3. Lancer la séance 1, l’exécuter et enregistrer son rapport.
+Étape 4. Ajouter ensuite les dates des séances restantes.
+Étape 5. Entre deux séances, afficher clairement l’état inter-séance et la prochaine échéance.
+Résultat et poursuite du suivi
+Le rapport de séance alimente la progression du programme. Le suivi peut être activé avec calendrier,
+rythme et objectifs en conservant les séances déjà réalisées.
+
+
+===== PAGE 12 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+12
+9. Famille DURÉES
+9.1 Début–Fin simple
+Mesurer une durée entre un début et une fin, par boutons de démarrage/arrêt ou saisie manuelle des
+dates et heures.
+Zone d’exécution — aperçu fonctionnel
+ DÉBUT–FIN ⚙ Options
+Début : 08:30
+02 h 35 min
+[Terminer] [Corriger début]
+Réglages et actions visibles immédiatement
+• Démarrer, terminer, voir la durée et corriger l’heure de début.
+• Proposer la saisie manuelle si l’activité est déjà terminée.
+⚙ Options pendant l’exécution
+• Formats d’heure et durée, règles de pause si applicables, commentaires.
+• Précision et correction des horodatages, affichage des résultats.
+Parcours utilisateur concret
+Étape 1. Ouvrir Début–Fin et toucher Démarrer à 08:30.
+Étape 2. Laisser l’application en arrière-plan.
+Étape 3. Terminer à 11:05 : Ling calcule 2 h 35.
+Étape 4. Corriger l’heure de début si nécessaire et enregistrer.
+Résultat et poursuite du suivi
+Le résultat ponctuel comprend début, fin, durée et commentaire. Un suivi peut conserver plusieurs
+sessions avec une fréquence et un objectif facultatifs.
+9.2 Rechute
+Chronométrer les intervalles entre événements successifs appelés « rechutes ». L’enregistrement
+d’une rechute clôt l’intervalle courant et démarre automatiquement le suivant.
+
+
+===== PAGE 13 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+13
+Zone d’exécution — aperçu fonctionnel
+ RECHUTE ⚙ Options
+Depuis la dernière rechute : 04 j 12 h
+Meilleur intervalle : 7 jours
+Dernier intervalle : 7 jours
+[Enregistrer une rechute]
+Historique : 3 j | 5 j | 7 j
+Réglages et actions visibles immédiatement
+• Commencer une seule fois le suivi ; afficher le temps courant en grand.
+• Enregistrer une rechute et démarrer immédiatement l’intervalle suivant.
+• Consulter rapidement le dernier et le meilleur intervalle.
+⚙ Options pendant l’exécution
+• Corriger la date/heure d’un événement, ajouter un commentaire.
+• Choisir unités, indicateurs visibles et affichage de l’historique.
+• Afficher moyenne, nombre d’événements et évolution des intervalles.
+Parcours utilisateur concret
+Étape 1. Le 1er décembre, toucher Commencer : intervalle 1 en cours.
+Étape 2. Le 4 décembre, toucher Rechute : Ling enregistre 3 jours et repart de zéro automatiquement.
+Étape 3. Le 9 décembre, nouvelle rechute : intervalle 2 = 5 jours ; intervalle 3 commence.
+Étape 4. Le 16 décembre, nouvelle rechute : intervalle 3 = 7 jours.
+Étape 5. Le 20 décembre, Ling affiche 4 jours depuis la dernière rechute ; le suivi continue.
+Résultat et poursuite du suivi
+Rapport : intervalles clos, durée courante, meilleure durée, moyenne des intervalles terminés et
+nombre d’événements. Ne pas proposer « Terminer le suivi » comme action principale après chaque
+rechute.
+Règle de développement. Une rechute ne clôt pas la Ling. Calculer la durée à partir des
+horodatages ; une correction historique doit recalculer les intervalles concernés sans supprimer
+les événements.
+
+
+===== PAGE 14 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+14
+10. Personnalisation de l’affichage — règle
+transversale
+Dans chaque fenêtre : Options → Affichage. Trois modes proposés : compact, standard, détaillé.
+Chaque champ peut être placé, masqué ou réordonné, sans être supprimé de la donnée source. Les
+listes privilégient : ligne 1 = informations principales et contrôle à droite ; ligne 2 = informations
+secondaires en gris discret ; ligne 3 = performance contextuelle. Les outils non-listes utilisent la même
+logique de priorité visuelle, adaptée à leur composant principal.
+Exemple A — Standard
+01 Préparer le rapport [□] / Arnaud · 15 déc. / Avancement 75 %.
+Exemple B — Échéance
+01 Préparer le rapport [□] / 15 déc. · Urgent / Arnaud.
+Exemple C — Compact
+01 Préparer le rapport [□].
+Règle
+Toutes les informations restent accessibles dans la fiche détaillée ;
+afficher/masquer ne modifie ni données ni calculs.
+11. Conversion en suivi — parcours obligatoire
+1. L’utilisateur ouvre un outil sans nom ni objectif obligatoire et commence son exécution.
+2. Les réglages directs et les Options restent accessibles à tout moment.
+3. Ling conserve les valeurs saisies, horodatages, choix de catégories, colonnes, affichage et règles de
+calcul.
+4. Au résultat, proposer selon le contexte : terminer l’usage ponctuel, enregistrer, consulter le rapport
+ou activer le suivi.
+5. En cas d’activation du suivi, préremplir tous les paramètres connus ; demander seulement les
+informations utiles manquantes : nom, objectif, fréquence, dates, rappels, responsables, supervision.
+6. Présenter une synthèse avant confirmation ; l’exécution initiale devient la première observation du
+suivi.
+Exemple transversal : dans Chronocomptage, l’utilisateur a choisi un palier de 5 minutes et des
+alertes sonores. Après 23 min 45 s et 4 paliers, il active un suivi « Prière du matin ». Ling
+conserve le palier, les alertes, la durée et le nombre de paliers ; seuls l’objectif quotidien, la
+fréquence et l’heure éventuelle restent à préciser.
+12. Rapport immédiat et reporting futur
+Le rapport d’exécution présente toujours la valeur produite, le détail des éléments concernés et le
+commentaire éventuel. Le pourcentage par rapport à une valeur totale, le rythme, l’avance/retard et
+l’appréciation sont affichés uniquement lorsque les données nécessaires existent. Un rapport de suivi
+enrichi peut ensuite comparer plusieurs exécutions et alimenter les tableaux de bord et la supervision
+prévus par Ling.
+
+
+===== PAGE 15 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+15
+13. Règles techniques et cas limites
+• Brouillon conservé : interruption de l’application, fermeture et reprise sans perte de saisie.
+• Aucun calcul de performance sans dénominateur, période ou objectif explicitement défini.
+• Champs masqués ≠ champs supprimés ; changement d’affichage indépendant des données.
+• Import photo : contenu reconnu toujours présenté à l’utilisateur pour vérification avant
+enregistrement.
+• Pointage : état non évalué distinct d’une réponse négative ; score calculé sur la base déclarée.
+• Modifications structurantes (palier, formule, pondération, cumul) : afficher leur impact, demander
+confirmation si rétroactif et conserver une trace.
+• Horodatages des chronos et des rechutes persistants et cohérents en arrière-plan.
+• Réglages propres à chaque Ling, avec possibilité de modèle réutilisable et réinitialisation de
+l’affichage.
+• Mode simple jamais bloqué par l’absence de paramètres avancés.
+• Le suivi ne doit jamais redemander un paramètre déjà connu, sauf pour le confirmer en cas
+d’ambiguïté.
+14. Recette fonctionnelle — scénarios à tester
+Test 01. Liste comptage : saisir 3 lignes successives, puis coller 10 lignes, total correct.
+Test 02. Liste calculée : importer 3 lignes, confirmer formule, modifier une quantité, recalcul immédiat.
+Test 03. Liste pointage : trois statuts, un non évalué, répartition correcte.
+Test 04. Pointage calculé : score distinct du taux de Bon, pondération modifiable avec confirmation.
+Test 05. Chronomètre : pause/reprise et fermeture de l’application sans perte du temps.
+Test 06. Chronocomptage : paliers 5 min à 23:45 = 4 ; changement de palier explicite.
+Test 07. Valeur simple : différence entre ajouter 10 000 et remplacer par 10 000.
+Test 08. Exécution binaire : aucune réponse différente de Non fait.
+Test 09. Todo List : coller action/responsable/date, cocher, réordonner les champs, activer Workflow.
+Test 10. Programme : saisir séances, lancer séance, enregistrer rapport, afficher inter-séance.
+Test 11. Début–Fin : durée calculée entre 08:30 et 11:05 = 2 h 35.
+Test 12. Rechute : 3 j puis 5 j puis 7 j ; nouvel intervalle automatiquement actif.
+Test 13. Tous outils : activer le suivi après une première exécution sans ressaisie.
+Test 14. Tous outils : masquer un champ, vérifier sa conservation en fiche et dans les exports.
+Test 15. Tous outils : quitter puis revenir pendant la saisie, récupérer le brouillon.
+
+
+===== PAGE 16 =====
+LING • Cahier des charges — Accès rapide et fenêtres d’exécution
+16
+15. Critères de validation
+Livraison acceptée si : chaque outil ouvre directement sa zone d’exécution ; ses paramètres les
+plus utilisés sont accessibles à l’écran ; les Options permettent de moduler les comportements et
+l’affichage ; la conversion en suivi conserve l’exécution et les réglages ; les calculs sont traçables
+; les fonctionnalités avancées déjà prévues restent accessibles.
+Principe directeur : « Faire simplement, personnaliser librement, suivre intelligemment. »

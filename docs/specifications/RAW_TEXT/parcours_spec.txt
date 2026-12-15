@@ -1,0 +1,104 @@
+
+===== PAGE 1 =====
+Pro Versets+  |  Spécification de la fenêtre Mon Parcours 1
+PRO VERSETS+ | MON PARCOURS
+Prompt de spécification UX/UI, interactions et effets — fenêtre de référence jointe
+Cette image est la référence visuelle obligatoire. Reproduire fidèlement ses éléments et leur
+emplacement ; ne pas substituer un tableau de bord générique. Adapter seulement les dimensions
+nécessaires à la lisibilité et au fonctionnement mobile.
+===== PAGE 2 =====
+Pro Versets+  |  Spécification de la fenêtre Mon Parcours 2
+1. Organisation et hiérarchie visuelle
+En haut : flèche retour, logo Pro Versets+, notifications avec pastille et profil. Sous cet en-tête : « Mon
+Parcours » et « La route des 12 Tribus d’Israël ». La grande carte « Tribu actuelle » présente l’emblème, le
+===== PAGE 3 =====
+Pro Versets+  |  Spécification de la fenêtre Mon Parcours 3
+nom, le rang sur 12, les étoiles cumulées, la jauge et le manque pour débloquer la tribu suivante.
+Sous la carte : à gauche, la route ascendante illustrée avec ses emblèmes ; à droite, trois cartes « Ma
+prochaine étape », « Mon activité (cette tribu) », « Mes récompenses ». En bas : bouton jaune « JOUER »,
+puis navigation interne « Parcours / Ma progression / Récompenses / Classement ». Préserver le chemin,
+le château, les couleurs bleu nuit et or, les dégradés et la profondeur visuelle.
+2. Comportement de la carte « Tribu actuelle »
+ Données dynamiques : tribu active, rang, emblème, total d’étoiles, seuil de fin, étoiles restantes. Les
+chiffres de l’image (185/220, 35 étoiles) sont illustratifs, pas des règles à coder.
+ Au toucher : ouvrir une modale inférieure présentant la signification de la tribu, ses objectifs, ses
+récompenses, le seuil de fin et les conditions de passage.
+ Jauge animée brièvement à l’arrivée sur la fenêtre ou après une partie, sans mouvement permanent.
+Calculer la progression sur l’intervalle propre à la tribu, et non sur le total des douze tribus.
+ Les seuils cumulés et l’ordre des tribus doivent provenir de la configuration officielle du jeu, déjà validée.
+Ne pas déduire de nouveaux seuils depuis l’image.
+3. Route interactive des 12 tribus
+ La route est un parcours vertical consultable : les étapes terminées portent une coche verte, la tribu active
+est illuminée en or/bleu, les futures tribus ont un cadenas.
+ Toucher une tribu terminée : fiche de bilan et récompenses ; toucher la tribu actuelle : fiche et action
+JOUER ; toucher une tribu verrouillée : modale expliquant les étoiles manquantes, sans accès au jeu.
+ Au chargement, positionner la route sur la tribu actuelle. Permettre de faire défiler les 12 tribus et de
+revenir à l’étape actuelle par un bouton discret.
+ La route illuminée se prolonge uniquement jusqu’à la tribu atteinte ; le chemin futur reste visible mais plus
+sobre. Les emblèmes gardent leur identité propre.
+4. Carte « Ma prochaine étape »
+Afficher la prochaine tribu, son emblème et les étoiles restant à obtenir. Au toucher : ouvrir une modale «
+Comment débloquer cette tribu ? » avec le seuil, le solde actuel, le manque et un bouton « Continuer mon
+parcours ». Après l’achèvement de Juda, remplacer cet objectif par un message de fin « Maîtrise ».
+5. Carte « Mon activité (cette tribu) »
+Trois indicateurs : nombre de jeux, nombre de séances et taux de réussite. Chacun ouvre une consultation
+dédiée : historique des parties, sessions et évolution des performances. Une séance peut comprendre
+plusieurs parties. Calculer la réussite sur les réponses évaluées, sans confondre réussite et étoiles.
+6. Carte « Mes récompenses »
+Trois éléments visuels : étoiles obtenues, bonus et emblème. Au toucher, ouvrir une fiche avec description,
+condition, statut et date d’obtention. Le bonus « +15 étoiles » de l’image est illustratif : ne l’attribuer que si
+la règle officielle le prévoit. Les récompenses ne doivent jamais être attribuées deux fois.
+===== PAGE 4 =====
+Pro Versets+  |  Spécification de la fenêtre Mon Parcours 4
+7. Bouton JOUER et continuité du jeu
+Le bouton principal jaune ouvre le studio Parcours déjà validé, pour la tribu active. Le studio applique les
+règles existantes des questions, du score, des fautes et des étoiles. Après la partie : enregistrer le résultat,
+recalculer les étoiles, actualiser les cartes et la route, puis vérifier un éventuel déblocage. Ne pas modifier
+le gameplay Parcours ni y injecter les aides réservées à « Avancer ».
+8. Navigation et modales connexes
+ Flèche retour : retour à la fenêtre précédente ; notifications : panneau des nouveautés ; profil : profil
+joueur.
+ Barre inférieure de cette image : navigation interne à l’espace Parcours, et non remplacement du menu
+principal Focus / Avancer / Défi / Progression.
+ Parcours : vue actuelle ; Ma progression : graphiques et historique ; Récompenses : collection ;
+Classement : classements autorisés et alimentés par des données réelles.
+ Modales inférieures avec titre clair, action principale, fermeture simple, retour arrière et conservation de la
+position de défilement.
+9. Effets et micro-interactions à implémenter
+ Ouverture : apparition douce de la carte de tribu et de la jauge ; légère lueur sur l’emblème actif. Durée
+courte, sans bloquer les touches.
+ Route : points lumineux subtils sur les segments parcourus ; les segments non débloqués restent
+atténués. Pas de scintillement constant agressif.
+ Déblocage : le cadenas s’efface, le chemin s’illumine jusqu’à la nouvelle tribu, l’emblème s’active, puis
+une modale de félicitations présente la nouvelle étape.
+ Gain d’étoiles : incrémentation animée du compteur et de la jauge, synchronisée avec la sauvegarde
+effective.
+ Récompense : halo bref et notification consultable ; animation facultative réduite selon les préférences
+d’accessibilité.
+ Interactions : pressions tactiles visibles, états chargement, désactivé et erreur ; ne jamais déclencher
+deux fois une action sur double toucher.
+10. Contraintes UX non négociables
+ Priorité en moins de cinq secondes : tribu actuelle, avancement, bouton JOUER. Maximum trois
+informations essentielles par carte.
+ Zones tactiles ≥ 44 × 44 points, textes lisibles sans zoom, contrastes élevés, espaces suffisants et
+adaptation aux petits écrans.
+ Autoriser le défilement naturel ; ne pas compresser l’image complète en un seul écran au prix de textes
+minuscules.
+ Prévoir des états chargement, hors connexion, aucune activité et échec de synchronisation ; conserver
+les données déjà chargées lorsque possible.
+===== PAGE 5 =====
+Pro Versets+  |  Spécification de la fenêtre Mon Parcours 5
+ Privilégier les actions explicites et les modales pour les détails ; préserver la position du joueur après
+fermeture d’une modale.
+11. Données, règles et vérifications
+Prévoir : identifiant joueur, tribu active, seuils cumulés officiels, étoiles, historique des parties et séances,
+résultats, récompenses, notifications et état des tribus. Les calculs doivent être cohérents entre la carte
+principale, la route, la prochaine étape et les résultats. Sauvegarder les gains de façon idempotente.
+Tests obligatoires : nouveau joueur à Ruben ; joueur en cours de tribu ; tribu terminée ; tribu verrouillée ;
+déblocage ; retour de partie ; réouverture de l’application ; douzième tribu Juda terminée. Vérifier chaque
+fois les mêmes étoiles et le même statut sur toutes les cartes.
+12. Critère final d’acceptation
+La fenêtre livrée doit être reconnaissable immédiatement comme l’image jointe : même architecture,
+mêmes cartes, même route, mêmes repères visuels et même bouton principal. Toutes les valeurs doivent
+être dynamiques et toutes les interactions décrites doivent fonctionner. Ne pas remplacer la référence
+visuelle par une nouvelle proposition de design.

@@ -1,0 +1,11 @@
+npm ci (npm 10.9.4, lockfile du projet)
+Résultat : exit 0
+1009 paquets installés
+Versions clés installées : expo 54.0.34, firebase 12.10.0, react 19.1.0
+
+TypeScript après npm ci : 0 erreur
+Build web après npm ci : dist-reprise-final3, exit 0
+Recette UI 13/13 + variantes 3/3 + accès/groupe 3/3 sur ce build.
+
+Note : un premier essai npm ci a échoué par manque d'espace disque ;
+les dépendances ont ensuite été réinstallées avec succès.

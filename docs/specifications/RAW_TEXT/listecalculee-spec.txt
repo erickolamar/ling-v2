@@ -1,0 +1,353 @@
+
+
+===== PAGE 1 =====
+LING  |  Liste Calculée  |  Spécification fonctionnelle 1
+LING — LISTE CALCULÉE
+CAHIER DES CHARGES FONCTIONNEL ET UX
+Paramétrage • Saisie intelligente • Exécution • Rapports • Dashboard • Historique • Devis • Collaboration
+Version de consolidation — 10 décembre 2026
+Document destiné au développeur. Les règles explicitement validées dans les échanges sont séparées des
+améliorations proposées afin de ne pas confondre exigences et options.
+1. Vision et périmètre
+Une Ling suit une valeur principale mesurable. La Liste Calculée transforme des éléments saisis librement
+en lignes structurées, calcule leurs montants et consolide les valeurs au fil des exécutions. Une exécution
+crée un rapport horodaté; un rapport affiche uniquement ses nouvelles lignes, tandis que le détail consolidé
+regroupe toutes les lignes. Les budgets/objectifs sont facultatifs et évolutifs.
+Vocabulaire : Ling mère = engagement global; Sous-Ling = autre Ling autonome rattachée à la mère; liste
+= ensemble d’éléments; occurrence = session d’exécution donnant un rapport; ligne = élément détaillé;
+liste multiple = plusieurs listes titrées sous la même Ling.
+2. Matrice des variantes et paramètres
+Paramètre Choix / comportement Règle d’affichage
+Organisation Liste unique / Liste multiple Unique : titre de la Ling mère. Multiple : nom de
+liste demandé à la fin de la saisie.
+Valeur de référence Aucune / Objectif / Budget Masquer les KPI de référence si non configurés.
+Budget = plafond; objectif = cible.
+Évolution référence Révisions + / − avec motif Conserver initial, actuel, variations, auteur et
+dates.
+Saisie Champ libre, multi-lignes; aperçu modifiable Libellé, quantité, PU, montant selon informations
+réellement saisies.
+Calcul Montant direct ou quantité × PU Ne pas inventer quantité/PU absents; clarifier les
+ambiguïtés.
+Reporting Commentaire; pièces facultatives; statut Liste multiple : À compléter / Complète.
+Confirmation avant verrouillage.
+Date Date d’exécution modifiable La date du rapport est la date de toutes ses
+lignes; conserver séparément la date technique.
+Historique Tableau / Cartes Cartes par occurrence ou par liste, avec filtres et
+accès au détail.
+
+===== PAGE 2 =====
+LING  |  Liste Calculée  |  Spécification fonctionnelle 2
+Paramètre Choix / comportement Règle d’affichage
+Documents Papier à en-tête; devis et exports Prévisualisation avant export PDF; informations
+entreprise et client.
+Partage Assignation Sous-Ling / Participation Droits distincts; auteur de chaque opération
+identifié.
+3. Liste unique et liste multiple
+3.1 Liste unique
+Toutes les occurrences enrichissent une liste continue. Chaque rapport conserve sa propre date et ses
+nouvelles lignes. Aucun sous-titre n’est demandé à chaque occurrence. L’historique reste découpé par
+rapports, le détail compile les lignes.
+3.2 Liste multiple
+À l’ouverture d’une nouvelle exécution, l’utilisateur saisit directement ses éléments. À la fin de la saisie,
+dans le rapport, il donne le nom de la liste. Il choisit ensuite « À compléter » ou « Complète ». Pour
+reprendre une liste ouverte, l’utilisateur la sélectionne; son nom est prérempli et conservé. Une liste
+complète est verrouillée et non modifiable. Le statut s’applique à la liste, pas simplement au rapport.
+Exemple : Ling mère « Suivi chantier »; liste « Achat plomberie » alimentée le 12 juin (+175 000) et le 18
+juin (+130 000). Historique : deux occurrences. Détail : six lignes réunies, datées, pour 305 000. La valeur
+n’est comptée qu’une fois.
+Une liste complète ne peut plus recevoir de ligne ni être corrigée par le parcours normal. Prévoir une
+confirmation explicite avant clôture; une éventuelle procédure administrative de rectification après clôture est
+hors périmètre et nécessite une décision produit.
+4. Saisie intelligente : contrat de comportement
+Saisie libre Libellé Qté PU Montant
+Pain 3 150 Pain 3 150 450
+Pain 300 Pain — — 300
+3 sacs ciment à 5500 Ciment 3 sacs 5 500 16 500
+Transport 15000 Transport — — 15 000
+Ciment 5x5000 Ciment 5 5 000 25 000
+L’utilisateur peut coller plusieurs lignes dans un seul champ. Chaque ligne est analysée indépendamment.
+L’aperçu affiche immédiatement les colonnes reconnues et le total. Une correction de texte ou de cellule
+recalcule les montants sans sauvegarde implicite. La validation fige les lignes de cette occurrence dans un
+rapport.
+4.1 Ambiguïtés et sécurité
+
+===== PAGE 3 =====
+LING  |  Liste Calculée  |  Spécification fonctionnelle 3
+« Fer 12 500 » peut signifier 12 × 500 ou 12 500 en montant direct. Le système doit signaler l’ambiguïté et
+proposer les interprétations, sans décider silencieusement. Gérer espaces de milliers, virgules décimales,
+unités, libellés avec chiffres, nombres négatifs selon politique métier, erreurs de saisie et lignes vides.
+Montrer un aperçu de confirmation avant envoi.
+4.2 Intelligences complémentaires — proposées
+Suggestions de libellés et derniers prix; reconnaissance des syntaxes « 5x5000 » et « 3 sacs à 5500 »;
+détection de doublons avec conservation/fusion/suppression au choix; correction en langage naturel avec
+confirmation; catégories proposées; alertes de variation de prix; recherche transversale; comparaisons de
+périodes; prévisions; réutilisation d’une liste comme modèle sans réenregistrer ses anciennes dépenses.
+Ces fonctions sont des évolutions proposées et doivent être activables indépendamment.
+Implémentation recommandée : parseur déterministe local pour les syntaxes usuelles, tests unitaires sur les
+formats, et aide contextuelle facultative pour les cas complexes. Ne pas rendre la saisie de base dépendante
+d’un service IA payant.
+5. Cycle d’exécution et gestion des dates
+1. Ouvrir nouvelle occurrence ou reprendre une liste « À compléter ». 2. Saisir ou coller les lignes. 3.
+Contrôler l’aperçu et les calculs. 4. Choisir/corriger la date réelle d’exécution (saisie différée possible). 5.
+Terminer la saisie et ouvrir le rapport. 6. En mode multiple, saisir le titre si nouvelle liste; définir le statut. 7.
+Ajouter commentaire, consulter KPI et lignes nouvelles. 8. Envoyer le rapport.
+Invariant de date : date_rapport = date_execution de toutes les lignes appartenant à cette occurrence.
+Date_creation_technique distincte pour audit. Une saisie faite le 10 décembre pour le 7 décembre est
+agrégée au 7 décembre; les graphiques et cumuls chronologiques sont recalculés. Une correction de date
+avant validation se propage à toutes les lignes de l’occurrence.
+6. Fenêtre Rapport d’exécution : affichage de
+référence
+Respecter l’architecture visuelle de la capture : en-tête et date; grande carte de valeur ajoutée; trois
+indicateurs; rythme et écart; détail des nouvelles lignes; commentaire; champ de nom de liste si mode
+multiple; choix du statut; bouton « Envoyer le rapport ». Conserver la hiérarchie visuelle et le thème
+bleu/vert, tout en améliorant la lisibilité.
+Important : la carte principale affiche la valeur de cette occurrence uniquement. Le détail du rapport affiche
+uniquement les lignes saisies pendant cette occurrence. Les cartes KPI affichent les valeurs cumulées après
+cette occurrence. Ne jamais réinjecter les lignes précédentes dans le détail du rapport.
+En présence d’un budget : budget initial, budget actuel, dépenses cumulées, reste et consommation. Sans
+budget : afficher des KPI pertinents (cumul, nombre de lignes, occurrences) plutôt que des pourcentages
+sans dénominateur. Le « solde restant » se calcule budget actuel − cumul; ne pas confondre avec cumul
+précédent.
+
+===== PAGE 4 =====
+LING  |  Liste Calculée  |  Spécification fonctionnelle 4
+Référence visuelle A — Fenêtre de rapport actuelle : structure à préserver.
+7. Reporting : Dashboard, Historique, Détail
+7.1 Dashboard — Où en sommes-nous ?
+Valeur cumulée, budget/objectif initial et actuel si définis, reste ou écart, taux, rythme, évolution dans le
+temps, tendance, prévisions et alertes. En liste multiple : nombre de listes complètes/à compléter et leurs
+valeurs. Les filtres portent sur périodes, listes, participants et catégories.
+7.2 Historique — Qu’avons-nous réalisé à chaque occurrence ?
+Une entrée par rapport, avec date réelle, nom de liste si multiple, valeur ajoutée et cumul chronologique.
+Clic sur une occurrence : ouvrir son rapport original et les seules lignes de cette occurrence. Deux
+affichages : tableau chronologique et cartes. Les données et totaux doivent être identiques dans les deux
+vues.
+
+===== PAGE 5 =====
+LING  |  Liste Calculée  |  Spécification fonctionnelle 5
+7.3 Détail — Qu’avons-nous enregistré précisément ?
+Liste compilée de toutes les lignes de toutes les occurrences, avec date de chaque ligne, libellé, quantité,
+prix unitaire, montant et sous-titre en mode multiple. Tri, recherche, filtres, export. Un clic sur une ligne
+peut renvoyer au rapport source. Les cumuls doivent éviter tout double comptage.
+7.4 Historique en cartes — référence d’affichage
+Mode « Cartes » inspiré de l’image : titre, total, nombre de lignes, aperçu des éléments; ajouter date, statut
+et accès au rapport. Offrir deux regroupements : par occurrence (une carte par rapport) ou par liste (une
+carte consolidant les occurrences d’une liste multiple). Sur mobile : une colonne par défaut; aperçu limité et
+action « Voir tout »; sur grand écran : grille responsive.
+Référence visuelle B — Cartes : titre, total, nombre de lignes, aperçu. Reprendre cette logique de présentation.
+8. Budget / objectif évolutif
+
+===== PAGE 6 =====
+LING  |  Liste Calculée  |  Spécification fonctionnelle 6
+Budget = plafond à maîtriser; objectif = cible à atteindre. Valeur initiale immuable, valeur actuelle
+recalculée par événements de révision (+/−), motif, auteur et date. Exemple : initial 5 000 000; +1 000
+000; +500 000; actuel 6 500 000; dépenses 4 200 000; disponible 2 300 000; consommation 64,6 %;
+hausse budget 30 %. Les rapports doivent afficher les deux dimensions : réalisation et évolution de la
+référence.
+Les modifications du budget ne sont pas des lignes de dépense : enregistrer des événements distincts afin de
+préserver les statistiques et le calcul des montants.
+9. Documents professionnels et papier à en-tête
+Configurer une identité de document réutilisable : logo, raison sociale, contacts, adresse, références, client,
+numéro, date, conditions, mentions, signature/cachet. À partir des lignes, produire un devis avec quantités,
+PU, montants, sous-totaux, remises/taxes si configurées, total, prévisualisation et export PDF. Prévoir
+également états de dépenses, récapitulatifs et rapports. Le devis n’est pas une dépense réalisée par défaut
+: distinguer document prévisionnel et exécution réelle.
+10. Sous-Ling, assignation et participation
+Mode A — Assignation : une Sous-Ling est une Ling autonome existante ou nouvellement créée, rattachée à
+la mère et assignée à un responsable. Exemple : « Suivi construction » → « Dépenses plomberie » assignée
+à Paul. La Ling mère consolide les contributions selon les règles de mesure compatibles.
+Mode B — Participation : plusieurs personnes exécutent la même Ling. Exemple : « 10 km par jour » avec
+plusieurs participants, chacun ayant ses propres occurrences. Configurer objectif individuel partagé ou
+objectif collectif; ne pas confondre leurs calculs. Les deux modes peuvent coexister. Permissions :
+propriétaire, responsable assigné, participant, superviseur/lecteur selon droits; conserver auteur, date et
+source de chaque rapport.
+11. Modèle de données minimal pour développement
+Entité Champs indispensables
+Ling id, titre, type, propriétaire, organisation_liste, configuration_valeur
+SousLingLien ling_mere_id, sous_ling_id, rôle, règle_consolidation
+Liste id, ling_id, titre, statut, created_at, closed_at
+Occurrence/Rapport id, ling_id, liste_id, date_execution, created_at, auteur_id, commentaire, valeur_ajoutee
+Ligne id, occurrence_id, liste_id, date_execution, libelle, quantite?, unite?, prix_unitaire?,
+montant, ordre
+Référence budget/objectif ling_id, nature, valeur_initiale, valeur_actuelle
+Révision id, ling_id, date_effet, variation, motif, auteur_id
+Participation ling_id, user_id, rôle, autorisations
+
+===== PAGE 7 =====
+LING  |  Liste Calculée  |  Spécification fonctionnelle 7
+Entité Champs indispensables
+Modèle document id, propriétaire, identité, logo_ref, champs, préférences
+Invariants : somme des montants des lignes d’une occurrence = valeur ajoutée du rapport; somme des
+occurrences = cumul Ling (hors correction explicitement historisée); toutes les lignes d’un rapport ont la
+même date d’exécution; une liste complète est en lecture seule; les révisions de budget ne modifient pas le
+cumul des dépenses.
+12. Parcours UI et états à développer
+Écran Éléments / variantes
+Paramétrage Type unique/multiple; budget/objectif optionnel; règles de saisie; modèle de document;
+droits.
+Saisie Champ libre, lignes multiples, aperçu tabulaire, correction, total, date modifiable.
+Rapport Carte montant, KPI cumulés, lignes nouvelles, commentaire, titre fin de saisie, statut,
+envoyer.
+Dashboard Synthèse et tendances; valeurs initiales/actuelles; statuts des listes.
+Historique Vue tableau / cartes; cartes par occurrence ou liste; clic vers rapport.
+Détail Table compilée de toutes les lignes, dates, sous-titres, filtres.
+Liste ouverte Reprendre et ajouter une nouvelle occurrence, titre conservé.
+Liste complète Lecture seule, confirmation préalable à clôture.
+Devis Sélection des lignes, identité entreprise/client, prévisualisation, PDF.
+Partage Assigner Sous-Ling / Inviter participants; autorisations.
+13. Scénarios de recette obligatoires
+Test 01. Saisir « Pain 3 150 » : Qté 3, PU 150, montant 450; « Pain 300 » : quantité et PU vides, montant
+300.
+Test 02. Coller 4 lignes : 4 éléments structurés, total exact, correction avant validation.
+Test 03. Créer une liste multiple : aucun titre demandé avant saisie; titre demandé dans le rapport.
+Test 04. Envoyer un rapport « À compléter » : reprendre ensuite la même liste et ajouter une occurrence
+sans écraser les lignes.
+Test 05. Clôturer « Complète » : confirmation puis aucune modification ou ajout possible.
+Test 06. Deux rapports d’une liste : historique = 2 occurrences; détail = toutes les lignes datées; carte
+regroupée = total combiné.
+
+===== PAGE 8 =====
+LING  |  Liste Calculée  |  Spécification fonctionnelle 8
+Test 07. Ouvrir le rapport n°2 : ses seules lignes visibles; cumul global correct.
+Test 08. Saisir le 10/12 un rapport daté du 07/12 : toutes ses lignes portent le 07/12; dashboard du 07/12
+recalculé.
+Test 09. Augmenter le budget : initial conservé; actuel et taux recalculés; aucune fausse ligne de dépense.
+Test 10. Sans budget configuré : ne pas afficher un solde restant ou un pourcentage arbitraire.
+Test 11. Exporter un devis : en-tête et totaux exacts; aucune dépense enregistrée automatiquement.
+Test 12. Partager Sous-Ling à un responsable; inviter un participant à la Ling; droits et auteurs
+correctement appliqués.
+Test 13. Basculer Historique tableau/cartes et regroupement occurrence/liste : montants identiques, sans
+doublons.
+14. Décisions restant à confirmer
+Les éléments suivants ne sont pas fixés par les échanges et ne doivent pas être supposés : possibilité de
+réouvrir une liste complète (actuellement : non); gestion des annulations/avoirs et valeurs négatives; règles
+de taxes et remises sur devis; validations de rapports par superviseur; consolidation de Sous-Ling
+hétérogènes; choix exact des rôles; fonctionnement hors ligne et conflits de synchronisation. Les traiter
+comme points de décision produit, non comme fonctions déjà validées.
+15. Références visuelles complémentaires
+
+
+===== PAGE 9 =====
+LING  |  Liste Calculée  |  Spécification fonctionnelle 9
+Référence C — Liste multiple : sous-titres par rapport; liste unique : flux continu.
+Référence D — Définitions des deux organisations de liste.
+Référence E — Saisie « Pains 3 150 » et calcul 450.
+Sources : spécification Ling fournie et captures d’écran communiquées, complétées par les règles validées au cours de
+cette conversation. Les intelligences additionnelles sont signalées comme propositions.
+
+===== PAGE 10 =====
+Ling — Annexe UX | 1
+ANNEXE V2 — Listes et sous-listes instinctives
+Portée : cette annexe complète les 9 pages du cahier des charges initial, sans remplacer les règles existantes.
+Exigence centrale : permettre de créer, organiser, saisir et réorganiser des listes librement, sans imposer de
+formulaires ni d’arborescence préalable. Le visuel fourni par le commanditaire est une référence de disposition :
+bande Budget / Solde / Total, éléments numérotés, sous-éléments indentés, montants alignés à droite, ajout de
+ligne en bas.
+1. Modèle mental et niveaux à ne pas confondre
+Niveau Rôle Exemple
+Ling Engagement mesuré Achats du mois
+Liste (unique ou
+multiple)
+Conteneur suivi dans la Ling Courses de décembre
+Groupe / sous-liste Regroupement visuel et calculé dans une liste Pommes
+Ligne /
+sous-élément
+Donnée saisie et datée Pommes de terre : 3 000
+Sous-Ling Autre Ling autonome avec son reporting Dépenses plomberie assignées à Paul
+Principe : les groupes internes ne sont ni de nouvelles occurrences ni des Sous-Ling. Ils peuvent être ajoutés à
+une liste unique ou à chacune des listes multiples. La hiérarchie de présentation par défaut comporte deux
+niveaux (élément principal → sous-éléments) pour rester lisible sur téléphone.
+2. Saisie naturelle, sans choix préalable de structure
+L’utilisateur peut commencer directement par écrire une ligne, puis décider plus tard de la regrouper. La zone de
+saisie unique accepte une ou plusieurs lignes collées, les montants directs et les expressions quantité × prix.
+L’aperçu est éditable avant validation.
+Saisie Résultat attendu
+Tomate 1500 Tomate | montant 1 500 ; quantité et PU vides
+Tomate 3 500 Tomate | quantité 3 | PU 500 | montant 1 500
+3 sacs ciment à 5500 Ciment | quantité 3 sacs | PU 5 500 | montant 16 500
+Pommes puis deux sous-lignes Pommes | sous-total automatique des deux sous-lignes
+Fer 12 500 (ambigu) Afficher deux interprétations, demander confirmation
+Pour une saisie multi-lignes, les indentations ou puces peuvent suggérer des sous-éléments ; Ling montre un
+aperçu de la structure détectée avant validation. Aucune IA distante ne doit être requise pour les syntaxes
+usuelles.
+3. Quatre chemins intuitifs vers le même résultat
+A — Écrire naturellement : saisir « Pommes », puis en dessous « Pommes de terre 3000 » et « Pommes de
+France 1000 ». Une indentation ou un geste « Ajouter sous-élément » crée le groupe. B — Ajouter dessous :
+toucher « + » sur la ligne Pommes, puis « Sous-élément ». C — Regrouper après coup : sélectionner plusieurs
+lignes existantes → « Regrouper » → donner un nom. D — Déplacer : appui long sur une ligne puis glisser sous
+un groupe, avec aperçu du futur emplacement et possibilité d’annuler.
+
+===== PAGE 11 =====
+Ling — Annexe UX | 2
+L’utilisateur n’a pas à choisir « liste simple » ou « liste avec sous-listes » avant de commencer : les groupes
+apparaissent seulement lorsqu’il en crée. Le paramètre peut servir à autoriser ou désactiver les regroupements
+dans des usages strictement tabulaires.
+4. Affichage fidèle au modèle de référence
+En tête : titre de la liste et, si défini, une bande compacte « Budget | Solde | Total ». Au-dessous : lignes
+numérotées, libellés à gauche, montants à droite ; groupe en gras avec son sous-total ; sous-éléments indentés,
+sans numéro principal. Un chevron permet de réduire/développer un groupe. Dernière ligne : « + Ajouter une ligne
+». Ne pas afficher des colonnes vides de quantité ou PU dans cette vue ; les montrer au toucher de la ligne ou
+dans une vue tableau.
+Référence visuelle fournie : respecter la hiérarchie, les espacements et le principe de la bande statistique ; ne pas
+reproduire les données d’exemple comme des valeurs fixes.
+5. Calculs, regroupements et absence de double comptage
+Groupe « Pommes » : Pommes de terre 3 000 + Pommes de France 1 000 = 4 000 FCFA. Le total de la liste
+additionne uniquement les lignes « feuilles » (les sous-totaux ne sont jamais additionnés une seconde fois). Une
+ligne simple peut devenir un groupe. Si une ligne portant déjà un montant direct devient un groupe, proposer soit
+de transformer ce montant en sous-élément « Autre », soit de le remplacer par le total des enfants ; ne jamais
+effacer la valeur silencieusement.
+Si un groupe est déplacé ou renommé, les montants restent identiques. Si un sous-élément est supprimé, le
+sous-total et le total se recalculent immédiatement. Les montants négatifs et remises, si autorisés par le
+paramétrage, doivent être clairement distingués des dépenses.
+6. Variantes et paramétrage minimal
+Réglage Choix / valeur par défaut
+Organisation des listes Unique / Multiple ; règle existante conservée
+
+===== PAGE 12 =====
+Ling — Annexe UX | 3
+Réglage Choix / valeur par défaut
+Groupes internes Autorisés par défaut ; aucune création imposée
+Présentation Hiérarchique par défaut ; tableau détaillé en option
+Déploiement des groupes Dernier état mémorisé ; « tout ouvrir / tout réduire »
+Budget ou objectif Facultatif ; révisions historisées
+Saisie Champ libre + aperçu ; correction directe
+Statut des listes multiples À compléter / Complète ; complète = verrouillée
+Documents Devis, export et papier à en-tête selon options activées
+7. Rapport, dates, historique et détail
+Le rapport d’une occurrence n’affiche que les lignes créées ou ajoutées durant cette occurrence, avec leur
+organisation en groupes ; les indicateurs montrent les cumuls. Une saisie différée utilise une date d’exécution
+unique, identique pour le rapport et ses nouvelles lignes. La date technique de création reste distincte. Dans «
+Détail », toutes les lignes des occurrences sont compilées avec leurs dates, même lorsqu’elles appartiennent au
+même groupe. Dans « Historique », proposer « Tableau | Cartes » puis, pour les cartes, « Par occurrence | Par
+liste ». Un groupe alimenté plusieurs fois présente un total consolidé, mais chaque rapport conserve seulement sa
+contribution.
+Une liste « À compléter » peut recevoir de nouvelles lignes lors d’une occurrence ultérieure. Une liste « Complète
+» ne peut plus être modifiée. En cas de correction autorisée d’une occurrence ouverte, conserver une trace de la
+modification et recalculer les agrégats.
+8. Comportements mobiles et prévention des erreurs
+Un appui simple ouvre le détail éditable ; un appui long propose déplacer, regrouper, dissocier, dupliquer ou
+supprimer selon les droits. Le glisser-déposer doit disposer d’une alternative accessible via menu. Un bouton
+Annuler rétablit la dernière action de regroupement ou de déplacement. Une saisie ambiguë ne doit pas être
+validée sans confirmation. Le clavier numérique apparaît pour les valeurs ; le clavier texte reste disponible pour les
+libellés. Les fonctions avancées sont progressives, non imposées.
+9. Tests d’acceptation pour le développeur
+Test 01. Saisir « Pain 300 » : seule la colonne Montant est renseignée ; Qté et PU restent vides.
+Test 02. Saisir « Pain 3 150 » : Qté = 3, PU = 150, Montant = 450.
+Test 03. Créer Pommes avec deux sous-éléments 3 000 et 1 000 : sous-total = 4 000, sans double comptage.
+Test 04. Créer deux lignes simples puis les regrouper : total inchangé, présentation hiérarchique mise à jour.
+Test 05. Déplacer un sous-élément d’un groupe à l’autre : les deux sous-totaux se recalculent, total global
+inchangé.
+Test 06. Fermer puis rouvrir l’écran : l’organisation des groupes et leur état déplié/replié sont conservés.
+Test 07. Rapport 1 puis rapport 2 : le rapport 2 ne montre que ses nouvelles lignes ; « Détail » montre les deux
+dates.
+Test 08. Saisir une occurrence en différé : date du rapport = date de chacune de ses lignes ; statistiques
+recalculées.
+Test 09. En Liste multiple, demander le nom à la fin de la saisie ; reprise possible si « À compléter », impossible si
+« Complète ».
+
+===== PAGE 13 =====
+Ling — Annexe UX | 4
+Test 10. Basculer Historique Tableau/Cartes et Par occurrence/Par liste sans modifier les données ni les totaux.
+Consigne finale : l’interface doit donner l’impression de prendre des notes, et non de remplir un logiciel
+comptable. Les variantes complexes restent disponibles, mais ne doivent pas ralentir une simple saisie « libellé
+montant ».

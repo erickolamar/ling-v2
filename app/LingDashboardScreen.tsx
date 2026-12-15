@@ -1,0 +1,594 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { CoachCard } from '@/components/kit/CoachCard';
+import { Enter } from '@/components/kit/Enter';
+import { OptionLink, OptionsSheet } from '@/components/kit/OptionsSheet';
+import { Pill } from '@/components/kit/Pill';
+import { Press } from '@/components/kit/Press';
+import { Ring } from '@/components/kit/Ring';
+import { ScreenBar } from '@/components/kit/ScreenBar';
+import { elevation, shape } from '@/components/kit/elevation';
+import { subscribeCombinationById, subscribeCombinations } from '@/services/combinationsService';
+import { combinationsOf, RELATION_LABEL, relationsOf, summarizeAll } from '@/utils/combinationModel';
+import { memberFigures } from '@/app/CombinationWindowScreen';
+import { dashboardRoute } from '@/utils/lingActions';
+import { subscribeAllExecutions, subscribeTasks, subscribeExecutionsForTask, subscribeTaskById, updateTaskScheduleRules } from '@/services/tasksService';
+import { activePalette as p } from '@/utils/activePalette';
+import { addDays, formatHumanDate, todayKey } from '@/utils/date';
+import { executionRoute } from '@/utils/executionNavigation';
+import { actionLabel, LING_PAGES, settingsRoute, type LingPage } from '@/utils/lingActions';
+import { ficheReporting } from '@/utils/lingFiche';
+import {
+  addRule, describeRule, findOverlaps, moveRule, resolveDay, validateRule,
+  type RuleLogEntry, type ScheduleRule,
+} from '@/utils/scheduleRules';
+import { getElapsedRhythmTarget, getExecutionEffectiveValue, getTrackingTypeLabel, type Combination, type Execution, type Task } from '@/utils/types';
+
+const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+const hhmm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '');
+const DAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const DAY_IDX = [1, 2, 3, 4, 5, 6, 0]; // L→lundi=1 … D→dimanche=0
+const isDone = (e: Execution) => e.status !== 'pending';
+
+function unitOf(task: Task) {
+  if (task.trackingType === 'chronometer') return 'min';
+  return task.valueConfig.valeurSimpleUnit || task.valueConfig.valueUnit || '';
+}
+function valueOf(task: Task, e: Execution) {
+  const v = getExecutionEffectiveValue(e);
+  return task.trackingType === 'chronometer' ? (e.durationSeconds ?? v) / 60 : v;
+}
+
+export default function LingDashboardScreen() {
+  const { taskId, page: pageParam } = useLocalSearchParams<{ taskId: string; page?: LingPage }>();
+  const router = useRouter();
+  const [task, setTask] = useState<Task | undefined>();
+  const [rows, setRows] = useState<Execution[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [combos, setCombos] = useState<{ id: string; name: string; count: number }[]>([]);
+  const page: LingPage = pageParam && LING_PAGES.some((x) => x.id === pageParam) ? pageParam : 'dashboard';
+
+  useEffect(() => {
+    if (!taskId) return;
+    const a = subscribeTaskById(taskId, (t) => { setTask(t); setLoaded(true); }, () => setLoaded(true));
+    const b = subscribeExecutionsForTask(taskId, setRows);
+    const c = subscribeCombinations((all) => setCombos(combinationsOf(taskId, all).map((x) => ({ id: x.id, name: x.name, count: x.memberIds.length }))), () => undefined);
+    return () => { a(); b(); c(); };
+  }, [taskId]);
+
+  if (!loaded) return <View style={[styles.root, styles.center]}><ActivityIndicator color={p.primary} /></View>;
+  if (!task) return <View style={[styles.root, styles.center]}><Text style={styles.muted}>Ling introuvable.</Text></View>;
+  return <LingDashboardView task={task} rows={rows} initialPage={page} combos={combos} onBack={() => router.back()} />;
+}
+
+/** Vue complète des cinq pages d'une Ling (séparée de l'accès aux données, pour les aperçus). */
+export function LingDashboardView({ task, rows, initialPage = 'dashboard', combos = [], onBack }: { task: Task; rows: Execution[]; initialPage?: LingPage; combos?: { id: string; name: string; count: number }[]; onBack: () => void }) {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [page, setPage] = useState<LingPage>(initialPage);
+  const [menu, setMenu] = useState(false);
+  const [tab, setTab] = useState<string>('self');
+  const current = LING_PAGES.find((x) => x.id === page)!;
+  const execute = () => router.push(executionRoute(task, { openExecution: true }) as never);
+  return (
+    <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <View style={{ paddingHorizontal: 14 }}>
+        <ScreenBar title={task.title} subtitle={getTrackingTypeLabel(task.trackingType)} onBack={onBack}
+          pill={current.short} onPill={() => setMenu(true)} onOptions={() => setMenu(true)} />
+      </View>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
+        {page === 'dashboard' && combos.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+            {[{ id: 'self', name: task.title }, ...combos].map((c) => (
+              <Press key={c.id} accessibilityRole="tab" accessibilityState={{ selected: tab === c.id }} onPress={() => setTab(c.id)} style={[styles.tabChip, tab === c.id && styles.tabChipOn]}>
+                <Text style={[styles.tabChipText, tab === c.id && { color: p.primary }]} numberOfLines={1}>{c.id === 'self' ? `${c.name}` : `⛓ ${c.name}`}</Text>
+              </Press>
+            ))}
+          </ScrollView>
+        ) : null}
+        {page === 'dashboard' && tab !== 'self' && combos.some((c) => c.id === tab) ? <CombinationPanel combinationId={tab} /> : null}
+        {page === 'dashboard' && (tab === 'self' || !combos.some((c) => c.id === tab)) ? <DashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : null}
+        {page === 'history' ? <HistoryPage task={task} rows={rows} /> : null}
+        {page === 'calendar' ? <CalendarPage task={task} rows={rows} /> : null}
+        {page === 'reports' ? <ReportsPage task={task} rows={rows} /> : null}
+        {page === 'settings' ? <SettingsPage task={task} /> : null}
+      </ScrollView>
+      {page === 'dashboard' ? (
+        <View style={[styles.cta, { paddingBottom: insets.bottom + 12 }]}>
+          <Press accessibilityRole="button" accessibilityLabel={`${actionLabel(task)} · ${task.title}`} onPress={execute} style={styles.ctaBtn}>
+            <Ionicons name="add" size={20} color={p.primaryText} />
+            <Text style={styles.ctaText}>{actionLabel(task)}</Text>
+          </Press>
+        </View>
+      ) : null}
+      <OptionsSheet visible={menu} onClose={() => setMenu(false)} title="Cette Ling">
+        {LING_PAGES.map((x) => (
+          <OptionLink key={x.id} icon={x.icon} label={x.label} hint={x.id === page ? 'Page affichée' : undefined} onPress={() => { setPage(x.id); setMenu(false); }} />
+        ))}
+        <OptionLink icon="create-outline" label="Modifier le paramétrage" onPress={() => { setMenu(false); router.push(settingsRoute(task) as never); }} />
+      </OptionsSheet>
+    </View>
+  );
+}
+
+/** Tableau de bord de la combinaison, selon ses liens (affiché après celui de la Ling). */
+function CombinationPanel({ combinationId }: { combinationId: string }) {
+  const router = useRouter();
+  const [combination, setCombination] = useState<Combination | null | undefined>(undefined);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [execs, setExecs] = useState<Execution[]>([]);
+  useEffect(() => {
+    const a = subscribeCombinationById(combinationId, setCombination);
+    const b = subscribeTasks(setTasks, undefined, true, true);
+    const c = subscribeAllExecutions(setExecs);
+    return () => { a(); b(); c(); };
+  }, [combinationId]);
+  const members = useMemo(() => (combination ? combination.memberIds.map((id) => tasks.find((t) => t.id === id)).filter((t): t is Task => !!t) : []), [combination, tasks]);
+  const figures = useMemo(() => members.map((t) => memberFigures(t, execs)), [members, execs]);
+  const summaries = useMemo(() => (combination ? summarizeAll({ relations: relationsOf(combination), members: figures, primaryId: combination.primaryTaskId, today: todayKey(), formula: combination.formula }) : []), [combination, figures]);
+  if (!combination) return <View style={styles.card}><Text style={styles.muted}>{combination === undefined ? 'Chargement…' : 'Combinaison introuvable.'}</Text></View>;
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={styles.card}>
+        <Text style={styles.strong}>{combination.name}</Text>
+        {summaries.map((x) => (
+          <View key={x.relation} style={{ gap: 2 }}>
+            {summaries.length > 1 ? <Text style={styles.muted}>{RELATION_LABEL[x.relation].title}</Text> : null}
+            <Text style={styles.strong}>{x.headline}</Text>
+            {x.detail ? <Text style={styles.muted}>{x.detail}</Text> : null}
+          </View>
+        ))}
+      </View>
+      <View style={[styles.card, { paddingVertical: 4 }]}>
+        {members.map((t, i) => (
+          <Press key={t.id} accessibilityRole="button" onPress={() => router.push(dashboardRoute(t) as never)} style={styles.line}>
+            <View style={{ flex: 1, minWidth: 0 }}><Text style={styles.strong} numberOfLines={1}>{t.title}</Text></View>
+            <Text style={styles.muted}>{figures[i]?.percent == null ? '—' : `${figures[i].percent} %`}</Text>
+            <Ionicons name="chevron-forward" size={16} color={p.textMuted} />
+          </Press>
+        ))}
+      </View>
+      <Press accessibilityRole="button" onPress={() => router.push({ pathname: '/CombinationWindowScreen', params: { combinationId } } as never)}><Text style={styles.link}>Ouvrir la combinaison ›</Text></Press>
+      <Press accessibilityRole="button" onPress={() => router.push({ pathname: '/CombinationHistoryScreen', params: { combinationId } } as never)}><Text style={styles.link}>Historique par Ling ›</Text></Press>
+    </View>
+  );
+}
+
+/* ── Tableau de bord ── */
+function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution[]; go: (p: LingPage) => void; combos: { id: string; name: string; count: number }[] }) {
+  const unit = unitOf(task);
+  const u = unit ? ` ${unit}` : '';
+  const now = new Date();
+  const today = todayKey();
+  const done = rows.filter(isDone);
+  const total = done.reduce((n, e) => n + valueOf(task, e), 0);
+  const target = Math.max(0, task.targetValue || 0);
+  const percent = target > 0 ? Math.min(100, Math.round((total / target) * 100)) : 0;
+  const scale = task.trackingType === 'chronometer' ? 1 / 60 : 1;
+  const expectedGlobal = getElapsedRhythmTarget(task, now) * scale;
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+  const expectedDay = Math.max(0, expectedGlobal - getElapsedRhythmTarget(task, startOfToday) * scale);
+  const doneToday = done.filter((e) => e.date === today).reduce((n, e) => n + valueOf(task, e), 0);
+  const gap = total - expectedGlobal;
+  const rhythmGlobal = expectedGlobal > 0 ? Math.round((total / expectedGlobal) * 100) : null;
+  const rhythmDay = expectedDay > 0 ? Math.round((doneToday / expectedDay) * 100) : null;
+  const sorted = useMemo(() => done.slice().sort((a, b) => `${b.date}${b.createdAt ?? ''}`.localeCompare(`${a.date}${a.createdAt ?? ''}`)), [done]);
+  const dayTotals = useMemo(() => {
+    const map = new Map<string, number>();
+    done.forEach((e) => map.set(e.date, (map.get(e.date) ?? 0) + valueOf(task, e)));
+    return map;
+  }, [done, task]);
+  const days = Array.from(dayTotals.values());
+  const activeDays = Math.max(1, dayTotals.size);
+  const startKey = task.startDate || today;
+  const elapsedDays = Math.max(1, Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${startKey}T12:00:00Z`)) / 86400000) + 1);
+  const totalDays = Math.max(1, Math.round((Date.parse(`${task.endDate || today}T12:00:00Z`) - Date.parse(`${startKey}T12:00:00Z`)) / 86400000) + 1);
+  const projection = target > 0 ? Math.round((total / elapsedDays) * totalDays) : null;
+  const advice = {
+    tone: gap >= 0 ? ('win' as const) : ('push' as const),
+    title: rhythmGlobal == null ? 'Commencez par une première valeur' : gap >= 0 ? 'Vous êtes dans le rythme' : `Encore ${fmt(Math.abs(gap))}${u} pour revenir dans le rythme`,
+    body: gap >= 0 ? 'Gardez la régularité : un petit pas chaque jour suffit.' : 'Un effort aujourd’hui suffit à réduire l’écart. Ling vous accompagne.',
+    actionLabel: actionLabel(task),
+    action: 'create' as never,
+  };
+  const router = useRouter();
+  return (
+    <>
+      <Enter><View style={[styles.card, styles.hero]}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.k}>{task.trackingType === 'chronometer' ? 'Durée réalisée' : 'Réalisé'}</Text>
+          <Text style={styles.big}>{fmt(total)}{target > 0 ? <Text style={styles.bigSub}> / {fmt(target)}{u}</Text> : u}</Text>
+          {expectedGlobal > 0 ? <Text style={styles.k}>Attendu à ce jour : {fmt(expectedGlobal)}{u}</Text> : null}
+        </View>
+        {target > 0 ? <Ring value={percent} size={84} /> : null}
+      </View></Enter>
+      <Enter index={1}><View style={styles.tiles}>
+        <Tile label="Rythme du jour" value={rhythmDay == null ? '—' : `${fmt(doneToday)}/${fmt(expectedDay)}`} sub={rhythmDay == null ? 'Aucun attendu' : rhythmDay >= 100 ? 'Au rythme' : `Retard ${fmt(expectedDay - doneToday)}`} ok={rhythmDay != null && rhythmDay >= 100} />
+        <Tile label="Rythme global" value={rhythmGlobal == null ? '—' : `${rhythmGlobal} %`} sub={rhythmGlobal == null ? 'Aucun attendu' : gap >= 0 ? `Avance ${fmt(gap)}` : `Retard ${fmt(Math.abs(gap))}`} ok={rhythmGlobal != null && gap >= 0} />
+        <Tile label="Aujourd’hui" value={fmt(doneToday)} sub={u.trim() || 'valeur'} ok />
+      </View></Enter>
+      <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
+      <Card title="Évolution · réel et attendu"><Curve task={task} dayTotals={dayTotals} scale={scale} /></Card>
+      <View style={styles.sec}><Text style={styles.h3}>Combinaisons</Text>
+        <Press accessibilityRole="button" onPress={() => router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never)}><Text style={styles.link}>+ Ajouter</Text></Press></View>
+      <View style={[styles.card, { paddingVertical: 4 }]}>
+        {combos.length === 0 ? <Text style={[styles.muted, { paddingVertical: 14 }]}>Ce Ling n’est dans aucune combinaison.</Text> : combos.map((c) => (
+          <Press key={c.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/CombinationWindowScreen', params: { combinationId: c.id } } as never)} style={styles.line}>
+            <View style={{ flex: 1, minWidth: 0 }}><Text style={styles.strong}>{c.name}</Text><Text style={styles.muted}>{c.count} Ling</Text></View>
+            <Ionicons name="chevron-forward" size={16} color={p.textMuted} />
+          </Press>
+        ))}
+      </View>
+      <View style={styles.sec}><Text style={styles.h3}>Dernières exécutions</Text>
+        {sorted.length > 5 ? <Press onPress={() => go('history')}><Text style={styles.link}>Voir tout ({sorted.length})</Text></Press> : null}</View>
+      <View style={[styles.card, { paddingVertical: 4 }]}>
+        {sorted.length === 0 ? <Text style={[styles.muted, { paddingVertical: 14 }]}>Aucune exécution pour le moment.</Text> : sorted.slice(0, 5).map((e) => (
+          <Press key={e.id} onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} style={styles.line}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.strong}>{formatHumanDate(e.date)}{e.createdAt ? ` · ${hhmm(e.createdAt)}` : ''}</Text>
+              {e.note ? <Text numberOfLines={1} style={styles.muted}>{e.note}</Text> : null}
+            </View>
+            <Text style={styles.strong}>{fmt(valueOf(task, e))}{u}</Text>
+            <Pill label={e.reportStatus === 'sent' ? 'Envoyé' : 'À envoyer'} tone={e.reportStatus === 'sent' ? 'ok' : 'warn'} />
+          </Press>
+        ))}
+      </View>
+      {days.length ? <>
+        <View style={styles.sec}><Text style={styles.h3}>Par jour</Text><Text style={styles.muted}>12 derniers jours</Text></View>
+        <Card><Bars task={task} dayTotals={dayTotals} /></Card>
+        <View style={styles.sec}><Text style={styles.h3}>Pour aller plus loin</Text></View>
+        <View style={styles.tiles}>
+          <Tile label="Moyenne / jour" value={fmt(total / activeDays)} sub={u.trim() || 'valeur'} ok />
+          <Tile label="Meilleur jour" value={fmt(Math.max(...days))} sub={u.trim() || 'valeur'} ok />
+          <Tile label="Projection" value={projection == null ? '—' : fmt(projection)} sub={target > 0 ? `sur ${fmt(target)}` : 'sans objectif'} ok={projection != null && projection >= target} />
+        </View>
+      </> : null}
+    </>
+  );
+}
+
+function Tile({ label, value, sub, ok }: { label: string; value: string; sub: string; ok?: boolean }) {
+  return <View style={styles.tile}><Text style={styles.k}>{label}</Text><Text style={styles.tileValue}>{value}</Text><Text style={[styles.tileSub, { color: ok ? p.success : p.warning }]}>{sub}</Text></View>;
+}
+function Card({ title, children }: { title?: string; children: React.ReactNode }) {
+  return <View style={styles.card}>{title ? <Text style={[styles.k, { marginBottom: 6 }]}>{title}</Text> : null}{children}</View>;
+}
+
+function Curve({ task, dayTotals, scale }: { task: Task; dayTotals: Map<string, number>; scale: number }) {
+  const W = 300, H = 120;
+  const start = task.startDate || todayKey();
+  const last = todayKey() < (task.endDate || '9999') ? todayKey() : task.endDate;
+  const n = Math.max(1, Math.round((Date.parse(`${last}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86400000) + 1);
+  const real: number[] = []; const exp: number[] = [];
+  let cum = 0;
+  for (let i = 0; i < n; i++) {
+    const d = addDays(start, i);
+    cum += dayTotals.get(d) ?? 0; real.push(cum);
+    exp.push(getElapsedRhythmTarget(task, new Date(`${d}T23:59:59`)) * scale);
+  }
+  const max = Math.max(1, ...real, ...exp);
+  const x = (i: number) => (n === 1 ? W / 2 : (i / (n - 1)) * (W - 8) + 4);
+  const y = (v: number) => H - 10 - (v / max) * (H - 24);
+  const path = (a: number[]) => a.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+  return (
+    <Svg viewBox={`0 0 ${W} ${H}`} width="100%" height={130}>
+      <Line x1="0" y1={H - 10} x2={W} y2={H - 10} stroke={p.border} />
+      <Path d={path(exp)} stroke={p.textMuted} strokeDasharray="4 4" strokeWidth={1.5} fill="none" />
+      <Path d={path(real)} stroke={p.primary} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Circle cx={x(n - 1)} cy={y(real[n - 1])} r={4.5} fill={p.primary} />
+    </Svg>
+  );
+}
+function Bars({ task, dayTotals }: { task: Task; dayTotals: Map<string, number> }) {
+  const today = todayKey();
+  const vals = Array.from({ length: 12 }, (_, i) => dayTotals.get(addDays(today, i - 11)) ?? 0);
+  const max = Math.max(1, ...vals);
+  return (
+    <View style={styles.bars} accessibilityLabel={`Valeurs par jour, ${task.title}`}>
+      {vals.map((v, i) => <View key={i} style={[styles.bar, { height: Math.max(3, (v / max) * 64), backgroundColor: i === 11 ? p.primary : p.surfaceSecondary }]} />)}
+    </View>
+  );
+}
+
+/* ───────────────────────── Historique ───────────────────────── */
+function HistoryPage({ task, rows }: { task: Task; rows: Execution[] }) {
+  const router = useRouter();
+  const u = unitOf(task) ? ` ${unitOf(task)}` : '';
+  const sorted = rows.filter(isDone).sort((a, b) => `${b.date}${b.createdAt ?? ''}`.localeCompare(`${a.date}${a.createdAt ?? ''}`));
+  const groups = new Map<string, Execution[]>();
+  sorted.forEach((e) => groups.set(e.date, [...(groups.get(e.date) ?? []), e]));
+  if (!sorted.length) return <Text style={styles.muted}>Aucune exécution pour le moment.</Text>;
+  return <>{Array.from(groups.entries()).map(([date, list]) => (
+    <View key={date}>
+      <Text style={[styles.k, { marginVertical: 6 }]}>{formatHumanDate(date)} · {list.length}</Text>
+      <View style={[styles.card, { paddingVertical: 4 }]}>{list.map((e) => (
+        <Press key={e.id} onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} style={styles.line}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.strong}>{hhmm(e.createdAt) || 'Exécution'}</Text>
+            {e.note ? <Text numberOfLines={1} style={styles.muted}>{e.note}</Text> : null}
+          </View>
+          <Text style={styles.strong}>{fmt(valueOf(task, e))}{u}</Text>
+          <Pill label={e.reportStatus === 'sent' ? 'Envoyé' : 'À envoyer'} tone={e.reportStatus === 'sent' ? 'ok' : 'warn'} />
+        </Press>
+      ))}</View>
+    </View>
+  ))}</>;
+}
+
+/* ───────────────────────── Calendrier ───────────────────────── */
+function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
+  const today = todayKey();
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const dayTotals = useMemo(() => {
+    const map = new Map<string, number>();
+    rows.filter(isDone).forEach((e) => map.set(e.date, (map.get(e.date) ?? 0) + valueOf(task, e)));
+    return map;
+  }, [rows, task]);
+  const totalDays = Math.max(1, Math.round((Date.parse(`${task.endDate}T12:00:00Z`) - Date.parse(`${task.startDate}T12:00:00Z`)) / 86400000) + 1);
+  const main = (task.targetValue || 0) / totalDays;
+  const first = `${month}-01`;
+  const lead = (new Date(`${first}T12:00:00Z`).getUTCDay() + 6) % 7;
+  const count = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
+  const shift = (dir: number) => { const d = new Date(`${first}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + dir); setMonth(d.toISOString().slice(0, 7)); };
+  const label = new Date(`${first}T12:00:00Z`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const stateOf = (d: string): 'excluded' | 'done' | 'partial' | 'missed' | 'today' | 'upcoming' | 'out' => {
+    if (d < task.startDate || d > task.endDate) return 'out';
+    const r = resolveDay(task.scheduleRules, d, main);
+    if (r.source === 'exclusion') return 'excluded';
+    const v = dayTotals.get(d) ?? 0;
+    if (d > today) return 'upcoming';
+    if (d === today) return v >= r.value && r.value > 0 ? 'done' : 'today';
+    if (r.value <= 0) return v > 0 ? 'done' : 'out';
+    return v >= r.value - 1e-9 ? 'done' : v > 0 ? 'partial' : 'missed';
+  };
+  const tone: Record<string, [string, string]> = {
+    done: [p.successContainer, p.success], partial: [p.warningContainer, p.warning], missed: [p.dangerContainer ?? p.surfaceSecondary, p.danger],
+    excluded: [p.surfaceSecondary, p.textMuted], upcoming: [p.surfaceSecondary, p.textSecondary], today: [p.primaryContainer, p.primary], out: ['transparent', p.textMuted],
+  };
+  const cells: (string | null)[] = [...Array(lead).fill(null), ...Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)];
+  return (
+    <>
+      <View style={styles.monthBar}>
+        <Press onPress={() => shift(-1)} accessibilityLabel="Mois précédent" style={styles.iconBtn}><Ionicons name="chevron-back" size={20} color={p.text} /></Press>
+        <Text style={styles.h3}>{label}</Text>
+        <Press onPress={() => shift(1)} accessibilityLabel="Mois suivant" style={styles.iconBtn}><Ionicons name="chevron-forward" size={20} color={p.text} /></Press>
+      </View>
+      <View style={styles.card}>
+        <View style={styles.calGrid}>{DAYS.map((d, i) => <Text key={i} style={styles.calHead}>{d}</Text>)}
+          {cells.map((d, i) => {
+            if (!d) return <View key={i} style={styles.calCell} />;
+            const st = stateOf(d); const [bg, fg] = tone[st];
+            return <View key={i} style={[styles.calCell, { backgroundColor: bg, borderColor: d === today ? p.primary : 'transparent', borderWidth: d === today ? 2 : 0 }]}>
+              <Text style={[styles.calNum, { color: fg, textDecorationLine: st === 'excluded' ? 'line-through' : 'none' }]}>{+d.slice(8)}</Text></View>;
+          })}</View>
+      </View>
+      <View style={styles.legend}>
+        <Pill label="Atteint" tone="ok" /><Pill label="Partiel" tone="warn" /><Pill label="Manqué" tone="late" /><Pill label="À venir" tone="up" /><Pill label="Exclu" tone="neutral" />
+      </View>
+    </>
+  );
+}
+
+/* ───────────────────────── Rapports ───────────────────────── */
+function ReportsPage({ task, rows }: { task: Task; rows: Execution[] }) {
+  const router = useRouter();
+  const rep = ficheReporting(rows.map((e) => ({ id: e.id, date: e.date, value: 0, status: e.status, reportStatus: e.reportStatus, plannedTime: e.plannedTime })));
+  const latest = rows.filter(isDone).sort((a, b) => `${b.date}${b.createdAt ?? ''}`.localeCompare(`${a.date}${a.createdAt ?? ''}`))[0];
+  const toList = () => router.push({ pathname: '/LingReportsScreen', params: { taskId: task.id } } as never);
+  const items: { icon: keyof typeof Ionicons.glyphMap; title: string; hint: string; onPress: () => void }[] = [
+    { icon: 'document-text-outline', title: 'Rapport d’exécution', hint: latest ? `Dernier : ${formatHumanDate(latest.date)}` : 'Aucune exécution', onPress: () => latest ? router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: latest.id } } as never) : toList() },
+    { icon: 'sunny-outline', title: 'Rapport du jour', hint: 'Aujourd’hui', onPress: toList },
+    { icon: 'calendar-outline', title: 'Rapport de la semaine', hint: 'Semaine en cours', onPress: toList },
+    { icon: 'calendar-number-outline', title: 'Rapport du mois', hint: 'Mois en cours', onPress: toList },
+    { icon: 'flag-outline', title: 'Bilan final', hint: task.endDate ? `Fin : ${formatHumanDate(task.endDate)}` : 'À la fin du suivi', onPress: () => router.push({ pathname: '/LingFinalReportScreen', params: { taskId: task.id } } as never) },
+  ];
+  return (
+    <>
+      <View style={styles.tiles}>
+        <Tile label="Envoyés" value={String(rep.sent)} sub="rapports" ok />
+        <Tile label="Brouillons" value={String(rep.draft)} sub="à finir" ok={rep.draft === 0} />
+        <Tile label="À envoyer" value={String(rep.awaiting)} sub="en attente" ok={rep.awaiting === 0} />
+      </View>
+      <View style={[styles.card, { paddingVertical: 4 }]}>{items.map((it) => (
+        <Press key={it.title} onPress={it.onPress} style={styles.line}>
+          <View style={styles.rIcon}><Ionicons name={it.icon} size={19} color={p.primary} /></View>
+          <View style={{ flex: 1 }}><Text style={styles.strong}>{it.title}</Text><Text style={styles.muted}>{it.hint}</Text></View>
+          <Ionicons name="chevron-forward" size={16} color={p.textMuted} />
+        </Press>
+      ))}</View>
+    </>
+  );
+}
+
+/* ───────────────────────── Paramétrage ───────────────────────── */
+function SettingsPage({ task }: { task: Task }) {
+  const router = useRouter();
+  const unit = unitOf(task);
+  const rules = task.scheduleRules ?? [];
+  const [form, setForm] = useState<null | 'exception' | 'exclusion'>(null);
+  const [busy, setBusy] = useState(false);
+  const save = async (next: ScheduleRule[], log: RuleLogEntry) => {
+    setBusy(true);
+    try { await updateTaskScheduleRules(task.id, next, log); } catch (e) { Alert.alert('Enregistrement impossible', e instanceof Error ? e.message : 'Réessayez.'); } finally { setBusy(false); }
+  };
+  const summary: [string, string][] = [
+    ['Type', getTrackingTypeLabel(task.trackingType)],
+    ['Objectif', `${fmt(task.targetValue || 0)}${unit ? ' ' + unit : ''}`],
+    ['Période', `${formatHumanDate(task.startDate)} → ${formatHumanDate(task.endDate)}`],
+    ...(task.executionTime ? [['Horaire', task.executionTime] as [string, string]] : []),
+    ['Rapport', task.reporting?.frequency || 'À chaque exécution'],
+    ['Rappels', task.reminders?.length ? `${task.reminders.length} rappel(s)` : 'Aucun'],
+  ];
+  return (
+    <>
+      <View style={styles.card}>
+        <Text style={styles.h3}>Résumé du paramétrage</Text>
+        {summary.map(([k, v]) => <View key={k} style={styles.sumRow}><Text style={styles.muted}>{k}</Text><Text style={[styles.strong, { flexShrink: 1, textAlign: 'right' }]}>{v}</Text></View>)}
+        <Press accessibilityRole="button" onPress={() => router.push(settingsRoute(task) as never)} style={styles.ghost}><Text style={styles.ghostText}>Modifier le paramétrage</Text></Press>
+      </View>
+
+      <View style={styles.sec}><Text style={styles.h3}>Exceptions et exclusions</Text></View>
+      <Text style={[styles.muted, { marginBottom: 8 }]}>Une exclusion retire une période du suivi. Une exception change la valeur attendue pendant une période. La règle la plus haute est prioritaire.</Text>
+      <View style={styles.addRow}>
+        <Press accessibilityRole="button" onPress={() => setForm('exception')} style={[styles.addBtn, { flex: 1 }]}><Ionicons name="swap-vertical-outline" size={17} color={p.primaryText} /><Text style={styles.addText}>Exception</Text></Press>
+        <Press accessibilityRole="button" onPress={() => setForm('exclusion')} style={[styles.addBtn, styles.addBtnAlt, { flex: 1 }]}><Ionicons name="remove-circle-outline" size={17} color={p.primary} /><Text style={[styles.addText, { color: p.primary }]}>Exclusion</Text></Press>
+      </View>
+      <View style={[styles.card, { paddingVertical: 4 }]}>
+        {rules.length === 0 ? <Text style={[styles.muted, { paddingVertical: 14 }]}>Aucune règle particulière : la fréquence principale s’applique tous les jours.</Text> : rules.map((r, i) => (
+          <View key={r.id} style={styles.rule}>
+            <View style={styles.prio}><Text style={styles.prioText}>{i + 1}</Text></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.strong}>{describeRule(r, unit, formatHumanDate)}</Text>
+              {r.label ? <Text style={styles.muted}>{r.label}</Text> : null}
+              <Text style={styles.muted}>{i === 0 ? 'Priorité maximale' : i === rules.length - 1 ? 'Priorité minimale' : 'Priorité ' + (i + 1)}</Text>
+            </View>
+            <Press accessibilityLabel="Monter la priorité" disabled={i === 0 || busy} onPress={() => save(moveRule(rules, r.id, -1), { at: new Date().toISOString(), action: 'reorder', ruleId: r.id, summary: 'Priorité augmentée' })} style={styles.iconBtn}><Ionicons name="arrow-up" size={18} color={i === 0 ? p.border : p.text} /></Press>
+            <Press accessibilityLabel="Baisser la priorité" disabled={i === rules.length - 1 || busy} onPress={() => save(moveRule(rules, r.id, 1), { at: new Date().toISOString(), action: 'reorder', ruleId: r.id, summary: 'Priorité diminuée' })} style={styles.iconBtn}><Ionicons name="arrow-down" size={18} color={i === rules.length - 1 ? p.border : p.text} /></Press>
+            <Press accessibilityLabel="Supprimer la règle" disabled={busy} onPress={() => Alert.alert('Supprimer cette règle ?', 'Le passé reste inchangé. L’opération est enregistrée dans le journal.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => void save(rules.filter((x) => x.id !== r.id), { at: new Date().toISOString(), action: 'delete', ruleId: r.id, summary: describeRule(r, unit, formatHumanDate) }) }])} style={styles.iconBtn}><Ionicons name="trash-outline" size={18} color={p.danger} /></Press>
+          </View>
+        ))}
+      </View>
+      {task.scheduleRulesLog?.length ? <>
+        <View style={styles.sec}><Text style={styles.h3}>Journal des modifications</Text></View>
+        <View style={[styles.card, { paddingVertical: 4 }]}>{task.scheduleRulesLog.slice(-5).reverse().map((l, i) => (
+          <View key={i} style={styles.sumRow}><Text style={[styles.muted, { flex: 1 }]} numberOfLines={2}>{({ create: 'Ajout', update: 'Modification', delete: 'Suppression', reorder: 'Priorité' } as const)[l.action]} · {l.summary}</Text><Text style={styles.muted}>{formatHumanDate(l.at.slice(0, 10))}</Text></View>
+        ))}</View>
+      </> : null}
+      {form ? <RuleForm kind={form} task={task} rules={rules} unit={unit} onClose={() => setForm(null)}
+        onSave={async (rule) => { await save(addRule(rules, rule), { at: new Date().toISOString(), action: 'create', ruleId: rule.id, summary: describeRule(rule, unit, formatHumanDate) }); setForm(null); }} /> : null}
+    </>
+  );
+}
+
+function RuleForm({ kind, task, rules, unit, onClose, onSave }: { kind: 'exception' | 'exclusion'; task: Task; rules: ScheduleRule[]; unit: string; onClose: () => void; onSave: (r: ScheduleRule) => Promise<void> }) {
+  const tomorrow = addDays(todayKey(), 1);
+  const [start, setStart] = useState(tomorrow);
+  const [end, setEnd] = useState(tomorrow);
+  const [value, setValue] = useState('');
+  const [days, setDays] = useState<number[]>([]);
+  const [react, setReact] = useState(false);
+  const [label, setLabel] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [tab, setTab] = useState<'periode' | 'valeur' | 'apercu'>('periode');
+  const draft: ScheduleRule = { id: `r_${Date.now().toString(36)}`, kind, startDate: start, endDate: end, weekdays: days.length ? days : undefined, value: kind === 'exception' ? Number(value.replace(',', '.')) : undefined, reactivate: kind === 'exception' ? react : undefined, label: label.trim() || undefined, createdAt: new Date().toISOString() };
+  const check = validateRule({ kind, startDate: start, endDate: end, value: draft.value }, new Date(), task.startDate, task.endDate);
+  const overlaps = check.ok ? findOverlaps(rules, draft) : [];
+  const preview = check.ok ? Array.from({ length: Math.min(7, Math.round((Date.parse(`${end}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86400000) + 1) }, (_, i) => {
+    const d = addDays(start, i);
+    const main = (task.targetValue || 0) / Math.max(1, Math.round((Date.parse(`${task.endDate}T12:00:00Z`) - Date.parse(`${task.startDate}T12:00:00Z`)) / 86400000) + 1);
+    return { d, r: resolveDay(addRule(rules, draft), d, main), before: resolveDay(rules, d, main).value };
+  }) : [];
+  return (
+    <Modal transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={styles.scrim} onPress={onClose}>
+        <Pressable style={styles.sheet} onPress={() => undefined}>
+          <View style={styles.grab} />
+          <Text style={styles.sheetTitle}>{kind === 'exception' ? 'Nouvelle exception' : 'Nouvelle exclusion'}</Text>
+          <ScrollView style={{ maxHeight: 470 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 8 }}>
+            <View accessibilityRole="tablist" style={styles.formTabs}>
+              {(kind === 'exception' ? [['periode', 'Période'], ['valeur', 'Valeur'], ['apercu', 'Aperçu']] : [['periode', 'Période'], ['apercu', 'Aperçu']] as const).map(([id, l]) => (
+                <Press key={id} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} onPress={() => setTab(id as typeof tab)} style={[styles.formTab, tab === id && styles.formTabOn]}>
+                  <Text style={[styles.formTabText, tab === id && { color: p.primaryText }]}>{l}</Text></Press>))}
+            </View>
+            {tab === 'periode' ? <Text style={styles.muted}>{kind === 'exception' ? 'Change la valeur attendue pendant une période. La plus récente est prioritaire.' : 'Retire cette période du suivi : aucun attendu, aucun retard.'}</Text> : null}
+            {tab === 'periode' ? <><View style={styles.formRow}>
+              <View style={{ flex: 1 }}><Text style={styles.label}>Début</Text><TextInput accessibilityLabel="Date de début" value={start} onChangeText={setStart} placeholder="AAAA-MM-JJ" placeholderTextColor={p.textMuted} style={styles.input} /></View>
+              <View style={{ flex: 1 }}><Text style={styles.label}>Fin</Text><TextInput accessibilityLabel="Date de fin" value={end} onChangeText={setEnd} placeholder="AAAA-MM-JJ" placeholderTextColor={p.textMuted} style={styles.input} /></View>
+            </View>
+            <View><Text style={styles.label}>Jours concernés (aucun = tous)</Text>
+              <View style={styles.formRow}>{DAYS.map((d, i) => { const idx = DAY_IDX[i]; const on = days.includes(idx);
+                return <Press key={i} accessibilityState={{ selected: on }} onPress={() => setDays(on ? days.filter((x) => x !== idx) : [...days, idx])} style={[styles.dayChip, on && styles.dayChipOn]}><Text style={[styles.dayChipText, on && { color: p.primaryText }]}>{d}</Text></Press>; })}</View></View>
+            <View><Text style={styles.label}>Libellé (facultatif)</Text><TextInput accessibilityLabel="Libellé" value={label} onChangeText={setLabel} placeholder="ex. Vacances" placeholderTextColor={p.textMuted} style={styles.input} /></View></> : null}
+            {kind === 'exception' && tab === 'valeur' ? <>
+              <View><Text style={styles.label}>Valeur attendue par jour{unit ? ` (${unit})` : ''}</Text>
+                <TextInput accessibilityLabel="Valeur attendue par jour" value={value} onChangeText={setValue} keyboardType="decimal-pad" placeholder="ex. 10" placeholderTextColor={p.textMuted} style={styles.input} /></View>
+              <View style={styles.switchRow}><View style={{ flex: 1 }}><Text style={styles.strong}>Réactive une période exclue</Text><Text style={styles.muted}>Ex. lire un dimanche exclu.</Text></View><Switch value={react} onValueChange={setReact} trackColor={{ true: p.primary, false: p.border }} /></View>
+            </> : null}
+            {!check.ok ? <Text style={styles.error}>{check.error}</Text> : null}
+            {tab === 'apercu' && overlaps.length ? <View style={styles.warn}><Text style={styles.warnTitle}>Chevauchement détecté</Text>
+              <Text style={styles.muted}>Cette règle recoupe {overlaps.length} règle{overlaps.length > 1 ? 's' : ''} existante{overlaps.length > 1 ? 's' : ''} :</Text>
+              {overlaps.map((r) => <Text key={r.id} style={styles.muted}>• {describeRule(r, unit, formatHumanDate)}</Text>)}
+              <Text style={styles.muted}>Elle sera prioritaire par défaut. Vous pourrez changer l’ordre ensuite.</Text></View> : null}
+            {tab === 'apercu' && preview.length ? <View><Text style={styles.label}>Valeurs attendues avant de confirmer</Text>
+              {preview.map(({ d, r, before }) => <View key={d} style={styles.sumRow}><Text style={styles.muted}>{formatHumanDate(d)}</Text>
+                <Text style={styles.strong}>{fmt(before)} → {fmt(r.value)}{unit ? ' ' + unit : ''} · {r.source === 'exclusion' ? 'exclu' : r.source === 'exception' ? 'exception' : 'fréquence principale'}</Text></View>)}</View> : null}
+          </ScrollView>
+          <Press accessibilityRole="button" disabled={!check.ok || saving} onPress={async () => { setSaving(true); try { await onSave(draft); } finally { setSaving(false); } }} style={[styles.ctaBtn, (!check.ok || saving) && { opacity: 0.45 }]}>
+            <Text style={styles.ctaText}>{saving ? 'Enregistrement…' : 'Confirmer'}</Text></Press>
+          <Press accessibilityRole="button" onPress={onClose} style={styles.ghost}><Text style={styles.ghostText}>Annuler</Text></Press>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { backgroundColor: p.background, flex: 1 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  content: { gap: 10, paddingHorizontal: 14, paddingTop: 2 },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: shape.card, borderWidth: 1, padding: 14, ...elevation(1) },
+  hero: { alignItems: 'center', flexDirection: 'row', gap: 12 },
+  k: { color: p.textMuted, fontSize: 12.5, fontWeight: '600' },
+  muted: { color: p.textMuted, fontSize: 13 },
+  big: { color: p.text, fontSize: 30, fontWeight: '800', letterSpacing: -0.6 },
+  bigSub: { color: p.textMuted, fontSize: 16, fontWeight: '700' },
+  tiles: { flexDirection: 'row', gap: 8 },
+  tile: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 18, borderWidth: 1, flex: 1, gap: 2, minWidth: 0, padding: 10 },
+  tileValue: { color: p.text, fontSize: 19, fontWeight: '800' },
+  tileSub: { fontSize: 11.5, fontWeight: '700' },
+  sec: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  h3: { color: p.text, fontSize: 15, fontWeight: '800' },
+  tabChip: { borderColor: p.border, borderRadius: 18, borderWidth: 1.5, maxWidth: 200, paddingHorizontal: 12, paddingVertical: 7 },
+  tabChipOn: { backgroundColor: p.primaryContainer, borderColor: p.primary },
+  tabChipText: { color: p.textMuted, fontSize: 13, fontWeight: '700' },
+  link: { color: p.primary, fontSize: 13, fontWeight: '800', minHeight: 36, paddingTop: 8 },
+  line: { alignItems: 'center', borderBottomColor: p.border, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: 10, minHeight: 56, paddingVertical: 8 },
+  strong: { color: p.text, fontSize: 14, fontWeight: '700' },
+  bars: { alignItems: 'flex-end', flexDirection: 'row', gap: 6, height: 70 },
+  bar: { borderRadius: 5, flex: 1 },
+  cta: { backgroundColor: p.background, bottom: 0, left: 0, paddingHorizontal: 14, paddingTop: 10, position: 'absolute', right: 0 },
+  ctaBtn: { alignItems: 'center', backgroundColor: p.primary, borderRadius: shape.control, flexDirection: 'row', gap: 6, justifyContent: 'center', minHeight: 54 },
+  ctaText: { color: p.primaryText, fontSize: 16, fontWeight: '800' },
+  monthBar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+  iconBtn: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
+  calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  calHead: { color: p.textMuted, fontSize: 11.5, fontWeight: '700', textAlign: 'center', width: '14.2857%', paddingBottom: 6 },
+  calCell: { alignItems: 'center', aspectRatio: 1, borderRadius: 12, justifyContent: 'center', margin: 0, width: '14.2857%' },
+  calNum: { fontSize: 13, fontWeight: '700' },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  rIcon: { alignItems: 'center', backgroundColor: p.primaryContainer, borderRadius: 13, height: 40, justifyContent: 'center', width: 40 },
+  sumRow: { alignItems: 'center', flexDirection: 'row', gap: 10, justifyContent: 'space-between', minHeight: 40 },
+  ghost: { alignItems: 'center', borderColor: p.border, borderRadius: shape.control, borderWidth: 1, justifyContent: 'center', marginTop: 10, minHeight: 48 },
+  ghostText: { color: p.primary, fontSize: 14, fontWeight: '800' },
+  addRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  addBtn: { alignItems: 'center', backgroundColor: p.primary, borderRadius: shape.control, flexDirection: 'row', gap: 6, justifyContent: 'center', minHeight: 48 },
+  addBtnAlt: { backgroundColor: p.primaryContainer },
+  addText: { color: p.primaryText, fontSize: 14, fontWeight: '800' },
+  rule: { alignItems: 'center', borderBottomColor: p.border, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: 6, minHeight: 64, paddingVertical: 8 },
+  prio: { alignItems: 'center', backgroundColor: p.primaryContainer, borderRadius: 12, height: 28, justifyContent: 'center', width: 28 },
+  prioText: { color: p.primary, fontSize: 13, fontWeight: '800' },
+  formTabs: { backgroundColor: p.surfaceSecondary ?? p.background, borderRadius: 14, flexDirection: 'row', gap: 4, padding: 4 },
+  formTab: { alignItems: 'center', borderRadius: 11, flex: 1, justifyContent: 'center', minHeight: 40 },
+  formTabOn: { backgroundColor: p.primary },
+  formTabText: { color: p.textMuted, fontSize: 13.5, fontWeight: '800' },
+  scrim: { backgroundColor: p.scrim, flex: 1, justifyContent: 'flex-end' },
+  sheet: { backgroundColor: p.surface, borderTopLeftRadius: shape.sheet, borderTopRightRadius: shape.sheet, gap: 8, padding: 16, paddingBottom: 24 },
+  grab: { alignSelf: 'center', backgroundColor: p.border, borderRadius: 3, height: 5, width: 40 },
+  sheetTitle: { color: p.text, fontSize: 19, fontWeight: '800' },
+  formRow: { flexDirection: 'row', gap: 8 },
+  label: { color: p.textSecondary, fontSize: 13, fontWeight: '700', marginBottom: 5 },
+  input: { backgroundColor: p.background, borderColor: p.border, borderRadius: 14, borderWidth: 1.5, color: p.text, fontSize: 16, fontWeight: '600', minHeight: 48, paddingHorizontal: 12 },
+  dayChip: { alignItems: 'center', backgroundColor: p.surfaceSecondary, borderRadius: 14, flex: 1, justifyContent: 'center', minHeight: 44 },
+  dayChipOn: { backgroundColor: p.primary },
+  dayChipText: { color: p.textSecondary, fontSize: 14, fontWeight: '800' },
+  switchRow: { alignItems: 'center', flexDirection: 'row', gap: 10 },
+  error: { color: p.danger, fontSize: 13, fontWeight: '700' },
+  warn: { backgroundColor: p.warningContainer, borderRadius: 14, gap: 3, padding: 12 },
+  warnTitle: { color: p.warning, fontSize: 14, fontWeight: '800' },
+});

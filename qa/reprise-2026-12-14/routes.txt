@@ -1,0 +1,5 @@
+Execution routes: 14/14 mappings vérifiés
+
+Types contrôlés : valeur_simple, execution, chronocompta, chronometer, program,
+pointage, rechute, simple, evolution, combination, counter, list_calculated,
+counting_list, pointage_calculation.

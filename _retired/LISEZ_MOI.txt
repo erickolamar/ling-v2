@@ -1,0 +1,1 @@
+Écrans retirés car jamais appelés (v. docs/AUDIT_DESIGN_UX.md). Restaurables en les remettant dans app/.

@@ -1,0 +1,14 @@
+{
+  "passed": [
+    "Todo accessible",
+    "Combinaison simple",
+    "Groupe par lien"
+  ],
+  "total": 3,
+  "dist": "C:\\Users\\arnau\\OneDrive\\Documents\\deepseek-harness\\default-workspace\\Ling_2026-12-13\\Ling_Reprise_Complete_2026-12-13\\01_APPLICATION\\dist-reprise-final3",
+  "backendPrivacy": {
+    "tasks": false,
+    "groups": false
+  },
+  "at": "2026-12-14T13:38:35.238Z"
+}

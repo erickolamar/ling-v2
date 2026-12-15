@@ -1,0 +1,441 @@
+
+
+===== PAGE 1 =====
+
+LING • Spécifications unifiées • Version de travail 09/12/2026 1
+LING
+CAHIER DES CHARGES FONCTIONNEL UNIFIÉ
+Suivi des objectifs • Types de Ling • Combinaisons • Groupes • Ling Intelligence •
+Accompagnement permanent
+VISION — L’utilisateur exprime ce qu’il veut accomplir ou ce qu’il a réalisé ; Ling
+interprète, propose, explique, laisse modifier, puis applique les règles existantes après
+validation.
+Destinataires : équipe produit, UX/UI, développement, QA. Version de cadrage : les règles issues des
+documents sources sont distinguées des nouvelles propositions et des arbitrages ouverts.
+Documents de référence : « Ling Suivi XL.pdf » (7 p.), « Ling Grpe&comb.pdf » (7 p.), «
+Ling_Intelligence_Specifications_Developpeur.pdf » et « Développement spécification Ling.txt ». Les
+cas chiffrés sont illustratifs.
+Mode d’emploi du cahier des charges
+Chaque module précise : fonctionnement métier à préserver ; expression naturelle possible ;
+interprétation proposée ; possibilités de correction Classique puis Avancé ; aide à afficher ; effet sur
+l’exécution, le reporting et le dashboard ; tests de validation. Les règles d’accompagnement
+s’appliquent à tous les écrans, même lorsqu’aucune intelligence artificielle n’est sollicitée.
+
+===== PAGE 2 =====
+
+LING • Spécifications unifiées • Version de travail 09/12/2026 2
+01 — Principes métier non négociables
+• Une Ling suit une seule valeur principale de progression. Les autres indicateurs sont des sous-calculs
+ou des informations de contexte.
+• Le cycle demeure création → paramétrage → exécution → Reporting Form → calcul → tableau de bord
+→ historique.
+• La saisie intelligente est une couche d’interprétation et d’orchestration : elle ne remplace ni les
+types, ni les formules, ni les validations.
+• Les valeurs de flux (ex. chapitres lus, FCFA dépensés) peuvent se cumuler selon les règles ; les
+valeurs d’état (ex. poids) ne se somment jamais.
+• Les données d’exécution, les rapports transmis et les modifications de paramétrage sont traçables ;
+un changement de cible ne réécrit pas les résultats historiques.
+• Les autorisations et workflows s’appliquent identiquement aux actions manuelles et aux actions
+initiées par le langage naturel.
+RÈGLE TRANSVERSALE À RAPPELER DANS CHAQUE ÉCRAN — Proposer → expliquer →
+justifier → permettre de modifier → montrer d’abord les choix Classiques → offrir les
+options Avancées → prévenir des conséquences → faire confirmer les actions sensibles.
+02 — Expérience guidée : contrat d’interface universel
+Élément affiché Comportement obligatoire
+Proposition Afficher la valeur suggérée, l’unité, la période et un bouton « Modifier » à côté de chaque
+paramètre.
+Pourquoi ce choix ? Explication courte en langage courant ; source de l’interprétation si elle provient de la
+phrase.
+Modifier — Classique Afficher 2 à 5 options utiles, leurs effets et un exemple simple. Ne pas exposer tous les
+réglages.
+Paramètres avancés Tolérances, règles de calcul, fréquence, seuils, permissions, notation selon le type.
+Validation Aperçu des conséquences et confirmation avant création, modification ou envoi.
+Aide persistante Bouton info, exemples, retour arrière, correction sans perdre les données, indication de
+l’étape en cours.
+Exemple complet : « sans pression »
+Expression : « Je veux lire 40 chapitres par mois, sans pression. »
+Interprétation proposée : Valeur simple ; 40 chapitres ; mois ; rythme Libre ; fréquence flexible.
+Accompagnement / modification : Sur la ligne « Rythme : Libre ✎ », afficher « vous avez dit sans
+pression : le résultat est évalué en fin de mois ». Clic Modifier : Libre / Vigilant / Rigoureux expliqués ;
+
+===== PAGE 3 =====
+
+LING • Spécifications unifiées • Version de travail 09/12/2026 3
+onglet Avancé pour alertes, tolérances et notation.
+Interdiction UX : masquer une décision importante dans un assistant opaque ; afficher une proposition
+comme une vérité définitive ; forcer l’utilisateur à apprendre le catalogue des types pour continuer.
+03 — Zone intelligente universelle
+Une zone de texte et de dictée, présente à l’accueil et contextualisée dans les écrans. Placeholder : «
+Décrivez un engagement, une réalisation ou posez une question… ». Les suggestions apparaissent
+progressivement pendant la frappe, avec une étiquette d’intention : Créer, Exécuter, Modifier,
+Combiner, Groupe, Consulter, Analyser.
+Saisie Résultat attendu
+« 3 hier » Valeur 3 et date hier reconnues ; proposer les Ling compatibles, sans choix
+automatique incertain.
+« 3 km hier marche » Proposer en premier la marche quotidienne ; permettre de changer de Ling.
+« Crée un suivi de chantier » Préparer une combinaison de Ling, puis faire préciser le périmètre.
+« Qui n’a pas envoyé son rapport ? » Dans un groupe ouvert : interroger ce groupe et respecter les permissions.
+« Passe mon objectif à 5 km » Prévisualiser l’effet sur la cible et le rythme ; demander confirmation.
+Si l’utilisateur est dans une Ling ou un groupe, ce contexte sert de filtre par défaut, mais il peut être
+changé. En cas de faible confiance, présenter des propositions au lieu de déclencher une opération.
+04 — Moteur d’interprétation : exigences de
+développement
+• Extraire intention, Ling cible, unité, valeur, date/période, fréquence, contrainte, niveau de rythme,
+acteurs et éventuels justificatifs.
+• Classer chaque champ : explicite / inféré / absent / contradictoire. L’inférence doit être visible et
+modifiable.
+• Utiliser le catalogue de types et les paramètres réellement pris en charge par le moteur de Ling ; ne
+pas inventer de champ métier.
+• Préparer une prévisualisation structurée avant écriture ; le serveur valide les unités, droits,
+doublons, états et règles métier.
+• Ne poser que les questions bloquantes ; fournir des défauts prudents et explicites pour le reste.
+• Gérer les ambiguïtés : « 3 hier » ne suffit pas pour choisir entre pages, kilomètres ou prières ; « hier
+» doit être interprété selon le fuseau de l’utilisateur.
+• Conserver un identifiant d’opération pour éviter les doubles écritures lors des clics répétés ou des
+erreurs réseau.
+
+===== PAGE 4 =====
+
+LING • Spécifications unifiées • Version de travail 09/12/2026 4
+05 — Suivi des objectifs : paramètres et rythme
+Paramètre Règle métier Aide intelligente
+Valeur principale Une seule grandeur pilote la cible. « Qu’allons-nous mesurer ? » ; unité et
+exemple.
+Sens de cible Atteindre, ne pas dépasser, maintenir dans
+une plage, réduire : uniquement si
+compatible.
+Expliquer pourquoi dépenser moins peut être
+favorable.
+Période cible Jour, semaine, mois, programme, échéance. « Chaque mois » devient une cible mensuelle
+modifiable.
+Période globale Facultative, finie ou permanente. Ne pas afficher de rythme global sans période
+globale.
+Fréquence Obligation d’exécuter ou simple possibilité. « Tous les jours » ne signifie pas
+automatiquement obligation sans contexte.
+Rythme cible / global Libre, Vigilant, Rigoureux, réglables
+indépendamment.
+Montrer les conséquences concrètes du niveau
+proposé.
+Les trois niveaux de rythme
+Niveau Effet Expression possible
+Libre Bilan à échéance, sans reproche intermédiaire. « sans pression », « quand je
+peux ».
+Vigilant Écarts indicatifs et suggestions ; pas de faute automatique.
+Défaut général.
+« accompagne-moi », «
+rappelle-moi ».
+Rigoureux Écarts de discipline, alertes et rattrapage ; pénalité
+seulement si configurée.
+« je dois », « sois strict » — à
+confirmer.
+Lecture quotidienne avec fenêtre horaire
+Expression : « Je dois lire 2 chapitres par jour entre 14 h et 20 h. »
+Interprétation proposée : Valeur simple ; cible 2 chapitres/jour ; obligation quotidienne ; fenêtre 14–20
+h ; rythme Vigilant par défaut, Rigoureux proposé si souhaité.
+Accompagnement / modification : Expliquer qu’une plage horaire n’est pas une durée de lecture et
+qu’une obligation quotidienne peut produire une occurrence manquée.
+Objectif mensuel et annuel différents
+Expression : « Je veux lire 2 livres par mois pendant un an, tranquille chaque mois mais strict sur les
+24 livres annuels. »
+Interprétation proposée : Période mensuelle Libre ; période globale annuelle Rigoureuse ; objectif
+global 24 livres.
+
+===== PAGE 5 =====
+
+LING • Spécifications unifiées • Version de travail 09/12/2026 5
+Accompagnement / modification : Modifier séparément les deux rythmes ; janvier 1/2 reste 50 %,
+même si février 3/2 rattrape le cumul annuel à 4/4.
+Calculs à préserver
+• Objectif additif : attendu à date = cible × fraction admissible de période écoulée, sauf calendrier
+personnalisé ; écart = réalisé − attendu.
+• Budget plafond : afficher consommation et marge restante, pas « avance » lorsque l’on dépense
+vite.
+• Valeur d’état : calculer distance à la cible, variation et tendance, jamais somme des mesures.
+• Rattrapage : quantité restante / occasions d’exécution disponibles ; arrondi adapté à l’unité.
+• À la clôture, figer le résultat historique ; le déficit peut être porté dans le cumul global si les règles le
+permettent.
+06 — Catalogue des types : interprétation et assistance
+Les sources ne donnent pas une nomenclature entièrement identique. Le catalogue suivant réunit les
+comportements documentés sans présumer du nombre définitif de types implémentés. Les intitulés et
+variantes doivent être raccordés au référentiel officiel avant développement.
+01. Valeur Exécution — Faire / ne pas faire
+Exemple : « « J’ai fait mon sport aujourd’hui » ». Guidage : Proposer coche, date et ponctualité
+éventuelle. Modification : choix Classique propres au type ; Avancé pour seuils, tolérances, champs,
+fréquence et calculs si pris en charge.
+02. Valeur simple — Quantité ou valeur
+Exemple : « « J’ai lu 12 pages » ». Guidage : Identifier unité, mode cumul/mesure et cible. Modification
+: choix Classique propres au type ; Avancé pour seuils, tolérances, champs, fréquence et calculs si pris
+en charge.
+03. Chronomètre — Durée active
+Exemple : « « J’ai prié 25 minutes » ». Guidage : Durée déclarée ou chrono démarré ; préciser la
+source. Modification : choix Classique propres au type ; Avancé pour seuils, tolérances, champs,
+fréquence et calculs si pris en charge.
+04. Chronocomptage — Temps et compteur liés
+Exemple : « « J’ai prié 30 min et compté 6 unités » ». Guidage : Montrer la valeur principale choisie et
+les sous-calculs. Modification : choix Classique propres au type ; Avancé pour seuils, tolérances,
+champs, fréquence et calculs si pris en charge.
+05. Valeur Comptage — Incrément d’unités
+Exemple : « « Ajoute trois visites » ». Guidage : Tap 3 fois ou quantité 3 ; historique des ajouts.
+Modification : choix Classique propres au type ; Avancé pour seuils, tolérances, champs, fréquence et
+calculs si pris en charge.
+
+===== PAGE 6 =====
+
+LING • Spécifications unifiées • Version de travail 09/12/2026 6
+06. Liste calculée — Total de lignes chiffrées
+Exemple : « « 25 000 F de ciment » ». Guidage : Proposer catégorie, ligne, justificatif facultatif.
+Modification : choix Classique propres au type ; Avancé pour seuils, tolérances, champs, fréquence et
+calculs si pris en charge.
+07. Checklist / pointage — Éléments cochés
+Exemple : « « J’ai contrôlé 18 points » ». Guidage : Afficher les items et les éventuels états.
+Modification : choix Classique propres au type ; Avancé pour seuils, tolérances, champs, fréquence et
+calculs si pris en charge.
+08. Pointage calculé — Score pondéré
+Exemple : « « Le contrôle qualité est terminé » ». Guidage : Demander réponses requises ; calculer le
+score, ne pas l’inventer. Modification : choix Classique propres au type ; Avancé pour seuils,
+tolérances, champs, fréquence et calculs si pris en charge.
+09. Liste Comptage — Nombre de lignes structurées
+Exemple : « « Ajoute 3 clients » ». Guidage : Respecter 2 champs principaux et 3 secondaires si
+configurés. Modification : choix Classique propres au type ; Avancé pour seuils, tolérances, champs,
+fréquence et calculs si pris en charge.
+10. Todo List — Actions et workflow
+Exemple : « « J’ai terminé le rapport » ». Guidage : Proposer l’action et le statut ; ne pas auto-valider.
+Modification : choix Classique propres au type ; Avancé pour seuils, tolérances, champs, fréquence et
+calculs si pris en charge.
+11. Valeur Début–Fin — Écart entre bornes
+Exemple : « « Intervention commencée à 9 h, finie à 11 h » ». Guidage : Calculer durée et délai,
+conserver les deux bornes. Modification : choix Classique propres au type ; Avancé pour seuils,
+tolérances, champs, fréquence et calculs si pris en charge.
+12. Programme — Séances / inter-séances
+Exemple : « « J’ai terminé la séance 4 » ». Guidage : Identifier la séance, actualiser la progression.
+Modification : choix Classique propres au type ; Avancé pour seuils, tolérances, champs, fréquence et
+calculs si pris en charge.
+13. Valeur évolution — Dernière mesure valide
+Exemple : « « Mon poids est 78,5 kg » ». Guidage : Afficher variation ; ne pas cumuler les poids.
+Modification : choix Classique propres au type ; Avancé pour seuils, tolérances, champs, fréquence et
+calculs si pris en charge.
+14. Tracking Début-Fin — Activité ouverte / clôturée
+Exemple : « « J’ai clôturé la mission » ». Guidage : Vérifier l’activité ouverte et l’état attendu.
+Modification : choix Classique propres au type ; Avancé pour seuils, tolérances, champs, fréquence et
+calculs si pris en charge.
+
+===== PAGE 7 =====
+
+LING • Spécifications unifiées • Version de travail 09/12/2026 7
+15. Rechute — à valider — Période sans événement
+Exemple : « « Je repars aujourd’hui » ». Guidage : Expliquer confidentialité et règles de redémarrage
+avant action. Modification : choix Classique propres au type ; Avancé pour seuils, tolérances, champs,
+fréquence et calculs si pris en charge.
+
+===== PAGE 8 =====
+
+LING • Spécifications unifiées • Version de travail 09/12/2026 8
+07 — Enregistrement intelligent : modes rapides
+Mode par défaut : la même zone intelligente que pour la planification. Un sélecteur discret « Modes »
+donne accès aux interfaces adaptées ; une bande de favoris peut proposer des raccourcis par Ling.
+Mode Comportement Exemple / garde-fou
+Intelligent (défaut) Saisie écrite ou vocale, suggestions pendant la
+frappe.
+« 3 km hier » ; confirmer la Ling si ambiguë.
+Tap rapide Chaque tap ajoute une unité ; regroupement
+d’une séquence en une exécution.
+3 taps = 3 verres ; bouton annuler, anti-double
+clic.
+Compteur Boutons +/− et saisie numérique directe. 25 pompes ; pas de valeur négative interdite.
+Liste Coches ou réponses structurées. 3 éléments sur 4 ; conserver les éléments non
+cochés.
+Chrono Démarrer, pause, reprendre, arrêter. 25 min de prière ; pauses exclues selon
+réglage.
+Groupé Plusieurs réalisations en une phrase. « 3 km, 20 pages, 30 min » → 3 exécutions
+distinctes.
+Deux parcours après chaque saisie
+Après identification de la Ling et de la valeur : [Enregistrer] sauvegarde l’exécution et
+prépare le rapport minimal ; [Faire le rapport] ouvre immédiatement le Reporting Form
+prérempli puis [Envoyer le rapport]. Aucun des deux parcours ne doit provoquer une
+double exécution.
+• État A : exécution enregistrée, statistiques mises à jour ; rapport éventuellement à compléter.
+• État B : rapport préparé ou brouillon, champs connus préremplis, pièces ajoutables.
+• État C : rapport envoyé, statut soumis/validé selon les règles de supervision.
+• Si une donnée obligatoire manque, demander sa saisie avant l’étape qui l’exige ; ne jamais
+contourner le workflow.
+• Enregistrement différé : retrouver les rapports incomplets depuis « Rapports à compléter », sans
+ressaisie de la valeur.
+Une phrase, trois exécutions
+Expression : « Aujourd’hui j’ai prié 30 minutes, marché 4 kilomètres et lu 12 pages. »
+Interprétation proposée : Trois Ling identifiées, chacune avec sa valeur, son unité et son rapport
+propre.
+Accompagnement / modification : Afficher trois lignes éditables avec [Enregistrer tout] ou [Faire les
+rapports] ; vérifier la compatibilité et les doublons.
+
+===== PAGE 9 =====
+
+LING • Spécifications unifiées • Version de travail 09/12/2026 9
+08 — Reporting Form : précision sans friction
+Le rapport garde : valeur ajoutée, part de la cible, valeur cumulée, rythme, appréciation, éléments
+exécutés, commentaires et justificatifs pertinents selon le type. Ling calcule à partir du moteur métier,
+jamais à partir d’une estimation du modèle de langage.
+Rapport de checklist
+Expression : « J’ai coché prière, lecture et sport ; la planification reste à faire. »
+Interprétation proposée : 3 éléments réalisés sur 4 ; 75 % ; liste des coches et élément restant.
+Accompagnement / modification : Rapport prérempli, commentaire facultatif, bouton [Envoyer le
+rapport] ; le superviseur reçoit le rapport si le suivi l’exige.
+Ne pas confondre « enregistrer une exécution », « envoyer un rapport » et « valider une action » dans
+un Todo Workflow. Les dates, auteurs, états et corrections restent auditables.
+09 — Combinaisons et consolidations
+Deux modes : consolidation homogène = empiler les exécutions de Ling compatibles et additionner
+uniquement les grandeurs compatibles ; combinaison hétérogène = rassembler des cartes et KPI
+distincts sans additionner des unités différentes. Un score global pondéré n’est permis qu’avec une
+règle explicite validée.
+Consolidation « Ma vie de prière »
+Expression : « Regroupe mes Chronocomptages prière du matin, prière pour les projets et autres
+prières. »
+Interprétation proposée : Créer une vue consolidée des trois historiques compatibles ; garder les
+sources et les filtres par intention.
+Accompagnement / modification : Afficher « les séances sont empilées ; les minutes sont cumulées si
+comparables ». Bouton Modifier : choisir les Ling ; Avancé : périmètre, filtres et calculs.
+Combinaison « Mon chantier »
+Expression : « Je veux suivre les dépenses, travaux, livraisons, délais et qualité de ma maison. »
+Interprétation proposée : Associer Liste calculée, Todo Workflow, Liste comptage, Début–Fin et
+Pointage calculé.
+Accompagnement / modification : Montrer 5 cartes séparées ; FCFA, nombre de livraisons et score
+qualité ne se somment pas. Modifier chaque Ling ou retirer une carte.
+
+===== PAGE 10 =====
+
+LING • Spécifications unifiées • Version de travail 09/12/2026 10
+Autres scénarios à prendre en charge
+Contexte Ling à proposer / résultat
+Projet maïs Programme calendrier ; dépenses ; récolte kg ; sacs ; travaux ; main-d’œuvre. KPI séparés
+et coût/kg si données suffisantes.
+Commerce Chiffre d’affaires, clients, factures, produits, heures ; prévenir le double comptage.
+Formation Programme séances, présences, révisions, tests, devoirs ; vue apprenant.
+Flotte Véhicules inspectés, documents, état technique, immobilisation, réparation, coûts.
+Événement Programme, Todo Workflow, inscriptions, budget, checklist, déroulé.
+10 — Groupes : création et supervision en langage
+naturel
+Groupe de prière
+Expression : « Crée un suivi pour 12 personnes qui prient 30 minutes chaque jour pendant un mois ; je
+veux recevoir leurs rapports. »
+Interprétation proposée : Groupe, Chronomètre/Chronocomptage selon la valeur choisie, 12
+invitations, cible quotidienne, durée 1 mois, supervision.
+Accompagnement / modification : Demander identité des membres, rôle du responsable, accès aux
+rapports et règles de transmission. Prévisualiser les permissions avant création.
+Équipe de chantier
+Expression : « Nous sommes 8 : le chef valide les travaux, le magasinier suit les matériaux et le
+comptable les dépenses. »
+Interprétation proposée : Groupe de 8, Todo Workflow, Liste Comptage, Liste Calculée, rôles distincts.
+Accompagnement / modification : Les 5 autres rôles restent à définir ; pas d’invitation ou de droit
+inventé.
+Les tableaux collectifs présentent résultats par personne, équipe, rôle, période et Ling ; ils permettent
+d’ouvrir le rapport source. Une somme de minutes de prière représente un cumul de participations,
+pas une durée chronologique réelle de réunion.
+Cas collectif chiffré : association de 20 membres
+Simulation : 16 rapports reçus / 20 = 80 % ; 14 cotisations / 20 = 70 % ; 18 actions validées / 25 = 72
+% ; 3 actions à corriger ; 4 en retard. Le dashboard présente ces KPI séparément, puis les personnes et
+actions concernées, selon les droits.
+
+===== PAGE 11 =====
+
+LING • Spécifications unifiées • Version de travail 09/12/2026 11
+11 — Consultation, analyse et ajustement naturel
+Question de résultat
+Expression : « Combien ai-je dépensé pour mon chantier ce mois-ci ? »
+Interprétation proposée : Total calculé à partir des lignes admissibles de la Liste calculée.
+Accompagnement / modification : Afficher période, unité, filtre et accès aux écritures sources.
+Question de supervision
+Expression : « Qui n’a pas envoyé son rapport cette semaine ? »
+Interprétation proposée : Lister uniquement les membres visibles et attendus dans le groupe courant.
+Accompagnement / modification : Préciser la période et la règle d’attente ; permettre de filtrer.
+Demande de modification
+Expression : « Passe mon objectif de marche à 5 km par jour. »
+Interprétation proposée : Préparer une nouvelle cible à compter de la date d’effet proposée.
+Accompagnement / modification : Montrer l’effet sur le reste à faire ; confirmer et versionner les
+paramètres.
+Question analytique
+Expression : « Qu’est-ce qui ralentit mon chantier ? »
+Interprétation proposée : Présenter retards, tâches bloquées et autres écarts calculés.
+Accompagnement / modification : Séparer faits mesurés et hypothèses ; lien vers chaque Ling source.
+12 — Aide permanente et cohérence UX
+• Sur chaque écran, indiquer en une phrase « À quoi cela sert ? » et « Que se passera-t-il si je valide ?
+».
+• À côté de chaque paramètre interprété : [Modifier] et [] ; les options Classiques précèdent les
+options Avancées.
+• Ne jamais exposer une liste de réglages avancés sans explication, exemple et valeur par défaut.
+• Proposer une progression en étapes courtes, avec récapitulatif final et retour arrière sans perte.
+• Dans les rapports et dashboards, expliquer les termes « rythme », « écart », « avance », « rattrapage
+», « valeur principale ».
+• Réduire les interruptions : pas de tutoriel forcé, pas de confirmation pour chaque frappe,
+confirmation pour les écritures sensibles.
+• Si une option est indisponible dans le type choisi, l’expliquer et proposer une alternative compatible,
+sans modification cachée du type.
+
+===== PAGE 12 =====
+
+LING • Spécifications unifiées • Version de travail 09/12/2026 12
+13 — Architecture fonctionnelle proposée
+Couche Responsabilité
+UI classique + zone intelligente Saisie, dictée, suggestions, édition paramètre par paramètre, aide contextuelle.
+Interpréteur d’intentions Produire une proposition structurée avec degré de certitude et champs
+explicites/inférés.
+Résolveur Ling Retrouver types, unités, engagements, groupes, rôles, combinaisons et contexte.
+Assistant de paramétrage Appliquer valeurs par défaut, détecter manques, proposer Classique puis Avancé.
+Prévisualisation / validation Afficher changements, conséquences, droits, doublons et confirmation.
+Moteur métier existant Calculer, enregistrer, versionner, gérer workflow, rapports et dashboards.
+Audit / qualité Tracer action, auteur, source, version, corrections et erreurs.
+Flux recommandé
+Texte / voix → reconnaissance d’intention → résolution des Ling possibles → extraction des paramètres
+→ contrôle de cohérence → proposition expliquée et modifiable → confirmation → appel aux services
+métier → retour utilisateur et accès au rapport/dashboard.
+Une transcription vocale incertaine doit être visible avant validation. Les règles de confidentialité et de
+permission des groupes s’appliquent aussi aux suggestions et aux réponses de consultation.
+
+===== PAGE 13 =====
+
+LING • Spécifications unifiées • Version de travail 09/12/2026 13
+14 — Scénarios de recette fonctionnelle
+ID Entrée / action Résultat vérifiable
+T01 « 40 chapitres par mois, sans pression » Libre proposé, justifié, modifiable en Vigilant / Rigoureux.
+T02 Modifier uniquement le rythme Les autres paramètres restent inchangés.
+T03 « 3 hier » Suggestions de Ling ; aucune affectation silencieuse.
+T04 « 3 km hier » → Enregistrer Une exécution datée, un rapport minimal, aucun doublon.
+T05 « 3 km hier » → Faire le rapport Reporting Form prérempli ; envoi distinct de l’enregistrement.
+T06 3 taps rapides Une exécution de valeur 3 ; annulation possible.
+T07 Phrase avec 3 activités Trois lignes indépendantes, trois rapports distincts.
+T08 Regrouper trois prières compatibles Historique empilé, origine des séances conservée.
+T09 Combiner budget et qualité Aucune addition FCFA + points.
+T10 Créer groupe 12 personnes Participants et droits demandés, aucune invitation inventée.
+T11 Changer cible après un mois Historique du mois passé inchangé ; version de cible tracée.
+T12 Poids 78,5 kg Dernière mesure et variation, jamais somme.
+T13 Todo terminé en Workflow Action soumise, pas validée automatiquement.
+T14 « sans pression » puis « sois strict » Nouvelle proposition expliquée et confirmée avant changement.
+T15 Utilisateur sans permission Pas d’accès aux rapports individuels protégés.
+T16 Réseau lent + double clic Une seule écriture par identifiant d’opération.
+15 — Priorités de livraison
+Phase Périmètre et critère de sortie
+1 — Fondations Catalogue réel, règles de validation, aide transversale, zone intelligente et création simple
+avec modification par champ.
+2 — Exécution Modes rapides, reconnaissance progressive, deux parcours Enregistrer / Faire le rapport,
+brouillons et anti-doublons.
+3 — Organisation Consolidations, combinaisons, groupes, permissions et reporting collectif guidé.
+4 — Pilotage Consultation naturelle, analyses sourcées, modifications en langage naturel et préférences
+utilisateur.
+
+===== PAGE 14 =====
+
+LING • Spécifications unifiées • Version de travail 09/12/2026 14
+16 — Arbitrages ouverts : ne pas coder comme
+décisions définitives
+• Nomenclature : les sources présentent 12 types de référence, une entrée « Programme », « Rechute
+» autonome proposée et des variantes / recoupements. Établir le catalogue officiel et ses alias.
+• Chronocomptage : confirmer les modes « chrono + compteur » et « conversion durée → quantité »,
+ainsi que la valeur unique pilotant la cible.
+• Tracking Début-Fin et Valeur Début-Fin : préciser s’il s’agit de types distincts, variantes ou alias.
+• Todo Workflow : choisir si la valeur principale porte sur les actions faites ou validées.
+• Rechute : valider confidentialité, redémarrage et règles de calcul avant déploiement.
+• Combinaisons hétérogènes : ne créer aucun score global sans méthode et poids explicitement
+validés.
+• Règles de validation des rapports, pénalités, seuils et tolérances : reprendre les protocoles finaux.
+CRITÈRE DE RÉUSSITE — Une personne qui ne connaît ni les types de Ling ni les
+paramètres avancés peut décrire son besoin, comprendre les choix proposés, corriger
+chaque interprétation, créer le suivi, enregistrer une exécution et retrouver son
+rapport. Le moteur de Ling reste la source unique de vérité.

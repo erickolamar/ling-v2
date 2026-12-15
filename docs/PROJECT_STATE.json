@@ -1,0 +1,54 @@
+{
+  "project": "Ling",
+  "snapshotDate": "2026-12-12",
+  "sourceFolder": "ling-original-web",
+  "production": {
+    "alias": "https://ling-v2-original.vercel.app",
+    "lastVerifiedDeployment": "https://ling-v2-original-rfs6u6qs9-arnaudbanaken-7136.vercel.app",
+    "lastVerifiedDeploymentId": "dpl_HzXuUoR5sVRdf5cy8PY3zG1WNskV",
+    "lastVerifiedState": "READY",
+    "aliasHttpStatus": 200
+  },
+  "stack": {
+    "expoSdk": "54",
+    "reactNative": "0.81",
+    "router": "expo-router",
+    "firebase": "Firestore + Auth",
+    "language": "TypeScript"
+  },
+  "tested": [
+    "execution save sheet routing",
+    "program creation and 3/3 completion",
+    "program sessions start/close",
+    "combination V2 creation",
+    "combination shared session values",
+    "pointage lines and comments report",
+    "Ling duplication",
+    "sub-Ling detachment",
+    "legacy combination migration",
+    "legacy program edition transformation idempotence",
+    "group migration and linking",
+    "group execution session",
+    "Ling member invitation"
+  ],
+  "notFullyValidated": [
+    "checklist photo OCR",
+    "checklist paste from Parameters screen",
+    "weekly/monthly occurrence reset",
+    "list empty state on a real empty Ling",
+    "duration / start-end detailed fiche",
+    "invitation acceptance and email delivery",
+    "report share with perimeter",
+    "group combination multi-Ling matrix"
+  ],
+  "blockers": [
+    "Firestore REST 429 RESOURCE_EXHAUSTED",
+    "Vercel upload 429 during standard deployment (worked around by missing-file deployment)"
+  ],
+  "knownRisks": [
+    "test data modified in demo account",
+    "no Git repository in archive",
+    "no versioned browser E2E suite",
+    "group execution uses first member of a combination"
+  ]
+}

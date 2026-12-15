@@ -1,0 +1,93 @@
+ACCÈS PRIVÉ tasks AUTORISÉ SANS CONNEXION
+ACCÈS PRIVÉ groups AUTORISÉ SANS CONNEXION
+MEMBRE · retour invitation après identification
+MEMBRE · acceptation demandée
+ALERTE MEMBRE Impossible de rejoindre
+
+Quota exceeded.
+ÉCHEC Groupe par lien page.waitForURL: Timeout 45000ms exceeded.
+=========================== logs ===========================
+waiting for navigation until "load"
+============================================================
+ÉCRAN http://127.0.0.1:64915/GroupDetailScreen?groupId=qa-access-1797194689255-group 
+QA groupe lien 1797194689255
+Supervision · 1 membres
+
+GROUPE
+QA groupe lien 1797194689255
+Présentation publique de recette
+13 déc. 2026 → 13 déc. 2026
+Performance
+—
+Rapports
+0/0
+Attention
+1
+
+Mon attention
+
+Rapport
+
+Scores
+Membres
+
+Inviter
+I
+INFORMATION PRIVEE NON PUBLIQUE
+Superviseur · — · 0 rapport
+Superviseur
+
+Discipline
+Période observée
+Exécution
+Non applicable
+Ponctualité
+Non applicable
+À temps
+0
+En tolérance
+0
+En retard / manquants
+0 / 0
+
+Mon attention
+INFORMATION PRIVEE NON PUBLIQUE · aucun rapport sur la période
+Ling du groupe
+
+Aucune ressource liée
+Touchez pour choisir une Ling ou une combinaison
+
+
+Rapports du groupe
+Contributions et rapports des membres
+
+
+Supprimer le groupe
+Inviter un membre
+Email
+Rôle
+Membre
+Observateur
+Superviseur
+Créer l’invitation
+Créer un lien de groupe
+
+http://127.0.0.1:64915/GroupInviteScreen?token=ddb44299de7ec6d55ac2b6df27962b22a8b6933f74fd78d94b1750395d189352
+Le lien token permet de consulter le défi, puis d’accepter après connexion.
+ÉCRAN http://127.0.0.1:64915/GroupInviteScreen?token=ddb44299de7ec6d55ac2b6df27962b22a8b6933f74fd78d94b1750395d189352 
+Invitation
+INVITATION · MEMBRE
+QA groupe lien 1797194689255
+Présentation publique de recette
+13 déc. 2026 → 13 déc. 2026
+Supervision
+Comprendre le défi
+Vous êtes invité à rejoindre un groupe de suivi. Vous verrez les règles, la période, les obligations de reporting et les membres avant d’accepter.
+En acceptant, vous consentez à partager vos rapports avec le superviseur selon les permissions du groupe.
+Votre place
+Rôle proposé : Membre
+Lien de groupe · votre identité sera celle de votre compte Ling.
+Accepter l’invitation
+Décliner l’invitation
+Parcours réparés 2/3
+Documents et compte temporaires retirés.

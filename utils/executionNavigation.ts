@@ -1,0 +1,78 @@
+import type { Task } from '@/utils/types';
+
+export type ExecutionRouteOptions = {
+  openExecution?: boolean;
+  smartValue?: string;
+  smartDate?: string;
+  smartFlow?: string;
+};
+
+/**
+ * Chaque type de Ling possède sa vraie fenêtre d'exécution.
+ * Le modal ne doit jamais tomber sur le formulaire générique
+ * quand une fenêtre dédiée existe.
+ */
+export function executionRoute(task: Task, options: ExecutionRouteOptions = {}) {
+  const taskId = task.id;
+  if(task.trackingType==='combination' && task.combinationId){
+    return {pathname:'/CombinationWindowScreen',params:{combinationId:task.combinationId}};
+  }
+  if (task.trackingType === 'simple' && task.valueConfig.intervalMode === 'time') {
+    return { pathname: '/IntervalExecutionScreen', params: { taskId } };
+  }
+  if (task.trackingType === 'valeur_simple' || (task.trackingType === 'evolution' && task.valueConfig.evolutionMode === 'measurement')) {
+    return {
+      pathname: '/ValeurSimpleScreen',
+      params: {
+        taskId,
+        ...(options.openExecution ? { openExecution: '1' } : {}),
+        ...(options.smartValue ? { smartValue: options.smartValue } : {}),
+        ...(options.smartDate ? { smartDate: options.smartDate } : {}),
+      },
+    };
+  }
+  if (task.trackingType === 'execution') {
+    return {
+      pathname: '/TaskDetailParamScreen',
+      params: {
+        taskId,
+        tab: 'graphs',
+        openExecution: '1',
+        ...(options.smartValue ? { smartValue: options.smartValue } : {}),
+        ...(options.smartDate ? { smartDate: options.smartDate } : {}),
+      },
+    };
+  }
+  if (task.trackingType === 'chronocompta') {
+    return { pathname: '/ChronocomptaScreenV2', params: { taskId } };
+  }
+  if (task.trackingType === 'chronometer') {
+    return { pathname: '/ChronometerScreen', params: { taskId } };
+  }
+  if (task.trackingType === 'program') {
+    return { pathname: '/ProgramSessionsScreen', params: { taskId, focus: '1' } };
+  }
+  if (task.trackingType === 'counter') {
+    return { pathname: '/CounterExecutionScreen', params: { taskId } };
+  }
+  if (task.trackingType === 'counting_list') {
+    return { pathname: '/CountingListScreen', params: { taskId } };
+  }
+  if (task.trackingType === 'pointage') {
+    return { pathname: '/PointageScreen', params: { taskId } };
+  }
+  if (task.trackingType === 'rechute') {
+    return { pathname: '/RechuteScreen', params: { taskId } };
+  }
+  return {
+    pathname: '/TaskDetailParamScreen',
+    params: {
+      taskId,
+      tab: 'graphs',
+      ...(options.openExecution ? { openExecution: '1' } : {}),
+      ...(options.smartValue ? { smartValue: options.smartValue } : {}),
+      ...(options.smartDate ? { smartDate: options.smartDate } : {}),
+      ...(options.smartFlow ? { smartFlow: options.smartFlow } : {}),
+    },
+  };
+}

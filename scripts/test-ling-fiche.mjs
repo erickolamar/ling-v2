@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import ts from 'typescript';
+const src = fs.readFileSync(new URL('../utils/lingFiche.ts', import.meta.url), 'utf8');
+const m = { exports: {} };
+new Function('module', 'exports', ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(m, m.exports);
+const f = m.exports;
+const task = { startDate: '2026-12-01', endDate: '2026-12-20', targetValue: 40 };
+const ex = (date, value, status = 'done', more = {}) => ({ id: date, date, value, status, ...more });
+const execs = [ex('2026-12-01', 1), ex('2026-12-02', 2), ex('2026-12-03', 0, 'not_done'), ex('2026-12-10', 2, 'done', { reportStatus: 'sent' })];
+const p = f.ficheProgress(task, execs, '2026-12-10');
+assert.equal(p.done, 5); assert.equal(p.remaining, 35); assert.equal(p.expected, 20); assert.equal(p.gap, -15); assert.equal(p.dayIndex, 10); assert.equal(p.percent, 13);
+const occ = f.ficheOccurrences(task, execs, '2026-12-10', () => true);
+assert.equal(occ.length, 20); assert.equal(occ[0].target, 2);
+const c = f.occurrenceCounts(occ); assert.deepEqual(c, { past: 9, today: 1, upcoming: 10 });
+assert.equal(occ[0].state, 'past_partial'); assert.equal(occ[1].state, 'past_done'); assert.equal(occ[2].state, 'past_missed');
+// jours non prévus exclus
+assert.equal(f.ficheOccurrences(task, execs, '2026-12-10', (d) => d.endsWith('5') || d.endsWith('0')).length, 4);
+const ev = f.ficheEvolution(task, execs, '2026-12-10', 'week');
+assert.equal(ev.length, 3); assert.equal(ev[0].expected, 14); assert.equal(ev[0].done, 3); assert.equal(ev[2].end, '2026-12-20');
+const r = f.ficheReporting(execs);
+assert.equal(r.sent, 1); assert.equal(r.awaiting, 2); assert.equal(r.total, 4);
+console.log('OK · lingFiche (6 contrôles)');

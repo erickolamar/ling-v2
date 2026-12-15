@@ -1,0 +1,9 @@
+MEMBER created: QK3uLwJwSkgvCyNO7nDo4IgBpWs1
+TRANSACTION result: true
+MEMBER doc exists: true
+GROUP membersCount: 2
+CLEANUP: done
+
+Nouvel essai du 14 décembre vers 11 h : l'acceptation transactionnelle a abouti.
+L'échec resource-exhausted observé plus tôt était donc transitoire.
+Le parcours UI complet a ensuite été revalidé (3/3).

@@ -1,0 +1,652 @@
+
+===== PAGE 1 =====
+PRO VERSETS+  |  Spécifications design — 29.11.2026 1
+PRO VERSETS+
+Spécifications générales, design premium et contraintes strictes
+Document de référence pour la conception des écrans existants et futurs. Version consolidée du 29 novembre 2026.
+Vision : un grand jeu biblique vocal, premium et intelligent, combinant apprentissage libre sans note,
+engagements personnels, évaluations notées et compétitions. La sophistication reste dans le moteur ;
+l’interface demeure simple.
+Navigation définitive : FOCUS · AVANCER · DÉFI · PROGRESSION
+Message d’ouverture : « Que ce livre de la loi ne s’éloigne point de ta bouche ; médite-le jour et nuit, pour
+agir fidèlement selon tout ce qui y est écrit ; car c’est alors que tu auras du succès dans tes entreprises,
+c’est alors que tu réussiras. » — Josué 1:8, Louis Segond 1910.
+Référence artistique A — Studio premium bleu nuit / or. Image illustrative, non maquette fonctionnelle de la navigation.
+===== PAGE 2 =====
+PRO VERSETS+  |  Spécifications design — 29.11.2026 2
+01 · Hiérarchie de l’application
+Quatre onglets permanents en bas des quatre fenêtres principales : Focus, Avancer, Défi, Progression. Les
+écrans immersifs (question, résultat, finale) masquent temporairement cette barre pour préserver la
+concentration.
+Fenêtre Rôle et contenu essentiel
+Focus Accueil : état personnel en un regard, prochaine action pertinente, accès rapide au jeu ou à
+l’apprentissage.
+Avancer Explorer la Bible, rechercher, lire, s’entraîner sans points et sans dictée, créer et suivre un
+engagement.
+Défi Jeu noté : solo, entre amis, à distance ; tests notés liés aux engagements.
+Progression Maîtrise réelle, évolution, oublis, historique, rapports, engagements et performances.
+02 · Focus — Accueil essentiel
+• À chaque ouverture, afficher l’identité Pro Versets+ et le message Josué 1:8 dans un accueil soigné, puis
+permettre d’accéder rapidement à Focus ; ne pas imposer une longue animation bloquante.
+• Trois informations maximum : passages actuellement maîtrisés, engagement actif / prochaine
+échéance, recommandation intelligente (« Revoir 3 passages »).
+• Une action principale contextuelle : « Continuer », « Réviser » ou « Jouer » ; deux raccourcis discrets
+vers Avancer et Défi.
+• Si aucun engagement : inviter à découvrir des passages ou à définir un objectif ; si aucune donnée : état
+vide engageant et honnête.
+03 · Avancer — Explorer et mémoriser sans note
+Parcours 1 — Parcourir : rechercher par référence, mots contenus, livre, Testament, thème, catégorie,
+popularité, traduction et difficulté ; afficher d’abord les sélections courtes, jamais 1 000 éléments d’un
+coup.
+Parcours 2 — Entraînement libre : présenter une référence OU un passage ; le joueur réfléchit / récite
+mentalement ou à voix haute hors reconnaissance, puis touche Voir la réponse. Aucun microphone,
+aucune dictée, aucune note, aucun point, aucune pénalité. Il peut passer, répéter, écouter la lecture ou
+enregistrer un passage à revoir.
+Parcours 3 — Engagement : choisir 5/10/20/30 passages ou un nombre personnalisé, un thème ou une
+sélection manuelle, puis dates de début et de fin. Afficher objectif, nombre maîtrisé, temps restant,
+passages à revoir. L’entraînement de l’engagement reste sans points ; l’évaluation notée se lance depuis
+Défi.
+Parcours 4 — Lecture : consultation simple d’un passage avec contexte, référence, traduction et
+navigation précédent/suivant ; la lecture seule ne constitue pas une réussite évaluée.
+04 · Défi — Jeu noté et évaluation
+===== PAGE 3 =====
+PRO VERSETS+  |  Spécifications design — 29.11.2026 3
+Trois entrées principales : Solo, Entre amis, À distance. Une quatrième entrée contextuelle « Évaluer mon
+engagement » apparaît si un engagement actif existe. Toutes les réponses notées sont réalisées ici,
+même lorsqu’elles portent sur des passages appris dans Avancer.
+Les deux formats de question alternent : référence → récitation et passage → référence. Une série de cinq
+questions contient au moins une question de chaque type. Niveaux : Facile, Moyen, Pro.
+05 · Progression — Reporting utile
+Priorité à passages actuellement maîtrisés, variation sur une période et passages à renforcer. Les rapports
+distinguent les résultats des défis, les évaluations d’engagement et les simples consultations sans note.
+Une maîtrise peut régresser après une réévaluation ; les passages non retestés sont « à confirmer », pas
+automatiquement oubliés.
+===== PAGE 4 =====
+PRO VERSETS+  |  Spécifications design — 29.11.2026 4
+06 · Parcours de jeu : un appui, une réponse
+État Comportement obligatoire
+Studio Nom et avatar du joueur actif, tour, question, scores compacts, bouton LANCER. Ne pas révéler
+la question avant le lancement.
+Concentration Transition de 0,5–0,8 s ; seulement nom du joueur, question et zone de réponse. Chronomètre
+discret.
+Préparation 3 secondes 3→2→1 ; microphone activé automatiquement ensuite.
+Début de réponse 5 secondes maximum pour commencer ; ne pas confondre avec la durée totale de dictée.
+Dictée Transcription partielle en direct ; aucune validation manuelle.
+Fin Détection intelligente du silence, des corrections et du temps maximal ; ne pas couper une
+respiration.
+Résultat Note /10, fidélité ou éléments de référence, détails sur demande ; retour au studio.
+Reconnaissance spécialisée
+Pour une récitation, afficher les paroles réellement prononcées, sans les remplacer par le texte attendu.
+Pour une référence, construire livre → chapitre → verset initial → verset final, au rythme de la parole. Si le
+livre est inconnu, ne rien inventer. Une mauvaise référence valide doit rester affichée telle que dite.
+Comprendre « non, je corrige… » sans inventer des éléments manquants.
+Notation et équité
+Référence /10 : livre 4, chapitre 3, verset initial 2, verset final 1 ; le dernier point concerne l’identification
+d’un verset unique si nécessaire. Moyen : mauvais livre = 0 ; Pro : mauvais livre ou chapitre = 0. Facile :
+crédit partiel possible. Récitation : exactitude, omissions, ajouts, substitutions, paraphrases et fluidité
+selon le niveau. Les problèmes de reconnaissance ou d’élocution ne doivent pas produire de sanction
+automatique.
+Compétitions
+Solo : séries notées. Deux joueurs : trois manches de cinq questions chacun. Trois joueurs : qualification
+puis finale à deux. Quatre joueurs : qualification (3 questions par joueur), demi-finales (2 questions), finale
+(2 questions). Égalité : question décisive. Formats paramétrables et équité des questions garanties.
+07 · Engagements et maîtrise
+Un passage est « maîtrisé » après plusieurs évaluations espacées : proposition initiale de trois réussites à
+≥ 9/10 sur plusieurs jours, dont une vérification après sept jours. Suivre séparément la récitation et la
+restitution de référence. Les évaluations depuis Défi alimentent la maîtrise ; les entraînements « Voir la
+réponse » depuis Avancer ne rapportent aucun point et ne valident pas à eux seuls la maîtrise.
+===== PAGE 5 =====
+PRO VERSETS+  |  Spécifications design — 29.11.2026 5
+08 · Charte graphique strictement applicable
+• Couleurs : bleu nuit profond (#071735) dominant, or champagne (#BD9143) pour l’action / le prestige,
+blanc ivoire pour la lecture, bleu lumineux pour les états interactifs ; vert uniquement pour la réussite,
+orange pour les passages à renforcer.
+• Style : grand jeu télévisé premium, profondeur subtile, panneaux arrondis, lumière indirecte ; éviter les
+effets de feu, les multiples trophées, les halos omniprésents et les décors bibliques répétitifs.
+• Hiérarchie : maximum trois blocs d’information principaux ; informations secondaires en tiroir, modal ou
+consultation progressive.
+• Typographie : texte principal très lisible sur téléphone, contraste élevé, chiffres et références plus
+visibles que les explications.
+• Transitions : 150–800 ms pour la navigation ; célébrations courtes (~2 s), réduites si option accessibilité.
+• Une seule action dominante par écran ; éviter les boutons concurrents de même poids visuel.
+• Les quatre fenêtres principales ont une barre de navigation basse fixe Focus | Avancer | Défi |
+Progression, avec état actif évident.
+• Les écrans de concentration masquent navigation, scores, classement, décorations et tout bouton
+microphone.
+• Qualité graphique réglable (Économique, Standard, Ultra), intensité d’effets réglable, animations
+réduites et sons désactivables.
+• Les images validées sont des références d’ambiance, de couleurs, de matériaux et de mise en scène ;
+lorsqu’un visuel contredit une règle fonctionnelle écrite, la règle écrite prévaut.
+09 · Références visuelles validées — Arène
+Image 1 — Studio : conserver scène, palette, hiérarchie joueur / LANCER ; alléger les ornements et le bas de page.
+===== PAGE 6 =====
+PRO VERSETS+  |  Spécifications design — 29.11.2026 6
+Image 2 — Récitation : garder question et transcription ; réduire logo, timer et décor pour une concentration maximale.
+===== PAGE 7 =====
+PRO VERSETS+  |  Spécifications design — 29.11.2026 7
+10 · Références visuelles — Dictée et résultat
+Image 3 — Référence construite vocalement : conserver le rendu de la réponse progressive et la lisibilité.
+Image 4 — Résultat : garder la note et la récompense ; texte attendu et analyses détaillées à afficher sur demande.
+===== PAGE 8 =====
+PRO VERSETS+  |  Spécifications design — 29.11.2026 8
+11 · Références visuelles — Compétition
+Image 5 — Classement de fin de tour : conserver rangs et scores, alléger les informations secondaires.
+Image 6 — Demi-finale : duel premium et lisible ; identifier explicitement le joueur appelé avant LANCER.
+===== PAGE 9 =====
+PRO VERSETS+  |  Spécifications design — 29.11.2026 9
+12 · Références visuelles — Finale et apprentissage
+Image 7 — Finale : mise en scène prestigieuse ; révélation du champion dans un état séparé.
+Image 8 — Lecture / entraînement : garder la carte du passage ; « M’entraîner » ouvre un mode sans dictée ni note.
+===== PAGE 10 =====
+PRO VERSETS+  |  Spécifications design — 29.11.2026 10
+13 · Références visuelles — Engagement et progression
+Image 9 — Engagement : objectif, échéance et action Continuer. « Me tester » doit rediriger vers Défi.
+Image 10 — Parcours détaillé : statut des passages, liste à la demande ; ne pas confondre avec la fenêtre principale
+Progression.
+===== PAGE 11 =====
+PRO VERSETS+  |  Spécifications design — 29.11.2026 11
+14 · Les quatre menus — Correction des maquettes
+Point de contrôle : les images produites initialement pour les références 11 à 14 reprennent presque
+toutes un écran d’engagement. Elles ne correspondent donc pas aux quatre menus définitifs. Ne pas les
+reproduire comme maquettes des onglets ; les recréer selon les fiches ci-dessous, dans la charte des
+images 1 à 10.
+Menu Maquette à créer — composition stricte
+FOCUS En-tête compact ; carte « passages maîtrisés » ; carte « mon prochain pas » (engagement /
+révision) ; action principale contextuelle ; barre basse à 4 onglets.
+AVANCER Recherche visible (référence / mots / thèmes) ; carte « Continuer mon engagement » si actif ; deux
+choix « Parcourir » et « M’entraîner sans note » ; barre basse.
+DÉFI Fond de studio sobre ; choix Solo / Entre amis / À distance ; carte contextuelle « Évaluer mon
+engagement » ; barre basse.
+PROGRESSION Grand nombre de passages maîtrisés ; variation 30 jours ; à renforcer ; courbe simple ; accès aux
+rapports / engagements ; barre basse.
+15 · États secondaires à développer à partir de cette
+orientation
+• Focus : première ouverture, sans engagement, engagement en retard, reprise après absence.
+• Avancer : recherche, filtres, résultats, fiche passage, lecture, entraînement recto / révélation, sélection
+de passages, création d’engagement, suivi et clôture.
+• Défi : choix de mode, réglages, salon, studio, préparation, deux écrans de concentration, résultat,
+classement, demi-finale, finale, rapport de partie, évaluation d’engagement.
+• Progression : résumé, graphique détaillé, liste des acquis, passages à renforcer, historique d’un
+passage, rapport d’engagement, régression et révision recommandée.
+• Transversal : profil et paramètres accessibles discrètement (pas d’onglet supplémentaire), permissions
+micro, erreurs réseau, accessibilité, traduction biblique et confidentialité.
+16 · Données, bibliothèque et administration
+Corpus initial : sélection éditoriale de 1 000 passages connus, non présentée comme classement
+universel. Import Excel : identifiant, livre, chapitre, versets, texte, traduction, Testament, thèmes
+multiples, difficulté, mots-clés, popularité. Vérification des doublons et des limites des chapitres / versets.
+Respecter les droits des traductions ; ne pas supposer que toutes les versions sont libres.
+Historiser les tentatives, le type de question, la version, la réponse vocale transcrite, la confiance de
+reconnaissance, le score, la date et l’impact sur la maîtrise. La conservation des audios bruts doit être
+limitée et transparente.
+===== PAGE 12 =====
+PRO VERSETS+  |  Spécifications design — 29.11.2026 12
+17 · Critères d’acceptation obligatoires
+C01 — Les quatre onglets portent exactement les noms Focus, Avancer, Défi, Progression.
+C02 — Focus n’est ni un écran d’engagement complet ni un tableau de statistiques surchargé.
+C03 — Avancer permet une vraie recherche par mots, référence, thème et catégorie.
+C04 — Avancer possède un entraînement « afficher → réfléchir → voir la réponse » sans microphone,
+dictée, score ni points.
+C05 — Un engagement est créé et suivi dans Avancer ; ses évaluations notées sont accessibles depuis
+Défi.
+C06 — Défi propose Solo, Entre amis et À distance ; l’engagement actif peut être évalué ici.
+C07 — Après LANCER, préparation de 3 secondes, activation vocale automatique et 5 secondes pour
+commencer.
+C08 — Pendant la réponse, seul le nom, la question, la zone de réponse et un temps discret restent
+visibles.
+C09 — Le moteur distingue passage à réciter et référence à reconstruire ; aucun livre inventé.
+C10 — Les corrections orales et réponses partielles sont gérées sans complétion trompeuse.
+C11 — La note et la fidélité sont présentées après la réponse, détails sur demande.
+C12 — La maîtrise exige des réussites espacées ; les régressions sont visibles dans Progression.
+C13 — Les nouvelles fenêtres conservent bleu nuit, or champagne, lisibilité, profondeur et sobriété.
+C14 — Chaque écran comporte au plus trois informations principales et une action dominante.
+C15 — Le message Josué 1:8 apparaît à chaque ouverture, avec référence et version, sans bloquer la
+navigation.
+C16 — Les images 11–14 précédentes ne sont pas prises pour les maquettes finales des quatre menus.
+18 · Ordre recommandé de validation
+Étape 1 : créer et valider les quatre véritables fenêtres Focus, Avancer, Défi, Progression avec barre basse
+commune. Étape 2 : corriger les écrans de concentration 2 et 3 pour respecter la sobriété. Étape 3 : créer
+l’entraînement sans note et la recherche. Étape 4 : finaliser engagements, évaluations et rapports. Étape
+5 : décliner tous les états secondaires sans changer la charte.
+Règle de priorité : en cas de divergence, 1) contraintes fonctionnelles explicites
+du présent document ; 2) architecture des quatre menus ; 3) identité visuelle
+des références 1 à 10 ; 4) propositions de détail du développeur.
+===== PAGE 13 =====
+PRO VERSETS+  |  Addendum de spécification obligatoire 1
+ADDENDUM OBLIGATOIRE
+Ergonomie Focus, navigation progressive et reporting analytique
+Statut : ce complément fait partie intégrante du cahier des charges. Il prévaut sur toute proposition
+d’interface antérieure qui le contredirait.
+0. Prérequis impératif avant toute réalisation
+Avant de concevoir, coder ou modifier la moindre fenêtre, l’équipe doit lire intégralement le
+document d’orientation visuelle et ses images de référence validées. Elle doit également lire le
+cahier des charges général et le présent addendum. La lecture et la compréhension doivent être
+confirmées dans une courte fiche de conformité : références utilisées, règles respectées, écarts
+éventuels et justification.
+Il est interdit de réinventer la palette, les composants, la structure des quatre menus ou le style des
+écrans validés sans validation explicite. Les nouvelles fenêtres doivent prolonger la même identité
+visuelle premium bleu nuit / or, avec sobriété et lisibilité.
+1. Règle Focus : trois informations au maximum
+Toute fenêtre ou modal présente au maximum trois blocs d’information principaux. Un bloc peut
+contenir un chiffre, un statut et une courte précision, mais ne doit pas se transformer en tableau dense.
+Les éléments secondaires sont masqués dans « Voir plus », des options contextuelles, des cartes
+dépliables ou des modales successives.
+Chaque vue répond d’abord à trois questions : Où en suis-je ? Que dois-je comprendre ? Quelle
+action faire maintenant ? L’action prioritaire doit être immédiatement identifiable.
+2. Boutons avant formulaires
+Privilégier les boutons de choix, cartes sélectionnables, interrupteurs, filtres rapides, puces et
+sélecteurs plutôt que les champs à saisir. Un champ texte n’apparaît que lorsqu’une saisie libre est
+indispensable : recherche, pseudonyme, objectif personnalisé ou code de salle. Le clavier ne doit
+jamais s’ouvrir sans action volontaire.
+Les actions fréquentes sont directement accessibles ; les paramètres rares sont rangés dans des
+options discrètes. Une seule action primaire dominante par écran, avec des actions secondaires
+visuellement moins fortes.
+3. Du regroupé au détaillé, sur demande
+Tout chiffre, graphique, carte de progression, statut, catégorie, période et indicateur doit être
+interrogeable au toucher. Le clic ouvre une modal contextualisée qui explique ce chiffre, son
+périmètre, sa période, sa méthode de calcul et les éléments qui le composent. La modal peut mener à
+une deuxième vue détaillée sans perdre le contexte initial.
+Parcours type : indicateur global → ventilation → liste filtrée → fiche d’un passage / d’une
+séance → historique et explication. Prévoir retour, fermeture et conservation des filtres.
+===== PAGE 14 =====
+PRO VERSETS+  |  Addendum de spécification obligatoire 2
+ERGONOMIE ET PARCOURS
+4. Modal, cartes et étapes successives
+Les modales servent aux explications, détails, réglages courts, filtres et confirmations. Pour une
+opération complexe (créer un engagement, configurer une compétition, analyser une régression),
+utiliser un parcours guidé en étapes, chacune limitée à trois informations principales, avec « Retour
+» et « Continuer ». Ne jamais concentrer toutes les options dans un seul formulaire.
+5. Règles des quatre fenêtres à menu inférieur
+Fenêtre Focus initial Détails à la demande
+Focus (accueil) État essentiel, prochaine action,
+indicateur personnel
+Dernière activité, recommandations,
+raccourcis
+Avancer Continuer à apprendre, engagement
+actif, recherche/parcours
+Thèmes, passages, entraînement sans
+points et sans dictée, engagements
+Défi Jouer seul, jouer à plusieurs,
+évaluer un engagement
+Niveau, règles, tours, scores, historique
+des parties
+Progression Maîtrise actuelle, évolution, points à
+renforcer
+Courbes, temps de jeu, gains/pertes,
+analyses et filtres
+La barre inférieure commune contient uniquement Focus | Avancer | Défi | Progression. Elle reste
+stable dans les quatre fenêtres principales ; elle peut disparaître pendant les séquences de réponse
+immersive. Le retour au menu ne doit jamais interrompre une réponse sans confirmation.
+6. Entraînement et défi : séparation stricte
+Avancer : parcourir, rechercher, lire, mémoriser et s’entraîner sans dictée ni points. La carte présente
+la question ; l’utilisateur tente de répondre mentalement puis touche « Voir la réponse ». Il peut ensuite
+passer à la suivante. L’entraînement peut porter sur un engagement ou sur l’ensemble de la
+bibliothèque.
+Défi : toutes les activités notées, y compris les tests d’un engagement, le jeu solo et les compétitions.
+Les réponses vocales, scores et classements n’apparaissent que dans ce contexte. Une action « Me
+tester » depuis Avancer redirige vers Défi avec l’engagement présélectionné.
+7. Comportement des cartes et modales
+Un toucher simple ouvre le niveau suivant. Une modal affiche un titre explicite, une explication courte,
+la période et les actions pertinentes. Le détail est paginé ou déroulé progressivement si nécessaire.
+Les valeurs agrégées doivent toujours correspondre à leurs éléments détaillés. Éviter les écrans vides
+: afficher une explication et une action utile.
+===== PAGE 15 =====
+PRO VERSETS+  |  Addendum de spécification obligatoire 3
+PROGRESSION : REPORTING ANALYTIQUE
+8. Trois informations principales sur la vue Progression
+1. Passages maîtrisés aujourd’hui. 2. Variation nette sur la période. 3. Passages à renforcer. Un
+graphique compact peut servir d’illustration du deuxième bloc, mais ne doit pas multiplier les KPI
+visibles. Les autres mesures sont disponibles dans « Analyser » ou au toucher.
+9. Courbes et statistiques obligatoires
+Mesure Définition et analyse
+Courbe de progression Évolution datée du nombre de passages maîtrisés, avec gains et pertes
+visibles.
+Courbe de régression Passages ayant perdu leur statut maîtrisé après réévaluation ; dates,
+causes observables, révisions proposées.
+Temps de jeu Temps cumulé et nombre de séances, séparés en apprentissage,
+entraînement, défi et évaluations ; temps actif, pauses exclues.
+Efficacité Nouveaux passages maîtrisés par heure active ; nombre de tentatives et
+tendance.
+Fiabilité de mémoire Maintien de la maîtrise aux révisions successives ; passages à confirmer
+ou à renforcer.
+Comparaison de périodes Période actuelle vs précédente de durée équivalente ; évolution absolue et
+relative.
+Les courbes doivent distinguer les passages acquis des passages perdus et afficher la variation
+nette. Un score moyen ne suffit pas pour mesurer la mémoire. La courbe principale est basée sur des
+statuts datés et des évaluations réellement effectuées.
+10. Filtres temporels
+Filtres rapides obligatoires : Jour | Semaine | Mois | Période. « Période » ouvre une modal avec date
+de début et date de fin. Les filtres s’appliquent simultanément aux courbes, indicateurs et listes.
+Afficher clairement les dates couvertes et le fuseau horaire retenu.
+Les périodes sans séance ne doivent pas être inventées : une courbe de stock de maîtrise peut
+conserver sa dernière valeur, mais les mesures d’activité restent à zéro. Une baisse de maîtrise doit
+provenir d’une réévaluation ou d’une règle de statut explicitement documentée.
+11. Analyse au clic
+Exemple : toucher « +8 passages » ouvre la ventilation 12 nouveaux maîtrisés – 4 régressions = +8
+nets, puis la liste des passages concernés, puis la fiche d’un passage et ses tests successifs. Toucher
+« 6 h 20 de jeu » ouvre les séances et leur répartition par mode.
+===== PAGE 16 =====
+PRO VERSETS+  |  Addendum de spécification obligatoire 4
+Chaque graphique doit être lisible sans zoom : axes, unités, période, légende minimale, points
+accessibles au toucher et explication textuelle si nécessaire.
+===== PAGE 17 =====
+PRO VERSETS+  |  Addendum de spécification obligatoire 5
+CONTRAINTES DE LIVRAISON
+12. Critères d’acceptation non négociables
+ La lecture du document d’orientation visuelle est confirmée avant la conception et le développement.
+ Les quatre menus inférieurs sont identiques sur toutes les fenêtres principales.
+ Aucune fenêtre ni modal ne dépasse trois blocs d’information principaux.
+ Les boutons, cartes et sélecteurs remplacent les champs de saisie chaque fois que possible.
+ Tous les indicateurs et agrégats sont cliquables et explicables, du regroupé au détail.
+ Les opérations complexes utilisent des étapes successives plutôt qu’un formulaire dense.
+ Avancer propose un entraînement sans points, sans dictée, avec « Voir la réponse ».
+ Défi centralise toutes les évaluations notées, y compris celles des engagements.
+ Progression comporte courbes de progression/régression, temps actif et analyses comparatives.
+ Les filtres Jour, Semaine, Mois et Période sont cohérents sur tous les indicateurs.
+ Les nouveaux écrans reprennent l’identité premium des références validées, sans surcharge.
+ Chaque métrique a une définition, une source de données et un parcours de vérification.
+13. Contrôle qualité à effectuer pour chaque écran
+Avant validation, fournir : (a) capture de l’écran, (b) les trois informations principales, (c) l’action
+prioritaire, (d) les options masquées, (e) le parcours au clic jusqu’au détail, (f) les règles de calcul si
+des statistiques sont affichées. Toute divergence avec les images validées doit être signalée et
+soumise à approbation.
+Règle de synthèse : la puissance fonctionnelle doit se trouver dans les interactions et
+l’analyse ; l’écran initial doit rester simple, focalisé et immédiatement compréhensible.
+===== PAGE 18 =====
+PRO VERSETS+ — Annexe de conception et d’implémentation 1
+ANNEXE VISUELLE ET TECHNIQUE — FENÊTRES 11 À 14
+À joindre aux 17 pages du cahier des charges existant. Les images 11, 12 et 13 sont des références validées de
+direction artistique ; les textes et contrôles décrits ci-dessous constituent les règles fonctionnelles prioritaires.
+L’image 14 (Progression) reste à produire et à valider.
+CONTRAINTE PRÉALABLE ABSOLUE
+Avant toute ligne de code ou création de fenêtre : lire intégralement le document d’orientation visuelle, les
+spécifications générales et cette annexe ; examiner les visuels 1 à 13. Ne pas improviser une nouvelle identité
+graphique. En cas de conflit, les règles fonctionnelles et ergonomiques écrites priment sur les détails illustratifs des
+images.
+Socle transversal obligatoire
+ Navigation : barre inférieure identique Focus / Avancer / Défi / Progression sur les quatre écrans racines ; menu
+actif or. Elle disparaît uniquement en mode concentration, lors des questions et des séquences de victoire.
+ Focus : maximum trois blocs d’information principaux visibles. Les contrôles secondaires et les listes longues
+passent dans un tiroir inférieur (bottom sheet), une modale ou un écran d’exploration. Les visuels sont des
+références d’ambiance, pas une autorisation de surcharger.
+ Interaction : cartes, valeurs, courbes, compteurs, statuts et badges sont interrogables au toucher ; progression
+du global vers le détail, puis vers les événements sources. Chaque modale propose une fermeture claire et
+conserve le contexte.
+ Saisie : privilégier boutons, choix rapides, chips, sélecteurs de date, cartes et modales ; n’afficher un clavier que
+pour recherche libre, nom de joueur, code de salle ou quantité personnalisée.
+ États : chargement, vide, hors-ligne, absence d’engagement, erreur vocale, absence de permission micro et
+données insuffisantes ont chacun un écran ou message spécifique. Ne jamais afficher des données inventées.
+ Qualité : texte lisible sans zoom, contraste suffisant, zones tactiles confortables, animations réduites si demandé,
+support des petits écrans et du défilement ; respect de la zone sûre du téléphone.
+===== PAGE 19 =====
+PRO VERSETS+ — Annexe de conception et d’implémentation 2
+RÉFÉRENCE VISUELLE 11 — FOCUS
+Référence esthétique : proportions, couleurs, hiérarchie, typographie et barre de navigation. Le contenu effectif reste piloté par les
+données et règles du cahier des charges.
+===== PAGE 20 =====
+PRO VERSETS+ — Annexe de conception et d’implémentation 3
+RÉFÉRENCE VISUELLE 12 — AVANCER
+Référence esthétique : proportions, couleurs, hiérarchie, typographie et barre de navigation. Le contenu effectif reste piloté par les
+données et règles du cahier des charges.
+===== PAGE 21 =====
+PRO VERSETS+ — Annexe de conception et d’implémentation 4
+RÉFÉRENCE VISUELLE 13 — DÉFI
+Référence esthétique : proportions, couleurs, hiérarchie, typographie et barre de navigation. Le contenu effectif reste piloté par les
+données et règles du cahier des charges.
+===== PAGE 22 =====
+PRO VERSETS+ — Annexe de conception et d’implémentation 5
+11 — FOCUS : implémentation et fenêtres connexes
+Composants visibles et comportements
+ En-tête : logo, notifications (badge seulement si événement réel), avatar ouvrant le profil en modale. Le verset
+Josué 1:8 avec référence apparaît à chaque ouverture, dans un bandeau lisible, sans bloquer l’accès ; texte
+complet et version consultables au toucher.
+ Carte maîtrise : compteur des passages actuellement maîtrisés, variation nette sur la période ; toucher ouvre la
+modale « Mes acquis », puis liste des passages et fiche de chaque passage.
+ Carte engagement : objectif, acquis / cible, jours restants et action Continuer. Toucher la carte ouvre la synthèse
+; Continuer mène à Avancer et au prochain passage conseillé. Si aucun engagement, proposer « Créer mon
+engagement ».
+ Carte Défi : bouton Jouer ouvrant Défi ; ne pas déclencher directement le microphone depuis Focus.
+ Priorisation : verset d’accueil + maîtrise + engagement + défi ne doivent pas devenir quatre panneaux
+analytiques concurrents : le verset est un bandeau d’identité, les trois cartes sont les trois blocs fonctionnels.
+Modales et enchaînements
+Avatar → Profil (niveau, badges, préférences, réglages) ; notification → liste condensée → détail ; compteur →
+acquis → fiche passage → historique ; engagement → objectif → liste des passages → fiche → entraînement ;
+Jouer → sélection de mode dans Défi. Toujours conserver le retour vers Focus.
+===== PAGE 23 =====
+PRO VERSETS+ — Annexe de conception et d’implémentation 6
+12 — AVANCER : implémentation et fenêtres connexes
+Structure de la fenêtre
+ Recherche : champ compact qui ouvre une modale de recherche. Recherche par référence, texte, mots-clés,
+livre, Testament, thème, popularité et traduction ; filtres en chips. Résultats regroupés, pagination/chargement
+progressif.
+ Engagement actif : carte objectif / acquis / temps restant, action Continuer à apprendre. Toucher ouvre synthèse
+puis détails. « Nouvel engagement » est une action secondaire et non une quatrième carte dominante.
+ Deux actions principales : M’entraîner et Explorer. Les catégories, rappels et suggestions restent sous forme de
+liens compacts ou de modales, pour respecter trois blocs principaux.
+Parcours M’entraîner : sans note et sans dictée
+Choisir source (mon engagement / tous / sélection) → afficher soit une référence soit un passage → laisser le
+joueur répondre mentalement ou oralement sans écoute automatique → bouton « Voir la réponse » → révéler la
+solution et, si utile, la version biblique → « Suivant », « Répéter », « À revoir ». Aucun score, chronomètre
+obligatoire, point, micro ni modification automatique du statut « maîtrisé ».
+Parcours Explorer et recherche
+Explorer → catégories ou recherche → liste de résultats → fiche passage (référence, texte, version, thèmes) →
+écouter, copier si autorisé, ajouter à engagement, démarrer entraînement. La fiche doit être interrogable et
+permettre de revenir aux résultats sans perdre les filtres.
+Parcours Engagement en modales successives
+Étape 1 : objectif (5 / 10 / 20 / 30 / personnalisé). Étape 2 : sélection (thèmes, popularité, recherche, choix manuel).
+Étape 3 : dates et rythme. Étape 4 : récapitulatif et confirmation. Écran de suivi : acquis, restants, échéance ; liste
+détaillée en modale ; évaluation notée uniquement dans Défi.
+===== PAGE 24 =====
+PRO VERSETS+ — Annexe de conception et d’implémentation 7
+13 — DÉFI : implémentation et fenêtres connexes
+Structure de la fenêtre
+ Carte arène : « Jouer » est l’action dominante ; le décor trophée/studio est une ambiance, pas une commande.
+ Choix de mode : Solo / Entre amis / À distance, accessibles directement par cartes ou par une seule modale ;
+éviter la duplication de commandes équivalentes.
+ Engagement : « Me tester » lance une évaluation notée portant sur les passages sélectionnés dans
+l’engagement ; le résultat alimente la progression.
+ Dernier défi : score et date ouvrent le rapport de séance ; conseil du jour est une suggestion secondaire,
+ouvrable en modale.
+Parcours de jeu
+Jouer → mode → difficulté / périmètre / joueurs (par étapes) → récapitulatif → studio avec joueur actif et bouton
+LANCER → écran de concentration avec nom du joueur + question + zone de réponse seulement → 3 secondes de
+préparation → microphone automatique → 5 secondes pour commencer → transcription structurée en direct →
+arrêt automatique → note /10 → détail à la demande → retour studio / tour suivant.
+Modales et règles vocales
+Choix du mode ; sélection de joueurs ; invitation/code de salle ; paramètres de partie ; résultat détaillé ; classement
+; rapport de match ; reprise en cas d’échec technique. Pour une référence, afficher Livre → Chapitre → Verset(s),
+sans inventer les éléments inconnus ; pour un passage, afficher les mots réellement prononcés sans les corriger
+avant notation. Ne pas afficher scores ni navigation inférieure pendant la dictée.
+===== PAGE 25 =====
+PRO VERSETS+ — Annexe de conception et d’implémentation 8
+14 — PROGRESSION : spécification de l’image à créer
+Statut : image 14 non encore validée. Le développeur doit la créer dans le même style bleu nuit / or et la faire
+approuver avant d’en figer la disposition. Ne pas reprendre les anciennes images de suivi d’engagement comme
+écran Progression.
+Trois blocs principaux
+1. Maîtrise : passages actuellement maîtrisés + variation nette (acquis moins régressions). 2. Courbe : évolution
+du stock de passages maîtrisés, avec hausses, baisses et stabilité. 3. Activité : durée cumulée du jeu et de
+l’apprentissage, avec comparaison à la période précédente.
+Filtres et analyses obligatoires
+Sélecteur compact Jour | Semaine | Mois | Période (calendrier pour période personnalisée). Tous les KPI et
+courbes se recalculent de façon cohérente ; indiquer explicitement la période et le point de comparaison. Courbe de
+progression et régression, heures de jeu, heures d’apprentissage, sessions, scores, fidélité des récitations, réussite
+des références, passages nouvellement maîtrisés, passages à renforcer, révisions et engagements.
+Exploration du groupé au détail
+Toucher variation → modale « 12 acquis, 4 régressions, net +8 » → toucher une catégorie → liste des passages →
+fiche du passage → chronologie des évaluations. Toucher point de courbe → date et indicateurs → événements.
+Toucher durée → ventilation entraînement / défi / apprentissage et liste de sessions. Les courbes doivent reposer
+sur des données horodatées, pas des valeurs simulées.
+Analyses intelligentes
+Comparer périodes équivalentes, distinguer volume d’activité et efficacité, expliquer les variations avec leurs
+causes observables. Exemple : « 5 passages acquis, 2 régressions, net +3 cette semaine ». Éviter toute conclusion
+causale non démontrée. Une baisse de score ponctuelle ne suffit pas nécessairement à retirer le statut maîtrisé :
+appliquer les règles de maîtrise définies dans le cahier des charges.
+===== PAGE 26 =====
+PRO VERSETS+ — Annexe de conception et d’implémentation 9
+RÈGLES D’IMPLÉMENTATION ET RECETTE
+Architecture et composants réutilisables
+Créer une barre de navigation unique, une carte KPI générique, un composant modale / bottom sheet, un moteur
+de filtres temporels, une fiche passage, une liste progressive, un graphique interrogable et des composants de
+bouton homogènes. Les quatre menus partagent les mêmes tokens de couleurs, rayons, ombres, espacements,
+typographie et animations.
+Tests d’acceptation bloquants
+■ Les quatre onglets existent, sont stables, identiques et indiquent clairement l’onglet actif.
+■ Aucune fenêtre racine ne présente plus de trois blocs fonctionnels principaux simultanément.
+■ Tous les chiffres, cartes et points de courbe pertinents donnent accès à une explication et à des détails réels.
+■ L’entraînement Avancer n’active jamais le micro, n’attribue jamais de points et ne valide pas la maîtrise.
+■ Les évaluations Défi utilisent les deux types de questions, la dictée automatique et le barème prévu.
+■ La dictée masque navigation, classement et éléments décoratifs ; le nom du joueur demeure visible.
+■ Les filtres Jour/Semaine/Mois/Période actualisent tous les indicateurs et la courbe avec des périodes cohérentes.
+■ Les heures de jeu et d’apprentissage sont comptées séparément, sans double comptage des sessions.
+■ La progression nette est réconciliable avec les acquisitions et régressions et peut être négative.
+■ Les états vides, erreurs techniques, faible connexion et accessibilité sont traités sans données fictives.
+■ L’image 14 doit être validée avant verrouillage de la maquette Progression.
+Ordre de validation
+1. Lire orientation visuelle et cahier des charges. 2. Valider la maquette 14. 3. Développer le socle de navigation. 4.
+Implémenter Focus et Avancer. 5. Intégrer Défi et son moteur vocal. 6. Développer Progression sur données
+historisées. 7. Tester les modales, parcours et contraintes d’accessibilité.
+===== PAGE 27 =====
+PRO VERSETS+ | Annexe normative de conception 1
+ANNEXE CONTRACTUELLE — IMPLÉMENTATION,
+MODALES ET CORPUS DE 500 PASSAGES
+Portée : cette annexe complète les 26 pages précédentes, qui comprennent les visuels et les descriptions des
+écrans. Elle est normative : toute nouvelle fenêtre doit en respecter les règles. Les images de référence sont des
+guides d’identité et de composition ; les données, textes, parcours et états ci-dessous prévalent sur les
+approximations des images générées.
+0. Prérequis avant développement — ordre obligatoire
+ Lire entièrement le document d’orientation visuelle et examiner toutes les images avant d’écrire des
+composants. Faire valider une maquette de chaque fenêtre majeure avant implémentation.
+ Créer une bibliothèque de composants communs : barre inférieure à quatre onglets, cartes, boutons, puces,
+filtres, modales, jauges, graphiques, états vides et notifications. Éviter les variantes non approuvées.
+ Au maximum trois informations dominantes par écran/modal ; éléments secondaires en accordéon, menu
+d’options ou étape suivante. Les champs libres ne sont utilisés que lorsqu’un choix guidé ne suffit pas.
+ Tout chiffre, statut, segment de courbe et ligne doit ouvrir une modale d’explication, puis une liste filtrée, puis
+une fiche de détail : synthèse → détail → historique. Toujours fournir retour, fermeture et contexte.
+1. Contrat de fonctionnement des visuels
+Image 11 — FOCUS. Reprendre logo, citation Josué 1:8, carte de maîtrise, carte d’engagement, appel au jeu et
+barre inférieure. La citation est affichée à l’ouverture sans bloquer le parcours ; l’édition biblique doit être
+identifiée. Carte « 127 maîtrisés » → modale récapitulative (acquis, gains, pertes) → liste filtrée → fiche passage.
+Carte engagement → modale objectifs/échéances → Continuer dans Avancer ou Me tester dans Défi. « Jouer »
+ouvre Défi, sans lancement automatique de microphone. Profil et notifications ouvrent des modales, pas un
+cinquième onglet.
+Image 12 — AVANCER. Recherche en tête ; clic → modale de recherche avec saisie facultative et filtres par
+boutons (thème, livre, Testament, popularité, traduction). Engagement → détails et reprise du prochain passage.
+« M’entraîner » → choix Engagement/Tout/Sélection, puis carte question, bouton Voir la réponse, bouton Suivant
+; aucun microphone, aucune note, aucun score. « Explorer » → catégories courtes puis liste et fiche passage
+(lire, écouter si audio autorisé, ajouter). « Nouvel engagement » → assistant en étapes : quantité, sélection,
+dates, validation. Les rappels de révision ouvrent la liste concernée.
+Image 13 — DÉFI. Carte d’arène et bouton Jouer → choix Solo/Entre amis/À distance → difficulté, corpus,
+joueurs et confirmation → studio. La carte « Mon engagement / Me tester » ouvre un test noté sur les passages
+de cet engagement ; résultat historisé et réinjecté dans la maîtrise. « Dernier défi » → rapport détaillé. Le conseil
+du jour est contextualisé et ouvrable. La navigation inférieure reste visible sur le menu, puis disparaît pendant la
+concentration et la finale.
+Image 14 — PROGRESSION (référence fonctionnelle à finaliser visuellement). Filtres
+Jour/Semaine/Mois/Période ; compteur actuel, variation nette, courbe de maîtrise et activité. Toucher la variation
+→ nouveaux acquis/régressions → passages → tentatives. Toucher un point de courbe → date, effectif maîtrisé,
+gains/pertes → liste. Toucher le temps → apprentissage/entraînement/défis, sessions et moyenne. Les analyses
+doivent expliquer les variations avec des données réelles, jamais inventées.
+===== PAGE 28 =====
+PRO VERSETS+ | Annexe normative de conception 2
+2. FENÊTRES CONNEXES ET MODALES —
+COMPORTEMENT EXIGÉ
+Recherche guidée
+Modal à filtres en puces, recherche par référence ou mots ; résultats paginés, tri popularité par défaut ; clic →
+fiche passage ; filtres conservés au retour.
+Fiche passage
+Référence, texte, version, thèmes, statut de maîtrise. Actions : Lire, Écouter (si disponible), Ajouter à un
+engagement, Réviser. Déplier les tentatives et notes uniquement à la demande.
+Assistant engagement
+Quatre étapes courtes : quantité → corpus → calendrier → confirmation. Prévisualiser passages et charge
+estimée ; permettre retour et modification ; valider avant enregistrement.
+Entraînement non noté
+Carte épurée question/référence ; le joueur répond de mémoire sans dictée ; Voir la réponse révèle le texte, puis
+Suivant. Ne pas créer d’évaluation, score ni réussite artificielle.
+Studio / concentration
+Studio : joueur actif, scores, tour, bouton Lancer. Au clic, écran sans distraction : nom, question, zone réponse ; 3
+s de préparation, écoute auto, 5 s pour commencer ; transcription fidèle en direct, fin automatique et note. Aucun
+bouton micro.
+Résultat / rapport
+Note /10 et synthèse, puis Voir le détail → erreurs, réponse prononcée, attendu, points par critère ; possibilité de
+contester une transcription incertaine ; la correction technique ne modifie pas arbitrairement la notation.
+Modale analytique
+Titre + période + au plus trois métriques ; sections cliquables → listes filtrées → passage → historique des
+tentatives. Fermeture accessible et conservation des filtres.
+États exceptionnels
+Premier lancement, aucun engagement, recherche vide, réseau indisponible, permission micro refusée,
+transcription incertaine, égalité de score, absence d’historique : textes clairs et action de récupération.
+Règles de cohérence
+Les visuels illustratifs ne doivent pas être copiés littéralement si cela crée plus de trois blocs dominants. Réduire
+le nombre de cartes visibles, déplacer les fonctions secondaires en modales et garder la navigation inférieure fixe
+sur les quatre écrans principaux. Contrastes et tailles tactiles adaptés au mobile ; réglages réduire les
+animations, volume, contraste et accessibilité.
+===== PAGE 29 =====
+PRO VERSETS+ | Annexe normative de conception 3
+3. CORPUS INITIAL — 500 PASSAGES BIBLIQUES
+RÉELS
+Nouvelle obligation : l’application doit créer, vérifier, importer et stocker localement ou côté serveur 500
+passages bibliques distincts dès la livraison initiale. Le corpus est utilisable hors connexion pour
+lire/rechercher/s’entraîner, sous réserve de la stratégie de synchronisation et des licences de traduction. Les 1
+000 passages envisagés précédemment constituent une extension ultérieure, non le minimum initial.
+Définition du classement « les plus utilisés »
+Ne pas inventer un classement objectif universel. Établir un ordre éditorial de popularité de 1 à 500 à partir de
+critères documentés : fréquence dans les ressources bibliques publiques autorisées, usage pédagogique,
+familiarité interconfessionnelle et équilibre thématique. Documenter sources, méthode, date et validation
+humaine. Ne pas présenter le rang comme une statistique mesurée sans données vérifiables.
+Catégorisation obligatoire
+Chaque passage reçoit une catégorie principale et peut recevoir plusieurs thèmes secondaires : Foi et
+confiance ; Prière et communion ; Promesses ; Sagesse ; Amour et relations ; Salut et grâce ; Repentance et
+sainteté ; Paix et consolation ; Courage et combat spirituel ; Espérance et persévérance ; Vie chrétienne ;
+Famille. Les catégories sont administrables, les doublons et références chevauchantes sont contrôlés.
+Champs minimaux en base
+Champ Exigence
+passage_id Identifiant stable, unique
+book_id / chapter / start_verse /
+end_verse
+Référence canonique vérifiée
+translation_id / text Texte et version légalement utilisables
+rank / rank_method_version Rang 1–500, méthode et date
+primary_category_id / theme_ids Catégorie obligatoire, thèmes multiples
+testament / keywords / word_count Recherche et durée vocale
+difficulty / active / source / rights Difficulté, validation, provenance, droits
+Import, vérification et stockage
+ Importer depuis Excel/CSV via prévisualisation ; vérifier livre, chapitre, plage de versets, doublons, cohérence
+texte/version, droits de reproduction et caractères spéciaux ; rejeter les lignes invalides avec rapport explicite.
+ Enregistrer le corpus en base persistante, indexer références et mots-clés, conserver version et provenance,
+permettre mises à jour administrées et synchronisation incrémentale ; ne jamais perdre les scores lors d’une
+mise à jour du texte.
+ Ne pas générer librement le texte biblique par IA comme source d’autorité. Utiliser une traduction libre de droits
+ou dûment licenciée, avec vérification éditoriale des 500 passages. Aucune affirmation que les 500 ont déjà été
+produits : il s’agit d’un livrable de développement à réaliser et tester.
+===== PAGE 30 =====
+PRO VERSETS+ | Annexe normative de conception 4
+4. REPORTING, TESTS D’ACCEPTATION ET
+LIVRAISON
+Statistiques analysées — périodes
+Filtres obligatoires : Jour, Semaine, Mois, Période personnalisée. Mesurer : durée réelle d’activité (jeu noté,
+apprentissage, entraînement), nombre de sessions, notes, fidélité des récitations, précision des références,
+passages nouvellement maîtrisés, passages ayant régressé, maîtrise actuelle, engagement, progression nette.
+Éviter le double comptage des sessions en arrière-plan ; définir début/fin et fuseau horaire.
+La courbe de progression présente le stock de passages maîtrisés à chaque date ; les gains et régressions sont
+affichés séparément et expliqués. Formule : variation nette = nouveaux acquis − pertes de maîtrise. Un
+passage non testé n’est pas automatiquement déclaré oublié. Les analyses doivent comparer des périodes
+équivalentes et préciser quand les données sont insuffisantes.
+Scénarios de validation obligatoires
+ Ouverture : citation Josué 1:8 avec référence et version ; accès immédiat au Focus.
+ Navigation : quatre onglets identiques, actif mis en évidence ; aucune navigation inférieure en mode
+concentration.
+ Focus : toucher 127 → synthèse → liste → passage → historique ; retour sans perdre le contexte.
+ Avancer : entraînement avec Voir la réponse / Suivant, sans microphone, score ni création de tentative notée.
+ Défi : Jouer → mode → paramètres → studio ; Lancer → préparation 3 s → écoute automatique → note.
+ Référence vocale : livre inconnu non affiché ; livre valide incorrect conservé ; correction orale comprise ;
+absence d’invention.
+ Progression : filtres jour/semaine/mois/période ; courbe et heures recalculées ; clics ouvrant les détails
+correspondants.
+ Corpus : exactement 500 passages validés et distincts au minimum, rangs 1–500 sans doublon, catégorie
+principale présente sur chaque ligne, recherche fonctionnelle, droits documentés.
+ Qualité : tests mobile 9:16, textes lisibles sans zoom, états vides, hors-ligne, performance, accessibilité,
+réduction des effets et erreurs réseau.
+Livrables à remettre
+Code et composants réutilisables ; corpus de 500 passages validés et fichier d’import ; documentation de
+classement et des droits ; captures des quatre menus et modales ; scénarios de tests avec résultats ;
+documentation des métriques et règles de calcul ; guide de mise à jour. Toute divergence avec les visuels ou le
+présent cahier doit être signalée et validée avant réalisation.

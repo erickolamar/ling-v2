@@ -1,0 +1,354 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AddLingSheet } from '@/components/AddLingSheet';
+import ChronocomptaScreenV2 from '@/app/ChronocomptaScreenV2';
+import ChronometerScreen from '@/app/ChronometerScreen';
+import CountingListScreen from '@/app/CountingListScreen';
+import CounterExecutionScreen from '@/app/CounterExecutionScreen';
+import IntervalExecutionScreen from '@/app/IntervalExecutionScreen';
+import PointageScreen from '@/app/PointageScreen';
+import ValeurSimpleScreen from '@/app/ValeurSimpleScreen';
+import { createCombination, subscribeCombinations, updateCombination } from '@/services/combinationsService';
+import { saveTask, subscribeExecutionsForTask, subscribeTasks, updateExecution, updateExecutionJustification } from '@/services/tasksService';
+import { activePalette as p } from '@/utils/activePalette';
+import { formatDuration, buildCommit, combinationsOf, type SessionAddition } from '@/utils/combinationModel';
+import { EmbeddedExecution } from '@/utils/embeddedExecution';
+import { emitFusion } from '@/utils/fusionClock';
+import { executionRoute } from '@/utils/executionNavigation';
+import { quickLingForm, type QuickLingType } from '@/utils/quickLing';
+import { getExecutionEffectiveValue, type Combination, type Execution, type Task } from '@/utils/types';
+
+const PAGES: Record<string, ComponentType> = {
+  '/CounterExecutionScreen': CounterExecutionScreen,
+  '/ValeurSimpleScreen': ValeurSimpleScreen,
+  '/ChronometerScreen': ChronometerScreen,
+  '/IntervalExecutionScreen': IntervalExecutionScreen,
+  '/PointageScreen': PointageScreen,
+  '/CountingListScreen': CountingListScreen,
+  '/ChronocomptaScreenV2': ChronocomptaScreenV2,
+};
+
+/**
+ * Exécution commune : chaque Ling garde sa vraie fenêtre d'exécution, on balaie de l'une à l'autre.
+ * Paramètres : `ids` (Ling, le premier est l'origine), `combinationId` (optionnel), `add=1` (ouvre l'ajout).
+ */
+export default function CombinedExecutionScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const { ids, combinationId, add } = useLocalSearchParams<{ ids?: string; combinationId?: string; add?: string }>();
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [combos, setCombos] = useState<Combination[]>([]);
+  const [baseIds, setBaseIds] = useState<string[]>([]);
+  const [additions, setAdditions] = useState<SessionAddition[]>([]);
+  const [index, setIndex] = useState(0);
+  const [addOpen, setAddOpen] = useState(add === '1');
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [reportsOpen, setReportsOpen] = useState(false);
+  const scroller = useRef<ScrollView>(null);
+  const startedAt = useRef(new Date().toISOString());
+
+  useEffect(() => {
+    const stopTasks = subscribeTasks(setTasks, undefined, true, true);
+    const stopCombos = subscribeCombinations(setCombos);
+    return () => { stopTasks(); stopCombos(); };
+  }, []);
+
+  const combination = useMemo(() => combos.find((c) => c.id === combinationId) ?? null, [combos, combinationId]);
+  useEffect(() => {
+    const fromParam = (ids ?? '').split(',').filter(Boolean);
+    const fromCombo = combination ? combination.memberIds : [];
+    const next = Array.from(new Set([...fromParam, ...fromCombo]));
+    setBaseIds((prev) => (prev.join() === next.join() ? prev : next));
+  }, [ids, combination]);
+
+  const orderedIds = useMemo(() => [...baseIds, ...additions.map((a) => a.taskId).filter((id) => !baseIds.includes(id))], [baseIds, additions]);
+  const pages = useMemo(() => orderedIds.map((id) => tasks.find((t) => t.id === id)).filter((t): t is Task => !!t), [orderedIds, tasks]);
+  const originId = baseIds[0] ?? '';
+  const origin = tasks.find((t) => t.id === originId);
+
+  const candidates = useMemo(() => tasks.filter((t) => !orderedIds.includes(t.id) && !t.hidden && t.trackingType !== 'combination' && PAGES[executionRoute(t).pathname]), [tasks, orderedIds]);
+
+  const addExisting = useCallback((task: Task) => {
+    setAdditions((prev) => (prev.some((a) => a.taskId === task.id) ? prev : [...prev, { taskId: task.id, title: task.title, isNew: false }]));
+    setAddOpen(false);
+    setTimeout(() => scroller.current?.scrollTo({ x: width * orderedIds.length, animated: true }), 120);
+  }, [orderedIds.length, width]);
+
+  const createNew = useCallback(async (title: string, type: QuickLingType) => {
+    const task = await saveTask(quickLingForm(title, type));
+    setAdditions((prev) => [...prev, { taskId: task.id, title: task.title, isNew: true }]);
+    setAddOpen(false);
+    setTimeout(() => scroller.current?.scrollTo({ x: width * orderedIds.length, animated: true }), 300);
+  }, [orderedIds.length, width]);
+
+  const afterReports = () => { setReportsOpen(false); if (additions.length) setSaveOpen(true); else router.back(); };
+  const finish = () => setReportsOpen(true);
+  const autoStarted = useRef(false);
+  const hasTimersEarly = pages.some((t) => t.trackingType === 'chronometer' || t.trackingType === 'chronocompta' || (t.trackingType === 'simple' && t.valueConfig.intervalMode === 'time'));
+  // Lancement d'une combinaison à chronos fusionnels : ils démarrent d'eux-mêmes (relancé une fois, le démarrage est idempotent).
+  useEffect(() => {
+    if (autoStarted.current || !combination || (combination.timerMode ?? 'fusion') !== 'fusion' || !hasTimersEarly) return undefined;
+    autoStarted.current = true;
+    setTimeout(() => emitFusion('start'), 1000);
+    setTimeout(() => emitFusion('start'), 2500);
+    return undefined;
+  }, [combination, hasTimersEarly]);
+  const hasTimers = hasTimersEarly;
+
+  if (!pages.length) {
+    return <View style={[s.root, s.center]}><ActivityIndicator color={p.primary} /></View>;
+  }
+
+  return (
+    <View style={s.root}>
+      <View style={[s.bar, { paddingTop: Math.max(insets.top, 8) }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Terminer" onPress={finish} style={s.ib}><Ionicons name="close" size={22} color={p.text} /></Pressable>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} style={s.title}>{combination?.name ?? (pages.length > 1 ? 'Exécution commune' : origin?.title ?? 'Exécution')}</Text>
+          <Text numberOfLines={1} style={s.sub}>{pages[index]?.title ?? ''}{pages.length > 1 ? ` · ${index + 1}/${pages.length}` : ''}</Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Ajouter un Ling" onPress={() => setAddOpen(true)} style={s.plus}><Text style={s.plusText}>+</Text></Pressable>
+      </View>
+      {hasTimers ? (
+        <View style={s.timers}>
+          <Text style={s.timersLabel}>⏱ Chronos</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Lancer tous les chronos" onPress={() => emitFusion('start')} style={s.timerBtn}><Text style={s.timerText}>▶ Tout lancer</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Arrêter tous les chronos" onPress={() => emitFusion('stop')} style={s.timerBtn}><Text style={s.timerText}>■ Tout arrêter</Text></Pressable>
+        </View>
+      ) : null}
+      {pages.length > 1 ? (
+        <View style={s.dots}>{pages.map((t, i) => <View key={t.id} style={[s.dot, i === index && s.dotOn]} />)}</View>
+      ) : null}
+      <ScrollView ref={scroller} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { const next = Math.round(e.nativeEvent.contentOffset.x / width); if (next !== index) setIndex(next); }} style={{ flex: 1 }}>
+        {pages.map((task) => {
+          const Page = PAGES[executionRoute(task).pathname];
+          return (
+            <View key={task.id} style={{ width, flex: 1 }}>
+              {Page ? (
+                <EmbeddedExecution params={{ taskId: task.id }}><Page /></EmbeddedExecution>
+              ) : (
+                <View style={s.center}>
+                  <Text style={s.title}>{task.title}</Text>
+                  <Text style={s.sub}>Ce type de Ling s’exécute dans sa propre fenêtre.</Text>
+                  <Pressable accessibilityRole="button" onPress={() => router.push(executionRoute(task, { openExecution: true }) as never)} style={s.open}><Text style={s.openText}>Ouvrir</Text></Pressable>
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </ScrollView>
+      <AddLingSheet visible={addOpen} candidates={candidates} onClose={() => setAddOpen(false)} onPickExisting={addExisting} onCreate={createNew} />
+      {reportsOpen ? <ReportsSheet tasks={pages} onDone={afterReports} onClose={() => setReportsOpen(false)} /> : null}
+      {saveOpen && origin ? (
+        <SaveSheet
+          sessionStartedAt={startedAt.current}
+          origin={origin}
+          additions={additions}
+          combination={combination}
+          existingCombos={combinationsOf(origin.id, combos)}
+          onClose={() => setSaveOpen(false)}
+          onDone={() => { setSaveOpen(false); router.back(); }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+type ReportRow = { task: Task; unsent: Execution[]; added: number };
+
+/** Un rapport par Ling, envoyés en une seule fois. Rien à envoyer : on passe directement à la suite. */
+function ReportsSheet({ tasks, onDone, onClose }: { tasks: Task[]; onDone: () => void; onClose: () => void }) {
+  const [byTask, setByTask] = useState<Record<string, Execution[]>>({});
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [comment, setComment] = useState('');
+  const [stars, setStars] = useState(0);
+  const [lateReason, setLateReason] = useState('');
+
+  useEffect(() => {
+    const stops = tasks.map((t) => subscribeExecutionsForTask(t.id, (rows) => setByTask((prev) => ({ ...prev, [t.id]: rows }))));
+    const timer = setTimeout(() => setReady(true), 700);
+    return () => { stops.forEach((stop) => stop()); clearTimeout(timer); };
+  }, [tasks]);
+
+  const rows: ReportRow[] = tasks.map((task) => {
+    const unsent = (byTask[task.id] ?? []).filter((e) => e.status === 'done' && e.reportStatus !== 'sent');
+    return { task, unsent, added: unsent.reduce((n, e) => n + getExecutionEffectiveValue(e), 0) };
+  }).filter((row) => row.unsent.length > 0);
+
+  const finished = useRef(false);
+  useEffect(() => { if (ready && rows.length === 0 && !finished.current) { finished.current = true; onDone(); } }, [ready, rows.length, onDone]);
+  if (!ready || rows.length === 0) return null;
+
+  const send = async () => {
+    setBusy(true); setError(null);
+    try {
+      for (const row of rows) {
+        for (const e of row.unsent) await updateExecution(row.task.id, e.id, { reportStatus: 'sent' });
+        const last = row.unsent[row.unsent.length - 1];
+        if (last && (comment.trim() || stars > 0)) await updateExecution(row.task.id, last.id, {
+          ...(comment.trim() ? { note: [last.note, comment.trim()].filter(Boolean).join('\n') } : {}),
+          ...(stars > 0 ? { extraReportValues: { ...(last.extraReportValues ?? {}), appreciation: String(stars) } } : {}),
+        });
+        if (last && lateReason.trim()) await updateExecutionJustification(row.task.id, last.id, lateReason);
+      }
+      onDone();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Envoi impossible.'); } finally { setBusy(false); }
+  };
+
+  return (
+    <Modal transparent animationType="slide" onRequestClose={onClose}>
+      <View style={s.overlay}>
+        <Pressable style={s.backdrop} onPress={onClose} />
+        <View style={s.sheet}>
+          <View style={s.handle} />
+          <Text style={s.title}>Rapports</Text>
+          <Text style={s.sub}>Un rapport par Ling, envoyés en une fois.</Text>
+          <ScrollView style={{ maxHeight: 300 }} contentContainerStyle={{ gap: 8 }}>
+            {rows.map((row) => (
+              <View key={row.task.id} style={s.row}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text numberOfLines={1} style={s.rowT}>{row.task.title}</Text>
+                  <Text style={s.sub}>{row.unsent.length} exécution{row.unsent.length > 1 ? 's' : ''} depuis le dernier envoi</Text>
+                  <Text style={s.sub}>Cumul : {String(Math.round((byTask[row.task.id] ?? []).filter((e) => e.status === 'done').reduce((n, e) => n + getExecutionEffectiveValue(e), 0) * 10) / 10).replace('.', ',')}{row.task.valueConfig.valueUnit ? ` ${row.task.valueConfig.valueUnit}` : ''}{(() => { const sec = row.unsent.reduce((n, e) => n + (e.durationSeconds ?? 0), 0); return sec > 0 ? ` · Durée : ${formatDuration(sec)}` : ''; })()}</Text>
+                </View>
+                <Text style={s.rowT}>+{String(Math.round(row.added * 10) / 10).replace('.', ',')}</Text>
+              </View>
+            ))}
+          </ScrollView>
+          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
+            <Text style={s.sub}>Appréciation</Text>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} étoile${n > 1 ? 's' : ''}`} onPress={() => setStars(stars === n ? 0 : n)} hitSlop={6}>
+                <Text style={{ color: n <= stars ? p.primary : p.border, fontSize: 24 }}>★</Text>
+              </Pressable>
+            ))}
+          </View>
+          <TextInput accessibilityLabel="Justification du retard" value={lateReason} onChangeText={setLateReason} placeholder="Justification d’un retard (facultatif)" placeholderTextColor={p.textMuted} style={{ borderColor: p.border, borderRadius: 12, borderWidth: 1, color: p.text, padding: 10 }} />
+          <TextInput accessibilityLabel="Commentaire" value={comment} onChangeText={setComment} placeholder="Commentaire pour toute la séance (facultatif)" placeholderTextColor={p.textMuted} multiline style={{ borderColor: p.border, borderRadius: 12, borderWidth: 1, color: p.text, minHeight: 44, padding: 10 }} />
+          {error ? <Text style={s.error}>{error}</Text> : null}
+          <Pressable accessibilityRole="button" disabled={busy} onPress={() => void send()} style={[s.cta, busy && { opacity: 0.5 }]}>
+            {busy ? <ActivityIndicator color={p.primaryText} /> : <Text style={s.ctaText}>Envoyer {rows.length > 1 ? `les ${rows.length} rapports` : 'le rapport'}</Text>}
+          </Pressable>
+          <Pressable accessibilityRole="button" disabled={busy} onPress={onDone} style={s.ghost}><Text style={s.ghostText}>Enregistrer sans envoyer</Text></Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function SaveSheet({ sessionStartedAt, origin, additions, combination, existingCombos, onClose, onDone }: { origin: Task; additions: SessionAddition[]; combination: Combination | null; existingCombos: Combination[]; sessionStartedAt: string; onClose: () => void; onDone: () => void }) {
+  const [keep, setKeep] = useState(true);
+  const [name, setName] = useState(combination?.name ?? '');
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  void existingCombos;
+
+  const save = async () => {
+    const result = buildCommit({ originId: origin.id, originTitle: origin.title, additions, keep, name: combination ? combination.name : name, hiddenIds: hidden, sessionStartedAt });
+    if (!result.ok) { setError(result.error); return; }
+    setBusy(true); setError(null);
+    try {
+      if (result.payload) {
+        if (combination) {
+          await updateCombination(combination.id, { memberIds: result.payload.memberIds, hiddenIds: Array.from(new Set([...(combination.hiddenIds ?? []), ...result.payload.hiddenIds])) });
+        } else {
+          await createCombination(result.payload);
+        }
+      }
+      onDone();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Enregistrement impossible.'); } finally { setBusy(false); }
+  };
+
+  return (
+    <Modal transparent animationType="slide" onRequestClose={onClose}>
+      <View style={s.overlay}>
+        <Pressable style={s.backdrop} onPress={onClose} />
+        <View style={s.sheet}>
+          <View style={s.handle} />
+          <Text style={s.title}>Valider ces ajouts ?</Text>
+          <Text style={s.sub}>Vous avez ajouté {additions.length} Ling à cette exécution.</Text>
+          <View style={s.tabs}>
+            {([[true, 'Garder en combinaison'], [false, 'Juste cette fois']] as const).map(([val, label]) => (
+              <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: keep === val }} onPress={() => setKeep(val)} style={[s.tab, keep === val && s.tabOn]}>
+                <Text style={[s.tabText, keep === val && { color: p.primaryText }]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {keep ? (
+            <ScrollView style={{ maxHeight: 300 }} contentContainerStyle={{ gap: 8 }}>
+              {combination ? null : (
+                <>
+                  <Text style={s.label}>Nom de la combinaison</Text>
+                  <TextInput accessibilityLabel="Nom de la combinaison" value={name} onChangeText={setName} placeholder="ex. Séance de sport" placeholderTextColor={p.textMuted} style={s.input} />
+                </>
+              )}
+              {combination ? null : <Text style={s.sub}>L’historique de « {origin.title} » d’avant aujourd’hui reste conservé, sous « Non détaillé ».</Text>}
+              <Text style={s.label}>Les Ling ajoutés</Text>
+              {additions.map((a) => {
+                const on = hidden.includes(a.taskId);
+                return (
+                  <View key={a.taskId} style={s.row}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text numberOfLines={1} style={s.rowT}>{a.title}</Text>
+                      <Text style={s.sub}>{on ? 'Caché : seulement dans cette combinaison' : 'Visible dans Mes Ling, Ling à part entière'}</Text>
+                    </View>
+                    <Switch accessibilityLabel={`Cacher ${a.title}`} value={on} onValueChange={(v) => setHidden(v ? [...hidden, a.taskId] : hidden.filter((x) => x !== a.taskId))} trackColor={{ true: p.primary, false: p.border }} />
+                  </View>
+                );
+              })}
+            </ScrollView>
+          ) : <Text style={s.sub}>Les Ling ajoutés restent créés ou liés pour cette fois, sans former de combinaison.</Text>}
+          {error ? <Text style={s.error}>{error}</Text> : null}
+          <Pressable accessibilityRole="button" disabled={busy} onPress={() => void save()} style={[s.cta, busy && { opacity: 0.5 }]}>
+            {busy ? <ActivityIndicator color={p.primaryText} /> : <Text style={s.ctaText}>Enregistrer</Text>}
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const s = StyleSheet.create({
+  root: { backgroundColor: p.background, flex: 1 },
+  center: { alignItems: 'center', flex: 1, gap: 8, justifyContent: 'center', padding: 24 },
+  bar: { alignItems: 'center', flexDirection: 'row', gap: 8, paddingBottom: 4, paddingHorizontal: 10 },
+  ib: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
+  title: { color: p.text, fontSize: 18, fontWeight: '800' },
+  sub: { color: p.textMuted, fontSize: 12.5 },
+  plus: { alignItems: 'center', backgroundColor: p.primaryContainer, borderColor: p.primary, borderRadius: 22, borderStyle: 'dashed', borderWidth: 1.5, height: 44, justifyContent: 'center', width: 44 },
+  plusText: { color: p.primary, fontSize: 24, fontWeight: '800', lineHeight: 26 },
+  timers: { alignItems: 'center', flexDirection: 'row', gap: 8, paddingBottom: 6, paddingHorizontal: 14 },
+  timersLabel: { color: p.textMuted, flex: 1, fontSize: 13, fontWeight: '800' },
+  timerBtn: { alignItems: 'center', backgroundColor: p.surfaceSecondary, borderColor: p.border, borderRadius: 14, borderWidth: 1, justifyContent: 'center', minHeight: 40, paddingHorizontal: 12 },
+  timerText: { color: p.text, fontSize: 13, fontWeight: '800' },
+  ghost: { alignItems: 'center', borderColor: p.border, borderRadius: 16, borderWidth: 1, justifyContent: 'center', minHeight: 48 },
+  ghostText: { color: p.primary, fontSize: 14, fontWeight: '800' },
+  dots: { flexDirection: 'row', gap: 6, justifyContent: 'center', paddingBottom: 4 },
+  dot: { backgroundColor: p.border, borderRadius: 4, height: 8, width: 8 },
+  dotOn: { backgroundColor: p.primary, width: 22 },
+  open: { alignItems: 'center', backgroundColor: p.primary, borderRadius: 14, justifyContent: 'center', minHeight: 48, paddingHorizontal: 24 },
+  openText: { color: p.primaryText, fontSize: 15, fontWeight: '800' },
+  overlay: { flex: 1, justifyContent: 'flex-end' },
+  backdrop: { backgroundColor: 'rgba(7,13,26,0.45)', bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
+  sheet: { backgroundColor: p.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, gap: 8, maxHeight: '88%', padding: 16, paddingBottom: 24 },
+  handle: { alignSelf: 'center', backgroundColor: p.border, borderRadius: 3, height: 5, width: 40 },
+  tabs: { backgroundColor: p.surfaceSecondary, borderRadius: 14, flexDirection: 'row', gap: 4, padding: 4 },
+  tab: { alignItems: 'center', borderRadius: 11, flex: 1, justifyContent: 'center', minHeight: 44, paddingHorizontal: 6 },
+  tabOn: { backgroundColor: p.primary },
+  tabText: { color: p.textMuted, fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  label: { color: p.textMuted, fontSize: 12.5, fontWeight: '700' },
+  input: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1.5, color: p.text, fontSize: 16, fontWeight: '600', minHeight: 50, paddingHorizontal: 14 },
+  row: { alignItems: 'center', borderColor: p.border, borderRadius: 16, borderWidth: 1, flexDirection: 'row', gap: 8, minHeight: 56, padding: 11 },
+  rowT: { color: p.text, fontSize: 14.5, fontWeight: '800' },
+  cta: { alignItems: 'center', backgroundColor: p.primary, borderRadius: 16, justifyContent: 'center', minHeight: 52 },
+  ctaText: { color: p.primaryText, fontSize: 16, fontWeight: '800' },
+  error: { color: p.danger, fontSize: 13, fontWeight: '700' },
+});

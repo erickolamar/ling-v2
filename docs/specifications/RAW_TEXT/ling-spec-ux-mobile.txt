@@ -1,0 +1,205 @@
+LING  •  Spécification UX/UI mobile  •  DeepSeek Harness 1
+LING
+Spécification UX/UI mobile — harmonisation des
+écrans et personnalisation des cartes
+Document d’intégration pour DeepSeek Harness • 27 novembre 2026
+OBJECTIF
+Améliorer la hiérarchie des textes, les espacements, les icônes, les cartes et la
+cohérence des pages, sans remplacer la palette déjà définie dans Ling. Ajouter des
+apparences de cartes personnalisables (couleur seule ou couleur + illustration).
+Référence fournie : écran Paramètres
+LING  •  Spécification UX/UI mobile  •  DeepSeek Harness 2
+La capture fixe les familles de thèmes (Ivoire & Or, Forêt & Lin, Océan & Sable, Minimal Gris), la
+structure de sélection et le langage visuel sombre. Les valeurs de couleurs exactes doivent être lues
+dans le code existant, pas inventées à partir de l’image.
+LING  •  Spécification UX/UI mobile  •  DeepSeek Harness 3
+1. Audit obligatoire avant toute modification
+DeepSeek doit inventorier les composants, les écrans, les tokens de couleurs, la
+typographie, les tailles d’icônes, les styles des modales et les paramètres actuels.
+Documenter les incohérences avec captures avant/après. Ne pas changer la logique
+métier ni supprimer les fonctionnalités.
+• Repérer les quatre thèmes visibles et leur mode de persistance ; distinguer thème
+global et apparence individuelle des Ling.
+• Identifier les pages : Accueil, Mes Ling, détail/paramètres d’une Ling, Exécution,
+Rapport, Dashboard, Historique, Groupes, Combinaisons, Profil et Paramètres (selon
+modules réellement présents).
+• Lister les composants communs (en-tête, recherche, carte, liste, badge, boutons,
+navigation, formulaire, bottom-sheet).
+• Vérifier les états : chargement, vide, erreur, hors connexion, texte long, petit écran et
+clavier ouvert.
+2. Système de design à conserver et à formaliser
+Élément Règle d’intégration
+Palette Réutiliser strictement les tokens des thèmes existants ; aucune couleur
+fixe concurrente dans les composants.
+Sémantique Statuts en retard, en cours, réalisé : couleurs fonctionnelles cohérentes
+et distinctes du thème décoratif.
+Fond Fond principal sombre selon thème ; surfaces de cartes légèrement
+contrastées.
+Typographie Échelle unique, lisible et régulière ; contraste vérifié sur tous les fonds.
+Icônes Une famille d’icônes cohérente, teinte issue du thème actif ou du statut
+si sémantique.
+3. Typographie mobile : tailles recommandées
+Usage Taille / hauteur de ligne Règle
+Titre principal d’écran 28–32 / 34–39 px Gras, éviter les titres
+disproportionnés.
+LING  •  Spécification UX/UI mobile  •  DeepSeek Harness 4
+Usage Taille / hauteur de ligne Règle
+Titre de section 20–22 / 26–29 px Visible sans dominer les données.
+Titre de carte Ling 16–18 / 22–25 px 1–2 lignes maximum, sans couper
+les mots.
+Texte principal 15–16 / 22–24 px Lisible sur iPhone sans zoom.
+Texte secondaire 13–14 / 18–20 px Contraste suffisant ; ne pas
+descendre sous 13 px.
+Libellé discret 12–13 / 17–18 px Uniquement informations non
+essentielles.
+Chiffres clés 24–30 / 30–36 px Une seule valeur mise en avant par
+carte.
+Les tailles sont des cibles CSS en px, à tester avec les réglages d’accessibilité et le zoom système.
+Éviter le texte tout en capitales sur plusieurs lignes.
+4. Espacements et géométrie
+• Marge horizontale des pages : 16–20 px ; espacement vertical entre sections : 20–28
+px.
+• Cartes : padding 14–18 px, rayon 18–22 px ; écart entre cartes 10–12 px.
+• Lignes de paramètres : hauteur tactile ≥ 52 px ; boutons et icônes interactifs ≥ 44 ×
+44 px.
+• Aligner titres, sous-titres, icônes et actions sur une grille commune ; conserver les
+mêmes retraits entre pages.
+• Éviter les grandes zones vides accidentelles, mais préserver une respiration autour
+des éléments prioritaires.
+• Ne pas empiler plusieurs bordures, ombres et badges sur une même carte.
+LING  •  Spécification UX/UI mobile  •  DeepSeek Harness 5
+5. Écran Paramètres : corrections précises
+• Conserver l’ordre visible : retour/Fermer, titre Paramètres, recherche, Mon compte,
+Apparence, À propos.
+• Rapprocher raisonnablement le titre et la recherche ; réduire l’espace superflu avant
+la carte Mon compte.
+• Dans Mon compte : avatar 48–56 px, nom 17–18 px, identifiant secondaire 13–14 px,
+retour à la ligne si nécessaire.
+• Dans Apparence : quatre options existantes, chacune avec pastille d’aperçu, nom,
+courte description et indicateur de sélection.
+• Une seule sélection active ; la ligne entière est tactile. Afficher un aperçu du thème
+avant confirmation si changement global.
+• Le texte « thème par défaut / choix conservé sur cet appareil » reste discret et proche
+de la section, sans être confondu avec une option.
+• Rechercher doit filtrer les rubriques et options réellement présentes ; aucun résultat =
+état explicite.
+6. Apparence d’une Ling : nouveau paramètre
+spécifique
+TROIS MODES
+Automatique : proposition selon la Ling. Couleur : fond monochrome harmonisé.
+Couleur + image : illustration intégrée à droite avec protection du texte. Chaque
+mode possède un aperçu immédiat, puis Annuler / Appliquer.
+Champ Comportement
+Mode auto | solid | illustrated
+Couleur Choix parmi la palette du thème + nuances compatibles ; pas de
+palette parallèle.
+Icône Bibliothèque cohérente ; teinte calculée depuis le thème et contraste
+contrôlé.
+Illustration Bibliothèque locale ou import utilisateur ; fond transparent privilégié.
+LING  •  Spécification UX/UI mobile  •  DeepSeek Harness 6
+Champ Comportement
+Placement Droite ou bas-droite ; jamais devant le titre ni le statut.
+Intensité Automatique par défaut ; option avancée discrète si nécessaire.
+7. Anatomie visuelle d’une carte Ling
+◉
+Achat
+08H00 · Tous les jours
+Rythme : avance 41,7k
+En retard
+0/5
+Schéma de placement (illustratif, non une nouvelle palette) : icône à gauche, texte au centre, statut
+et progression à droite ; l’image de fond reste sous le contenu.
+• Titre prioritaire ; une seule ligne secondaire par défaut, une deuxième uniquement si
+utile.
+• Statut toujours visible, avec libellé et pas uniquement couleur.
+• Illustration décorative : largeur 30–45 % de la carte, opacité adaptée au contraste ;
+masque/dégradé de protection du texte.
+• Fallback si image absente : couleur + icône, sans saut de mise en page.
+LING  •  Spécification UX/UI mobile  •  DeepSeek Harness 7
+8. Déploiement cohérent dans les autres pages
+Page Adaptation UX/UI attendue
+Accueil Carte de bienvenue compacte, résumé du jour, cartes Ling, bilan ;
+hiérarchie claire, fond illustré seulement sur les cartes pertinentes.
+Mes Ling Cartes réutilisées, recherche/filtres discrets, titres lisibles, accès rapide
+aux paramètres.
+Détail / Paramètres Ling Aperçu de la carte ; rubrique Apparence dans les paramètres
+spécifiques, sans remplacer les réglages métier.
+Exécution Action principale immédiatement accessible ; pas d’image décorative
+derrière les champs de saisie.
+Rapport d’exécution 5 composantes standard, valeur et rythme visibles en premier ; détails
+et observations ensuite.
+Dashboard Trois indicateurs prioritaires maximum, graphiques secondaires à la
+demande.
+Historique Listes denses mais lisibles ; filtres en modal ; codes couleurs cohérents.
+Combinaisons Apparence de combinaison propre ; contributions individuelles
+conservées.
+Groupes Même système de cartes ; distinction visuelle entre membre, Ling,
+rapport et supervision.
+Profil / Paramètres Réutiliser exactement les composants de la capture de référence et les
+thèmes existants.
+9. Icônes : cohérence avec les thèmes
+• Centraliser les icônes dans une seule bibliothèque ; préférer des SVG/ composants
+vectoriels sûrs et homogènes.
+• Les icônes décoratives suivent les tokens du thème actif : accent, accent atténué,
+fond d’icône, bordure.
+• Les icônes de statut suivent les couleurs sémantiques (retard, réussite, information),
+indépendamment du choix décoratif.
+• Taille standard 20–24 px ; icône de carte 24–28 px dans conteneur 44–52 px.
+LING  •  Spécification UX/UI mobile  •  DeepSeek Harness 8
+• Prévoir état sélectionné, désactivé, focus clavier et alternative textuelle pour les
+actions.
+10. Contrastes, accessibilité et robustesse
+• Viser WCAG AA : contraste ≥ 4,5:1 pour texte courant et ≥ 3:1 pour texte large /
+éléments essentiels.
+• Respecter les préférences de réduction des animations ; éviter les effets permanents
+et les halos trop forts.
+• Vérifier 320, 375, 390, 430 et 480 px ; zoom texte, titres longs et mode paysage.
+• Optimiser les images (WebP/AVIF selon support), lazy-loading hors écran et tailles
+adaptées.
+• Les imports d’images doivent être validés, limités en poids, stockés avec autorisation
+et supprimables.
+LING  •  Spécification UX/UI mobile  •  DeepSeek Harness 9
+11. Architecture d’implémentation suggérée
+RÉUTILISATION
+ThemeProvider / tokens existants → composants UI partagés →
+LingAppearanceEngine → LingCard / LingAppearanceEditor → écrans. Aucune
+couleur hexadécimale codée en dur dans les écrans métiers.
+Module Responsabilité
+Theme tokens Exposer couleurs de fond, surfaces, texte, accent, bordures,
+badges.
+Typography / Spacing Définir une échelle unique et réutilisable.
+Icon registry Mapper noms/types de Ling vers icônes de la famille retenue.
+Appearance editor Modal progressive, aperçu local, annuler / appliquer.
+Appearance engine Calcul de variantes, dégradés, position, contraste, fallback.
+LingCard Une carte responsive, variantes standard/compacte.
+Migration Apparence par défaut pour anciennes Ling sans casser leurs
+données.
+12. Ordre des passes DeepSeek Harness
+• Passe 0 — Audit du code, des thèmes et des composants ; captures et plan de
+non-régression.
+• Passe 1 — Tokens typographiques, espacements, icônes et composants partagés.
+• Passe 2 — Refonte ciblée de Paramètres et Accueil, comparaison aux captures.
+• Passe 3 — Moteur de cartes Ling et trois modes d’apparence.
+• Passe 4 — Paramétrage avec aperçu, bibliothèque d’illustrations et import sécurisé.
+• Passe 5 — Déploiement des composants sur les autres pages réellement existantes.
+• Passe 6 — Tests mobile, contraste, performance, accessibilité et validation visuelle.
+LING  •  Spécification UX/UI mobile  •  DeepSeek Harness 10
+13. Critères de réception
+• Les quatre thèmes existants fonctionnent et conservent leur palette ; aucune
+régression de sélection.
+• Tous les écrans ont une hiérarchie typographique et des espacements cohérents.
+• Les icônes s’accordent à la palette active et les statuts restent immédiatement
+identifiables.
+• Les cartes peuvent être en couleur unie ou couleur + illustration ; le mode
+automatique est disponible.
+• Les images ne gênent jamais le texte et ne ralentissent pas significativement
+l’affichage.
+• Les anciennes Ling conservent leurs données et reçoivent une apparence de repli.
+• Les interactions existantes, rapports, exécutions, groupes et combinaisons restent
+opérationnels.
+INSTRUCTION FINALE À DEEPSEEK
+Commencer par auditer le projet. Réutiliser les thèmes et les composants
+existants. Appliquer une amélioration transversale, mais progressive et testée, de
+la typographie, des espacements et des icônes. Intégrer la personnalisation
+visuelle des cartes sans changer la logique de Ling. Fournir captures avant/après et
+tests pour chaque passe.

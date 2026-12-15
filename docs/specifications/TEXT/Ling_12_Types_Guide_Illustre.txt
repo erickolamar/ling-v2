@@ -1,0 +1,862 @@
+
+
+===== PAGE 1 =====
+
+LING
+Les 12 types
+de Ling
+Guide fonctionnel complet et illustré<br/>Description •
+Objectif • Paramétrage • Exécution<br/>Rapport •
+Indicateurs clés • Dashboard
+PRINCIPE
+Une Ling suit d’abord une valeur
+14:22 4G  82%
+‹Routine sport
+Aujourd'hui
+PROGRESSION
+84 %8 / 10
+AUJOURD'HUI
+✓ Fait à 07:54
+JUILLET
+Prochaine occurrenceDemain · 07:30
+14:22 4G  82%
+‹ Squats
+Valeur comptage
+320répétitions
+64 % de l'objectif 500++10 par clic
+−Aujourd'hui +80
+14:22 4G  82%
+‹Projet lancement
+Todo List
+AVANCEMENT
+8 / 10 tâches80 %
+✓ Valider budgetValidée
+– Préparer visuelEn cours
+× Contacter presseEn retard
+○ Brief équipeÀ faire
+À traiter
+1 retard · 2 validations
+LING - Les 12 types de Ling 01
+
+===== PAGE 2 =====
+
+Vue d’ensembleLes 12 types de Ling sont présentés comme des moteurs spécialisés de mesure. Chaque type possède sa propre logique d’exécution, de reporting, de calcul
+et de visualisation.
+PRINCIPE Une valeur principale → une exécution spécifique → un reporting spécifique → des KPI spécifiques → un Dashboard spécifique
+1/0
+Valeur Exécution — Fait /
+Non fait
+Suit une occurrence sous la forme la plus
+simple : l’engagement est soit réalisé, soit non
+réalisé.
+123
+Valeur Simple
+Suit une valeur numérique saisie à chaque
+occurrence.
+
+Chronomètre
+Mesure automatiquement le temps consacré à
+une activité entre son lancement et sa fin, en
+tenant compte des pauses éventuelles.
++
+Chronocomptage
+Combine un chronomètre et un compteur afin
+d’enregistrer simultanément une quantité
+réalisée et le temps nécessaire pour la
+produire.
++
+Valeur Comptage
+Permet de compter rapidement des actions,
+unités ou événements grâce à un grand bouton
+d’incrémentation.
+Σ
+Liste Calculée
+Calcule une valeur globale à partir de plusieurs
+lignes ou éléments dont les valeurs sont combinées
+selon une formule définie : somme, moyenne,
+multiplication, pondération ou autre règle.
+✓
+Checklist
+Suit une liste de points à compléter ou à
+évaluer.
+50
+Liste de pointage calculée
+Suit une liste de points chiffrés ou pondérés.
+LIST
+Liste Comptage
+Permet de constituer une liste d’éléments
+structurés à partir de quelques informations
+principales.
+TODO
+Todo List
+Permet de créer, exécuter et rendre compte
+d’actions à faire.
+↔
+Valeur Début–Fin
+Mesure la durée entre un début et une fin ou
+entre plusieurs événements successifs.
+PROG
+Ling Programme
+Planifie à l’avance une succession de séances
+ou d’occurrences puis vérifie leur exécution
+réelle.
+LING - Les 12 types de Ling 02
+
+===== PAGE 3 =====
+
+14:22 4G  82%
+‹ Routine sport
+Aujourd'hui
+PROGRESSION
+84 % 8 / 10
+AUJOURD'HUI
+✓ Fait à 07:54
+JUILLET
+Prochaine occurrence Demain · 07:30
+01 Valeur Exécution — Fait / Non fait
+FICHE FONCTIONNELLE COMPLÈTE
+DESCRIPTION
+Suit une occurrence sous la forme la plus simple : l’engagement est soit réalisé, soit non réalisé. Lorsque des heures
+précises sont définies, Ling distingue aussi une exécution à l’heure d’une exécution en retard.
+OBJECTIF
+Mesurer la régularité d’exécution d’un engagement et le respect des occurrences prévues, afin d’identifier rapidement les
+réussites, retards et manquements.
+PARAMÈTRES PRINCIPAUX
+• Objectif et période de suivi.
+• Fréquence et occurrences.
+• Jours actifs.
+• Option Heure précise activée/désactivée.
+• Une ou plusieurs heures par jour.
+• Tolérance de retard.
+• Rappels.
+• Champs complémentaires du rapport.
+RAPPORT D’EXÉCUTION
+• Statut Fait/Non fait.
+• Date et heure réelle.
+• À l’heure/En retard.
+• Commentaire.
+• Difficulté ou justification.
+• Photos et pièces jointes selon paramétrage.
+EXÉCUTION
+• À chaque occurrence, l’utilisateur indique simplement Fait ou Non
+fait.
+• Si une heure précise est définie, Ling détermine automatiquement si
+l’exécution est à l’heure ou en retard.
+• Possibilité d’ajouter commentaire ou justificatif.
+INDICATEURS CLÉS
+• Taux de réalisation.
+• Réalisé/Prévu.
+• Série actuelle.
+• Meilleure série.
+• Nombre de retards.
+• Nombre de non-réalisations.
+• Taux de ponctualité.
+DASHBOARD
+• Grande valeur de progression.
+• Statut de l’occurrence actuelle.
+• Prochaine occurrence et compte à rebours.
+• Calendrier : vert = fait, orange = fait en retard, rouge = non fait, gris =
+hors occurrence.
+• Courbe de régularité et séries.
+LING - Guide fonctionnel illustré 03
+
+===== PAGE 4 =====
+
+14:22 4G  82%
+‹ Poids
+Valeur simple
+VALEUR ACTUELLE
+72,4 kg
+↓ 1,8 kg Objectif 70 kg
+ÉVOLUTION
+Saisir une nouvelle valeur
+72,4 kg
+02 Valeur Simple
+FICHE FONCTIONNELLE COMPLÈTE
+DESCRIPTION
+Suit une valeur numérique saisie à chaque occurrence. La saisie peut représenter directement la valeur réalisée ou une
+valeur actuelle/cumulée dont Ling calcule automatiquement la différence avec la valeur précédente.
+OBJECTIF
+Mesurer l’évolution d’une donnée quantitative, la comparer à une cible ou à des seuils et comprendre la tendance ainsi que
+les variations entre occurrences.
+PARAMÈTRES PRINCIPAUX
+• Unité.
+• Valeur initiale.
+• Objectif éventuel.
+• Seuil minimum et/ou maximum.
+• Qualité de la valeur : augmentation positive ou négative.
+• Valeur suivie : réalisée ou cumulée.
+• Valeur entrée : réalisée ou cumulée/actuelle.
+• Fréquence et rappels.
+RAPPORT D’EXÉCUTION
+• Valeur saisie.
+• Valeur précédente.
+• Valeur réalisée calculée.
+• Écart.
+• Position par rapport aux seuils/objectifs.
+• Commentaire et justificatif éventuel.
+EXÉCUTION
+• Une seule zone de saisie.
+• Si l’entrée correspond à la valeur réalisée, elle est enregistrée
+directement.
+• Si l’entrée correspond à la valeur actuelle/cumulée, Ling calcule
+automatiquement : Valeur réalisée = valeur actuelle − valeur précédente.
+INDICATEURS CLÉS
+• Dernière valeur.
+• Valeur réalisée.
+• Valeur cumulée.
+• Variation.
+• Moyenne.
+• Minimum/Maximum.
+• Tendance.
+• Écart à l’objectif.
+• Respect des seuils.
+DASHBOARD
+• Grande carte de la valeur suivie.
+• Variation par rapport à la précédente.
+• Objectif et progression.
+• Courbe d’évolution utilisant par défaut la valeur choisie comme valeur à
+suivre.
+• Historique des occurrences.
+LING - Guide fonctionnel illustré 04
+
+===== PAGE 5 =====
+
+14:22 4G  82%
+‹ Lecture
+Chronomètre
+01:24:18Objectif 02:00:00
+70 %
+PAUSE
+Début 12:58 Pause 00:06
+03 Chronomètre
+FICHE FONCTIONNELLE COMPLÈTE
+DESCRIPTION
+Mesure automatiquement le temps consacré à une activité entre son lancement et sa fin, en tenant compte des pauses
+éventuelles.
+OBJECTIF
+Quantifier la durée réelle d’une activité et vérifier sa conformité à une durée cible, tout en suivant les habitudes et
+performances de temps dans la durée.
+PARAMÈTRES PRINCIPAUX
+• Activité suivie.
+• Unité de durée.
+• Durée cible éventuelle.
+• Durée minimum/maximum.
+• Fréquence.
+• Heure prévue.
+• Autorisation des pauses.
+• Rappels.
+RAPPORT D’EXÉCUTION
+• Heure de début.
+• Heure de fin.
+• Durée prévue.
+• Durée réalisée.
+• Temps de pause.
+• Écart avec la durée cible.
+• Commentaire et observations.
+EXÉCUTION
+• Écran d’exécution centré sur le chronomètre avec Lancer,
+Pause/Reprendre et Terminer.
+• Ling enregistre automatiquement le début, la fin, la durée totale et
+les pauses.
+INDICATEURS CLÉS
+• Durée réalisée.
+• Durée totale cumulée.
+• Durée moyenne.
+• Nombre de sessions.
+• Plus longue/courte session.
+• Respect de la durée cible.
+• Écart moyen.
+DASHBOARD
+• Chronomètre ou durée de la séance actuelle en priorité.
+• Progression vers la durée cible.
+• Total du jour/de la période.
+• Moyenne.
+• Courbe des durées et historique des séances.
+LING - Guide fonctionnel illustré 05
+
+===== PAGE 6 =====
+
+14:22 4G  82%
+‹ Production
+Chronocomptage
+TEMPS
+01:20:00
+QUANTITÉ
+124
+CADENCE
+93 unités/h
+++1 unité
+− Objectif 150
+04 Chronocomptage
+FICHE FONCTIONNELLE COMPLÈTE
+DESCRIPTION
+Combine un chronomètre et un compteur afin d’enregistrer simultanément une quantité réalisée et le temps nécessaire
+pour la produire.
+OBJECTIF
+Mesurer non seulement combien a été réalisé, mais aussi à quelle vitesse, afin d’évaluer la cadence, la productivité et leur
+amélioration.
+PARAMÈTRES PRINCIPAUX
+• Élément à compter.
+• Unité.
+• Pas de comptage.
+• Durée ou temps cible.
+• Objectif quantitatif éventuel.
+• Sens de performance.
+• Bouton moins activé/désactivé.
+• Fréquence.
+RAPPORT D’EXÉCUTION
+• Quantité réalisée.
+• Durée réelle.
+• Heure début/fin.
+• Nombre d’actions/clics.
+• Cadence calculée.
+• Pauses.
+• Commentaire.
+EXÉCUTION
+• L’utilisateur lance simultanément le chronomètre et le compteur.
+• Un grand bouton permet d’ajouter les unités pendant que le temps
+s’écoule.
+• Le compteur peut être corrigé avec un bouton moins discret.
+INDICATEURS CLÉS
+• Quantité totale.
+• Durée.
+• Cadence = quantité / temps.
+• Temps moyen par unité.
+• Quantité moyenne par session.
+• Record de cadence.
+• Écart à l’objectif.
+DASHBOARD
+• Compteur et chronomètre visibles simultanément.
+• Cadence actuelle.
+• Objectif et progression.
+• Meilleure performance.
+• Évolution de la cadence par séance.
+LING - Guide fonctionnel illustré 06
+
+===== PAGE 7 =====
+
+14:22 4G  82%
+‹ Squats
+Valeur comptage
+320répétitions
+64 % de l'objectif 500
+++10 par clic
+− Aujourd'hui +80
+05 Valeur Comptage
+FICHE FONCTIONNELLE COMPLÈTE
+DESCRIPTION
+Permet de compter rapidement des actions, unités ou événements grâce à un grand bouton d’incrémentation. Plusieurs
+types d’éléments peuvent être comptés lorsqu’ils restent additionnables.
+OBJECTIF
+Connaître instantanément la quantité réalisée et suivre sa progression vers un objectif de comptage, avec une exécution
+volontairement très rapide.
+PARAMÈTRES PRINCIPAUX
+• Nom de la valeur.
+• Unité.
+• Pas d’un clic : 1, 5, 10, etc.
+• Objectif éventuel.
+• Bouton − activé/désactivé.
+• Possibilité de définir plusieurs types d’éléments dont les
+valeurs restent additionnables.
+• Fréquence et remise à zéro éventuelle.
+RAPPORT D’EXÉCUTION
+• Nombre de clics.
+• Valeur ajoutée.
+• Valeur totale.
+• Répartition éventuelle par type d’élément.
+• Corrections effectuées.
+• Commentaire.
+EXÉCUTION
+• Écran plein avec un grand bouton + au centre.
+• Chaque clic ajoute le pas défini.
+• Le bouton − reste secondaire et discret.
+• Pour plusieurs types d’éléments, l’utilisateur choisit l’élément puis
+compte ; Ling additionne automatiquement toutes les valeurs.
+INDICATEURS CLÉS
+• Valeur totale.
+• Valeur de l’occurrence.
+• Nombre de clics.
+• Progression vers l’objectif.
+• Moyenne par occurrence.
+• Valeur par type d’élément.
+• Tendance.
+DASHBOARD
+• Grande valeur totale au centre.
+• Progression vers la cible.
+• Valeur du jour/de la séance.
+• Contributions des différents éléments.
+• Historique et évolution du comptage.
+LING - Guide fonctionnel illustré 07
+
+===== PAGE 8 =====
+
+14:22 4G  82%
+‹ Coût chantier
+Liste calculée
+TOTAL
+12,8 M Budget 20 M
+PRINCIPAUX POSTES
+Ciment 4,2 M
+Fer 3,4 M
+Main d'œuvre 2,8 M
+Transport 1,4 M
+Reste budget
+7,2 M FCFA
+06 Liste Calculée
+FICHE FONCTIONNELLE COMPLÈTE
+DESCRIPTION
+Calcule une valeur globale à partir de plusieurs lignes ou éléments dont les valeurs sont combinées selon une formule
+définie : somme, moyenne, multiplication, pondération ou autre règle.
+OBJECTIF
+Transformer une liste de données détaillées en une valeur synthétique pilotable, puis analyser sa composition, ses écarts et
+son évolution.
+PARAMÈTRES PRINCIPAUX
+• Informations composant chaque ligne.
+• Types des champs.
+• Unité.
+• Formule de calcul de chaque ligne.
+• Règle d’agrégation : somme, moyenne, multiplication,
+pondération, etc.
+• Objectif, budget ou seuil éventuel.
+• Mode liste unique ou listes par occurrence si nécessaire.
+RAPPORT D’EXÉCUTION
+• Éléments ajoutés/modifiés/supprimés depuis le dernier rapport.
+• Valeurs calculées.
+• Valeur totale obtenue.
+• Variation du total.
+• Écart à l’objectif ou au budget.
+• Commentaire.
+EXÉCUTION
+• L’utilisateur ajoute les différents éléments de la liste et leurs valeurs.
+• Ling calcule immédiatement la valeur de chaque ligne puis la valeur
+globale de la liste.
+• Les lignes restent modifiables, ajoutables ou supprimables.
+INDICATEURS CLÉS
+• Valeur globale calculée.
+• Variation.
+• Écart objectif/budget.
+• Moyenne des éléments.
+• Principaux contributeurs.
+• Valeur restante.
+• Évolution dans le temps.
+DASHBOARD
+• Valeur globale comme KPI principal.
+• Objectif/budget restant.
+• Répartition par élément ou catégorie.
+• Principaux contributeurs.
+• Courbe d’évolution et dernières modifications.
+LING - Guide fonctionnel illustré 08
+
+===== PAGE 9 =====
+
+14:22 4G  82%
+‹ Préparation
+Checklist
+8 / 10 éléments 80 %
+✓ Documents
+✓ Salle
+✓ Invitations
+– Transport
+○ Brief équipe
+2 éléments restent
+À terminer avant 16h
+07 Checklist
+FICHE FONCTIONNELLE COMPLÈTE
+DESCRIPTION
+Suit une liste de points à compléter ou à évaluer. Elle peut fonctionner en checklist simple, basée sur la complétion, ou en
+checklist à échelle, basée sur des niveaux d’évaluation personnalisables.
+OBJECTIF
+Mesurer simplement le niveau d’achèvement ou la qualité globale d’une liste structurée, tout en identifiant les points
+réalisés, faibles ou restant à traiter.
+PARAMÈTRES PRINCIPAUX
+• Type : Checklist simple ou Checklist à échelle.
+• Éléments de la liste.
+• Mode Liste unique ou Liste par occurrence.
+• Pour l’échelle : 3 niveaux personnalisables et leurs valeurs.
+• Pondération éventuelle.
+• Fréquence, objectif et seuils.
+RAPPORT D’EXÉCUTION
+• Taux de complétion ou score obtenu.
+• Éléments renseignés.
+• Éléments restant à réaliser.
+• Évaluations attribuées.
+• Changements effectués.
+• Commentaire/observations.
+EXÉCUTION
+• Checklist simple : cocher les éléments réalisés.
+• Checklist à échelle : attribuer un niveau à chaque élément.
+• Ling recalcule automatiquement la valeur globale après chaque
+modification.
+INDICATEURS CLÉS
+• % de complétion ou score global.
+• Nombre réalisé/restant.
+• Moyenne.
+• Meilleur score.
+• Éléments faibles/récurrents.
+• Évolution entre occurrences.
+DASHBOARD
+• Liste unique : progression actuelle, éléments restants et évolution vers
+100 %.
+• Liste par occurrence : dernière valeur, moyenne, meilleure valeur et
+courbe des différentes occurrences.
+LING - Guide fonctionnel illustré 09
+
+===== PAGE 10 =====
+
+14:22 4G  82%
+‹ Audit agence
+Pointage calculé
+SCORE
+42 / 50 84 %
+✓ Sécurité 10/10
+– Documents 7/10
+✓ Stock 10/10
+× Hygiène 5/10
+✓ Reporting 10/10
+Valeur restante
+8 points
+08 Liste de pointage calculée
+FICHE FONCTIONNELLE COMPLÈTE
+DESCRIPTION
+Suit une liste de points chiffrés ou pondérés. Chaque point peut être réalisé totalement, partiellement ou non réalisé, et
+Ling calcule automatiquement la valeur obtenue sur la valeur totale disponible.
+OBJECTIF
+Mesurer avec précision le niveau réel d’exécution d’un ensemble de points et faire ressortir les écarts entre le prévu et le
+réalisé.
+PARAMÈTRES PRINCIPAUX
+• Création des points à contrôler.
+• Valeur ou poids de chaque point.
+• Valeur prévue.
+• Autorisation de réalisation partielle.
+• Unité.
+• Mode liste unique ou plusieurs fiches de pointage.
+• Informations complémentaires par point.
+RAPPORT D’EXÉCUTION
+• Le rapport ressort uniquement les mouvements de la session
+: points exécutés, valeurs réalisées, réalisations partielles,
+écarts, nouveaux points, suppressions/modifications et
+commentaires.
+EXÉCUTION
+• L’utilisateur pointe chaque ligne comme réalisée, partiellement
+réalisée ou non réalisée.
+• En cas de réalisation partielle, il saisit la valeur effectivement
+réalisée.
+• Ling recalcule automatiquement le score de la liste.
+INDICATEURS CLÉS
+• Valeur des points réalisés / valeur totale des points.
+• Pourcentage réalisé.
+• Valeur restante.
+• Écart prévu/réalisé.
+• Nombre complet/partiel/non réalisé.
+DASHBOARD
+• KPI principal sous forme de score ou fraction.
+• Barre de progression.
+• Valeur restante.
+• Écarts prévu/réalisé.
+• Liste des points par statut.
+• Historique des pointages.
+LING - Guide fonctionnel illustré 10
+
+===== PAGE 11 =====
+
+14:22 4G  82%
+‹ Prospects
+Liste comptage
+TOTAL
+128 Aujourd'hui +12
+Nom du prospect... ENTRÉE
+DERNIERS AJOUTS
+Mboa SARL Douala
+Kamer Services Yaoundé
+Tchop Market Bonamoussadi
+Nexa Bafoussam
+Vitesse de croissance +9,4 %
+09 Liste Comptage
+FICHE FONCTIONNELLE COMPLÈTE
+DESCRIPTION
+Permet de constituer une liste d’éléments structurés à partir de quelques informations principales. La valeur centrale suivie
+n’est pas le contenu de chaque ligne, mais le nombre d’éléments enregistrés.
+OBJECTIF
+Compter et suivre l’évolution d’une population, d’un inventaire ou de tout ensemble d’éléments, avec une saisie
+séquentielle rapide et un total toujours visible.
+PARAMÈTRES PRINCIPAUX
+• Définition de la structure de la liste depuis Créer la liste.
+• Jusqu’à 3 informations/colonnes principales visibles ; les
+informations secondaires sont placées dans le détail de la
+ligne.
+• Type de chaque champ.
+• Champs obligatoires.
+• Catégories éventuelles.
+RAPPORT D’EXÉCUTION
+• Nombre de nouveaux éléments saisis.
+• Éléments corrigés ou supprimés.
+• Liste des nouveaux enregistrements depuis le dernier rapport.
+• Total obtenu.
+• Commentaire général éventuel.
+EXÉCUTION
+• Zone de saisie séquentielle intelligente placée au-dessus de la liste.
+• Une seule zone sert à renseigner successivement les colonnes :
+première information → Entrée → deuxième → Entrée → troisième →
+validation automatique de la ligne.
+• La zone se réinitialise immédiatement pour l’élément suivant.
+INDICATEURS CLÉS
+• Nombre total d’éléments.
+• Nombre ajouté aujourd’hui/session.
+• Nombre par période.
+• Répartition éventuelle par catégorie.
+• Nombre ajouté/supprimé.
+• Vitesse de croissance de la liste.
+DASHBOARD
+• En haut : quelques chiffres essentiels — Total, Aujourd’hui, Période.
+• Répartition éventuelle par catégorie.
+• Évolution du nombre d’éléments.
+• Derniers éléments enregistrés.
+• L’exécution conserve la zone de saisie au-dessus de la liste.
+LING - Guide fonctionnel illustré 11
+
+===== PAGE 12 =====
+
+14:22 4G  82%
+‹ Projet lancement
+Todo List
+AVANCEMENT
+8 / 10 tâches 80 %
+✓ Valider budget Validée
+– Préparer visuel En cours
+× Contacter presse En retard
+○ Brief équipe À faire
+À traiter
+1 retard · 2 validations
+10 Todo List
+FICHE FONCTIONNELLE COMPLÈTE
+DESCRIPTION
+Permet de créer, exécuter et rendre compte d’actions à faire. Elle existe en version simple ou en version Workflow avec
+exécutant, superviseur, validation et cycles successifs de correction.
+OBJECTIF
+Piloter l’avancement réel des actions, responsabiliser les acteurs et conserver un reporting clair des changements, travaux
+effectués, corrections et validations.
+PARAMÈTRES PRINCIPAUX
+• Type Simple ou Workflow.
+• Simple : À faire → En cours → Fait.
+• Workflow : Exécutant + Superviseur avec Validée/À
+corriger/Corrigée et itérations.
+• Liste unique ou plusieurs listes.
+• Délai global ou délai par tâche.
+• Responsable global ou par tâche.
+• Mini-actions activées/désactivées.
+• Champs de reporting : travaux effectués, travaux à faire,
+difficultés, solutions, commentaires.
+• Heure de reporting.
+RAPPORT D’EXÉCUTION
+• Le rapport ressort uniquement les changements intervenus
+depuis le dernier point : tâches dont le statut a changé, travaux
+effectués, travaux restant à faire, corrections, difficultés,
+solutions, commentaires et justificatifs.
+EXÉCUTION
+• Depuis le dashboard, l’utilisateur clique sur une tâche.
+• Un modal affiche les informations de la tâche et permet de changer son
+statut.
+• Il peut écrire le travail effectué ou le sélectionner parmi les mini-actions,
+renseigner ce qui reste à faire, une difficulté ou une solution.
+• En Workflow, les transitions dépendent du rôle Exécutant/Superviseur.
+INDICATEURS CLÉS
+• % d’avancement.
+• Tâches réalisées/total.
+• À faire.
+• En cours.
+• En retard.
+• Validées.
+• À corriger.
+• Nombre de cycles de correction.
+• Respect des délais.
+• Temps moyen de traitement.
+DASHBOARD
+• Progression générale en priorité.
+• Prochaine tâche urgente.
+• Répartition par statut.
+• Tâches en retard.
+• Liste des actions avec statut.
+• Pour le Workflow : tâches en attente d’exécution, validation ou
+correction.
+LING - Guide fonctionnel illustré 12
+
+===== PAGE 13 =====
+
+14:22 4G  82%
+‹ Sans rechute
+Valeur Début-Fin
+DURÉE ACTUELLE
+12 j 08 h
+Record 18 j 04 h
+DERNIERS CYCLES
+7j 11j 9j 14j 12j
+Départ actuel
+15 juillet · 08:30
+11 Valeur Début–Fin
+FICHE FONCTIONNELLE COMPLÈTE
+DESCRIPTION
+Mesure la durée entre un début et une fin ou entre plusieurs événements successifs. Les cycles peuvent s’enchaîner
+automatiquement ou être relancés manuellement, avec suivi des pauses éventuelles.
+OBJECTIF
+Suivre le temps écoulé depuis ou entre des événements, comparer les cycles et mesurer une amélioration à travers la
+durée actuelle, la moyenne et les records.
+PARAMÈTRES PRINCIPAUX
+• Mode enchaînement automatique ou redémarrage manuel.
+• Date/heure de départ.
+• Date de fin globale facultative.
+• Objectif de durée.
+• Unité de temps.
+• Nom de l’événement.
+• Sens de performance : durée plus longue ou plus courte =
+amélioration.
+• Gestion des pauses/suspensions.
+RAPPORT D’EXÉCUTION
+• Date/heure de l’événement.
+• Durée du cycle terminé.
+• Temps de pause éventuel.
+• Cause ou contexte.
+• Commentaire.
+• Observations.
+• Pièces jointes éventuelles.
+EXÉCUTION
+• L’utilisateur démarre le suivi.
+• Lorsqu’un événement survient, il fait le point.
+• En automatique, la fin du cycle devient immédiatement le début du suivant.
+• En manuel, le suivi s’arrête et l’utilisateur relance lui-même un nouveau
+départ.
+• Les dates restent modifiables.
+INDICATEURS CLÉS
+• Durée actuelle.
+• Durée précédente.
+• Record.
+• Moyenne des intervalles.
+• Nombre d’événements/cycles.
+• Temps total de pause.
+• Progression vers l’objectif.
+• Évolution des intervalles.
+DASHBOARD
+• Grande durée actuelle au centre.
+• Date de départ.
+• Statut du cycle.
+• Record.
+• Nombre d’événements.
+• Moyenne.
+• Courbe des intervalles.
+• Historique des débuts, fins et pauses.
+LING - Guide fonctionnel illustré 13
+
+===== PAGE 14 =====
+
+14:22 4G  82%
+‹ Programme jeûne
+Ling Programme
+AUJOURD'HUI
+2 / 3 séances 67 %
+EN COURS
+Séance 2 · 01:24:18
+PROGRAMME DU JOUR
+06:00 Effectuée
+12:00 En cours
+18:00 À venir
+Prochaine séance
+18:00 · dans 02:15
+12 Ling Programme
+FICHE FONCTIONNELLE COMPLÈTE
+DESCRIPTION
+Planifie à l’avance une succession de séances ou d’occurrences puis vérifie leur exécution réelle. Chaque séance combine
+par défaut le statut Fait/Non fait et la durée réalisée par rapport à la durée prévue.
+OBJECTIF
+Mesurer le respect global d’un programme dans le temps : séances réalisées, ponctualité, durée respectée, retards, reports
+et progression jusqu’à l’achèvement.
+PARAMÈTRES PRINCIPAUX
+• Période du programme.
+• Jours actifs.
+• Horaires et occurrences.
+• Durée prévue par séance.
+• Mode de lancement manuel ou automatique.
+• Tolérance de retard.
+• Rappels.
+• Possibilité d’associer des Ling enfants : Todo List, Checklist,
+Liste de pointage calculée, etc.
+• Moment des enfants : avant, pendant ou fin de séance.
+RAPPORT D’EXÉCUTION
+• Fait/Non fait.
+• Début/fin réel.
+• Durée prévue.
+• Durée réalisée.
+• Écart de durée.
+• Actions/Ling enfants exécutées.
+• Retard éventuel.
+• Commentaire et observations.
+EXÉCUTION
+• En manuel : bouton Lancer le programme.
+• En automatique : Ling propose le démarrage à l’heure prévue ;
+l’utilisateur peut confirmer, reprogrammer ou reporter.
+• Pendant la séance, Ling suit le temps et les Ling enfants.
+• L’utilisateur termine ensuite la séance.
+INDICATEURS CLÉS
+• Séances réalisées/prévues.
+• % du programme réalisé.
+• Respect de la durée.
+• Taux de ponctualité.
+• Séances en retard.
+• Reportées.
+• Non réalisées.
+• Durée moyenne.
+• Écart moyen prévu/réalisé.
+DASHBOARD
+• Séance en cours en priorité.
+• Temps écoulé.
+• Prochaine séance et compte à rebours.
+• Progression générale du programme.
+• Aujourd’hui : X/Y séances.
+• Liste chronologique des séances avec statuts Effectuée, En cours, À
+venir, En retard, Reportée, Non réalisée.
+LING - Guide fonctionnel illustré 14
+
+===== PAGE 15 =====
+
+Principe commun aux 12 LingMalgré leurs différences, toutes les Ling conservent la même architecture fonctionnelle.
+1 Paramétrer
+Définir ce que l’on souhaite
+mesurer, comment cette valeur
+fonctionne, son objectif, sa
+fréquence et les informations
+nécessaires au reporting.
+2 Exécuter
+L’interface d’exécution doit être
+extrêmement spécialisée en
+fonction de la valeur suivie :
+bouton Fait, saisie numérique,
+chronomètre, compteur, liste,
+checklist, pointage, changement
+de statut, etc.
+3 Rendre compte
+Après l’exécution, Ling enregistre
+non seulement la valeur obtenue,
+mais également le contexte utile :
+commentaire, travaux réalisés,
+difficultés, retard, observations ou
+justificatifs.
+4 Calculer
+Ling transforme les données
+d’exécution en indicateurs :
+progression, écarts, rythme,
+moyennes, records, retards,
+tendances et autres KPI propres à
+la Ling.
+5 Visualiser
+Le Dashboard ne doit jamais être
+générique. Son premier indicateur
+doit toujours représenter la valeur
+centrale de la Ling, puis les
+informations secondaires
+permettant de comprendre son
+évolution.
+FORMULE FONDAMENTALE
+Une Ling = une valeur principale + une méthode d’exécution spécifique + un rapport spécifique + des KPI spécifiques + un Dashboard
+spécifique.
+Note de conception : les « Indicateurs clés » et le « Dashboard » restent volontairement séparés. Les indicateurs définissent ce que Ling calcule ; le Dashboard définit comment ces indicateurs sont
+hiérarchisés et présentés à l’utilisateur.
+LING - Architecture fonctionnelle 15

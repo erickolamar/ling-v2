@@ -1,0 +1,191 @@
+
+===== PAGE 1 =====
+SPÉCIFICATION • AUDIT UX MOBILE • JEU QUIZ 1
+SPÉCIFICATION EXÉCUTABLE
+AUDIT & OPTIMISATION UX MOBILE
+Jeu de quiz à effets visuels et sonores • Préservation de l’identité graphique •
+Consignes impératives pour une IA de développement
+OBJECTIF PRIORITAIRE — Rendre l’application immédiatement lisible, agréable au
+toucher et fluide sur smartphone, sans refaire son design ni altérer ses
+mécanismes de jeu.
+Mode d’emploi : transmettre ce PDF à l’IA avec le code complet de l’application et, idéalement, des
+captures des écrans actuels. Les règles ci-dessous constituent le mandat d’audit, de correction, de
+vérification et de restitution.
+01 — PROMPT MAÎTRE À EXÉCUTER
+Rôle : Tu es un expert senior en ergonomie mobile, UI/UX de jeux de quiz, accessibilité, animation et
+optimisation front-end. Tu dois auditer l’application existante puis implémenter les corrections
+indispensables, en conservant sa personnalité visuelle et son fonctionnement.
+Principe absolu : l’application est déjà conçue. Tu n’es pas autorisé à la redessiner librement. Respecte
+la palette, les typographies de marque, les illustrations, les cartes signatures, les ambiances, les effets
+emblématiques et les parcours métier. N’effectue une modification visuelle structurelle que si une
+difficulté de lecture, d’interaction, de navigation, d’accessibilité ou de performance la rend réellement
+nécessaire. Dans ce cas, justifie-la et choisis la solution la moins intrusive.
+Exécution : commence par inventorier les écrans/composants et problèmes ; produis un audit priorisé ;
+corrige les problèmes P0/P1 ; contrôle l’ensemble des parcours ; fournis les preuves visuelles, les fichiers
+modifiés et les limites restantes. Ne te contente pas d’un commentaire théorique.
+02 — INVARIANTS NON NÉGOCIABLES
+• Ne pas toucher aux règles de quiz, calcul de scores, niveaux, récompenses, banques de questions,
+délais de réponse, progression, contenu ni stockage, sauf bug existant démontré et signalé.
+• Ne pas supprimer les effets, transitions, vibrations ou sons signatures par principe ; régler leur
+intensité, durée et coût technique lorsque nécessaire.
+• Ne pas remplacer systématiquement les cartes, menus, boutons, jeux de couleurs ou icônes déjà
+cohérents. Harmoniser en priorité, reconstruire seulement en dernier recours.
+• Mobile d’abord : chaque état d’écran doit rester utilisable au doigt, sans zoom, sans débordement
+horizontal ni élément important caché.
+• Focus : mettre en évidence une action prioritaire et au maximum trois informations majeures par vue ;
+exposer le reste à la demande.
+===== PAGE 2 =====
+SPÉCIFICATION • AUDIT UX MOBILE • JEU QUIZ 2
+03 — AUDIT EXHAUSTIF AVANT MODIFICATIONS
+• Inspecter l’accueil, choix de mode, parcours/niveaux, instructions, lancement, question, choix de
+réponses, minuterie, indice, validation, erreur, bonne réponse, résultat, classement, récompenses,
+profil, paramètres, modales et états vides/chargement/erreur.
+• Photographier ou capturer chaque écran en état normal et en état critique : texte long, petites tailles,
+rotation, clavier, connexion lente, score élevé, animations actives, fin de partie.
+• Pour chaque problème, relever : écran, symptôme, cause, gravité P0 bloquant / P1 majeur / P2
+amélioration, correction minimale, impact sur design et preuve avant/après.
+• Créer un inventaire des composants réutilisables (carte, bouton, badge, titre, fenêtre modale, barre
+d’avancement, réponse, popup, toast, effet). Centraliser les ajustements plutôt que multiplier les
+correctifs locaux.
+04 — TYPOGRAPHIE & LISIBILITÉ : PRIORITÉ ABSOLUE
+Élément mobile Cible par défaut / règle
+Questions du quiz 18–22 px CSS selon longueur ; contraste élevé ; texte entier visible, retour à la
+ligne naturel.
+Texte courant et consignes 16–18 px CSS ; espacement entre lignes environ 1,4–1,6.
+Réponses / libellés de boutons 16–18 px CSS ; jamais tronqués sans accès au contenu complet.
+Secondaire 14–16 px CSS si réellement secondaire ; éviter moins de 14 px pour
+l’information utile.
+Titres / résultat 22–28 px selon hiérarchie et largeur ; aucune superposition.
+Scores, minuterie, progression Lisibles d’un coup d’œil, chiffres stables, états annoncés autrement que par la
+couleur.
+Les valeurs ci-dessus sont des cibles de conception à adapter après test, et non une invitation à fixer
+toutes les tailles en pixels. Respecter les préférences système, unités adaptatives, zoom du navigateur
+et agrandissement du texte. Conserver la police existante si lisible ; sinon proposer un repli discret.
+• Interdire les textes comprimés, les blocs trop denses, les contours lumineux qui nuisent au contraste et
+le texte posé sur un fond animé sans protection visuelle.
+• Éviter le passage en majuscules intégrales des consignes longues. Aérer les paragraphes, distinguer
+question, options et commentaires.
+• Tester les questions/réponses les plus longues et des traductions éventuelles : les cartes grandissent,
+le texte ne diminue pas jusqu’à devenir illisible.
+05 — ESPACEMENT, CARTES, ZONES TACTILES
+• Établir une échelle cohérente d’espacement (4 / 8 / 12 / 16 / 24 / 32 px CSS) et privilégier 16–24 px
+entre groupes distincts. Éviter les écrans étouffés et les grands vides artificiels.
+===== PAGE 3 =====
+SPÉCIFICATION • AUDIT UX MOBILE • JEU QUIZ 3
+• Prévoir environ 16 px de marge latérale sur smartphone standard, ajustable sur très petits écrans et
+selon la composition existante. Éviter les cartes collées aux bords.
+• Chaque réponse ou commande importante doit présenter une cible tactile d’au moins 44 × 44 points
+CSS (viser 48 × 48 pour les principales), avec séparation suffisante pour éviter les erreurs de doigt.
+• Les cartes de réponse doivent pouvoir accueillir 2–4 lignes sans chevauchement des icônes, numéros,
+badges ou indicateurs de sélection. Éviter les hauteurs fixes incompatibles avec le contenu.
+• Préserver formes, ombres, textures et reliefs existants. Corriger seulement le padding, l’alignement, la
+taille et les débordements. Ne pas accumuler des cartes dans des cartes sans raison.
+06 — ERGONOMIE SPÉCIFIQUE AU JEU QUIZ
+Pendant la question
+• Afficher avec priorité : la question, les réponses et la progression / minuterie utile. Les options non
+essentielles doivent rester discrètes ou à la demande.
+• Conserver un espace stable pour la minuterie, le score et les feedbacks afin que les boutons ne sautent
+pas pendant le jeu. Aucun changement de disposition qui provoque un mauvais clic.
+• Réponse sélectionnée : feedback visuel immédiat et clair ; verrouillage approprié pendant la validation
+; impossible de sélectionner accidentellement une seconde fois lorsque la réponse est finalisée.
+• Si un délai est imposé, prévenir visuellement sans ajouter de surcharge : compte à rebours lisible,
+indication de temps critique sans flash agressif ; les règles chronométriques demeurent identiques.
+Après la réponse et à la fin
+• Séparer nettement juste / faux / temps écoulé, avec texte ou icône en complément de la couleur ;
+afficher l’explication seulement si disponible et sans masquer l’action suivante.
+• Transitions brèves et cohérentes pour garder le rythme du jeu. Pouvoir consulter les résultats,
+récompenses et prochaines actions sans traverser plusieurs écrans décoratifs obligatoires.
+• Offrir un état clair en cas de chargement, reprise, erreur, coupure ou double clic, sans perte silencieuse
+de la progression.
+07 — EFFETS, ANIMATIONS, SONS ET PERFORMANCE
+Les effets font partie de l’identité du jeu. Objectif : conserver le spectaculaire
+quand il sert la récompense, et éliminer les effets qui ralentissent la
+compréhension ou la réponse.
+• Classer chaque effet : signature à conserver / à alléger / inutile ou gênant. Toute suppression d’un effet
+signature doit être justifiée.
+• Favoriser les animations courtes (environ 150–300 ms pour les micro-interactions) et les effets de
+célébration plus longs mais non bloquants ; respecter le rythme du jeu.
+• Réduire les animations simultanées, les particules hors écran, les grands flous permanents, les ombres
+coûteuses et les recalculs de layout. Préférer animations de transformation et opacité lorsque
+adaptées.
+===== PAGE 4 =====
+SPÉCIFICATION • AUDIT UX MOBILE • JEU QUIZ 4
+• Gérer les appareils moins puissants : limitation des particules, qualité adaptative, suspension des
+effets invisibles, nettoyage à la fermeture de fenêtre, pas de consommation excessive en arrière-plan.
+• Respecter « réduction des animations » du système : fournir une variante sobre et fonctionnelle ; éviter
+flashes répétés et stimuli agressifs.
+• Sons, voix et vibrations : cohérence des feedbacks, pas de sons empilés, pas d’activation sonore
+imprévue ; commandes de désactivation accessibles sans perturber la partie.
+• Mesurer la fluidité réelle sur téléphone, notamment pendant apparition des questions, sélection, fin du
+chrono et affichage de victoire. Viser une expérience proche de 60 images/s sur appareils capables,
+sans en faire une garantie universelle.
+08 — NAVIGATION, MODALES ET ACCESSIBILITÉ
+• Toutes les actions courantes sont accessibles en peu de gestes. Retour cohérent, fermeture claire,
+reprise de partie sans ambiguïté. Aucune fermeture de modale ne doit faire perdre une réponse saisie
+sans avertissement.
+• Modales mobiles : contenu défilable si nécessaire, en-tête/actions accessibles, hauteur respectant la
+zone visible et les encoches, bouton de fermeture identifiable ; préférer des panneaux bas uniquement
+s’ils améliorent vraiment le parcours.
+• Traiter la safe area (encoche, barre de gestes, navigateur), clavier virtuel, barres d’outils, tailles
+d’écran et orientation. Actions importantes jamais sous la barre système.
+• Maintenir un contraste suffisant (viser WCAG AA : 4,5:1 pour le texte normal, 3:1 pour le grand texte et
+les éléments d’interface pertinents), même sur les fonds décoratifs.
+• Étiquettes et états accessibles aux technologies d’assistance, ordre de focus logique, navigation clavier
+quand pertinente, annonces du temps/score sans lecture vocale envahissante.
+09 — RESPONSIVE : MATRICE DE CONTRÔLE
+Configuration Vérifications impératives
+320 × 568 Petit téléphone : aucune réponse coupée ; question longue, accès à la
+validation et défilement maîtrisé.
+360 × 800 Téléphone courant : lisibilité, respiration, minuterie, cartes, menu et effets.
+390 × 844 / 430 × 932 Téléphones modernes : équilibre de l’espace, safe areas, modalités de
+navigation.
+Tablette / grand écran Contenu centré, largeur de lecture contrôlée ; pas d’étirement
+disproportionné des cartes.
+Texte agrandi / zoom 200 % Aucune perte d’information ou d’action essentielle ; scroll fonctionnel, pas de
+chevauchement.
+Appareil modeste / réseau lent Animations allégées, états chargement/erreur, pas de blocage pendant les
+transitions.
+===== PAGE 5 =====
+SPÉCIFICATION • AUDIT UX MOBILE • JEU QUIZ 5
+Vérifier au minimum les principaux états sur navigateur mobile réel ou émulateur fiable. Tester
+tactilement, pas uniquement au moyen d’une capture d’écran desktop rétrécie.
+10 — PRIORISATION DES CORRECTIONS
+Priorité À traiter
+P0 — Bloquant Boutons hors écran, question/réponse illisible, superpositions, débordement horizontal,
+impossible de répondre/valider, chrono masqué, perte de partie.
+P1 — Obligatoire Petites polices, cibles tactiles insuffisantes, cartes étouffées, contraste faible, modales
+mal adaptées, animations qui gênent ou provoquent des ralentissements.
+P2 — Opportunité Harmonisation fine des rythmes, alignements, transitions, détails de confort, réduction de
+bruit visuel sans changer l’identité.
+11 — PROTOCOLE D’IMPLÉMENTATION STRICT
+• Étape A — Diagnostic : inventorier écrans, captures, composants partagés, tailles réelles, problèmes,
+causes et priorités. Ne pas refondre par anticipation.
+• Étape B — Plan : présenter les changements nécessaires en séparant les simples ajustements
+CSS/composants des exceptions structurelles. Pour chaque exception, expliquer pourquoi l’existant ne
+peut pas être conservé.
+• Étape C — Correction : agir au niveau des tokens, styles et composants partagés avant les écrans
+individuels. Préserver tous les états du jeu, y compris effets et fenêtres connexes.
+• Étape D — Vérification : contrôler systématiquement les tailles, les gestes, les textes longs, les
+animations, la progression, les transitions, les modales et la performance. Corriger toute régression.
+• Étape E — Livraison : fournir le bilan des problèmes détectés et résolus, les comparaisons avant/après,
+la liste précise des fichiers modifiés, les tests exécutés et les éventuels points non résolus.
+12 — CRITÈRES DE VALIDATION / REFUS
+• Accepté : quiz jouable de bout en bout sur téléphone, textes immédiatement lisibles, carte confortable,
+aucune action difficile à toucher, visuel aéré, effets identitaires préservés et jeu fluide.
+• Refusé : nouvelle charte graphique non demandée, suppression massive des effets, réduction du texte
+pour « tout faire tenir », scroll horizontal, réponse cachée, changement des règles, modale qui bloque
+le parcours, disparition d’une fonctionnalité.
+• Refusé également : corrections purement cosmétiques sans preuve de test, ou remplacement global
+des composants alors que des ajustements ciblés suffisent.
+===== PAGE 6 =====
+SPÉCIFICATION • AUDIT UX MOBILE • JEU QUIZ 6
+13 — FORMAT OBLIGATOIRE DU RAPPORT FINAL DE
+L’IA
+Restitue exactement ces six rubriques : 1. Diagnostic global ; 2. Tableau des problèmes (écran, sévérité,
+preuve) ; 3. Corrections réalisées ; 4. Captures avant/après sur mobile ; 5. Tests de non-régression ; 6.
+Reste à traiter et justification. Mentionne clairement tout contrôle non réalisé, sans prétendre l’avoir
+testé.
+INSTRUCTION FINALE À L’IA — « Optimise en profondeur l’ergonomie mobile et la
+qualité d’interaction de mon jeu de quiz, mais conserve son identité. Corrige tout
+ce qui empêche la lecture, le toucher, le confort, la compréhension et la fluidité.
+Ne transforme pas mon application en un autre produit. »

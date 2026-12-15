@@ -1,0 +1,15 @@
+setDoc initial: OK
+transaction read+update: ERROR code=resource-exhausted message=8 RESOURCE_EXHAUSTED: Quota exceeded.
+transaction create: OK created
+batch write: OK committed
+getDocFromServer: OK true
+CLEANUP: done
+
+Test complémentaire sur une tâche existante :
+task created
+task transaction read only: ERROR code=resource-exhausted message=8 RESOURCE_EXHAUSTED: Quota exceeded.
+task transaction read+update: ERROR code=resource-exhausted message=8 RESOURCE_EXHAUSTED: Quota exceeded.
+final title Diagnostic transaction diag-tx2-1797207432204
+CLEANUP: done
+
+Conclusion : les écritures simples et les batchs fonctionnent ; les transactions avec lecture échouent.

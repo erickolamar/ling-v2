@@ -1,0 +1,411 @@
+
+
+===== PAGE 1 =====
+
+LING  /  CONCEPTION PRODUIT
+Ling Check-list
+Ling Pointage
+Spécifications illustrées pour configurer la liste, pointer ses
+éléments et rendre compte de chaque exécution.
+12 DÉCEMBRE 2026
+Une liste, des réponses et un historique
+1
+Liste à suivre
+Vérifier les pièces
+Signer la fiche
+Classer les justificatifs
+Ce que l’on pointe
+2
+Appréciations
+Fait / Non fait
+ou choix personnalisés
+sur chaque ligne
+Comment on pointe
+3
+Exécution
+12 décembre · 16 h
+3 éléments cochés
+Rapport enregistré
+Quand on pointe
+Parcours dans l’application
+Paramétrer et créer la liste 02–04
+Exécuter et consulter le pointage 05–06
+Suivre les occurrences et lire le rapport 07–09
+Vérifier la mise en œuvre 10
+LING POINTAGE   /   SPÉCIFICATIONS FONCTIONNELLES 01 / 10
+
+===== PAGE 2 =====
+
+LING  /  CHECK-LIST PARAMÉTRAGE
+Les réglages de la Ling
+La liste et ses règles se configurent au même endroit. La première exécution ouvre « Liste à
+suivre » si celle-ci est encore vide.
+Paramètres / Préparation du dossier
+Liste à suivre
+Ajouter, importer, modifier ou organiser les lignes.
+Ouvrir
+Type de suivi
+Liste unique ou Même liste à chaque occurrence.
+Fréquence
+Visible en récurrence. Quotidienne, hebdomadaire, à la demande
+ou personnalisée.
+Mode de réponse
+Coche simple ou Appréciations personnalisées.
+Options de choix
+Intitulé, ordre, couleur et icône facultatives. Choisir les options
+comptées comme réalisées.
+Objectif de rythme
+Quantité attendue et période de mesure.
+5 / jour
+Justification du retard
+Demander un motif si le rythme est inférieur à l’objectif.
+Activée
+Commentaires
+Remarque par ligne et commentaire général facultatifs.
+Gestion de la liste
+Lors du paramétrage, ouvrir la liste et
+saisir les premiers éléments. Elle est
+ensuite accessible depuis ce même
+écran.
+Options personnalisées
+Exemple de quatre réponses. Le
+nombre peut dépasser trois et les
+réglages existants à trois choix
+restent lisibles.
+Conforme
+À surveiller
+À réparer
+Immobilisé
+Comptage du réalisé
+Pour un suivi avec appréciations,
+choisir les réponses à compter dans
+le total et le rythme. Exemple : «
+Conforme » uniquement.
+Suivi unique et rythme
+Un objectif journalier peut
+accompagner une liste unique. Sa
+cadence de mesure est indépendante
+de la fréquence des occurrences.
+Réglage des appréciations
+Le mode et les options se définissent dans Paramètres. Une ligne reçoit au plus une appréciation par
+occurrence.
+LING POINTAGE   /   SPÉCIFICATIONS FONCTIONNELLES 02 / 10
+
+===== PAGE 3 =====
+
+LING  /  CHECK-LIST DÉTAIL DES RÉGLAGES
+Choisir le suivi et les réponses
+Exemple de configuration pour un contrôle hebdomadaire du même parc. Chaque Ling peut
+avoir ses propres réglages.
+Paramètres / Type de suivi
+Comment suivre cette liste ?
+Liste unique
+Reprendre les lignes et leurs réponses à
+chaque exécution.
+Même liste à chaque occurrence
+Reprendre les lignes et commencer un
+nouveau pointage par période.
+Fréquence Hebdomadaire
+Définir la fréquence et le début de la période.
+Exemple : chaque lundi.
+Enregistrer
+Paramètres / Options de choix
+Appréciations personnalisées
+Intitulé Compte comme réalisé
+ Conforme
+ À surveiller
+ À réparer
+ Immobilisé
++ Ajouter un choix
+Ouvrir une option pour modifier son libellé ou sa
+présentation.
+Enregistrer les options
+Fréquence et période
+La fréquence apparaît quand le suivi récurrent
+est sélectionné. Pour une occurrence
+personnalisée, renseigner le calendrier, par
+exemple le premier lundi du mois.
+Gérer les choix
+Ajouter, renommer, ordonner ou retirer les
+choix pour les prochains pointages. Les
+couleurs et icônes sont facultatives. Le libellé
+demeure lisible à lui seul.
+Deux modes de réponse
+Coche simple utilise Fait / Non fait et masque l’éditeur d’options. Appréciations personnalisées
+affiche l’éditeur et permet une réponse unique par ligne, parmi trois choix ou davantage.
+LING POINTAGE   /   SPÉCIFICATIONS FONCTIONNELLES 03 / 10
+
+===== PAGE 4 =====
+
+LING  /  CHECK-LIST CRÉATION DE LA LISTE
+Constituer la liste à suivre
+La préparation peut se faire dans les paramètres. Au premier lancement, « Exécuter » ouvre
+cette même liste si elle est vide.
+Paramètres / Liste à suivre
+Préparation du dossier
+3 éléments
+Photo Coller Saisir
+01 Vérifier les pièces d’identité 
+02 Signer la fiche de contrôle 
+03 Classer les justificatifs 
+Ajouter un élément… Entrée
+Saisissez un libellé, puis appuyez sur Entrée pour ajouter la
+ligne suivante.
+Enregistrer la liste
+Données d’exemple
+Photo ou image
+Extraire le texte et afficher un
+aperçu corrigible. Signaler le texte
+incertain et confirmer avant
+insertion.
+Copier-coller
+Détecter les lignes d’une liste, puis
+permettre de les corriger,
+fusionner ou retirer avant
+l’insertion.
+Saisie rapide
+Entrée crée la ligne et conserve le
+focus pour la suivante. Ignorer les
+lignes vides.
+Saisie progressive
+Enrichir la liste au fur et à mesure.
+Depuis l’exécution, « Ajouter un
+élément » alimente la liste et le
+pointage en cours.
+Deux accès au même éditeur
+Depuis Paramètres, le bouton enregistre la liste. Depuis Exécuter avec une liste vide, « Enregistrer
+et pointer » ouvre ensuite le pointage.
+L’éditeur permet aussi de modifier un libellé, de réordonner les lignes et de les archiver. Les titres de groupe
+restent facultatifs et sont exclus du décompte.
+LING POINTAGE   /   SPÉCIFICATIONS FONCTIONNELLES 04 / 10
+
+===== PAGE 5 =====
+
+LING  /  CHECK-LIST SAISIE DES RÉPONSES
+Pointer chaque ligne
+Les propositions sont visibles là où une décision se prend. Une fois le choix effectué, la ligne
+peut se replier sur la réponse retenue.
+COCHE SIMPLE APPRÉCIATIONS
+Exécution / Dossier Exécution / Parc automobile
+Préparation du dossier
+12 déc. 2026 · Liste unique
+Contrôle des véhicules
+07–13 déc. 2026 · Hebdomadaire
+Vérifier les pièces d’identité
+Signer la fiche de contrôle
+Classer les justificatifs
+Les originaux sont au secrétariat.
+Déposer le dossier
+Toyota Prado
+Prévoir le remplacement des pneus.
+Conforme À surveiller
+À réparer Immobilisé
+Toyota Hilux Conforme
+Ford Ranger À choisir
++ Ajouter un élément
+Enregistrer le pointage
++ Ajouter un élément
+Enregistrer le pointage
+Coche simple
+Un toucher coche ou décoche. À la validation,
+les cases vides comptent comme « Non fait »
+dans le taux de réalisation.
+Choix exclusif
+Un toucher sélectionne l’option. Retoucher la
+ligne pour la modifier. Une absence de choix
+reste « Non renseigné ».
+Commenter une ligne
+L’icône de commentaire ouvre la saisie. Le texte s’affiche discrètement sous le libellé et suit la ligne
+dans le rapport. Il ne change ni la réponse ni son comptage.
+LING POINTAGE   /   SPÉCIFICATIONS FONCTIONNELLES 05 / 10
+
+===== PAGE 6 =====
+
+LING  /  CHECK-LIST LECTURE DU POINTAGE
+Consulter en un coup d’œil
+Chaque ligne affiche l’élément et sa réponse. Le commentaire se lit sous le libellé, avec une
+taille légèrement réduite.
+Consultation / Contrôle des véhicules
+Contrôle des véhicules
+Semaine du 7 au 13 déc. 2026
+Toyota Hilux Conforme
+Toyota Prado
+Prévoir le remplacement des pneus.
+À surveiller
+Ford Ranger À réparer
+Mitsubishi L200 —
+En mode coche simple
+Vérifier les pièces d’identité
+Déposer le dossier
+Coché = Fait     •     Case vide = Non fait
+Règle de composition
+Afficher l’appréciation sélectionnée à droite du libellé. Utiliser un tiret pour une appréciation absente.
+En exécution, rouvrir les propositions sur la ligne en cours de modification.
+Le détail complet reste accessible depuis l’historique par date ou période. Le rapport d’exécution présente
+les changements de cette exécution.
+LING POINTAGE   /   SPÉCIFICATIONS FONCTIONNELLES 06 / 10
+
+===== PAGE 7 =====
+
+LING  /  CHECK-LIST TYPE DE SUIVI
+Une liste, deux modes de suivi
+Le paramètre « Type de suivi » détermine ce qui est repris au prochain lancement et ce que le
+tableau de bord compare.
+Liste unique
+Un dossier à terminer. Chaque exécution
+reprend les mêmes lignes avec leurs
+réponses actuelles.
+Même liste à chaque
+occurrence
+Un parc à contrôler chaque semaine. Les
+lignes sont reprises et les réponses sont
+réinitialisées à la nouvelle période.
+Ouverture
+État existant
+8 / 20
+12 décembre
++3 sur l’exécution
+11 / 20
+13 décembre
++3 sur l’exécution
+14 / 20
+Semaine du 7 déc.
+Rapport conservé
+3 / 4
+Semaine du 14 déc.
+Même liste, nouveau pointage
+0 / 4
+Semaine du 14 déc.
+Pointage validé
+4 / 4
+Analyse de la liste unique
+Avancement cumulé, éléments restants,
+rythme sur la période choisie et historique des
+changements.
+Analyse par occurrence
+Taux ou répartition de l’occurrence, évolution
+entre périodes comparables et historique d’un
+élément récurrent.
+Reprise de la même occurrence
+Une reprise pendant la période retrouve les réponses déjà saisies. À la nouvelle occurrence, Ling
+reprend la liste configurée et ouvre un pointage neuf.
+Conservation de l’historique
+Chaque rapport garde ses lignes, libellés, choix et commentaires validés. Une modification de la liste
+ou des options peut s’appliquer aux occurrences suivantes sans réécrire les rapports enregistrés.
+LING POINTAGE   /   SPÉCIFICATIONS FONCTIONNELLES 07 / 10
+
+===== PAGE 8 =====
+
+LING  /  CHECK-LIST RAPPORT D’EXÉCUTION
+Ce que l’exécution a changé
+Le rapport sépare l’apport de cette exécution, l’état de la liste et le rythme de la période.
+Rapport / Préparation du dossier
+12 décembre 2026 · 16 h 40
+Liste unique · Pointé par Camille
+Variation
++3cette exécution
+Total
+11 / 20éléments réalisés
+Rythme du jour
+3 / 52 de retard
+Cochés pendant cette exécution
+Vérifier les pièces d’identité
+Signer la fiche de contrôle
+Classer les justificatifs
+Les originaux sont au secrétariat.
+Justification du retard
+Deux pièces sont toujours attendues du fournisseur.
+Voir le détail de la liste
+Envoyer le rapport
+Variation de l’exécution
+11 réalisés à la validation,
+contre 8 au début. La
+variation nette est de +3.
+Total de la liste
+11 lignes réalisées sur 20. En
+récurrence, ce total porte sur
+l’occurrence en cours.
+Rythme de la période
+3 réalisées aujourd’hui pour
+un objectif de 5. Une autre
+exécution le même jour met à
+jour le rythme du jour.
+Justification
+Le bloc apparaît lorsque le
+rythme est inférieur à
+l’objectif et que la demande
+de justification est activée.
+En mode appréciations, la section devient « Appréciations modifiées » et affiche le choix retenu par ligne.
+Les lignes décochées ou les réponses retirées sont signalées quand il y en a.
+LING POINTAGE   /   SPÉCIFICATIONS FONCTIONNELLES 08 / 10
+
+===== PAGE 9 =====
+
+LING  /  CHECK-LIST CALCULS ET CONDITIONS
+Calculer le total et le rythme
+La variation se mesure entre l’ouverture et la validation. Le rythme se mesure sur la période
+définie dans les paramètres.
+Variation nette
+Réalisés après − réalisés avant
+4 nouvelles coches et 1 décoche donnent +3. Lister les 4 coches et signaler séparément la
+décoche. Une ligne cochée puis décochée avant validation conserve son état initial.
+Total et taux
+Réalisés à la validation / lignes de la liste
+11 lignes réalisées sur 20 donnent 55 %. En choix personnalisés, afficher aussi les effectifs par
+option et les non renseignés.
+Rythme
+Variation nette sur la période / objectif de cette période
+Additionner les variations nettes des exécutions validées sur la période. Avec +3 le matin et +1
+l’après-midi, le second rapport affiche +1 pour l’exécution et 4 sur 5 pour le jour. L’écart vaut −1.
+Quand demander le motif ?
+Objectif atteint Afficher le rythme.
+Retard + option désactivée Afficher le rythme et l’écart.
+Retard + option activée Demander la justification à la validation puis l’afficher dans le rapport.
+Aucun objectif renseigné Afficher le volume de la période.
+Appréciations sans règle de réalisation
+Afficher le nombre de réponses et leur répartition. Le total et le rythme de réalisation exigent des
+options comptées comme réalisées. Un score pondéré exige sa propre règle.
+LING POINTAGE   /   SPÉCIFICATIONS FONCTIONNELLES 09 / 10
+
+===== PAGE 10 =====
+
+LING  /  CHECK-LIST RECETTE DÉVELOPPEUR
+Vérifier les parcours
+Utiliser ces scénarios pour contrôler la mise en œuvre sur une liste neuve et sur une Ling qui
+possède déjà un historique.
+01
+Création depuis les paramètres
+Ajouter trois éléments, enregistrer et lancer Exécuter. Les trois lignes sont déjà disponibles.
+02
+Premier lancement à vide
+Exécuter ouvre Liste à suivre. Après enregistrement, le pointage s’ouvre avec les lignes saisies.
+03
+Photo, collage et saisie progressive
+Corriger un aperçu avant l’insertion. Appuyer sur Entrée deux fois avec deux libellés. Ajouter ensuite une
+ligne depuis le pointage.
+04
+Coche simple et quatre appréciations
+Cocher puis décocher en un geste. Dans l’autre mode, donner une seule réponse à chaque ligne. Une
+ligne vide reste non renseignée.
+05
+Consultation et commentaire
+La ligne montre le choix actuel. Le commentaire se lit sous le libellé et se retrouve dans le rapport.
+06
+Reprise et récurrence
+Une liste unique garde ses réponses. En période suivante, la même liste récurrente revient avec un
+pointage neuf.
+07
+Rapport et variation nette
+Passer de 8 à 11 sur 20. Afficher +3, 11/20 et les trois lignes cochées. Tester à nouveau avec quatre
+coches et une décoche.
+08
+Rythme et demande de motif
+Programmer 5 par jour, en réaliser 3 et tester le retard avec puis sans demande de justification.
+09
+Intégrité des rapports passés
+Modifier un libellé et une appréciation. Rouvrir un ancien rapport et vérifier les valeurs validées à
+l’époque.
+Base de conception : Ling_Pointage_Simple_Specifications_Consolidees.pdf (11 déc. 2026) et précisions de
+conception du 12 déc. 2026. Les écrans sont des maquettes et les valeurs affichées servent d’exemples de
+recette.
+LING POINTAGE   /   SPÉCIFICATIONS FONCTIONNELLES 10 / 10

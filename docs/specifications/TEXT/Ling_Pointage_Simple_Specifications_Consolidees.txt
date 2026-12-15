@@ -1,0 +1,150 @@
+
+
+===== PAGE 1 =====
+
+LING  •  Liste de pointage simple  •  Synthèse de conception 1
+LING / SPÉCIFICATIONS FONCTIONNELLES
+Liste de pointage simple
+Consolidation du concept, du paramétrage, de la saisie instinctive, des deux
+modes d’exécution et du reporting.
+Principe : créer une liste comme on prend des notes, pointer en un geste et laisser Ling transformer
+chaque exécution en suivi exploitable.
+Périmètre : pointage simple à coche unique et pointage simple à trois choix personnalisés. Le « pointage
+calculé » pondéré reste un autre type de Ling.
+1. Ce qui est établi et ce qui reste à arbitrer
+Établi dans le projet À préciser avant développement
+Chaque point est évalué individuellement ; rapports par
+occurrence.
+Formule de score pour les trois options et seuils
+d’appréciation.
+Deux maquettes : coche simple et trois choix. Comportement d’une liste modifiée entre deux
+pointages.
+Création par Entrée, collage ou photo avec validation. Règles de points non renseignés et exécutions partielles.
+2. Parcours utilisateur en cinq gestes
+Créer la Ling → Ajouter les points → Régler les réponses dans Paramètres → Exécuter → Consulter /
+envoyer le rapport.
+Le paramétrage avancé n’interrompt jamais la saisie. Les options restent modifiables dans les
+paramètres, avec conservation des réponses historiques.
+
+===== PAGE 2 =====
+
+LING  •  Liste de pointage simple  •  Synthèse de conception 2
+3. Création de liste : priorité absolue à la simplicité
+A. Saisie ligne par ligne (méthode principale)
+Un champ « Ajouter un point… » reste actif. L’utilisateur saisit « Extincteur disponible », appuie sur
+Entrée/Retour : la ligne est créée, le curseur passe à la suivante. Aucune fenêtre ni validation
+intermédiaire. Une ligne vide n’est pas créée.
+Exemple : Extincteur disponible ↵ Sortie de secours dégagée ↵ Documents disponibles ↵ Éclairage
+fonctionnel ↵
+B. Coller une liste complète
+Ling sépare les retours à la ligne, reconnaît les numéros, tirets, cases à cocher et lignes de tableaux. Il
+affiche « 8 points détectés » dans un aperçu modifiable. L’utilisateur peut corriger, fusionner ou écarter
+une ligne avant « Insérer ».
+C. Photo ou image
+Prendre une photo ou importer une image ; reconnaître le texte ; afficher la liste proposée et signaler les
+éléments incertains. Ne jamais inventer un point illisible. Confirmer explicitement avant insertion ; si la
+reconnaissance échoue, proposer une correction manuelle.
+D. Modifier sans friction
+• Toucher un libellé : modifier directement. Appui long : déplacer, regrouper, dupliquer ou supprimer.
+• Groupes facultatifs (ex. Sécurité, Propreté) ; ils n’entrent pas dans le nombre de points.
+• Insertion possible dans une liste déjà existante ; avertissement si doublon probable, sans suppression
+automatique.
+• Les anciennes occurrences gardent une photographie des points et des libellés effectivement évalués.
+4. Paramètres de la Ling
+Réglage Comportement attendu
+Mode de réponse Coche simple OU trois options personnalisées.
+Trois options Trois intitulés libres (ex. Non OK / Moyen / OK), couleurs et icônes facultatives.
+Fréquence À la demande, quotidienne, hebdomadaire ou personnalisée.
+Commentaires Commentaire général ; remarque par point facultative.
+Liste Ajouter, importer, organiser, masquer/archiver des points.
+Important : le choix des trois réponses se fait dans Paramètres → Options de pointage, jamais à chaque
+exécution. Les libellés ne sont pas imposés.
+
+===== PAGE 3 =====
+
+LING  •  Liste de pointage simple  •  Synthèse de conception 3
+5. Dashboard — coche simple (référence visuelle)
+Conserver le langage visuel : cercle de progression, moyenne, meilleure valeur, évolution, liste des derniers états et
+bouton d’exécution. Les chiffres de la maquette sont illustratifs et doivent être recalculés.
+
+===== PAGE 4 =====
+
+LING  •  Liste de pointage simple  •  Synthèse de conception 4
+6. Modale d’exécution — coche simple (référence
+visuelle)
+Un toucher coche ou décoche. Le commentaire est facultatif. « Enregistrer » ouvre le rapport récapitulatif, puis «
+Envoyer le rapport ». Pendant la saisie, une case vide signifie « non cochée » ; à validation, elle est comptée comme non
+réalisée dans ce mode.
+
+===== PAGE 5 =====
+
+LING  •  Liste de pointage simple  •  Synthèse de conception 5
+7. Dashboard — trois options (référence visuelle)
+Même structure de dashboard, avec répartition des réponses par option. Les couleurs et intitulés affichés proviennent
+des paramètres. Le score global de type « 82 % » nécessite une formule à valider ; il ne découle pas du seul comptage.
+
+===== PAGE 6 =====
+
+LING  •  Liste de pointage simple  •  Synthèse de conception 6
+8. Modale d’exécution — trois options (référence
+visuelle)
+Pour chaque point, trois boutons horizontaux ; une seule réponse sélectionnable. Un second toucher peut retirer la
+sélection. Les points sans choix restent « non renseignés », distincts de chacune des trois options.
+
+===== PAGE 7 =====
+
+LING  •  Liste de pointage simple  •  Synthèse de conception 7
+9. Rapport d’exécution et historique
+Rapport individuel, généré après chaque pointage
+• Date effective de l’exécution (distincte de l’horodatage technique), auteur et nom de la Ling.
+• Nombre total de points, nombre renseigné et nombre non renseigné.
+• Coche simple : nombre cochés / non cochés et taux de réalisation.
+• Trois options : effectifs et pourcentages par option, en conservant les intitulés personnalisés.
+• Liste détaillée des points avec réponse, remarques et commentaire général.
+• Évolution par rapport à l’occurrence précédente ; appréciation seulement si règle de calcul définie.
+• Actions : corriger avant validation, puis « Envoyer le rapport ».
+Historique et dashboard
+Une ligne par occurrence, consultable individuellement. Filtrer par période ; afficher les courbes
+d’évolution et l’historique d’un point précis. Les résultats historiques restent figés si la checklist est
+modifiée ultérieurement.
+Exemple cohérent — coche simple
+Points prévus Cochés Non cochés Taux
+8 5 3 62,5 %
+Formule : taux = nombre de points cochés ÷ nombre total de points × 100. Moyenne = moyenne des
+taux des occurrences ; meilleure valeur = maximum ; évolution = dernier taux moins taux précédent, en
+points de pourcentage.
+Exemple cohérent — trois options
+Non OK Moyen OK Non renseignés
+2 (25 %) 1 (12,5 %) 5 (62,5 %) 0
+Les pourcentages ci-dessus représentent la répartition sur huit points, pas une note de performance.
+Aucun score 82 % ne peut être affirmé sans convention de valorisation des options.
+
+===== PAGE 8 =====
+
+LING  •  Liste de pointage simple  •  Synthèse de conception 8
+10. Règles de fonctionnement à transmettre au
+développeur
+ID Règle
+LP-01 Une Ling = une liste de points réutilisable ; chaque exécution est une occurrence datée.
+LP-02 La touche Entrée ajoute immédiatement le point et prépare le suivant.
+LP-03 Le collage et la photo passent par un aperçu corrigible avant insertion.
+LP-04 Le mode et les trois intitulés libres se règlent dans Paramètres.
+LP-05 Un point = au plus une réponse par occurrence.
+LP-06 Les points non renseignés sont distingués des réponses négatives en mode trois options.
+LP-07 Les groupes de présentation ne sont jamais comptés comme points.
+LP-08 Chaque rapport conserve ses points, libellés, options et résultats historiques.
+LP-09 Le dashboard découle des occurrences validées, jamais de valeurs de démonstration.
+LP-10 Un score global à trois options exige une formule et une orientation explicitement validées.
+11. Décisions restant à valider
+• Score à trois options : conserver uniquement la répartition, ou activer un indicateur global selon une
+règle standard explicite ?
+• Pointage incomplet : autoriser l’envoi avec points non renseignés, ou exiger une confirmation ?
+• Changement des options : conserver les anciennes options dans les rapports (recommandé) et
+appliquer les nouvelles seulement aux occurrences futures.
+• Organisation : groupes facultatifs et une seule liste par Ling dans la première version, ou plusieurs
+listes internes ?
+Décision de conception recommandée : l’expérience de base ne demande que le nom de la Ling et la
+saisie des points. Les réglages restent disponibles mais discrets. La saisie est instantanée, le pointage se
+fait en un geste, le reporting est automatique.
+Base documentaire : spécification Ling fournie (définition du pointage simple et du pointage calculé), échanges de
+conception et quatre maquettes transmises. Les propositions et décisions en attente sont signalées comme telles.

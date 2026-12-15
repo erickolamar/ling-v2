@@ -1,0 +1,421 @@
+
+
+===== PAGE 1 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 1
+LING GROUPES
+Spécification fonctionnelle, UX/UI et technique
+Pour DeepSeek Harness
+Vision
+Un membre sait ce qu’il accepte, ce qu’il doit exécuter et quand rendre compte. Un
+superviseur voit les résultats, la discipline d’envoi et les situations qui demandent une
+intervention. Les mêmes données alimentent plusieurs modèles de rapports et de tableaux
+de bord.
+01 · Inviter et
+comprendre 02 · S’engager 03 · Attendre / démarrer 04 · Exécuter et envoyer 05 · Superviser et partager
+Version de cadrage • 27 novembre 2026
+Document de conception : exemples chiffrés illustratifs. Les paramètres non décidés sont
+signalés comme propositions à valider. Conserver la charte Ling et le principe « Réussir tout
+simplement ».
+
+===== PAGE 2 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 2
+01 — Objectifs et invariants
+Le groupe est une couche collaborative au-dessus des Ling existantes. Il ne remplace ni leurs
+six composantes ni leur moteur de calcul. Le même groupe peut exploiter une Ling individuelle,
+une Ling partagée ou une combinaison de Ling.
+Invariant Règle de développement
+Six composantes Description, paramètres spécifiques, exécution, rapport d’exécution,
+Dashboard, historique.
+Canevas rapport Fait dans cette exécution ; cumul ; rythme/écart ; détail ; observation.
+Deux mesures Performance d’exécution et discipline de transmission des rapports sont
+distinctes.
+Source unique Une exécution appartient à sa Ling source ; aucune duplication dans les
+combinaisons.
+Focus mobile Trois informations prioritaires par écran ; détails, modèles et actions sur
+demande.
+Permissions L’accès aux rapports dépend du rôle et du consentement explicite du membre.
+Prérequis impératif
+Avant d’implémenter les groupes, auditer les rapports d’exécution de tous les types de
+Ling, corriger les manques du canevas standard, puis vérifier les consolidations homogènes
+et hétérogènes. Ne pas construire les groupes sur un reporting individuel incohérent.
+Règle d’affichage
+La première vue répond à trois questions : où en est-on ? Les rapports attendus ont-ils été
+reçus ? Qui a besoin d’attention ? Le reste se déroule par tap, modal ou page de détail.
+
+===== PAGE 3 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 3
+02 — Les quatre modes collaboratifs
+Mode Données et responsabilité Exemple
+Ling partagée Même modèle et objectif ; suivi et rapports
+séparés pour chaque membre.
+Club de lecture : 300 pages
+par personne.
+Combinaison
+collaborative
+Plusieurs Ling, chacune affectée à un ou
+plusieurs responsables.
+Conférence : communication,
+budget, logistique.
+Supervision
+individuelle
+Une Ling envoyée à une personne qui accepte
+les règles et le partage.
+Coach → lecture quotidienne
+de Paul.
+Contribution
+collective
+Les contributions compatibles alimentent un
+même objectif commun.
+Équipe : 1 000 ventes
+cumulées.
+Ne jamais confondre les deux modèles de somme
+Club de lecture : 10 membres × 300 pages = 3 000 pages d’objectifs individuels. La somme de
+pages est un indicateur collectif descriptif ; chaque membre reste évalué sur 300 pages.
+Ventes : 700 ventes sur un objectif commun de 1 000 est une véritable contribution collective.
+Combinaison homogène / hétérogène
+Homogène : empiler les enregistrements compatibles et recalculer les indicateurs à partir des
+données. Hétérogène : afficher les résultats propres à chaque Ling, avec une synthèse de
+discipline et de respect des engagements ; ne jamais additionner pages, minutes, FCFA ou
+pourcentages.
+
+===== PAGE 4 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 4
+03 — Paramétrage par le superviseur
+Création guidée : choisir le mode → sélectionner ou créer la Ling / combinaison → définir les
+membres et objectifs → programmer exécutions et rapports → régler la visibilité et la
+compétition → publier l’invitation.
+Bloc Champs / comportements
+Groupe Nom, description, responsable, début, fin, fuseau horaire, règles de participation.
+Ling Type, valeur, unité, objectif commun ou individuel, membres affectés,
+autorisations.
+Exécution Fréquence, jours, créneau éventuel, exceptions, report, suspension.
+Reporting Fréquence, ouverture, heure limite, tolérance, délai final après clôture, rappels.
+Discipline Rapport exigé même si non fait ? justification obligatoire ? politique de correction ?
+Visibilité Qui voit les rapports, observations, classements, comparaisons et commentaires ?
+Partage Modèles favoris, fréquence de synthèse, destinataires et validation éventuelle.
+Exemple — Club de lecture
+Du 1er au 30 décembre 2026 • 300 pages par membre • lecture quotidienne • rapport
+chaque jour avant 21 h • tolérance jusqu’à 22 h • heure locale du groupe affichée et
+convertie pour chaque membre.
+Les horaires peuvent être globaux ou propres à une Ling / un membre. Les dérogations doivent
+être explicites, horodatées et non rétroactives.
+
+===== PAGE 5 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 5
+04 — Obligations et statut des rapports
+Une obligation de reporting correspond à un membre, une Ling ou combinaison, une
+occurrence/période et une échéance. Plusieurs exécutions peuvent être regroupées dans un
+rapport quotidien si le paramétrage l’autorise.
+Statut Condition
+À venir Obligation créée, fenêtre de transmission non ouverte.
+Attendu Fenêtre ouverte, rapport non encore reçu.
+Envoyé à temps Réception au plus tard à l’heure limite.
+En tolérance Après l’heure limite, au plus tard à la fin de tolérance.
+Envoyé en retard Après la tolérance ; garder l’heure réelle.
+Non envoyé Aucun rapport à la date de constat / clôture définie.
+Exempté Obligation annulée avec motif et auteur autorisé.
+Indicateurs sans ambiguïté
+Taux d’envoi = rapports reçus / rapports exigibles. Ponctualité stricte = rapports reçus à temps
+/ rapports exigibles. Taux de réalisation = occurrences exécutées / occurrences prévues et
+exigibles. Les exemptions sont retirées du dénominateur. Les obligations futures ne sont
+jamais comptées comme manquantes.
+Cas limite
+Un rapport transmis pendant la tolérance est « reçu », mais pas « à temps » dans la
+ponctualité stricte. Les données doivent conserver les horodatages de réalisation, de
+création, de soumission et de correction. Un rapport corrigé ne perd pas son historique.
+
+===== PAGE 6 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 6
+05 — Canevas universel du rapport
+Tous les modèles utilisent les cinq composantes standards de Ling. Le volet discipline enrichit
+le rapport, sans remplacer la mesure de performance.
+Rubrique Ling partagée Combinaison hétérogène
+1 · Réalisé 20 pages lues aujourd’hui. 3 réalisations, chacune avec sa valeur.
+2 · Total 180 / 300 pages. Cumul propre à chaque Ling ; exécutions
+exigibles si pertinent.
+3 · Rythme En avance de 30 pages sur la
+trajectoire prévue.
+2 Ling dans le rythme, 1 en retard.
+4 · Détail Pages 161–180, séances et rapports
+sources.
+Responsable, Ling, valeur, rapport et
+statut.
+5 · Observation Commentaire du lecteur / superviseur
+distinct.
+Synthèse des difficultés et observations
+autorisées.
+Exemple illustré — Rapport quotidien du club
+Mesure Résultat
+Fait aujourd’hui 150 pages lues par les membres
+Cumul 850 pages / 3 000 pages d’objectifs individuels
+Rythme 7 membres à l’heure ou en avance ; 3 en retard
+Reporting 8 reçus / 10 exigibles ; 7 à temps ; 1 en tolérance ; 2 manquants
+Détails Tableau des membres → accès à chaque rapport
+Observation Deux difficultés de disponibilité signalées
+Les exemples de chiffres ne doivent pas être intégrés comme valeurs codées en dur. Le calcul du rythme
+dépend des calendriers et objectifs réellement paramétrés.
+
+===== PAGE 7 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 7
+06 — Six modèles de rapports partageables
+Modèle Lecture principale Destinataires / usage
+Essentiel Réalisé, cumul, rythme, discipline en une vue. Membre ou groupe : quotidien.
+Individuel détaillé Résultats, exécutions, régularité,
+commentaires.
+Membre et superviseur :
+coaching.
+Collectif Contributions et résultats du groupe ;
+reporting reçu/manquant.
+Équipe : bilan périodique.
+Comparatif Deux ou plusieurs membres, mêmes périodes
+et indicateurs.
+Responsable : analyse.
+Compétition Classement performance, discipline ou
+progression.
+Club : challenge facultatif.
+Supervision Retards, rapports manquants, difficultés,
+interventions.
+Responsable : pilotage par
+exception.
+Parcours de partage
+Choisir période Choisir modèle Aperçu & confidentialité Partager / publier
+Le superviseur peut choisir plusieurs modèles favoris par groupe et par type de Ling. L’aperçu
+doit montrer les destinataires et les informations exposées. Un partage ne contourne jamais les
+permissions individuelles.
+Comparaison équitable
+Même période, mêmes unités et règles connues. Pour des objectifs différents, comparer le
+pourcentage d’atteinte ou le respect du programme plutôt que les valeurs brutes. Un
+classement « progression » utilise une période de référence explicitée. Ne pas imposer la
+compétition.
+
+===== PAGE 8 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 8
+07 — Dashboards selon le rôle
+Membre — trois informations prioritaires
+Carte Exemple
+Ma progression 150 / 300 pages • 50 %
+Mon rythme En retard de 20 pages
+Mon prochain rapport Aujourd’hui, avant 21 h • statut : attendu
+Action principale : Exécuter. Après exécution : Envoyer mon rapport. La réception et l’heure
+d’envoi sont visibles. Le membre accède à son historique et aux règles acceptées.
+Superviseur — vue focus
+Carte Exemple
+Performance 7 membres dans le rythme ou en avance
+Reporting 8 rapports reçus sur 10 attendus
+Mon attention 3 situations à examiner
+Chaque carte ouvre un niveau de détail : membres, rapports, retards, évolution, comparaison,
+classement. La vue « Mon attention » privilégie les exceptions : retard chiffré, obligation
+manquante, difficulté déclarée, absence sur des jours exigibles.
+Cycle d’intervention
+Détecter une exception Ouvrir le rapport source Commenter / relancer Tracer la réponse
+Éviter le faux signal
+Une absence pendant une suspension ou un jour non programmé ne déclenche pas une
+alerte de non-exécution. Les alertes doivent préciser la règle qui les a déclenchées et
+pouvoir être marquées comme traitées.
+
+===== PAGE 9 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 9
+08 — Invitation par lien token sécurisé
+Lien reçu Présentation du défi Compréhension progressive Identification & accord Adhésion confirmée
+Le token donne accès à la présentation de l’invitation sans accorder automatiquement les
+droits de membre. Il est opaque, imprévisible, vérifié côté serveur, révocable et
+éventuellement limité dans le temps et en nombre d’utilisations.
+Propriété Comportement
+Jeton Aléatoire ; ne pas inclure identité ou privilèges en clair.
+État Actif, expiré, révoqué, quota atteint, déjà utilisé.
+Accès Lecture de la présentation publique de l’engagement ; authentification avant
+adhésion.
+Sécurité Validation serveur, contrôles d’autorisation, limitation d’abus et journalisation.
+Expérience Si compte absent, créer / connecter puis revenir à l’étape d’acceptation.
+Confidentialité Aucune donnée privée d’autres membres visible avant autorisation.
+Écrans d’erreur utiles
+Lien expiré : expliquer et proposer de demander une nouvelle invitation. Lien révoqué :
+expliquer sans divulguer d’informations. Déjà membre : ouvrir directement son espace. Refus :
+quitter sans obligation.
+
+===== PAGE 10 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 10
+09 — Adhésion mobile en six étapes
+Étape Écran focus Action
+1.
+Découvrir
+Nom du groupe, objectif en une phrase, dates. Découvrir mon
+engagement
+2. Objectif 300 pages en 30 jours ; rythme moyen indicatif. Continuer
+3.
+Exécution
+Comment saisir les pages ; mini aperçu non enregistré. Compris
+4.
+Reporting
+Canevas de rapport ; avant 21 h ; tolérance 22 h. Continuer
+5.
+Discipline
+Objectif, fréquence, horaire ; lien « Toutes les règles ». Je comprends
+6. Engage
+ment
+Récapitulatif complet, partage de données, acceptation
+explicite.
+Je m’engage
+Principes UX
+Une question ou décision par écran ; barre de progression discrète (ex. 3/6) ; bouton retour ;
+grandes zones tactiles ; pas de défilement de conditions interminables. Les règles complètes
+restent consultables avant acceptation. L’utilisateur peut refuser sans pénalité.
+Contrat d’engagement versionné
+Conserver l’identité, la Ling et le groupe, les objectifs, le calendrier, les heures, les règles
+de partage, la version acceptée et la date d’acceptation. Toute modification substantielle
+est notifiée et peut nécessiter un nouvel accord ; pas d’application rétroactive silencieuse.
+
+===== PAGE 11 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 11
+10 — Avant, pendant et après le défi
+Avant le début : remplacer le Dashboard
+ÉCRAN PRÉ-DÉMARRAGE
+CLUB DE LECTURE
+03 j : 12 h : 45 min : 20 sObjectif : 300 pages • Début : 1er décembre • Premier rapport : avant 21 h
+Action : Revoir mon engagement
+Avant le départ, ne pas afficher de classements vides, de graphiques à zéro ou d’alertes de
+retard. Le compte à rebours doit utiliser le fuseau de l’événement, avec heure locale
+clairement présentée.
+Pendant : exécuter puis rendre compte
+Ouvrir sa Ling Enregistrer l’exécution Voir le rapport standard Envoyer le rapport
+L’exécution et la soumission du rapport sont deux événements distincts. Le membre voit
+l’échéance, le statut, les rappels et le dernier accusé de réception.
+Après la fin : bilan et clôture
+Afficher progression finale, rythme final, taux d’envoi, ponctualité et historique. Séparer la date
+de fin des exécutions de la dernière date autorisée pour transmettre ou corriger les rapports.
+Après clôture, préserver les rapports et l’audit.
+
+===== PAGE 12 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 12
+11 — Modèle de données et services
+Entité Champs / responsabilité
+Group id, nom, mode, dates, fuseau, statut, propriétaire.
+Membership group_id, user_id, rôle, état, dates, consentement.
+Assignment group_id, ling_id, membre(s), objectif applicable.
+CommitmentVersion règles, objectifs, horaires, permissions, version, accepté_le.
+ReportingSchedule récurrence, ouverture, limite, tolérance, exceptions.
+ReportingObligation membre, Ling, occurrence, exigible, échéances, exemption.
+Execution référence source Ling, valeur, unité, date de réalisation.
+ReportSubmission obligation, source(s), contenu, submitted_at, statut, version.
+ReportTemplate type, modèle, configuration, audience, favori.
+Invitation hash token, groupe, rôle, expiration, quota, révocation.
+SupervisorAction rapport, type action, auteur, date, statut.
+Les entités sont des propositions logiques à adapter au schéma existant ; ne pas créer de
+doublons si des tables et services équivalents existent.
+Services attendus
+Générateur d’obligations à partir du calendrier ; évaluateur des statuts de soumission ;
+agrégateur de performance ; agrégateur de discipline ; moteur de modèles ; service
+d’invitations ; contrôleur de permissions ; notifications ; journal d’audit.
+
+===== PAGE 13 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 13
+12 — Règles métier délicates
+Situation Décision attendue
+Membre rejoint en cours
+de route
+Définir obligations à partir de sa date d’effet ; ne pas compter les jours
+antérieurs par défaut.
+Rapport « rien fait » Rapport valable si le superviseur exige une justification ; distinguer
+absence d’exécution et absence de rapport.
+Rapport multiple Un seul rapport actif par obligation ; conserver versions/corrections et
+historique.
+Plusieurs Ling dans une
+combinaison
+Éviter le double comptage des exécutions sources ; l’obligation peut
+porter sur chaque Ling ou sur une synthèse.
+Retard et tolérance Calculer sur les échéances stockées avec fuseau ; ne pas requalifier
+rétroactivement sans trace.
+Suspension / exemption Conserver motif, dates, auteur ; ajuster le dénominateur.
+Suppression de groupe Politique d’archivage et de rétention ; ne pas effacer les Ling sources.
+Rapport privé Pas de fuite via classement, export, aperçu ou lien partagé.
+Question de conception à arbitrer
+Le superviseur doit choisir si l’obligation de rapport porte sur chaque exécution, sur une
+journée, ou sur un lot d’exécutions. Le modèle de données doit gérer les trois sans imposer une
+seule fréquence.
+
+===== PAGE 14 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 14
+13 — Développement en passes pour DeepSeek
+Harness
+Passe Travail et validation
+0 · Audit Inventorier types Ling, rapports, combinaisons, authentification, rôles, horaires,
+composants mobiles. Cartographier l’existant et les écarts.
+1 · Fondations Corriger les rapports individuels selon le canevas, valider calculs et historiques,
+stabiliser consolidation homogène/hétérogène.
+2 · Groupe
+minimal
+Groupe, membres, affectations, Ling partagée, rapports individuels, Dashboard
+simple.
+3 · Discipline Calendrier, heures limites, tolérance, obligations, statuts, indicateurs, rappels.
+4 · Invitation Token sécurisé, six écrans, engagement versionné, compte à rebours.
+5 · Rapports Six modèles, comparaisons, compétition facultative, partage, confidentialité.
+6 · Supervision Vue Mon attention, interventions, historique, optimisation et tests complets.
+Livrable à chaque passe
+Code intégré dans l’application existante, migrations réversibles si nécessaires, tests
+automatisés, captures mobile, note de changements et points restant à valider. Ne pas
+réécrire l’application ni changer la charte sans nécessité.
+
+===== PAGE 15 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 15
+14 — Scénarios de recette obligatoires
+Test Résultat attendu
+Club : 10 membres / 300 pages Chacun a sa progression ; somme collective descriptive
+clairement étiquetée.
+8 rapports reçus sur 10 Taux d’envoi 80 %, avec ponctualité distincte.
+7 à temps, 1 en tolérance Ponctualité stricte 70 % ; 1 en tolérance ; 2 manquants.
+Rapport reçu après échéance Statut retard, horodatage réel, historique conservé.
+Jour exempté Exclu des obligations exigibles et des alertes.
+Combinaison mixte Pas d’addition de pages, minutes et FCFA.
+Membre rejoint tardivement Pas de faux manquants avant son adhésion.
+Lien expiré ou révoqué Aucun accès membre ; message compréhensible.
+Avant date de début Grand compte à rebours ; pas de Dashboard vide.
+Superviseur sans permission Aucun accès aux observations privées.
+Suppression de combinaison Ling et exécutions sources intactes.
+Modification des règles Version et consentement conservés ; pas de rétroactivité
+silencieuse.
+Critères de sortie
+Tests de calcul et de permissions réussis ; aucune régression sur les Ling individuelles ;
+interfaces lisibles sur mobile ; invitation utilisable de bout en bout ; rapports individuels,
+collectifs et de supervision cohérents avec les mêmes données sources.
+
+===== PAGE 16 =====
+
+LING • Groupes & supervision • Spécification DeepSeek Harness 16
+15 — Instructions finales à DeepSeek Harness
+1. Commencer par un audit réel du dépôt et une cartographie des fonctionnalités existantes.
+Ne jamais supposer qu’un module est absent sans vérification.
+2. Corriger et valider les rapports d’exécution de tous les types de Ling avant d’intégrer les
+groupes. Le standard de cinq composantes est non négociable.
+3. Réutiliser le moteur des combinaisons : homogène = empilement compatible ; hétérogène =
+valeurs séparées. Ne pas inventer de score global.
+4. Développer une seule source de données, avec des vues adaptées au membre, au
+superviseur et au groupe. Respecter les droits et la traçabilité.
+5. Implémenter les obligations de reporting et les horaires configurables avant les classements,
+car la discipline doit être calculée de manière fiable.
+6. Concevoir l’adhésion token comme un engagement explicite, progressif et sécurisé. Avant le
+démarrage, privilégier le compte à rebours.
+7. Livrer les six modèles de rapports et les dashboards comme des présentations configurables
+des mêmes faits ; ne pas dupliquer la logique de calcul dans chaque écran.
+8. Après chaque passe : exécuter les tests, fournir les captures des écrans et demander
+validation des décisions métier encore ouvertes.
+Résultat attendu
+Ling doit permettre à chaque participant de comprendre son engagement, d’exécuter et de
+rendre compte au bon moment ; et à chaque superviseur de voir immédiatement la
+performance, la discipline de reporting et les actions à entreprendre. Simplicité au premier
+niveau, profondeur à la demande.
+LING — Réussir tout simplement.

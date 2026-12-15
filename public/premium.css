@@ -1,0 +1,77 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+/* Ling — couche premium Or & Nuit.
+   Adaptateur léger du socle F4/JYO : fond, typographie, focus et sélection.
+   Les composants React Native gardent leurs styles ; ce fichier ne pose que
+   l'ambiance globale et les détails web. */
+
+:root {
+  --ling-canvas: #03121f;
+  --ling-card: #0c2030;
+  --ling-raised: #142c3c;
+  --ling-header: #04121e;
+  --ling-ink: #f6f5f1;
+  --ling-soft: #c6d0da;
+  --ling-muted: #96a9b8;
+  --ling-line: rgba(255, 255, 255, 0.13);
+  --ling-gold: #f1c777;
+  --ling-gold-bright: #f8d88e;
+  --ling-gold-soft: #302b22;
+  --ling-positive: #69d6a6;
+  --ling-negative: #ff929e;
+}
+
+html,
+body,
+#root {
+  background: var(--ling-canvas) !important;
+  color: var(--ling-ink);
+  font-family: Inter, "SF Pro Text", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  overscroll-behavior: none;
+}
+
+::selection {
+  background: rgba(241, 199, 119, 0.28);
+  color: #fffaf0;
+}
+
+*:focus-visible {
+  outline: 1.5px solid var(--ling-gold);
+  outline-offset: 2px;
+}
+
+input,
+textarea,
+button,
+[role="button"] {
+  font-family: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--ling-muted);
+}
+
+/* Les cartes premium privilégient le contour fin à l'ombre. */
+[data-ling-premium="card"] {
+  border: 1px solid var(--ling-line);
+  box-shadow: none;
+}
+/* Le fond de connexion Expo conserve parfois la largeur intrinsèque du JPEG. */
+#root :is(div, img):is(
+  [src*="/fond-ling."],
+  :has(> img[src*="/fond-ling."]),
+  :has(> div > img[src*="/fond-ling."])
+) {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+

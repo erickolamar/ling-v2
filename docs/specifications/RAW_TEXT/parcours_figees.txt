@@ -1,0 +1,427 @@
+
+===== PAGE 1 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 1
+PRO VERSETS+
+MON PARCOURS — LE JEU DANS LE
+JEU
+Cahier de référence visuelle et spécifications techniques
+impératives
+Version figée • 30 novembre 2026 • PC + mobile • © bnk+
+Ce document est une contrainte contractuelle de réalisation : les captures reproduites sont les références
+de design obligatoires. Le développeur doit recréer les interfaces à l’identique dans leur composition,
+couleurs, typographie, proportions, cartes, boutons, emblèmes, paysages, lumières et hiérarchie visuelle.
+Les données affichées dans les captures sont des exemples et doivent être dynamiques.
+Le module Parcours constitue un jeu de progression à part entière, intégré aux jeux bibliques : il possède
+ses étapes, ses règles de progression, ses récompenses, ses événements, ses animations, son historique,
+ses aides et sa navigation. Il n’est pas un simple tableau de statistiques.
+Portée
+• Parcours PC panoramique et parcours mobile vertical distincts.
+• Écrans connexes : fiche de tribu, résultat, déblocage, descente, explication des étoiles, évolution,
+récompenses, aide, état final Juda.
+• État d’une tribu verrouillée : modale contextuelle conforme à la même charte.
+• Les références visuelles prévalent pour l’apparence ; les règles métier validées prévalent sur les chiffres
+fictifs des images.
+Contrainte de non-cassure
+Aucune fenêtre déclenchée depuis Parcours ne doit basculer vers un design générique, une typographie
+étrangère, un fond blanc non prévu, une liste brute ou un formulaire encombré. Chaque modale, écran
+d’attente, erreur, chargement, confirmation, détail ou retour doit prolonger l’univers bleu nuit / or, avec le
+même langage de cartes et de boutons.
+===== PAGE 2 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 2
+01 — Référentiel fonctionnel figé
+1. Ruben — Commencement. Chaque champion commence quelque part.
+2. Siméon — Persévérance. Continue, chaque effort compte !
+3. Lévi — Progression. Tu avances, continue de progresser !
+4. Benjamin — Courage. Ose relever de nouveaux défis !
+5. Gad — Détermination. Ne renonce pas, avance avec détermination !
+6. Aser — Croissance. Chaque jour, tu deviens meilleur !
+7. Nephtali — Agilité. Ta connaissance devient plus rapide !
+8. Issacar — Compréhension. Tu comprends de mieux en mieux la Parole !
+9. Zabulon — Exploration. Découvre encore les richesses des Écritures !
+10. Dan — Discernement. Apprends à reconnaître et comprendre la vérité !
+11. Joseph — Sagesse et maturité. Ta connaissance grandit en sagesse !
+12. Juda — Maîtrise. Tu as atteint la maîtrise. Continue à entretenir tes connaissances !
+Ordre pédagogique du jeu, et non ordre canonique imposé par la Bible. Juda = niveau
+12 et « Maîtrise », jamais « maîtrise suprême ». Le numéro, le nom, l’emblème, la
+signification et le message sont associés à un identifiant unique réutilisé partout.
+Moteur de parcours
+• Une partie comporte 5 questions, jusqu’à 20 points chacune, score maximum 100 ; les étoiles et bonus
+utilisent le barème de jeu déjà validé.
+• Le barème définitif est centralisé et versionné : seuils de 12 niveaux, étoiles de partie, bonus, montée,
+protection de montée, pénalités de descente et conditions de récupération. Ne pas déduire les règles des
+nombres décoratifs affichés dans les images.
+• Chaque mouvement d’étoiles est journalisé, horodaté, traçable, non dupliqué et associé à une activité et
+un compte.
+• Les récompenses de collection restent acquises après une descente ; le niveau courant et les étoiles
+peuvent varier.
+===== PAGE 3 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 3
+02 — Accueil du parcours PC
+RÉFÉRENCE VISUELLE FIGÉE — image à reproduire, non à réinventer.
+
+===== PAGE 4 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 4
+02 — Accueil du parcours PC — fiche d’implémentation
+Rôle : Carte panoramique jouable : vue d’ensemble de la route des 12 tribus.
+Composition et reproduction
+• Conserver le bandeau de titre, la navigation latérale, le paysage montagneux, la route dorée et les
+médaillons reliés.
+• Présenter les niveaux 1 à 12 dans l’ordre figé ; Juda et son lion couronné terminent le chemin.
+• Barre inférieure persistante : tribu actuelle, étoiles, progression, action « Continuer mon parcours ».
+Comportements et interactions
+• Cliquer sur un médaillon ouvre sa fiche ; une tribu verrouillée reste consultable sans autoriser le jeu de
+ce niveau.
+• La route et les données se synchronisent avec le compte actif.
+Fenêtres connexes et continuité visuelle
+• La fiche de tribu s’ouvre comme panneau/modal cohérent ; retour exact à la même position.
+• Aide, résultats, récompenses et statistiques réutilisent les mêmes composants visuels que sur mobile,
+adaptés à la largeur PC.
+Effets et transitions
+• Chemin déjà franchi lumineux ; tribu actuelle mise en évidence ; futures tribus atténuées.
+Critères de recette
+• Ordre 1–12 et libellés vérifiés ; aucun niveau 12 autre que Juda.
+===== PAGE 5 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 5
+03 — Accueil mobile : état courant Lévi
+RÉFÉRENCE VISUELLE FIGÉE — image à reproduire, non à réinventer.
+
+===== PAGE 6 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 6
+03 — Accueil mobile : état courant Lévi — fiche
+d’implémentation
+Rôle : Écran d’accueil mobile officiel, référence prioritaire : NE PAS remplacer par une autre variante.
+Composition et reproduction
+• Reproduire l’en-tête, la grande carte Lévi, le compteur 185 étoiles, la barre 185/220, le chemin vertical à
+gauche et les cartes à droite.
+• Conserver « Ma prochaine étape », « Mon activité », « Mes récompenses », bouton doré JOUER et
+navigation basse à quatre onglets.
+• La signification « Progression » et son encouragement s’insèrent discrètement dans la carte de la tribu,
+comme dans la variante validée, sans redistribuer les blocs.
+Comportements et interactions
+• Ouvrir centré sur la tribu actuelle ; faire défiler le chemin vers les niveaux précédents/suivants.
+• Toucher étoiles, activité, récompenses, progression ou tribu ouvre la fenêtre contextuelle
+correspondante.
+• JOUER lance une partie du parcours avec la difficulté prévue par le niveau courant.
+Fenêtres connexes et continuité visuelle
+• Modales en surimpression du même écran ; arrière-plan conservé/flouté ; fermeture = retour au même
+scroll.
+• Les options avancées sont dissimulées dans les modales et jamais ajoutées en vrac sur l’accueil.
+Effets et transitions
+• Étoiles et barre évoluent par animation de décompte ; pas d’animation bloquante.
+Critères de recette
+• Trois informations dominantes : position, étoiles, prochaine étape ; bouton JOUER immédiatement
+visible.
+===== PAGE 7 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 7
+04 — Accueil mobile : parcours terminé Juda
+RÉFÉRENCE VISUELLE FIGÉE — image à reproduire, non à réinventer.
+
+===== PAGE 8 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 8
+04 — Accueil mobile : parcours terminé Juda — fiche
+d’implémentation
+Rôle : État du même accueil lorsque le joueur atteint Juda, niveau 12.
+Composition et reproduction
+• Garder la même grille et navigation que l’accueil mobile Lévi.
+• Remplacer la carte centrale par Juda, lion couronné, « Maîtrise », niveau 12/12, progression achevée.
+• Conserver activité, récompenses, historique et bouton de jeu (« Rejouer » / entraînement).
+Comportements et interactions
+• Juda n’arrête pas les entraînements : le joueur peut continuer à jouer, entretenir ses connaissances et
+améliorer ses records.
+• Les niveaux antérieurs restent consultables.
+Fenêtres connexes et continuité visuelle
+• L’écran est un état du composant principal, pas une seconde application ni une nouvelle navigation.
+Effets et transitions
+• Animation de réussite à la première arrivée ; ensuite retour normal sans rejouer la célébration à chaque
+visite.
+Critères de recette
+• Aucune mention « maîtrise suprême » ; aucun niveau supérieur au 12 créé implicitement.
+===== PAGE 9 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 9
+05 — Fiche d’une tribu
+RÉFÉRENCE VISUELLE FIGÉE — image à reproduire, non à réinventer.
+
+===== PAGE 10 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 10
+05 — Fiche d’une tribu — fiche d’implémentation
+Rôle : Fiche détaillée d’une étape, ouverte depuis le chemin ou la collection.
+Composition et reproduction
+• Conserver le grand emblème, la bannière, la signification et le message d’encouragement.
+• Titre exact du bloc explicatif : « Ce que représente le niveau » ; conserver le paragraphe de sens
+pédagogique.
+• Maintenir la barre de progression, le bloc récompenses et les deux boutons du bas.
+Comportements et interactions
+• Le contenu change selon la tribu ; une tribu verrouillée affiche son seuil, ses étoiles manquantes et
+l’action d’entraînement appropriée.
+• « Jouer maintenant » ouvre une partie éligible ; « Découvrir les versets » montre les passages associés
+au palier de difficulté, pas des versets artificiellement attribués à la tribu.
+Fenêtres connexes et continuité visuelle
+• Détails de barème, historique, explication et choix de jeu s’ouvrent en modales bleu/or de même famille.
+• Retour sur le médaillon initial du parcours.
+Effets et transitions
+• Ouverture en fondu/translation courte ; l’emblème garde son identité graphique.
+Critères de recette
+• Titre « niveau » et non « tribu » dans le bloc explicatif ; chiffres issus du moteur.
+===== PAGE 11 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 11
+06 — Résultat de partie
+RÉFÉRENCE VISUELLE FIGÉE — image à reproduire, non à réinventer.
+
+===== PAGE 12 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 12
+06 — Résultat de partie — fiche d’implémentation
+Rôle : Moment de récompense après cinq questions ; relie le jeu biblique au jeu Parcours.
+Composition et reproduction
+• Conserver le score principal, les trois étoiles, le détail des bonus, le mini-récapitulatif de parcours et les
+actions.
+• Ne pas convertir la fenêtre en simple alerte ou toast.
+Comportements et interactions
+• Score sur 100 ; afficher gains/pertes réels, bonus de régularité/progression, étoiles nettes et nouveau
+solde.
+• Chaque bonus ouvre « Comment ce montant a-t-il été calculé ? » ; continuer mène au parcours, rejouer
+relance le mode.
+Fenêtres connexes et continuité visuelle
+• En cas de seuil atteint, enchaîner vers déblocage ; en cas de rétrogradation, vers descente ; sinon retour
+au parcours.
+• La modale de calcul reprend le même cadre et les mêmes boutons.
+Effets et transitions
+• Décompte de 0 au score ; apparition séquentielle des étoiles ; vol discret vers compteur ; barre
+actualisée.
+Critères de recette
+• Aucune double récompense sur rafraîchissement ou reconnexion ; animation facultative sans changer le
+calcul.
+===== PAGE 13 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 13
+07 — Nouvelle tribu débloquée
+RÉFÉRENCE VISUELLE FIGÉE — image à reproduire, non à réinventer.
+
+===== PAGE 14 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 14
+07 — Nouvelle tribu débloquée — fiche d’implémentation
+Rôle : Célébration immersive de montée de niveau.
+Composition et reproduction
+• Reproduire bannière, paysage, grand emblème, nom, niveau, bonus et boutons.
+• Adapter automatiquement l’emblème et la signification à la tribu réellement atteinte.
+Comportements et interactions
+• Déclenchement uniquement après validation serveur du franchissement ; bonus de montée appliqué une
+seule fois.
+• « Commencer ce niveau » lance la prochaine étape ; « Voir mon parcours » revient sur le médaillon
+débloqué.
+Fenêtres connexes et continuité visuelle
+• Une fiche explicative du bonus peut être ouverte sans changer le design.
+Effets et transitions
+• Chemin lumineux, disparition du cadenas, révélation de l’emblème, décompte bonus, message
+d’encouragement ; durée courte et option ignorer.
+Critères de recette
+• Pas de bonus attribué à chaque simple ouverture de l’écran.
+===== PAGE 15 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 15
+08 — Descente de niveau
+RÉFÉRENCE VISUELLE FIGÉE — image à reproduire, non à réinventer.
+
+===== PAGE 16 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 16
+08 — Descente de niveau — fiche d’implémentation
+Rôle : Événement de recul du parcours, explicatif et encourageant.
+Composition et reproduction
+• Conserver la flèche descendante entre emblèmes, les trois chiffres, le message et les deux actions.
+• Ton positif et digne, sans punition visuelle agressive.
+Comportements et interactions
+• Afficher ancien niveau, nouveau niveau, solde, étoiles nécessaires pour remonter, raison de la pénalité.
+• « Comprendre ma descente » expose l’historique précis du calcul ; « Reprendre l’entraînement » ouvre
+une activité.
+Fenêtres connexes et continuité visuelle
+• Modale de détail : seuil franchi, opérations du journal, pénalité appliquée, conditions de remontée.
+• Collection des emblèmes déjà acquis conservée.
+Effets et transitions
+• Lueur qui s’atténue, retour doux sur le chemin ; aucune animation humiliante.
+Critères de recette
+• Le moteur doit empêcher les oscillations immédiates de niveau selon les règles validées de
+protection/pénalité.
+===== PAGE 17 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 17
+09 — Comment gagner des étoiles ?
+RÉFÉRENCE VISUELLE FIGÉE — image à reproduire, non à réinventer.
+
+===== PAGE 18 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 18
+09 — Comment gagner des étoiles ? — fiche
+d’implémentation
+Rôle : Aide pratique expliquant les trois sources de progression.
+Composition et reproduction
+• Conserver l’étoile principale et les trois cartes Jouer, Être régulier, Progresser.
+• Le grand bouton « GAGNER DES ÉTOILES » reste le point de sortie principal.
+Comportements et interactions
+• Chaque carte ouvre son détail réel : règles, exemples, gains personnels et action.
+• Les valeurs de la maquette sont illustratives ; appliquer le barème central, sans plafonds inventés.
+Fenêtres connexes et continuité visuelle
+• Détail du barème, ma régularité et ma progression s’affichent dans des modales de même style.
+Effets et transitions
+• Étoiles lumineuses, décompte des exemples et retour sans perte du contexte.
+Critères de recette
+• Aucune contradiction entre explications, journal et score de partie.
+===== PAGE 19 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 19
+10 — Mon évolution
+RÉFÉRENCE VISUELLE FIGÉE — image à reproduire, non à réinventer.
+
+===== PAGE 20 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 20
+10 — Mon évolution — fiche d’implémentation
+Rôle : Analyse dynamique de la progression du joueur.
+Composition et reproduction
+• Conserver les trois cartes KPI, la courbe dorée, la projection, le bouton de détail et les actions
+secondaires.
+• Respecter le graphique, ses marges et son fond bleu.
+Comportements et interactions
+• Choix de période par sélecteur/modal ; points de courbe tactiles : date, variation, origine et solde.
+• Projection du délai vers la prochaine tribu seulement si données suffisantes ; signaler « estimation ».
+Fenêtres connexes et continuité visuelle
+• Détail de progression, performances et récompenses reprennent les mêmes en-têtes/cartes/boutons.
+• Aucune donnée fictive si historique absent : état vide cohérent avec invitation à jouer.
+Effets et transitions
+• Courbe dessinée progressivement ; chiffres qui s’actualisent ; réduction des animations possible.
+Critères de recette
+• Recalcul correct après gain, perte, changement de période ou compte.
+===== PAGE 21 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 21
+11 — Mes récompenses
+RÉFÉRENCE VISUELLE FIGÉE — image à reproduire, non à réinventer.
+
+===== PAGE 22 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 22
+11 — Mes récompenses — fiche d’implémentation
+Rôle : Collection permanente des emblèmes des douze tribus.
+Composition et reproduction
+• Conserver coffre lumineux, bannière, grille 4 colonnes × 3 lignes, carte Lévi et bouton final.
+• Ordre exact : Ruben, Siméon, Lévi, Benjamin / Gad, Aser, Nephtali, Issacar / Zabulon, Dan, Joseph, Juda.
+• Chaque emblème affiche son niveau et sa signification ; doré = acquis, halo = actuel, gris = verrouillé.
+Comportements et interactions
+• Toucher un emblème actualise la fiche en bas ; un verrouillé est consultable mais ne donne pas de
+récompense.
+• La date de déblocage, le bonus et le statut viennent du compte actif.
+Fenêtres connexes et continuité visuelle
+• Fiche détaillée et historique des récompenses en modales de même charte.
+• La collection reste acquise même si le niveau courant descend.
+Effets et transitions
+• Révélation lumineuse de l’emblème à la première acquisition seulement.
+Critères de recette
+• Juda est le douzième et dernier emblème ; tous les noms et numéros sont cohérents.
+===== PAGE 23 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 23
+12 — Comprendre mon parcours
+RÉFÉRENCE VISUELLE FIGÉE — image à reproduire, non à réinventer.
+
+===== PAGE 24 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 24
+12 — Comprendre mon parcours — fiche d’implémentation
+Rôle : Aide guidée et ludique, réutilisable à tout moment.
+Composition et reproduction
+• Conserver illustrations et textes des trois principes : traverser 12 tribus, gagner des étoiles, entretenir
+son niveau.
+• Sur mobile, afficher une étape à la fois dans une modale/carrousel ; la référence globale sert de
+composition graphique.
+Comportements et interactions
+• Suivant / Précédent / Fermer ; « Commencer mon parcours » à la dernière étape.
+• La première ouverture peut être proposée à un nouveau joueur ; ne pas l’imposer à chaque connexion.
+Fenêtres connexes et continuité visuelle
+• Bouton d’aide du parcours ; fermer revient exactement à l’état précédent.
+Effets et transitions
+• Glissement doux entre les étapes et points de pagination animés.
+Critères de recette
+• La règle de trois informations max reste respectée.
+===== PAGE 25 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 25
+13 — Tribu verrouillée : modale contextuelle
+RÉFÉRENCE VISUELLE FIGÉE — image à reproduire, non à réinventer.
+
+===== PAGE 26 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 26
+13 — Tribu verrouillée : modale contextuelle — fiche
+d’implémentation
+Rôle : Fenêtre liée au toucher d’un médaillon futur.
+Composition et reproduction
+• Garder l’arrière-plan du parcours flouté, la carte sombre/dorée, le grand emblème et le cadenas.
+• Afficher nom, numéro, signification, seuil et étoiles manquantes.
+Comportements et interactions
+• « Comprendre ce niveau » ouvre sa fiche ; « Fermer » retourne au chemin ; accès au jeu du niveau
+seulement si autorisé.
+Fenêtres connexes et continuité visuelle
+• Les sous-modales gardent le même fond, rayon, typographie et placement des actions.
+Effets et transitions
+• Ouverture/fermeture légère ; pas de rupture de fond ou de navigation.
+Critères de recette
+• Aucun déblocage par simple toucher ; seuil calculé.
+===== PAGE 27 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 27
+14 — Architecture du « jeu dans le jeu »
+Boucle principale
+Parcours → JOUER → 5 questions → Résultat animé → étoiles/bonus → mise à jour du chemin → éventuel
+déblocage/descente → prochaine partie. Cette boucle doit fonctionner en solo et pour les autres activités
+explicitement éligibles, sans créditer deux fois un même résultat.
+Composants communs
+• AppShellParcours : logo, navigation, arrière-plan, ambiance, adaptation PC/mobile.
+• TribePath : chemin vertical mobile / panoramique PC, médaillons, états et défilement.
+• TribeCard et TribeDetail : identité, signification, encouragement, seuils, récompenses.
+• StarCounter, AnimatedScore, ProgressBar, RewardsGrid, EvolutionChart.
+• ParcoursModal, ConfirmDialog, BottomSheet, Toast et LoadingState : mêmes contours, ombres,
+dégradés, typographie, icônes, boutons.
+• EventOverlay : montée, descente, récompense, résultat.
+États et flux à traiter
+• Chargement : squelette dans les mêmes cartes, pas d’écran blanc générique.
+• Aucune partie jouée : chemin niveau 1, aide et action Jouer.
+• Hors connexion : afficher état local clairement et empêcher une double attribution au retour.
+• Erreur : panneau bleu/or avec « Réessayer », conservation du contexte.
+• Session expirée / changement de compte : préserver la navigation et ne jamais mélanger les historiques.
+• Niveau 12 : entraînement et records restent disponibles.
+Accessibilité et responsive
+• Contraste lisible, tailles tactiles confortables, textes non tronqués ; zones de défilement indépendantes
+si nécessaire.
+• Réduction des animations et possibilité de passer les célébrations ; respect des préférences système.
+• Calendrier pour les dates et modales progressives pour les choix ; aucune option en vrac.
+• PC clavier/souris, mobile tactile, mêmes actions et données.
+===== PAGE 28 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 28
+15 — Données, moteur et intégrité
+Modèle minimal
+• tribes : level_id, name, meaning, encouragement, description, emblem_asset, difficulty_profile,
+thresholds, unlock_bonus.
+• player_parcours : account_id, current_level, star_balance, version, last_seen_event.
+• star_ledger : unique_event_id, activity_id, timestamp, delta, reason, before, after, rules_version.
+• unlock_history : account_id, tribe_id, unlocked_at, reward_granted_at, retained_collectible.
+• game_results : game_id, mode, question_count, score, answers, bonus_components, eligibility.
+Règles
+• Une seule source de vérité pour le barème. Aucun composant d’interface ne calcule son propre seuil.
+• Mouvements d’étoiles transactionnels et idempotents ; affichage du solde après validation.
+• Montée : franchissement du seuil + bonus de protection ; descente : application de la pénalité validée et
+seuil de remontée.
+• Le moteur doit expliquer chaque changement avec un détail lisible et un journal consultable.
+• Séparer maîtrise réelle des versets, difficulté des questions et rang du parcours : trois dimensions
+différentes.
+Note de cohérence
+Les visuels montrent notamment 185/220 étoiles et +15 de bonus à titre d’exemple. Le cahier métier doit
+fournir le barème définitif des douze niveaux. Tant que ce barème n’est pas arrêté, afficher des données
+de démonstration clairement identifiées dans l’environnement de développement, jamais dans les
+comptes de production.
+===== PAGE 29 =====
+PRO VERSETS+ • PARCOURS — RÉFÉRENCES FIGÉES 29
+16 — Contrôle qualité et acceptation
+☐ Comparer capture réelle et référence pour chaque écran à taille identique : emplacement, couleurs,
+illustrations, textes, espacement, boutons, cartes et arrière-plan.
+☐ Vérifier l’ordre des douze tribus sur PC, mobile, collection, fiche, classement et transitions.
+☐ Vérifier « Lévi — Progression » et « Juda — Maîtrise » partout ; aucun « maîtrise suprême ».
+☐ Tester chaque clic, retour, modal, état verrouillé, déblocage, descente, résultat et navigation après
+défilement.
+☐ Tester un joueur neuf, un joueur Lévi, un joueur Juda, un joueur rétrogradé, un joueur sans historique et
+plusieurs comptes sur un même téléphone.
+☐ Tester animation active/réduite, faible réseau, reconnexion, double clic, rafraîchissement, changement
+de compte et accès PC/mobile.
+☐ Confirmer que chaque statistique est interrogeable : chiffre → explication → preuves → action.
+☐ Ne pas valider un écran dont la structure est remplacée par des composants génériques même si les
+données sont correctes.
+CLAUSE STRICTE DE LIVRAISON
+La conformité fonctionnelle ne suffit pas : la fidélité visuelle aux références jointes est un critère bloquant
+de réception. Toute variation structurelle ou graphique non expressément autorisée doit être corrigée
+avant validation. Les seules adaptations admises sont la responsivité, l’accessibilité et le remplacement
+des valeurs d’exemple par les données réelles, sans casser l’identité visuelle.
+© bnk+ — Pro Versets+

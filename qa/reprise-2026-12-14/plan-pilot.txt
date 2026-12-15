@@ -1,0 +1,50 @@
+# Pilote V3 — moteur et plan d’engagement
+
+## Tests moteur
+
+```text
+node scripts/test-engagement-plan.mjs
+Moteur plan d’engagement : 19 groupes de vérifications réussis.
+
+node scripts/test-engagement-plan-model.mjs
+Modèle plan d’engagement : 6 groupes de vérifications réussis.
+
+tsc --noEmit
+0 erreur
+```
+
+## Écran local
+
+```text
+http://localhost:8081/EngagementPlanScreen?taskId=...
+```
+
+Vérifications effectuées :
+
+```text
+chargement d’une Ling valeur_simple
+affichage Objectif / Programmée / Écart
+affichage des occurrences et créneaux 12:00 / 18:00 dans le modèle
+```
+
+## Enregistrement réel
+
+Test sur une Task temporaire :
+
+```text
+Task : plan-pilot-1797263233673
+Plan écrit : tasks/{taskId}/engagementPlans/v1
+Version : 1
+Statut : active
+Créneaux : 7
+Pointeur Task : engagementPlanVersionId = v1, engagementPlanVersion = 1
+```
+
+La Task et le plan temporaires ont été supprimés après le test.
+
+## Limites
+
+- Les occurrences V3 ne sont pas encore reliées aux exécutions réelles ni au moteur de rapport.
+- La fiche n’affiche pas encore les KPI V3.
+- Les sous-occurrences sont des créneaux du plan ; les écrans d’exécution existants ne les consomment pas encore.
+- Le déploiement reste bloqué par les règles Firebase.

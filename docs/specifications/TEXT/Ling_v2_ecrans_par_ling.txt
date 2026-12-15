@@ -1,0 +1,876 @@
+
+
+===== PAGE 1 =====
+
+Ling v2 – écrans par ling Page 1
+LING V2
+Écrans de l’application,
+organisés par ling
+Chaque fenêtre porte un nom selon sa position dans la vie d’un ling : création, exécution,
+dashboard, historique, rapport d’exécution.
+Source Projet ling-v2 (Expo, React Native, Firebase)
+Contenu 10 types de ling, 9 positions d’écran, 5 écrans présents dans le code mais non reliés à la navigation
+Méthode Lecture du code : écrans, routes et composants. L’application n’a pas été lancée, donc il n’y a pas
+de captures réelles ; les contenus décrits sont les libellés et composants du code.
+
+===== PAGE 2 =====
+
+Ling v2 – écrans par ling Page 2
+1. Comment lire ce document
+Un « ling » est un objectif suivi dans l’application. Son comportement dépend de son type de suivi. Les écrans sont
+donc regroupés par type, puis nommés selon leur position dans le parcours du ling.
+Création Liste / Journée Exécution Dashboard Historique Rapport d’exécution
+Position Nom de la fenêtre Rôle
+Création Création du ling Choisir le type de suivi et créer le ling.
+Liste / Journée Mes Ling, Ma journée Retrouver le ling et lancer l’action suivante.
+Exécution Fenêtre ou écran d’exécution Enregistrer une valeur, un statut, une liste ou un temps.
+Dashboard Détail du ling › Exécutions Voir la progression et les graphiques du ling.
+Historique Détail du ling › Historique Relire et corriger les exécutions passées.
+Notes / Réglages Détail du ling › Notes, Réglages Notes du ling et paramètres de suivi.
+Rapport
+d’exécution
+Rapports puis Rapport de la journée Lire les exécutions du jour et valider la journée.
+2. Vue d’ensemble par type
+Le détail d’un ling est un seul écran à quatre onglets (Exécutions, Historique, Notes, Réglages) dont le contenu
+change selon le type. Le tableau ci-dessous montre où se fait l’exécution et quel dashboard s’affiche.
+Ling Proposé à la
+création
+Exécution Dashboard
+Début - Fin Oui Fenêtre modale Graphique standard
+Exécution Oui Fenêtre modale (Fait / Non fait) Graphique standard
+Valeur simple Non (ancien écran) Fenêtre modale Graphique standard
+Comptage Oui Fenêtre modale Graphique standard
+Chronomètre Oui Écran dédié non relié Graphique standard
+Chronocompta Oui Écran Chronocompta + fenêtre large Dashboard Chronocompta
+Pointage Oui Écran dédié non relié Graphique standard
+Liste calculée Oui Fenêtre modale (liste) Dashboard Budget
+Pointage calculé Oui Fenêtre modale (cases) Graphique pointage calculé
+Évolution Non (ancien écran) Fenêtre modale (étapes) Graphique standard
+
+===== PAGE 3 =====
+
+Ling v2 – écrans par ling Page 3
+3. Écrans communs à tous les lings
+Ces écrans servent tous les types. Les sections suivantes y renvoient.
+Position Nom de la fenêtre Écran / source Contenu
+Création Création du ling components/CreateTaskBott
+omSheet.tsx
+Feuille ouverte depuis Mes Ling ; huit tuiles de type :
+Début - Fin, Exécution, Comptage, Chronomètre,
+Chronocompta, Pointage, Liste calculée, Pointage
+calculé.
+Liste Mes Ling app/(tabs)/mesling.tsx,
+components/LingRow.tsx
+Liste des lings avec progression, « Prochaine action »,
+sélection pour « Grouper les lings » ou « Supprimer le
+ling », et « Enregistrer rapidement » (valeur + note).
+Journée Ma journée app/(tabs)/journee.tsx Anneau « Réalisé », PROCHAINE ACTION avec
+Commencer / Reporter / Marquer fait, MON
+PROGRAMME DU JOUR, BILAN DE LA JOURNÉE
+(Objectifs réalisés).
+Détail Détail du ling app/TaskDetailParamScreen
+.tsx
+Barre du haut (titre, valeur cible avant la date de fin,
+partage) et quatre onglets : Exécutions, Historique,
+Notes, Réglages.
+Rapport Rapports (liste) app/(tabs)/executions.tsx Une entrée par exécution, groupées Aujourd’hui /
+Hier / date, avec le libellé du type de suivi et un état
+lu / non lu.
+Rapport d’
+exécution
+Rapport de la
+journée
+app/reportDetail.tsx Navigation par date, « Progression des 7 derniers
+jours », « Détail des tâches » avec « Lignes exécutées
+», commentaire de la journée, « Valider la journée »,
+« Corriger Terminer », « Reporter des tâches », Score
+du jour.
+Statistique
+s
+Statistiques et
+Progression
+app/(tabs)/reporting.tsx,
+app/ProgressList.tsx
+Cartes Tâches / Exécutions / Achèvement / Groupes,
+« Progression par tâche » et « Voir toute la
+progression ».
+Groupes Mes groupes app/(tabs)/index.tsx Création et liste des groupes de lings.
+
+===== PAGE 4 =====
+
+Ling v2 – écrans par ling Page 4
+4. Ling « Début - Fin »
+Type technique : simple. Valeur suivie entre un début et une fin (valeur de départ + total réalisé jusqu’à la valeur
+cible).
+Création Exécution (fenêtre) Dashboard Historique Rapport
+Position Nom de la fenêtre Écran / source dans le
+projet
+Contenu pour ce ling
+Création Création du ling components/CreateTaskB
+ottomSheet.tsx (feuille
+depuis Mes Ling)
+Tuile « Début - Fin » dans le choix du type de suivi.
+Liste /
+Journée
+Mes Ling et Ma
+journée
+(tabs)/mesling.tsx,
+components/LingRow.tsx,
+(tabs)/journee.tsx
+Ligne du ling dans Mes Ling ; apparaît aussi dans «
+Mon programme du jour » de Ma journée. Un «
+Enregistrer rapidement » (valeur 1 par défaut + note)
+est proposé depuis Mes Ling.
+Exécution Sauvegarder
+l’exécution
+Détail du ling (TaskDetail
+ParamScreen.tsx) : feuille
+modale ouverte par le
+bouton d’ajout du bas, ou
+« Commencer » / «
+Marquer fait » depuis Ma
+journée
+Champ Valeur, note optionnelle, date du rapport
+modifiable, boutons Annuler / Valider.
+Dashboard Détail du ling ›
+Exécutions
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Exécutions » (par
+défaut)
+Carte héros (photo de couverture modifiable + titre)
+puis ExecutionGraphDashboard : « Total des
+exécutions » face à la valeur cible, graphiques.
+Historique Détail du ling ›
+Historique
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Historique »
+Liste des exécutions du ling avec filtres et modification
+d’une exécution (valeur, note, date).
+Notes Détail du ling ›
+Notes
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Notes »
+Champ « Ajouter une note » et notes du ling.
+Rapport
+d’exécution
+Rapport de la
+journée
+Onglet Rapports
+(executions.tsx) puis
+reportDetail.tsx
+Chaque exécution apparaît dans la liste Rapports
+(groupée Aujourd’hui / Hier / date), puis dans « Détail
+des tâches » du Rapport de la journée.
+Réglages Détail du ling ›
+Réglages
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Réglages »
+Réglages propres à ce type : valeur de départ, valeur
+cible, mode nombre ou pourcentage. Plus : répétition.
+Onglet visible seulement si l’utilisateur peut modifier le
+ling.
+
+===== PAGE 5 =====
+
+Ling v2 – écrans par ling Page 5
+5. Ling « Exécution »
+Type technique : execution. Valeur suivie entre un début et une fin, avec validation Fait / Non fait.
+Création Exécution Fait / Non fait Dashboard Historique Rapport
+Position Nom de la fenêtre Écran / source dans le
+projet
+Contenu pour ce ling
+Création Création du ling components/CreateTaskB
+ottomSheet.tsx (feuille
+depuis Mes Ling)
+Tuile « Exécution » dans le choix du type de suivi.
+Liste /
+Journée
+Mes Ling et Ma
+journée
+(tabs)/mesling.tsx,
+components/LingRow.tsx,
+(tabs)/journee.tsx
+Ligne du ling dans Mes Ling ; apparaît aussi dans «
+Mon programme du jour » de Ma journée. « Marquer
+fait » est proposé directement dans Ma journée.
+Exécution Sauvegarder
+l’exécution (Fait /
+Non fait)
+Détail du ling (TaskDetail
+ParamScreen.tsx) : feuille
+modale
+Note (« Ajouter une note... »), puis choix par boutons «
+Non fait » ou « Fait ». Texte d’aide : le statut est
+enregistré par les boutons.
+Dashboard Détail du ling ›
+Exécutions
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Exécutions »
+Carte héros + ExecutionGraphDashboard avec
+répartition Terminé / Commencé / Non terminé.
+Historique Détail du ling ›
+Historique
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Historique »
+Liste des exécutions du ling avec filtres et modification
+d’une exécution (valeur, note, date).
+Notes Détail du ling ›
+Notes
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Notes »
+Champ « Ajouter une note » et notes du ling.
+Rapport
+d’exécution
+Rapport de la
+journée
+Onglet Rapports
+(executions.tsx) puis
+reportDetail.tsx
+Chaque exécution apparaît dans la liste Rapports
+(groupée Aujourd’hui / Hier / date), puis dans « Détail
+des tâches » du Rapport de la journée.
+Réglages Détail du ling ›
+Réglages
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Réglages »
+Paramètres de suivi : type de suivi, valeur cible,
+répétition (Tous les jours, Jours de semaine, Toutes les
+semaines, Tous les mois, Tous les ans, Personnalisé).
+Onglet visible seulement si l’utilisateur peut modifier le
+ling.
+
+===== PAGE 6 =====
+
+Ling v2 – écrans par ling Page 6
+6. Ling « Valeur simple »
+Type technique : valeur_simple. Valeur saisie directement en nombre ou en pourcentage. Présente dans le modèle
+de données mais absente des tuiles de création actuelles.
+Création
+(ancien écran)
+Exécution
+(fenêtre) Dashboard Historique Rapport
+Position Nom de la fenêtre Écran / source dans le
+projet
+Contenu pour ce ling
+Création Paramétrage du
+ling (ancien)
+app/Parameters.tsx
+(déclaré en modale, non
+relié)
+Seule l’ancienne modale « Parameters » liste ce type ;
+la feuille de création actuelle ne propose pas de tuile «
+Valeur simple ».
+Liste /
+Journée
+Mes Ling et Ma
+journée
+(tabs)/mesling.tsx,
+components/LingRow.tsx,
+(tabs)/journee.tsx
+Ligne du ling dans Mes Ling ; apparaît aussi dans «
+Mon programme du jour » de Ma journée.
+Exécution Sauvegarder
+l’exécution
+Détail du ling (TaskDetail
+ParamScreen.tsx) : feuille
+modale
+Champ Valeur (nombre ou %) et note optionnelle,
+comme pour Début - Fin.
+Dashboard Détail du ling ›
+Exécutions
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Exécutions »
+Carte héros + ExecutionGraphDashboard.
+Historique Détail du ling ›
+Historique
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Historique »
+Liste des exécutions du ling avec filtres et modification
+d’une exécution (valeur, note, date).
+Notes Détail du ling ›
+Notes
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Notes »
+Champ « Ajouter une note » et notes du ling.
+Rapport
+d’exécution
+Rapport de la
+journée
+Onglet Rapports
+(executions.tsx) puis
+reportDetail.tsx
+Chaque exécution apparaît dans la liste Rapports
+(groupée Aujourd’hui / Hier / date), puis dans « Détail
+des tâches » du Rapport de la journée.
+Réglages Détail du ling ›
+Réglages
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Réglages »
+Mode de valeur : nombre ou pourcentage. Plus : valeur
+cible et répétition. Onglet visible seulement si
+l’utilisateur peut modifier le ling.
+
+===== PAGE 7 =====
+
+Ling v2 – écrans par ling Page 7
+7. Ling « Comptage »
+Type technique : counter. Valeur saisie pour chaque exécution (compteur).
+Création Exécution (fenêtre) Dashboard Historique Rapport
+Position Nom de la fenêtre Écran / source dans le
+projet
+Contenu pour ce ling
+Création Création du ling components/CreateTaskB
+ottomSheet.tsx (feuille
+depuis Mes Ling)
+Tuile « Comptage » dans le choix du type de suivi.
+Liste /
+Journée
+Mes Ling et Ma
+journée
+(tabs)/mesling.tsx,
+components/LingRow.tsx,
+(tabs)/journee.tsx
+Ligne du ling dans Mes Ling ; apparaît aussi dans «
+Mon programme du jour » de Ma journée. « Enregistrer
+rapidement » gère ce type avec un traitement dédié.
+Exécution Sauvegarder
+l’exécution
+Détail du ling (TaskDetail
+ParamScreen.tsx) : feuille
+modale
+Champ Valeur (placeholder « Valeur ») et note
+optionnelle ; la valeur s’ajoute au cumul.
+Dashboard Détail du ling ›
+Exécutions
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Exécutions »
+Carte héros + ExecutionGraphDashboard (cumul face
+à la valeur cible).
+Historique Détail du ling ›
+Historique
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Historique »
+Liste des exécutions du ling avec filtres et modification
+d’une exécution (valeur, note, date).
+Notes Détail du ling ›
+Notes
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Notes »
+Champ « Ajouter une note » et notes du ling.
+Rapport
+d’exécution
+Rapport de la
+journée
+Onglet Rapports
+(executions.tsx) puis
+reportDetail.tsx
+Chaque exécution apparaît dans la liste Rapports
+(groupée Aujourd’hui / Hier / date), puis dans « Détail
+des tâches » du Rapport de la journée.
+Réglages Détail du ling ›
+Réglages
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Réglages »
+Valeur cible et mode de valeur. Plus : répétition. Onglet
+visible seulement si l’utilisateur peut modifier le ling.
+
+===== PAGE 8 =====
+
+Ling v2 – écrans par ling Page 8
+8. Ling « Chronomètre »
+Type technique : chronometer. Valeur totale issue du chronométrage. Pas d’exécution intégrée au détail du ling ;
+écran dédié non relié.
+Création Exécution (écran dédié*) Dashboard Historique Rapport
+Position Nom de la fenêtre Écran / source dans le
+projet
+Contenu pour ce ling
+Création Création du ling components/CreateTaskB
+ottomSheet.tsx (feuille
+depuis Mes Ling)
+Tuile « Chronomètre » dans le choix du type de suivi.
+Liste /
+Journée
+Mes Ling et Ma
+journée
+(tabs)/mesling.tsx,
+components/LingRow.tsx,
+(tabs)/journee.tsx
+Ligne du ling dans Mes Ling ; apparaît aussi dans «
+Mon programme du jour » de Ma journée.
+Exécution Chronomètre app/ChronometerScreen.
+tsx (titre « Chronomètre
+»)
+Cartes Cumulé / Projection / Statut (En cours, Atteint) ;
+saisie MIN / SEC ; blocs DÉJÀ FAIT et RESTE ; boutons
+Démarrer, Reset, Sauvegarder ; « Historique récent ».
+*Aucune navigation du code n’ouvre cet écran, et le
+détail du ling n’affiche pas la fenêtre d’exécution pour
+ce type.
+Dashboard Détail du ling ›
+Exécutions
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Exécutions »
+Carte héros + ExecutionGraphDashboard, sans la barre
+d’ajout du bas.
+Historique Détail du ling ›
+Historique
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Historique »
+Liste des exécutions du ling avec filtres et modification
+d’une exécution (valeur, note, date).
+Notes Détail du ling ›
+Notes
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Notes »
+Champ « Ajouter une note » et notes du ling.
+Rapport
+d’exécution
+Rapport de la
+journée
+Onglet Rapports
+(executions.tsx) puis
+reportDetail.tsx
+Chaque exécution apparaît dans la liste Rapports
+(groupée Aujourd’hui / Hier / date), puis dans « Détail
+des tâches » du Rapport de la journée.
+Réglages Détail du ling ›
+Réglages
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Réglages »
+Valeur cible (temps) et répétition. Onglet visible
+seulement si l’utilisateur peut modifier le ling.
+
+===== PAGE 9 =====
+
+Ling v2 – écrans par ling Page 9
+9. Ling « Chronocompta »
+Type technique : chronocompta. Valeur obtenue en convertissant une durée par palier ; c’est le type avec le plus
+d’écrans propres.
+Création Exécution (Chronocompta) Dashboard Chronocompta Historique Rapport
+Position Nom de la fenêtre Écran / source dans le
+projet
+Contenu pour ce ling
+Création Création du ling components/CreateTaskB
+ottomSheet.tsx (feuille
+depuis Mes Ling)
+Tuile « Chronocompta » dans le choix du type de suivi.
+Liste /
+Journée
+Mes Ling et Ma
+journée
+(tabs)/mesling.tsx,
+components/LingRow.tsx,
+(tabs)/journee.tsx
+Ligne du ling dans Mes Ling ; apparaît aussi dans «
+Mon programme du jour » de Ma journée. Depuis Ma
+journée, ouvre le dashboard du ling (sans fenêtre
+automatique).
+Exécution Chronocompta
+(écran plein)
+app/ChronocomptaScree
+n.tsx, ouvert depuis le
+dashboard via « Ajouter
+une valeur »
+Minuteur démarrer / pause, Réinitialiser, Enregistrer, «
+Historique », « Ajouter une note » (exemple : « Pause
+terminée avec concentration »), formulaire «
+Enregistrer le reporting » (placeholder « Rien à signaler
+»).
+Exécution Chronocompta
+(fenêtre large)
+Détail du ling (TaskDetail
+ParamScreen.tsx) : feuille
+modale grand format
+avec bouton de
+fermeture flottant
+Même minuteur démarrer / pause, avec
+enregistrement de note.
+Dashboard Dashboard
+Chronocompta
+Détail du ling (TaskDetail
+ParamScreen.tsx),
+composant Chronocompt
+aDashboardOverview
+Période, Progression du jour, Rythme actuel, Statut (En
+retard / En avance / À jour), Prochaine séance, Série
+sans rattrapage, Séance la plus longue, Journalisation.
+Historique Détail du ling ›
+Historique
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Historique »
+Liste des exécutions du ling avec filtres et modification
+d’une exécution (valeur, note, date). Totaux regroupés
+par jour.
+Notes Détail du ling ›
+Notes
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Notes »
+Champ « Ajouter une note » et notes du ling.
+Rapport
+d’exécution
+Rapport de la
+journée
+Onglet Rapports
+(executions.tsx) puis
+reportDetail.tsx
+Chaque exécution apparaît dans la liste Rapports
+(groupée Aujourd’hui / Hier / date), puis dans « Détail
+des tâches » du Rapport de la journée.
+Réglages Détail du ling ›
+Réglages
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Réglages »
+Cible automatique ou manuelle, durée par palier
+(minutes), répétition. Onglet visible seulement si
+l’utilisateur peut modifier le ling.
+
+===== PAGE 10 =====
+
+Ling v2 – écrans par ling Page 10
+10. Ling « Pointage »
+Type technique : pointage. Valeur issue du nombre de points validés (en nombre ou en pourcentage). Écran dédié
+non relié.
+Création Exécution (écran dédié*) Dashboard Historique Rapport
+Position Nom de la fenêtre Écran / source dans le
+projet
+Contenu pour ce ling
+Création Création du ling components/CreateTaskB
+ottomSheet.tsx (feuille
+depuis Mes Ling)
+Tuile « Pointage » dans le choix du type de suivi.
+Liste /
+Journée
+Mes Ling et Ma
+journée
+(tabs)/mesling.tsx,
+components/LingRow.tsx,
+(tabs)/journee.tsx
+Ligne du ling dans Mes Ling ; apparaît aussi dans «
+Mon programme du jour » de Ma journée.
+Exécution Pointage app/PointageScreen.tsx
+(titre « Pointage »)
+Cartes Reste / Cumulé / Projection / Statut (En cours,
+Atteint) ; section « Checklist » ; boutons −1 et +1 pour
+ajouter ou retirer des points ; Sauvegarder ; «
+Historique récent ». *Aucune navigation du code
+n’ouvre cet écran, et le détail du ling n’affiche pas la
+fenêtre d’exécution pour ce type.
+Dashboard Détail du ling ›
+Exécutions
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Exécutions »
+Carte héros + ExecutionGraphDashboard, sans la barre
+d’ajout du bas.
+Historique Détail du ling ›
+Historique
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Historique »
+Liste des exécutions du ling avec filtres et modification
+d’une exécution (valeur, note, date).
+Notes Détail du ling ›
+Notes
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Notes »
+Champ « Ajouter une note » et notes du ling.
+Rapport
+d’exécution
+Rapport de la
+journée
+Onglet Rapports
+(executions.tsx) puis
+reportDetail.tsx
+Chaque exécution apparaît dans la liste Rapports
+(groupée Aujourd’hui / Hier / date), puis dans « Détail
+des tâches » du Rapport de la journée.
+Réglages Détail du ling ›
+Réglages
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Réglages »
+Mode de pointage (nombre ou pourcentage), cible de
+points, répétition. Onglet visible seulement si
+l’utilisateur peut modifier le ling.
+
+===== PAGE 11 =====
+
+Ling v2 – écrans par ling Page 11
+11. Ling « Liste calculée »
+Type technique : list_calculated. Liste de lignes valorisées (budget, dépenses) dont le total alimente le suivi.
+Création Exécution (liste) Dashboard Budget Historique Rapport
+Position Nom de la fenêtre Écran / source dans le
+projet
+Contenu pour ce ling
+Création Création du ling components/CreateTaskB
+ottomSheet.tsx (feuille
+depuis Mes Ling)
+Tuile « Liste calculée » dans le choix du type de suivi.
+Liste /
+Journée
+Mes Ling et Ma
+journée
+(tabs)/mesling.tsx,
+components/LingRow.tsx,
+(tabs)/journee.tsx
+Ligne du ling dans Mes Ling ; apparaît aussi dans «
+Mon programme du jour » de Ma journée.
+Exécution Créer la liste /
+Détail de la liste
+Détail du ling (TaskDetail
+ParamScreen.tsx) : feuille
+modale (titres « Créer la
+liste », « Suivi en temps
+réel des montants », «
+Détail de la liste », «
+Sauvegarder l’exécution
+»)
+Carte « TOTAL LISTE », saisie des lignes
+(components/CashierListInput.tsx), bouton Valider. Une
+première étape crée la liste sans enregistrer
+d’exécution.
+Dashboard Dashboard
+Budget
+Détail du ling (TaskDetail
+ParamScreen.tsx),
+composant ExecutionBud
+getDashboardOverview
+SOLDE RESTANT, TOTAL DÉPENSÉ, BUDGET PRÉVU,
+courbe, bouton « Nouvelle dépense », « Changer la
+date », « Dernières listes » avec filtres EN COURS /
+TERMINÉ.
+Historique Détail du ling ›
+Historique
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Historique »
+Liste des exécutions du ling avec filtres et modification
+d’une exécution (valeur, note, date). Modification
+d’une liste enregistrée.
+Notes Détail du ling ›
+Notes
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Notes »
+Champ « Ajouter une note » et notes du ling.
+Rapport
+d’exécution
+Rapport de la
+journée
+Onglet Rapports
+(executions.tsx) puis
+reportDetail.tsx
+Chaque exécution apparaît dans la liste Rapports
+(groupée Aujourd’hui / Hier / date), puis dans « Détail
+des tâches » du Rapport de la journée.
+Réglages Détail du ling ›
+Réglages
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Réglages »
+Budget prévu, valeur cible, répétition. Onglet visible
+seulement si l’utilisateur peut modifier le ling.
+
+===== PAGE 12 =====
+
+Ling v2 – écrans par ling Page 12
+12. Ling « Pointage calculé »
+Type technique : pointage_calculation. Valeurs cochées à additionner : chaque ligne cochée compte dans le total.
+Création Exécution (cases à cocher) Dashboard Historique Rapport
+Position Nom de la fenêtre Écran / source dans le
+projet
+Contenu pour ce ling
+Création Création du ling components/CreateTaskB
+ottomSheet.tsx (feuille
+depuis Mes Ling)
+Tuile « Pointage calculé » dans le choix du type de
+suivi.
+Liste /
+Journée
+Mes Ling et Ma
+journée
+(tabs)/mesling.tsx,
+components/LingRow.tsx,
+(tabs)/journee.tsx
+Ligne du ling dans Mes Ling ; apparaît aussi dans «
+Mon programme du jour » de Ma journée.
+Exécution Sauvegarder
+l’exécution
+(pointage
+calculé)
+Détail du ling (TaskDetail
+ParamScreen.tsx) : feuille
+modale au format
+pointage
+Carte de synthèse, liste des valeurs à cocher et à
+additionner, note optionnelle, Valider.
+Dashboard Détail du ling ›
+Exécutions
+Détail du ling (TaskDetail
+ParamScreen.tsx),
+composant ExecutionGra
+phDashboard (variante
+pointage calculé)
+Répartitions Terminé / Complété / Non terminé, « Point
+effectué », Écart (Positif / Négatif), Lignes (Ajoutées /
+Supprimées).
+Historique Détail du ling ›
+Historique
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Historique »
+Liste des exécutions du ling avec filtres et modification
+d’une exécution (valeur, note, date).
+Notes Détail du ling ›
+Notes
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Notes »
+Champ « Ajouter une note » et notes du ling.
+Rapport
+d’exécution
+Rapport de la
+journée
+Onglet Rapports
+(executions.tsx) puis
+reportDetail.tsx
+Chaque exécution apparaît dans la liste Rapports
+(groupée Aujourd’hui / Hier / date), puis dans « Détail
+des tâches » du Rapport de la journée.
+Réglages Détail du ling ›
+Réglages
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Réglages »
+Éléments de la liste à cocher, cible, répétition. Onglet
+visible seulement si l’utilisateur peut modifier le ling.
+
+===== PAGE 13 =====
+
+Ling v2 – écrans par ling Page 13
+13. Ling « Évolution »
+Type technique : evolution. Suivi par étapes (par défaut : Non Commencer, Encours, Finalisation, Terminer). Absent
+des tuiles de création actuelles.
+Création
+(ancien écran)
+Exécution
+(étapes) Dashboard Historique Rapport
+Position Nom de la fenêtre Écran / source dans le
+projet
+Contenu pour ce ling
+Création Paramétrage du
+ling (ancien)
+app/Parameters.tsx
+(déclaré en modale, non
+relié)
+Champ des étapes séparées par des virgules, au moins
+2 étapes. La feuille de création actuelle ne propose pas
+ce type.
+Liste /
+Journée
+Mes Ling et Ma
+journée
+(tabs)/mesling.tsx,
+components/LingRow.tsx,
+(tabs)/journee.tsx
+Ligne du ling dans Mes Ling ; apparaît aussi dans «
+Mon programme du jour » de Ma journée.
+Exécution Sauvegarder
+l’exécution
+(étapes)
+Détail du ling (TaskDetail
+ParamScreen.tsx) : feuille
+modale
+Frise verticale des étapes avec pourcentage cumulé ;
+sélection de l’étape atteinte ; note possible sur chaque
+étape.
+Dashboard Détail du ling ›
+Exécutions
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Exécutions »
+Carte héros + ExecutionGraphDashboard.
+Historique Détail du ling ›
+Historique
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Historique »
+Liste des exécutions du ling avec filtres et modification
+d’une exécution (valeur, note, date).
+Notes Détail du ling ›
+Notes
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Notes »
+Champ « Ajouter une note » et notes du ling.
+Rapport
+d’exécution
+Rapport de la
+journée
+Onglet Rapports
+(executions.tsx) puis
+reportDetail.tsx
+Chaque exécution apparaît dans la liste Rapports
+(groupée Aujourd’hui / Hier / date), puis dans « Détail
+des tâches » du Rapport de la journée.
+Réglages Détail du ling ›
+Réglages
+Détail du ling (TaskDetail
+ParamScreen.tsx), onglet
+« Réglages »
+Liste des étapes et répétition. Onglet visible seulement
+si l’utilisateur peut modifier le ling.
+
+===== PAGE 14 =====
+
+Ling v2 – écrans par ling Page 14
+14. Écrans présents mais non reliés
+Ces écrans existent dans le dossier app/ mais aucune navigation du code ne mène vers eux (ils sont seulement
+déclarés dans app/_layout.tsx). Ce constat vient de la lecture du code ; ils peuvent être ouverts par un lien direct.
+Position Nom Fichier Contenu
+Création
+(ancien)
+Parameters app/Parameters.tsx Ancienne modale de création avec tous les types, dont
+Valeur simple et Évolution. Remplacée par la feuille de
+création.
+Exécution
+(ancien)
+Execution app/executionDetails.tsx Ancienne fenêtre d’exécution : Reste / Cumulé /
+Projection / Statut, points à cocher, « Étape atteinte »,
+formulaire « Reporting form », partage et impression de
+liste.
+Exécution
+Chronomètre
+Chronomètre app/ChronometerScreen.
+tsx
+Concerne les lings Chronomètre (voir section 8).
+Exécution
+Pointage
+Pointage app/PointageScreen.tsx Concerne les lings Pointage (voir section 10).
+À vérifier : pour les lings Chronomètre et Pointage, le détail du ling n’offre pas de fenêtre d’exécution intégrée,
+et leurs écrans dédiés ne sont reliés à aucune navigation. Si ce parcours est voulu, il manque le lien ; sinon ces
+deux types n’ont pas d’exécution accessible dans l’état actuel du code.

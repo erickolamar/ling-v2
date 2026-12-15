@@ -1,0 +1,1547 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    View,
+    type StyleProp,
+    type ViewStyle,
+} from "react-native";
+
+import {
+    buildCashierLineHistoryEntry,
+    ensureUniqueCashierItemIds,
+    formatCashierAmount,
+    formatCashierLabel,
+    formatCashierLabelWithoutPrice,
+    formatCashierLineDateTime,
+    formatCashierProductLabel,
+    parseCashierPurchase,
+    getCashierPurchaseAlternatives,
+    parseCashierPurchases,
+} from "@/utils/cashier";
+import { radii, spacing } from "@/utils/theme";
+import type { CashierLineHistoryEntry, CashierLineItem } from "@/utils/types";
+
+import { activePalette } from '@/utils/activePalette';
+type CashierListInputProps = {
+  items: CashierLineItem[];
+  draftInput?: string;
+  onDraftInputChange?: (input:string)=>void;
+  onItemsChange: (items: CashierLineItem[]) => void;
+  readOnly?: boolean;
+  showValidationActions?: boolean;
+  allowPartial?:boolean;
+  showAddButton?: boolean;
+  scrollableList?: boolean;
+  scrollListBottomPadding?: number;
+  style?: StyleProp<ViewStyle>;
+};
+
+const parsePositiveInputValue = (value: string) => {
+  const parsed = Number(value.replace(",", "."));
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+};
+
+const pointagePalette = {
+  background: activePalette.background,
+  surface: activePalette.background,
+  surfaceSoft: activePalette.background,
+  surfaceAlt: activePalette.surfaceSecondary,
+  border: activePalette.border,
+  borderSoft: activePalette.border,
+  text: activePalette.text,
+  subtle: activePalette.textMuted,
+  success: activePalette.success,
+  successBright: activePalette.success,
+  warning: "#F5B24A",
+  warningFill: "#D7CE53",
+  trace: "#C48BFF",
+  divider: activePalette.border,
+  neutralAmount: activePalette.text,
+  darkIcon: activePalette.background,
+} as const;
+
+export function CashierListInput({
+  items,
+  draftInput,
+  onDraftInputChange,
+  onItemsChange,
+  readOnly = false,
+  showValidationActions = true,
+  allowPartial = true,
+  showAddButton = true,
+  scrollableList = false,
+  scrollListBottomPadding = 92,
+  style,
+}: CashierListInputProps) {
+  const validationEnabled = showValidationActions;
+  const isItemCompleted = (item: CashierLineItem | null | undefined) =>
+    item?.priceValidated === true;
+  const isItemActionToComplete = (item: CashierLineItem | null | undefined) =>
+    item?.priceValidated === false;
+  const [localInput, setLocalInput] = useState("");
+  const input = draftInput ?? localInput;
+  const setInput = onDraftInputChange ?? setLocalInput;
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkText, setBulkText] = useState("");
+  const [ambiguityOptions, setAmbiguityOptions] = useState<CashierLineItem[] | null>(null);
+  const [activeItemId, setActiveItemId] = useState<string | null>(null);
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editQuantityInput, setEditQuantityInput] = useState("");
+  const [editUnitPriceInput, setEditUnitPriceInput] = useState("");
+  const [editPriceInput, setEditPriceInput] = useState("");
+  const [undoSnapshot, setUndoSnapshot] = useState<{ items: CashierLineItem[]; label: string } | null>(null);
+  useEffect(() => {
+    if (!undoSnapshot) return;
+    const timer = setTimeout(() => setUndoSnapshot(null), 6000);
+    return () => clearTimeout(timer);
+  }, [undoSnapshot]);
+  const [editNameInput, setEditNameInput] = useState("");
+  const [editNoteInput, setEditNoteInput] = useState("");
+  const [editActionToComplete, setEditActionToComplete] = useState(false);
+  const [editInitialQuantity, setEditInitialQuantity] = useState<number | null>(
+    null,
+  );
+  const inputRef = useRef<TextInput | null>(null);
+  const parsedItem = useMemo(() => parseCashierPurchase(input), [input]);
+  const bulkParsedItems = useMemo(() => parseCashierPurchases(bulkText), [bulkText]);
+  const parsedEditedQuantity = useMemo(() => {
+    return parsePositiveInputValue(editQuantityInput);
+  }, [editQuantityInput]);
+  const parsedEditedUnitPrice = useMemo(() => {
+    return parsePositiveInputValue(editUnitPriceInput);
+  }, [editUnitPriceInput]);
+  const parsedEditedPrice = useMemo(() => {
+    return parsePositiveInputValue(editPriceInput);
+  }, [editPriceInput]);
+  const hasValidEditedValues = Boolean(
+    parsedEditedQuantity && parsedEditedUnitPrice && parsedEditedPrice,
+  );
+  const normalizedItems = useMemo(
+    () => ensureUniqueCashierItemIds(items),
+    [items],
+  );
+  const activeItem = useMemo(
+    () =>
+      activeItemId
+        ? (normalizedItems.find((item) => item.id === activeItemId) ?? null)
+        : null,
+    [activeItemId, normalizedItems],
+  );
+  const editingItem = useMemo(
+    () =>
+      editingItemId
+        ? (normalizedItems.find((item) => item.id === editingItemId) ?? null)
+        : null,
+    [editingItemId, normalizedItems],
+  );
+  // Live preview of the current execution while the checkbox is active.
+  const draftExecutionHistoryEntry = useMemo(() => {
+    if (!validationEnabled || !editingItem || !editActionToComplete) {
+      return null;
+    }
+
+    const quantity = parsedEditedQuantity ?? editingItem.quantity;
+    const unitPrice = parsedEditedUnitPrice ?? editingItem.unitPrice;
+    const total = parsedEditedPrice ?? editingItem.total;
+
+    if (
+      !Number.isFinite(quantity) ||
+      !Number.isFinite(unitPrice) ||
+      !Number.isFinite(total)
+    ) {
+      return null;
+    }
+
+    return buildCashierLineHistoryEntry(
+      {
+        ...editingItem,
+        quantity,
+        unitPrice,
+        total,
+        priceValidated: false,
+      },
+      editingItem.createdAt ?? new Date().toISOString(),
+      editInitialQuantity ?? undefined,
+    );
+  }, [
+    editActionToComplete,
+    editInitialQuantity,
+    editingItem,
+    validationEnabled,
+    parsedEditedPrice,
+    parsedEditedQuantity,
+    parsedEditedUnitPrice,
+  ]);
+  const formatItemNumber = (value: number) => {
+    const rounded = Math.round(value * 100) / 100;
+    return Number.isInteger(rounded)
+      ? `${rounded}`
+      : rounded.toFixed(2).replace(/\.?0+$/, "");
+  };
+  const getBaselineQuantity = (item: CashierLineItem) =>
+    Number.isFinite(item.originalQuantity)
+      ? (item.originalQuantity as number)
+      : item.quantity;
+  const getBaselineUnitPrice = (item: CashierLineItem) =>
+    Number.isFinite(item.originalUnitPrice)
+      ? (item.originalUnitPrice as number)
+      : item.unitPrice;
+  const getBaselineTotal = (item: CashierLineItem) =>
+    Number.isFinite(item.originalTotal)
+      ? (item.originalTotal as number)
+      : item.total;
+  const buildBaselineItem = (item: CashierLineItem): CashierLineItem => ({
+    ...item,
+    quantity: getBaselineQuantity(item),
+    unitPrice: getBaselineUnitPrice(item),
+    total: getBaselineTotal(item),
+  });
+  const updateCashierLineHistory = (
+    history: CashierLineHistoryEntry[] | undefined,
+    shouldAppend: boolean,
+    nextEntry: CashierLineHistoryEntry,
+  ) => {
+    const currentHistory = history ?? [];
+
+    if (shouldAppend) {
+      return [...currentHistory, nextEntry];
+    }
+
+    return currentHistory.slice(0, Math.max(currentHistory.length - 1, 0));
+  };
+  const buildQuantityVariationLabel = (item: CashierLineItem) => {
+    if (!Number.isFinite(item.originalQuantity)) {
+      return null;
+    }
+
+    const baseQuantity = item.originalQuantity as number;
+    if (Math.abs(item.quantity - baseQuantity) <= 0.0001) {
+      return null;
+    }
+
+    const productLabel = formatCashierProductLabel(item.product);
+
+    return `${formatItemNumber(item.quantity)}/${formatItemNumber(baseQuantity)} ${productLabel}`;
+  };
+
+  const buildVariationPrimaryLabel = (item: CashierLineItem) => {
+    const baseQuantity = Number.isFinite(item.originalQuantity)
+      ? (item.originalQuantity as number)
+      : item.quantity;
+    const productLabel = formatCashierProductLabel(item.product);
+
+    return baseQuantity === 1
+      ? productLabel
+      : `${formatItemNumber(baseQuantity)} ${productLabel}`;
+  };
+  const buildBaselineFormulaLabel = (item: CashierLineItem) => {
+    const productLabel = formatCashierProductLabel(item.product);
+    const baselineQuantity = getBaselineQuantity(item);
+    const baselineUnitPrice = getBaselineUnitPrice(item);
+    const quantityPrefix =
+      baselineQuantity === 1 ? "" : `${formatItemNumber(baselineQuantity)} `;
+    const formulaLabel = `${quantityPrefix}${productLabel} de ${formatItemNumber(baselineUnitPrice)}`.trim();
+
+    return formulaLabel || formatCashierLabel(buildBaselineItem(item)).trim();
+  };
+  const buildLineTitleLabel = (item: CashierLineItem) => {
+    if (validationEnabled && isItemActionToComplete(item)) {
+      return buildVariationPrimaryLabel(item);
+    }
+
+    if (getBaselineQuantity(item) === 1) {
+      return formatCashierProductLabel(buildBaselineItem(item).product).trim();
+    }
+
+    return (
+      formatCashierLabelWithoutPrice(buildBaselineItem(item)).trim() ||
+      item.product.trim() ||
+      "Produit"
+    );
+  };
+  const buildLineSubtitleLabel = (item: CashierLineItem) => {
+    if (validationEnabled && isItemActionToComplete(item)) {
+      return (
+        buildQuantityVariationLabel(item) ?? buildBaselineFormulaLabel(item)
+      );
+    }
+
+    if (getBaselineQuantity(item) === 1) {
+      return null;
+    }
+
+    return buildBaselineFormulaLabel(item);
+  };
+  const buildStatusIconName = (item: CashierLineItem) => {
+    if (!validationEnabled) return null;
+    if (isItemCompleted(item)) return "checkmark" as const;
+    if (isItemActionToComplete(item)) return "alert" as const;
+    return null;
+  };
+
+  useEffect(() => {
+    const hasDuplicateFix = normalizedItems.some(
+      (item, index) => item.id !== items[index]?.id,
+    );
+
+    if (hasDuplicateFix) {
+      onItemsChange(normalizedItems);
+    }
+  }, [items, normalizedItems, onItemsChange]);
+
+  const addResolvedItem = (item: CashierLineItem) => {
+    const createdAt = new Date().toISOString();
+    const nextItem = { ...item, createdAt, priceValidated: undefined };
+    onItemsChange(
+      ensureUniqueCashierItemIds(
+        validationEnabled
+          ? [nextItem, ...normalizedItems]
+          : [...normalizedItems, nextItem],
+      ),
+    );
+    setInput("");
+    setAmbiguityOptions(null);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
+  const handleAdd = () => {
+    if (readOnly) return;
+    if (!parsedItem) return;
+    const alternatives = getCashierPurchaseAlternatives(input);
+    if (alternatives.length > 1) {
+      setAmbiguityOptions(alternatives);
+      return;
+    }
+    addResolvedItem(parsedItem);
+  };
+
+  const handleCloseActions = () => {
+    setActiveItemId(null);
+  };
+
+  const handleOpenActions = (id: string) => {
+    if (readOnly) return;
+    setActiveItemId(id);
+  };
+
+  const handleStartEditForItem = (item: CashierLineItem) => {
+    if (readOnly) return;
+
+    setActiveItemId(null);
+    setEditQuantityInput(`${item.quantity}`);
+    setEditUnitPriceInput(`${item.unitPrice}`);
+    setEditPriceInput(`${item.total}`);
+    setEditNameInput(item.product);
+    setEditNoteInput(item.note ?? "");
+    setEditInitialQuantity(item.quantity);
+    setEditActionToComplete(allowPartial&&isItemActionToComplete(item));
+    setEditingItemId(item.id);
+  };
+
+  const handleToggleValidateActiveItem = () => {
+    if (!validationEnabled) return;
+    if (readOnly) return;
+    if (!activeItem) return;
+    const nextValidated = isItemCompleted(activeItem) ? undefined : true;
+    const timestamp = new Date().toISOString();
+
+    onItemsChange(
+      ensureUniqueCashierItemIds(
+        normalizedItems.map((item) =>
+          item.id === activeItem.id
+            ? {
+                ...item,
+                priceValidated: nextValidated,
+                executionHistory: updateCashierLineHistory(
+                  item.executionHistory,
+                  nextValidated === true,
+                  buildCashierLineHistoryEntry(
+                    {
+                      ...item,
+                      priceValidated: nextValidated,
+                    },
+                    timestamp,
+                  ),
+                ),
+              }
+            : item,
+        ),
+      ),
+    );
+    handleCloseActions();
+  };
+
+  const handleToggleValidateItem = (targetItem: CashierLineItem) => {
+    if (!validationEnabled) return;
+    if (readOnly) return;
+    if (!isItemCompleted(targetItem)) {
+      setUndoSnapshot({ items: normalizedItems, label: `${formatCashierProductLabel(targetItem.product)} pointé · ${formatCashierAmount(targetItem.total, targetItem.currency)}` });
+    }
+    const nextValidated = isItemCompleted(targetItem) ? undefined : true;
+    const timestamp = new Date().toISOString();
+
+    onItemsChange(
+      ensureUniqueCashierItemIds(
+        normalizedItems.map((item) => {
+          if (item.id !== targetItem.id) return item;
+
+          const restoredItem = buildBaselineItem(item);
+          const nextItem = {
+            ...restoredItem,
+            priceValidated: nextValidated,
+            pointedAt: nextValidated === true ? timestamp : undefined,
+          };
+
+          return {
+            ...nextItem,
+            executionHistory: updateCashierLineHistory(
+              item.executionHistory,
+              nextValidated === true,
+              buildCashierLineHistoryEntry(nextItem, timestamp),
+            ),
+          };
+        }),
+      ),
+    );
+  };
+
+  const handleDeleteActiveItem = () => {
+    if (readOnly) return;
+    if (!activeItem) return;
+
+    onItemsChange(normalizedItems.filter((item) => item.id !== activeItem.id));
+    handleCloseActions();
+  };
+
+  const handleStartEdit = () => {
+    if (readOnly) return;
+    if (!activeItem) return;
+
+    setEditQuantityInput(`${activeItem.quantity}`);
+    setEditUnitPriceInput(`${activeItem.unitPrice}`);
+    setEditPriceInput(`${activeItem.total}`);
+    setEditNameInput(activeItem.product);
+    setEditNoteInput(activeItem.note ?? "");
+    setEditInitialQuantity(activeItem.quantity);
+    setEditActionToComplete(
+      validationEnabled && allowPartial ? isItemActionToComplete(activeItem) : false,
+    );
+    setEditingItemId(activeItem.id);
+    handleCloseActions();
+  };
+
+  const handleDeleteEditingItem = () => {
+    if (readOnly || !editingItem) return;
+    onItemsChange(normalizedItems.filter((item) => item.id !== editingItem.id));
+    handleCloseEdit();
+  };
+
+  const handleCloseEdit = () => {
+    setEditingItemId(null);
+    setEditQuantityInput("");
+    setEditUnitPriceInput("");
+    setEditPriceInput("");
+    setEditNameInput("");
+    setEditNoteInput("");
+    setEditActionToComplete(false);
+    setEditInitialQuantity(null);
+  };
+
+  const handleEditQuantityChange = (value: string) => {
+    setEditQuantityInput(value);
+
+    const nextQuantity = parsePositiveInputValue(value);
+    const currentUnitPrice = parsePositiveInputValue(editUnitPriceInput);
+
+    if (!nextQuantity || !currentUnitPrice) return;
+    const nextTotal = nextQuantity * currentUnitPrice;
+    const baselineTotal = Number.isFinite(editingItem?.originalTotal)
+      ? (editingItem?.originalTotal as number)
+      : (editingItem?.total ?? nextTotal);
+    if (validationEnabled && allowPartial) {
+      setEditActionToComplete(nextTotal < baselineTotal - 0.0001);
+    }
+    setEditPriceInput(formatItemNumber(nextTotal));
+  };
+
+  const handleEditUnitPriceChange = (value: string) => {
+    setEditUnitPriceInput(value);
+
+    const currentQuantity = parsePositiveInputValue(editQuantityInput);
+    const nextUnitPrice = parsePositiveInputValue(value);
+
+    if (!currentQuantity || !nextUnitPrice) return;
+    const nextTotal = currentQuantity * nextUnitPrice;
+    const baselineTotal = Number.isFinite(editingItem?.originalTotal)
+      ? (editingItem?.originalTotal as number)
+      : (editingItem?.total ?? nextTotal);
+    if (validationEnabled && allowPartial) {
+      setEditActionToComplete(nextTotal < baselineTotal - 0.0001);
+    }
+    setEditPriceInput(formatItemNumber(nextTotal));
+  };
+
+  const handleEditTotalChange = (value: string) => {
+    setEditPriceInput(value);
+
+    const currentQuantity = parsePositiveInputValue(editQuantityInput);
+    const nextTotal = parsePositiveInputValue(value);
+
+    if (!currentQuantity || !nextTotal) return;
+    const baselineTotal = Number.isFinite(editingItem?.originalTotal)
+      ? (editingItem?.originalTotal as number)
+      : (editingItem?.total ?? nextTotal);
+    if (validationEnabled && allowPartial) {
+      setEditActionToComplete(nextTotal < baselineTotal - 0.0001);
+    }
+    setEditUnitPriceInput(formatItemNumber(nextTotal / currentQuantity));
+  };
+
+  const handleSaveEdit = () => {
+    if (readOnly) return;
+    if (
+      !editingItem ||
+      !parsedEditedQuantity ||
+      !parsedEditedUnitPrice ||
+      !parsedEditedPrice
+    )
+      return;
+
+    const baselineQuantity = Number.isFinite(editingItem.originalQuantity)
+      ? (editingItem.originalQuantity as number)
+      : editingItem.quantity;
+    const baselineUnitPrice = Number.isFinite(editingItem.originalUnitPrice)
+      ? (editingItem.originalUnitPrice as number)
+      : editingItem.unitPrice;
+    const baselineTotal = Number.isFinite(editingItem.originalTotal)
+      ? (editingItem.originalTotal as number)
+      : editingItem.total;
+    const nextQuantity = parsedEditedQuantity;
+    let nextUnitPrice = parsedEditedUnitPrice;
+    const nextTotal = parsedEditedPrice;
+    const computedTotal = nextQuantity * nextUnitPrice;
+
+    // Keep price fields coherent: if total was adjusted independently,
+    // derive the unit price from quantity and total.
+    if (Math.abs(nextTotal - computedTotal) > 0.0001) {
+      nextUnitPrice = nextQuantity > 0 ? nextTotal / nextQuantity : nextTotal;
+    }
+    const shouldKeepDelta =
+      Math.abs(nextQuantity - baselineQuantity) > 0.0001 ||
+      Math.abs(nextUnitPrice - baselineUnitPrice) > 0.0001 ||
+      Math.abs(nextTotal - baselineTotal) > 0.0001;
+    const timestamp = new Date().toISOString();
+
+    onItemsChange(
+      ensureUniqueCashierItemIds(
+        normalizedItems.map((item) =>
+          item.id === editingItem.id
+            ? {
+                ...item,
+                id: item.id,
+                createdAt: item.createdAt ?? new Date().toISOString(),
+                quantity: nextQuantity,
+                unitPrice: nextUnitPrice,
+                total: nextTotal,
+                product: editNameInput.trim() || item.product,
+                note: editNoteInput.trim() || undefined,
+                rawText: `${nextQuantity} ${editNameInput.trim() || item.product} ${nextTotal}`,
+                ...(validationEnabled
+                  ? {
+                      priceValidated: editActionToComplete ? false : undefined,
+                      executionHistory: updateCashierLineHistory(
+                        item.executionHistory,
+                        editActionToComplete,
+                        buildCashierLineHistoryEntry(
+                          {
+                            ...item,
+                            quantity: nextQuantity,
+                            unitPrice: nextUnitPrice,
+                            total: nextTotal,
+                          },
+                          timestamp,
+                          baselineQuantity,
+                        ),
+                      ),
+                    }
+                  : {
+                      priceValidated: undefined,
+                      executionHistory: item.executionHistory,
+                    }),
+                ...(shouldKeepDelta
+                  ? {
+                      originalQuantity: baselineQuantity,
+                      originalUnitPrice: baselineUnitPrice,
+                      originalTotal: baselineTotal,
+                    }
+                  : {
+                      originalQuantity: undefined,
+                      originalUnitPrice: undefined,
+                      originalTotal: undefined,
+                    }),
+              }
+            : item,
+        ),
+      ),
+    );
+    handleCloseEdit();
+  };
+
+  const renderLineItems = () =>
+    normalizedItems.map((item, index) => {
+      const baselineTotal = getBaselineTotal(item);
+      const titleLabel = buildLineTitleLabel(item);
+      const traceLabel = buildLineSubtitleLabel(item);
+      const statusIconName = buildStatusIconName(item);
+      const isPartial = validationEnabled && isItemActionToComplete(item);
+      const isDone = validationEnabled && isItemCompleted(item);
+      const amountStyle = validationEnabled
+        ? isDone
+          ? styles.lineAmountDone
+          : isPartial
+            ? styles.lineAmountPartial
+            : styles.lineAmount
+        : styles.lineAmount;
+
+      return (
+        <View key={item.id} style={styles.lineRow}>
+          {validationEnabled ? (
+            <Pressable
+              accessibilityLabel={`Valider la ligne ${item.rawText}`}
+              disabled={readOnly}
+              onPress={() => handleToggleValidateItem(item)}
+              style={styles.lineStatusButton}
+            >
+              <View
+                style={[
+                  styles.lineValidationIcon,
+                  isDone && styles.lineValidationIconDone,
+                  isPartial && styles.lineValidationIconPartial,
+                ]}
+              >
+                {statusIconName ? (
+                  <Ionicons
+                    name={statusIconName}
+                    size={12}
+                    color={isPartial ? "#17110A" : pointagePalette.text}
+                  />
+                ) : null}
+              </View>
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityLabel={`Ouvrir les actions pour la ligne ${item.rawText}`}
+              accessibilityHint={
+                readOnly
+                  ? "Lecture seule"
+                  : "Appuyez pour modifier ou supprimer cette ligne"
+              }
+              disabled={readOnly}
+              onPress={() => handleStartEditForItem(item)}
+              style={styles.lineStatusPlaceholder}
+            >
+              <Text style={styles.lineStatusNumber}>{`${index + 1}.`}</Text>
+            </Pressable>
+          )}
+
+          <Pressable
+            accessibilityLabel={`Ouvrir les actions pour la ligne ${item.rawText}`}
+            accessibilityHint={
+              readOnly
+                ? "Lecture seule"
+                : "Appuyez pour modifier ou supprimer cette ligne"
+            }
+            disabled={readOnly}
+            onPress={() => handleStartEditForItem(item)}
+            style={styles.lineContent}
+          >
+            <View style={styles.lineTextBlock}>
+              <Text style={styles.lineLabel}>{titleLabel}</Text>
+              {traceLabel || item.note || (isDone && item.pointedAt) ? (
+                <Text style={styles.lineSubLabel}>{[traceLabel, isDone && item.pointedAt ? `Pointé à ${new Date(item.pointedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : null, item.note].filter(Boolean).join(' · ')}</Text>
+              ) : null}
+            </View>
+            <View style={styles.lineAmountBlock}>
+              <Text style={amountStyle}>
+                {formatCashierAmount(baselineTotal, item.currency)}
+              </Text>
+              {isPartial ? (
+                <Text style={styles.lineTraceAmount}>
+                  {formatCashierAmount(item.total, item.currency)}
+                </Text>
+              ) : null}
+            </View>
+          </Pressable>
+        </View>
+      );
+    });
+
+  return (
+    <View
+      style={[
+        styles.wrapper,
+        scrollableList && styles.wrapperScrollable,
+        style,
+      ]}
+    >
+      {readOnly || !showAddButton ? null : (
+        <>
+          <View style={styles.inputRow}>
+            <TextInput
+              ref={inputRef}
+              value={input}
+              onChangeText={setInput}
+              blurOnSubmit={false}
+              onSubmitEditing={handleAdd}
+              placeholder="Saisir librement ici"
+              placeholderTextColor={pointagePalette.subtle}
+              returnKeyType="next"
+              style={styles.input}
+            />
+            <Pressable
+              accessibilityLabel="Ajouter la ligne"
+              disabled={!parsedItem}
+              onPress={handleAdd}
+              style={[
+                styles.addButton,
+                !parsedItem && styles.addButtonDisabled,
+              ]}
+            >
+              <Ionicons name="add" size={20} color={pointagePalette.darkIcon} />
+            </Pressable>
+          </View>
+          <Pressable onPress={() => setBulkOpen(true)} style={styles.bulkButton}>
+            <Ionicons name="documents-outline" size={14} color={pointagePalette.successBright} />
+            <Text style={styles.bulkButtonText}>Coller plusieurs lignes</Text>
+          </Pressable>
+
+          {parsedItem ? (
+            <View style={styles.previewRow}>
+              <View style={styles.previewTextBlock}>
+                <Text style={styles.previewLabel}>
+                  {parsedItem.quantity !== 1
+                    ? formatCashierProductLabel(parsedItem.product)
+                    : formatCashierLabel(parsedItem)}
+                </Text>
+                <Text style={styles.previewSubLabel}>
+                  {parsedItem.quantity !== 1
+                    ? `${formatItemNumber(parsedItem.quantity)} × ${formatItemNumber(parsedItem.unitPrice)} · `
+                    : ''}
+                  {formatCashierLineDateTime()}
+                </Text>
+              </View>
+              <Text style={styles.previewAmount}>
+                {formatCashierAmount(parsedItem.total, parsedItem.currency)}
+              </Text>
+            </View>
+          ) : null}
+        </>
+      )}
+      {undoSnapshot ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: activePalette.text, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 }}>
+          <Text style={{ flex: 1, color: activePalette.background, fontWeight: '700', fontSize: 13 }}>{undoSnapshot.label}</Text>
+          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => { const snapshot = undoSnapshot; setUndoSnapshot(null); onItemsChange(snapshot.items); }}>
+            <Text style={{ color: activePalette.primary, fontWeight: '800' }}>Annuler</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {items.length ? (
+        scrollableList ? (
+          <ScrollView
+            automaticallyAdjustKeyboardInsets
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            style={styles.linesScrollView}
+            contentContainerStyle={[
+              styles.linesScrollContent,
+              { paddingBottom: scrollListBottomPadding },
+            ]}
+          >
+            <View style={styles.lines}>{renderLineItems()}</View>
+          </ScrollView>
+        ) : (
+          <View style={styles.lines}>{renderLineItems()}</View>
+        )
+      ) : null}
+      {readOnly ? null : (
+        <Modal
+          animationType="fade"
+          transparent
+          visible={Boolean(activeItem)}
+          onRequestClose={handleCloseActions}
+        >
+          <View style={styles.modalOverlay}>
+            <Pressable
+              style={styles.modalBackdrop}
+              onPress={handleCloseActions}
+            />
+            <View style={styles.modalCard}>
+              <View style={styles.modalHeaderRow}>
+                <Text style={styles.modalTitle}>Action sur la ligne</Text>
+                <Pressable
+                  accessibilityLabel="Supprimer la ligne"
+                  onPress={handleDeleteActiveItem}
+                  style={styles.modalHeaderIconButton}
+                >
+                  <Ionicons name="trash-outline" size={16} color={activePalette.danger}/>
+                </Pressable>
+              </View>
+              {activeItem ? (
+                <View style={styles.modalSummary}>
+                  <Text style={styles.modalSummaryLabel}>
+                    {formatCashierLabel(activeItem)}
+                  </Text>
+                  <Text style={styles.modalSummaryMeta}>
+                    {formatCashierAmount(activeItem.total, activeItem.currency)}
+                  </Text>
+                </View>
+              ) : null}
+              <Pressable style={styles.modalAction} onPress={handleStartEdit}>
+                <Ionicons
+                  name="create-outline"
+                  size={18}
+                  color={pointagePalette.text}
+                />
+                <Text style={styles.modalActionText}>Modifier</Text>
+              </Pressable>
+              {validationEnabled ? (
+                <Pressable
+                  style={[styles.modalAction, styles.modalActionEmphasis]}
+                  onPress={handleToggleValidateActiveItem}
+                >
+                  <Ionicons
+                    name={
+                      isItemCompleted(activeItem)
+                        ? "close-circle-outline"
+                        : isItemActionToComplete(activeItem)
+                          ? "alert-circle"
+                          : "ellipse-outline"
+                    }
+                    size={18}
+                    color={
+                      isItemCompleted(activeItem)
+                        ? pointagePalette.darkIcon
+                        : isItemActionToComplete(activeItem)
+                          ? pointagePalette.warning
+                          : pointagePalette.subtle
+                    }
+                  />
+                  <Text style={styles.modalActionEmphasisText}>
+                    {isItemCompleted(activeItem)
+                      ? "Marquer non effectue"
+                      : "Effectuer"}
+                  </Text>
+                  <View style={styles.modalActionBadge}>
+                    <Text style={styles.modalActionBadgeText}>
+                      {isItemCompleted(activeItem) ? "Fait" : "A faire"}
+                    </Text>
+                  </View>
+                </Pressable>
+              ) : null}
+              <Pressable
+                style={styles.modalSecondaryButton}
+                onPress={handleCloseActions}
+              >
+                <Text style={styles.modalSecondaryButtonText}>Annuler</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
+      )}
+      {readOnly ? null : (
+        <Modal
+          animationType="slide"
+          transparent
+          visible={Boolean(editingItem)}
+          onRequestClose={handleCloseEdit}
+        >
+          <View style={styles.modalOverlay}>
+            <Pressable style={styles.modalBackdrop} onPress={handleCloseEdit} />
+            <KeyboardAvoidingView
+              behavior={Platform.OS === "ios" ? "padding" : undefined}
+              style={styles.modalKeyboardAvoiding}
+            >
+              <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>{validationEnabled ? "Executer" : "Modifier la ligne"}</Text>
+              <TextInput
+                value={editNameInput}
+                onChangeText={setEditNameInput}
+                placeholder="Nom"
+                placeholderTextColor={pointagePalette.subtle}
+                style={styles.modalInput}
+              />
+              <TextInput
+                value={editNoteInput}
+                onChangeText={setEditNoteInput}
+                placeholder="Info (facultatif)"
+                placeholderTextColor={pointagePalette.subtle}
+                style={styles.modalInput}
+              />
+              <View style={styles.modalInputRow}>
+                <TextInput
+                  autoFocus
+                  value={editQuantityInput}
+                  onChangeText={handleEditQuantityChange}
+                  placeholder="Qté"
+                  placeholderTextColor={pointagePalette.subtle}
+                  keyboardType="numeric"
+                  style={[styles.modalInput, styles.modalInputThird]}
+                />
+                <TextInput
+                  value={editUnitPriceInput}
+                  onChangeText={handleEditUnitPriceChange}
+                  placeholder="PU"
+                  placeholderTextColor={pointagePalette.subtle}
+                  keyboardType="numeric"
+                  style={[styles.modalInput, styles.modalInputThird]}
+                />
+                <TextInput
+                  value={editPriceInput}
+                  onChangeText={handleEditTotalChange}
+                  placeholder="Total"
+                  placeholderTextColor={pointagePalette.subtle}
+                  keyboardType="numeric"
+                  style={[styles.modalInput, styles.modalInputThird]}
+                />
+              </View>
+              {validationEnabled && allowPartial ? (
+                <>
+                  <Pressable
+                    onPress={() => setEditActionToComplete((current) => !current)}
+                    style={styles.modalCheckRow}
+                  >
+                    <Ionicons
+                      name={editActionToComplete ? "checkbox" : "square-outline"}
+                      size={18}
+                      color={
+                        editActionToComplete
+                          ? pointagePalette.warning
+                          : pointagePalette.subtle
+                      }
+                    />
+                    <Text style={styles.modalCheckLabel}>
+                      Action à compléter
+                    </Text>
+                  </Pressable>
+                  {editActionToComplete &&
+                  editingItem &&
+                  ((editingItem.executionHistory?.length ?? 0) > 0 ||
+                    draftExecutionHistoryEntry) ? (
+                    <View style={styles.historyCard}>
+                      <Text style={styles.historyTitle}>
+                        Exécutions réalisées
+                      </Text>
+                      {draftExecutionHistoryEntry ? (
+                        <View style={styles.historyRow}>
+                          <View style={styles.historyDot} />
+                          <View style={styles.historyCopy}>
+                            <Text style={styles.historyLabel}>
+                              {draftExecutionHistoryEntry.label}
+                            </Text>
+                          </View>
+                          <Text style={styles.historyAmount}>
+                            {formatCashierAmount(
+                              draftExecutionHistoryEntry.amount,
+                              draftExecutionHistoryEntry.currency,
+                            )}
+                          </Text>
+                        </View>
+                      ) : null}
+                      {(editingItem.executionHistory ?? []).map((entry) => (
+                        <View key={entry.id} style={styles.historyRow}>
+                          <View style={styles.historyDot} />
+                          <View style={styles.historyCopy}>
+                            <Text style={styles.historyLabel}>{entry.label}</Text>
+                          </View>
+                          <Text style={styles.historyAmount}>
+                            {formatCashierAmount(entry.amount, entry.currency)}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                </>
+              ) : null}
+              <View style={styles.modalButtonRow}>
+                <Pressable
+                  accessibilityLabel="Supprimer la ligne"
+                  style={styles.modalSecondaryButton}
+                  onPress={handleDeleteEditingItem}
+                >
+                  <Text style={[styles.modalSecondaryButtonText, { color: activePalette.danger }]}>Supprimer</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.modalSecondaryButton}
+                  onPress={handleCloseEdit}
+                >
+                  <Text style={styles.modalSecondaryButtonText}>Annuler</Text>
+                </Pressable>
+                <Pressable
+                  disabled={!hasValidEditedValues}
+                  onPress={handleSaveEdit}
+                  style={[
+                    styles.modalPrimaryButton,
+                    !hasValidEditedValues && styles.modalPrimaryButtonDisabled,
+                  ]}
+                >
+                  <Text style={styles.modalPrimaryButtonText}>Enregistrer</Text>
+                </Pressable>
+              </View>
+              </View>
+            </KeyboardAvoidingView>
+          </View>
+        </Modal>
+      )}
+
+      <Modal visible={Boolean(ambiguityOptions)} transparent animationType="fade" onRequestClose={() => setAmbiguityOptions(null)}>
+        <View style={styles.bulkOverlay}>
+          <Pressable style={styles.bulkBackdrop} onPress={() => setAmbiguityOptions(null)} />
+          <View style={styles.ambiguitySheet}>
+            <Text style={styles.bulkTitle}>Interprétation ambiguë</Text>
+            <Text style={styles.bulkHint}>Cette saisie peut signifier deux choses. Choisissez la bonne.</Text>
+            {(ambiguityOptions ?? []).map((option, index) => (
+              <Pressable key={`${option.id}-${index}`} onPress={() => addResolvedItem(option)} style={styles.ambiguityOption}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.ambiguityLabel}>
+                    {index === 0 ? `${option.quantity} × ${formatCashierAmount(option.unitPrice, option.currency)}` : 'Montant direct'}
+                  </Text>
+                  <Text style={styles.bulkHint}>{formatCashierAmount(option.total, option.currency)}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={pointagePalette.subtle} />
+              </Pressable>
+            ))}
+            <Pressable onPress={() => setAmbiguityOptions(null)} style={styles.bulkCancel}><Text style={styles.bulkCancelText}>Annuler</Text></Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={bulkOpen} transparent animationType="slide" onRequestClose={() => setBulkOpen(false)}>
+        <View style={styles.bulkOverlay}>
+          <Pressable style={styles.bulkBackdrop} onPress={() => setBulkOpen(false)} />
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.bulkSheet}>
+            <View style={styles.bulkHandle} />
+            <Text style={styles.bulkTitle}>Coller plusieurs lignes</Text>
+            <Text style={styles.bulkHint}>Une ligne par élément. Exemple : Pain 3 150</Text>
+            <TextInput
+              value={bulkText}
+              onChangeText={setBulkText}
+              multiline
+              autoFocus
+              placeholder={'Pain 3 150\nTransport 15000\nCiment 5x5000'}
+              placeholderTextColor={pointagePalette.subtle}
+              style={styles.bulkInput}
+            />
+            {bulkParsedItems.length ? (
+              <View style={styles.bulkPreview}>
+                <Text style={styles.bulkPreviewTitle}>{bulkParsedItems.length} ligne(s) reconnue(s)</Text>
+                {bulkParsedItems.slice(0, 4).map((item, index) => (
+                  <View key={`${item.id}-${index}`} style={styles.bulkPreviewRow}>
+                    <Text style={styles.bulkPreviewProduct} numberOfLines={1}>{item.product}</Text>
+                    <Text style={styles.bulkPreviewAmount}>{formatCashierAmount(item.total, item.currency)}</Text>
+                  </View>
+                ))}
+                {bulkParsedItems.length > 4 ? <Text style={styles.bulkHint}>+{bulkParsedItems.length - 4} autre(s)</Text> : null}
+              </View>
+            ) : null}
+            <View style={styles.bulkActions}>
+              <Pressable onPress={() => setBulkOpen(false)} style={styles.bulkCancel}><Text style={styles.bulkCancelText}>Annuler</Text></Pressable>
+              <Pressable
+                disabled={!bulkParsedItems.length}
+                onPress={() => {
+                  if (!bulkParsedItems.length) return;
+                  onItemsChange(ensureUniqueCashierItemIds([...items, ...bulkParsedItems.map((item) => ({ ...item, createdAt: new Date().toISOString() }))]));
+                  setBulkText("");
+                  setBulkOpen(false);
+                }}
+                style={[styles.bulkAdd, !bulkParsedItems.length && styles.bulkAddDisabled]}
+              >
+                <Text style={styles.bulkAddText}>Ajouter {bulkParsedItems.length || ""}</Text>
+              </Pressable>
+            </View>
+          </KeyboardAvoidingView>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  ambiguitySheet: { backgroundColor: pointagePalette.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, gap: 8, padding: 16, paddingBottom: 24 },
+  ambiguityOption: { alignItems: "center", backgroundColor: pointagePalette.surfaceSoft, borderColor: pointagePalette.border, borderRadius: 10, borderWidth: 1, flexDirection: "row", gap: 8, padding: 11 },
+  ambiguityLabel: { color: pointagePalette.text, fontSize: 12, fontWeight: "800" },
+  enterHint: { color: pointagePalette.subtle, fontSize: 8.5, lineHeight: 12 },
+  bulkButton: { alignItems: "center", alignSelf: "flex-start", flexDirection: "row", gap: 5, paddingVertical: 2 },
+  bulkButtonText: { color: pointagePalette.successBright, fontSize: 10, fontWeight: "700" },
+  bulkOverlay: { flex: 1, justifyContent: "flex-end" },
+  bulkBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.62)" },
+  bulkSheet: { backgroundColor: pointagePalette.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, gap: 8, maxHeight: "82%", padding: 16, paddingBottom: 24 },
+  bulkHandle: { alignSelf: "center", backgroundColor: pointagePalette.subtle, borderRadius: 99, height: 4, marginBottom: 4, width: 36 },
+  bulkTitle: { color: pointagePalette.text, fontSize: 17, fontWeight: "800" },
+  bulkHint: { color: pointagePalette.subtle, fontSize: 9.5 },
+  bulkInput: { backgroundColor: pointagePalette.surfaceSoft, borderColor: pointagePalette.border, borderRadius: 10, borderWidth: 1, color: pointagePalette.text, fontSize: 12, minHeight: 110, padding: 9, textAlignVertical: "top" },
+  bulkPreview: { backgroundColor: pointagePalette.surfaceAlt, borderRadius: 9, gap: 4, padding: 8 },
+  bulkPreviewTitle: { color: pointagePalette.successBright, fontSize: 9.5, fontWeight: "800" },
+  bulkPreviewRow: { flexDirection: "row", justifyContent: "space-between" },
+  bulkPreviewProduct: { color: pointagePalette.text, flex: 1, fontSize: 9.5 },
+  bulkPreviewAmount: { color: pointagePalette.text, fontSize: 9.5, fontWeight: "700" },
+  bulkActions: { flexDirection: "row", gap: 8, marginTop: 3 },
+  bulkCancel: { alignItems: "center", borderColor: pointagePalette.border, borderRadius: 10, borderWidth: 1, flex: 1, height: 44, justifyContent: "center" },
+  bulkCancelText: { color: pointagePalette.text, fontSize: 12, fontWeight: "700" },
+  bulkAdd: { alignItems: "center", backgroundColor: pointagePalette.successBright, borderRadius: 10, flex: 1, height: 44, justifyContent: "center" },
+  bulkAddDisabled: { opacity: 0.4 },
+  bulkAddText: { color: pointagePalette.darkIcon, fontSize: 12, fontWeight: "800" },
+  wrapper: {
+    gap: 8,
+  },
+  wrapperScrollable: {
+    flex: 1,
+    minHeight: 0,
+  },
+  label: {
+    color: pointagePalette.text,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  helperText: {
+    color: pointagePalette.subtle,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  inputRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
+  },
+  input: {
+    backgroundColor: pointagePalette.surfaceSoft,
+    borderColor: pointagePalette.border,
+    borderRadius: 14,
+    borderWidth: 1,
+    color: pointagePalette.text,
+    flex: 1,
+    fontSize: 14,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  addButton: {
+    alignItems: "center",
+    backgroundColor: pointagePalette.success,
+    borderRadius: 14,
+    height: 44,
+    justifyContent: "center",
+    width: 44,
+  },
+  addButtonDisabled: {
+    opacity: 0.45,
+  },
+  previewRow: {
+    alignItems: "flex-start",
+    backgroundColor: pointagePalette.surface,
+    borderColor: pointagePalette.border,
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  previewTextBlock: {
+    flex: 1,
+    gap: 2,
+    paddingRight: 10,
+  },
+  previewLabel: {
+    color: pointagePalette.text,
+    fontSize: 14,
+    fontWeight: "700",
+    lineHeight: 18,
+  },
+  previewSubLabel: {
+    color: pointagePalette.subtle,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  previewAmount: {
+    color: pointagePalette.successBright,
+    fontSize: 15,
+    fontWeight: "800",
+    lineHeight: 18,
+    textAlign: "right",
+  },
+  lines: {
+    backgroundColor: pointagePalette.surface,
+    borderColor: pointagePalette.border,
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  linesScrollView: {
+    flex: 1,
+    minHeight: 0,
+  },
+  linesScrollContent: {
+    flexGrow: 1,
+  },
+  lineRow: {
+    alignItems: "center",
+    backgroundColor: pointagePalette.surface,
+    borderBottomColor: pointagePalette.divider,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  lineStatusButton: {
+    alignItems: "center",
+    height: 22,
+    justifyContent: "center",
+    width: 22,
+  },
+  lineStatusPlaceholder: {
+    alignItems: "center",
+    height: 22,
+    justifyContent: "center",
+    width: 26,
+  },
+  lineStatusNumber: {
+    color: pointagePalette.subtle,
+    fontSize: 14,
+    fontWeight: "900",
+    lineHeight: 18,
+  },
+  lineContent: {
+    alignItems: "center",
+    flex: 1,
+    flexDirection: "row",
+    gap: 10,
+    minWidth: 0,
+  },
+  lineBullet: {
+    backgroundColor: pointagePalette.successBright,
+    borderRadius: 999,
+    height: 6,
+    marginTop: 4,
+    width: 6,
+  },
+  lineValidationIcon: {
+    alignItems: "center",
+    backgroundColor: "transparent",
+    borderColor: pointagePalette.subtle,
+    borderRadius: 999,
+    borderWidth: 1,
+    height: 18,
+    justifyContent: "center",
+    width: 18,
+  },
+  lineValidationIconDone: {
+    backgroundColor: pointagePalette.success,
+    borderColor: pointagePalette.success,
+  },
+  lineValidationIconPartial: {
+    backgroundColor: pointagePalette.warning,
+    borderColor: pointagePalette.warning,
+  },
+  lineTextBlock: {
+    flex: 1,
+    gap: 1,
+    paddingRight: 8,
+  },
+  lineLabel: {
+    color: pointagePalette.text,
+    fontSize: 15,
+    fontWeight: "700",
+    lineHeight: 18,
+  },
+  lineSubLabel: {
+    color: pointagePalette.subtle,
+    fontSize: 12,
+    lineHeight: 15,
+  },
+  lineVariationLabel: {
+    color: pointagePalette.subtle,
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  lineAmountBlock: {
+    alignItems: "flex-end",
+    gap: 1,
+  },
+  lineOldAmount: {
+    color: activePalette.success,
+    fontSize: 16,
+    fontWeight: "800",
+    lineHeight: 16,
+  },
+  lineOldAmountStrikethrough: {
+    color: activePalette.textMuted,
+    textDecorationLine: "line-through",
+  },
+  lineAmount: {
+    color: pointagePalette.neutralAmount,
+    fontSize: 15,
+    fontWeight: "800",
+    lineHeight: 18,
+    textAlign: "right",
+  },
+  lineAmountDone: {
+    color: pointagePalette.successBright,
+    fontSize: 15,
+    fontWeight: "800",
+    lineHeight: 18,
+    textAlign: "right",
+  },
+  lineAmountPartial: {
+    color: pointagePalette.warning,
+    fontSize: 15,
+    fontWeight: "800",
+    lineHeight: 18,
+    textAlign: "right",
+  },
+  lineTraceAmount: {
+    color: activePalette.textMuted,
+    fontSize: 11,
+    fontWeight: "800",
+    lineHeight: 14,
+    textAlign: "right",
+  },
+  lineDeltaSummary: {
+    fontSize: 12,
+    fontWeight: "700",
+    lineHeight: 16,
+    textAlign: "right",
+  },
+  lineDeltaAmount: {
+    fontSize: 10,
+    fontWeight: "700",
+    lineHeight: 14,
+  },
+  lineDeltaValue: {
+    color: pointagePalette.trace,
+    fontSize: 13,
+    fontWeight: "800",
+    lineHeight: 18,
+    textAlign: "right",
+  },
+  lineDeltaPositive: {
+    color: activePalette.success,
+  },
+  lineDeltaNegative: {
+    color: activePalette.danger,
+  },
+  modalOverlay: {
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  modalKeyboardAvoiding: {
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  modalBackdrop: {
+    flex: 1,
+  },
+  modalCard: {
+    backgroundColor: pointagePalette.surface,
+    borderTopLeftRadius: radii.xl,
+    borderTopRightRadius: radii.xl,
+    gap: spacing.md,
+    padding: spacing.lg,
+    paddingBottom: spacing.xl,
+  },
+  modalTitle: {
+    color: pointagePalette.text,
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  modalHeaderRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  modalHeaderIconButton: {
+    alignItems: "center",
+    backgroundColor: pointagePalette.surfaceAlt,
+    borderColor: pointagePalette.border,
+    borderRadius: 999,
+    borderWidth: 1,
+    height: 30,
+    justifyContent: "center",
+    width: 30,
+  },
+  modalSummary: {
+    backgroundColor: pointagePalette.surfaceAlt,
+    borderColor: pointagePalette.border,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 4,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+  },
+  modalSummaryLabel: {
+    color: pointagePalette.text,
+    fontSize: 14,
+    fontWeight: "700",
+    lineHeight: 18,
+  },
+  modalSummaryMeta: {
+    color: pointagePalette.successBright,
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  modalAction: {
+    alignItems: "center",
+    backgroundColor: pointagePalette.surfaceAlt,
+    borderColor: pointagePalette.border,
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 14,
+  },
+  modalActionEmphasis: {
+    backgroundColor: pointagePalette.successBright,
+    borderColor: pointagePalette.successBright,
+    justifyContent: "space-between",
+  },
+  modalActionText: {
+    color: pointagePalette.text,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  modalActionEmphasisText: {
+    color: pointagePalette.darkIcon,
+    flex: 1,
+    fontSize: 14,
+    fontWeight: "800",
+    marginLeft: 2,
+  },
+  modalActionBadge: {
+    backgroundColor: "rgba(4, 17, 10, 0.18)",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  modalActionBadgeText: {
+    color: pointagePalette.darkIcon,
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  modalInput: {
+    backgroundColor: pointagePalette.surfaceAlt,
+    borderColor: pointagePalette.border,
+    borderRadius: 14,
+    borderWidth: 1,
+    color: pointagePalette.text,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  modalInputRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  modalCheckRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.sm,
+    paddingHorizontal: 2,
+  },
+  modalCheckLabel: {
+    color: pointagePalette.text,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  modalInputThird: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 10,
+  },
+  modalButtonRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  historyCard: {
+    backgroundColor: pointagePalette.background,
+    borderColor: pointagePalette.border,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: spacing.sm,
+    padding: spacing.md,
+  },
+  historyTitle: {
+    color: pointagePalette.text,
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  historyRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  historyDot: {
+    backgroundColor: pointagePalette.successBright,
+    borderRadius: 999,
+    height: 6,
+    width: 6,
+  },
+  historyCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  historyLabel: {
+    color: pointagePalette.text,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  historyAmount: {
+    color: pointagePalette.successBright,
+    fontSize: 12,
+    fontWeight: "800",
+    textAlign: "right",
+  },
+  modalSecondaryButton: {
+    alignItems: "center",
+    backgroundColor: pointagePalette.surfaceAlt,
+    borderColor: pointagePalette.border,
+    borderRadius: 14,
+    borderWidth: 1,
+    flex: 1,
+    justifyContent: "center",
+    minHeight: 48,
+    paddingHorizontal: spacing.md,
+  },
+  modalSecondaryButtonText: {
+    color: pointagePalette.text,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  modalPrimaryButton: {
+    alignItems: "center",
+    backgroundColor: pointagePalette.successBright,
+    borderRadius: 14,
+    flex: 1,
+    justifyContent: "center",
+    minHeight: 48,
+    paddingHorizontal: spacing.md,
+  },
+  modalPrimaryButtonDisabled: {
+    opacity: 0.45,
+  },
+  modalPrimaryButtonText: {
+    color: pointagePalette.darkIcon,
+    fontSize: 14,
+    fontWeight: "800",
+  },
+});

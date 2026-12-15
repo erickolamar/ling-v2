@@ -1,0 +1,6 @@
+MEMBER created: H5qzozDnJtadqNEh4ZEzyvshzKQ2
+TRANSACTION ERROR: code=resource-exhausted message=8 RESOURCE_EXHAUSTED: Quota exceeded.
+CLEANUP: done
+
+Le compte et les documents temporaires ont été supprimés.
+La transaction atomique d'adhésion n'a pas abouti.

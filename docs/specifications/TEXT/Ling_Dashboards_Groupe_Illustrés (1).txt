@@ -1,0 +1,459 @@
+
+
+===== PAGE 1 =====
+
+LING
+Dashboards
+de suivi en groupe
+Proposition UX mobile par type d’indicateur clé,
+avec la liste des personnes comme élément
+prioritaire du tableau de bord.
+PRINCIPE
+Personnes → Valeurs → Groupe
+14:22 4G  82%
+‹ Marche⋮
+12 membres
+Moi Groupe
+PARTICIPANTS
+AB
+Arnaud 84%
+MM
+Maxime 64%
+TG
+Thomas 41%
+28 870 pas
+Résultat du groupe
+14:22 4G  82%
+‹ Prospection⋮
+8 membres
+Moi Groupe
+PARTICIPANTS
+AB
+Arnaud 84%
+MM
+Maxime 64%
+TG
+Thomas 41%
+72 prospects
+Résultat du groupe
+14:22 4G  82%
+‹ Projet⋮
+6 membres
+Moi Groupe
+PARTICIPANTS
+AB
+Arnaud 84%
+MM
+Maxime 64%
+TG
+Thomas 41%
+80 %
+Résultat du groupe
+LING - Suivi collaboratif 01
+
+===== PAGE 2 =====
+
+Architecture commune du dashboard groupe
+Une structure unique, mais des colonnes et indicateurs qui changent selon la nature de la Ling.
+14:22 4G  82%
+‹ Marche quotidienne ⋮
+12 membres · 4 en ligne
+Individuel Groupe
+PARTICIPANTS Trier
+AB
+Arnaud
+84 %
+8 420 pas
+MM
+Maxime
+64 %
+6 350 pas
+TG
+Thomas
+41 %
+4 100 pas
+PN
+Patrick Non démarré
+28 870 pas
+Résultat du groupe · 72 % objectif
+ORDRE DE PRIORITÉ
+1
+Liste des personnes
+Voir immédiatement qui est actif, à jour, en retard ou bloqué.
+2
+Valeur de chacun
+La métrique affichée dépend du type de Ling.
+3
+Résultat du groupe
+Somme, moyenne ou valeur commune selon le mode collaboratif.
+4
+Alertes
+Faire remonter les personnes ou actions nécessitant une attention.
+5
+Évolution
+Historique et tendances seulement après la lecture humaine.
+LING - Suivi collaboratif 02
+
+===== PAGE 3 =====
+
+14:22 4G  82%
+‹ Routine sécurité ⋮
+10 membres · aujourd’hui
+Individuel Groupe
+PARTICIPANTS 8 / 10 faits
+AB
+Arnaud
+07:54
+Fait
+À l’heure
+MM
+Maxime
+08:17
+Fait
+En retard
+TG
+Thomas
+Depuis 08:05
+En cours
+EK
+Eric
+Prévu 15:00
+À faire
+PN
+Patrick
+Échéance dépassée
+Non réalisé
+80 % réalisé
+6 à l’heure · 2 en retard · 1 non réalisé
+1. Exécution / Statut
+Dashboard destiné aux engagements où le premier besoin est de savoir qui
+a exécuté, qui est en cours et qui est en retard.
+LINGS CONCERNÉES
+Valeur Exécution · Ling Programme
+PRINCIPE DE LECTURE
+La liste des personnes affiche d’abord le statut d’exécution. Les KPI du groupe
+synthétisent ensuite réalisé/prévu, ponctualité, retards et non-réalisations.
+LÉGENDE
+En ligne / OK Retard / Attention
+Non réalisé / Critique Hors ligne
+LING - Suivi collaboratif 03
+
+===== PAGE 4 =====
+
+14:22 4G  82%
+‹ Prospection commerciale⋮
+Objectif groupe : 120
+Individuel Groupe
+PARTICIPANTS Aujourd’hui
+AB
+Arnaud
++8 aujourd’hui
+27 prospects
+MM
+Maxime
++5 aujourd’hui
+21 prospects
+TG
+Thomas
++2 aujourd’hui
+14 prospects
+EK
+Eric
++10 aujourd’hui
+10 prospects
+72 prospects
+Résultat du groupe
+60 % de l’objectif · +25 aujourd’hui
+2. Quantité
+Pour les Lings qui suivent une quantité, le dashboard met la valeur de
+chaque membre au même niveau de lecture.
+LINGS CONCERNÉES
+Valeur Simple · Valeur Comptage · Liste Comptage
+PRINCIPE DE LECTURE
+Chaque ligne montre la quantité individuelle, sa progression et éventuellement
+la variation de la journée. Le total ou la moyenne du groupe vient ensuite.
+LÉGENDE
+En ligne / OK Retard / Attention
+Non réalisé / Critique Hors ligne
+LING - Suivi collaboratif 04
+
+===== PAGE 5 =====
+
+14:22 4G  82%
+‹ Objectif collectif ⋮
+1 200 prospects
+Comparatif Cumulé
+CONTRIBUTIONS Part du groupe
+AB
+Arnaud
+28 %
+280 prospects
+MM
+Maxime
+23 %
+230 prospects
+TG
+Thomas
+19 %
+190 prospects
+EK
+Eric
+17 %
+170 prospects
+PN
+Patrick
+13 %
+130 prospects
+1 000 prospects réalisés
+83 % · reste 200
+3. Contribution à un total
+Ce dashboard est conçu pour les objectifs réellement collectifs : la valeur
+du groupe est la somme des contributions individuelles.
+LINGS CONCERNÉES
+Valeur Comptage · Liste Comptage · Liste Calculée · Valeur Simple
+additionnable · Chronocomptage (quantité)
+PRINCIPE DE LECTURE
+La contribution individuelle et sa part dans le total sont prioritaires. Le grand
+KPI groupe affiche ensuite la valeur cumulée et l’écart à l’objectif.
+LÉGENDE
+En ligne / OK Retard / Attention
+Non réalisé / Critique Hors ligne
+LING - Suivi collaboratif 05
+
+===== PAGE 6 =====
+
+14:22 4G  82%
+‹ Contrôle des agences ⋮
+4 responsables
+Individuel Groupe
+RESPONSABLES Score
+AB
+Arnaud
+46 / 50 points
+92 %
+MM
+Maxime
+42 / 50 points
+84 %
+TG
+Thomas
+33 / 50 points
+66 %
+Attention
+EK
+Eric
+19 / 50 points
+38 %
+Critique
+Score moyen
+70 %
+Documents justificatifs 4
+Contrôle sécurité 3
+Reporting 2
+4. Progression / Score
+Pour les contrôles et listes, la lecture principale devient le score ou le
+pourcentage atteint par chaque membre.
+LINGS CONCERNÉES
+Checklist · Liste de pointage calculée · Todo List
+PRINCIPE DE LECTURE
+Le manager voit qui est fort, qui est à surveiller et quels points faibles sont
+récurrents dans le groupe. Les moyennes viennent après la liste des
+personnes.
+LÉGENDE
+En ligne / OK Retard / Attention
+Non réalisé / Critique Hors ligne
+LING - Suivi collaboratif 06
+
+===== PAGE 7 =====
+
+14:22 4G  82%
+‹ Session de formation ⋮
+Objectif : 2h / personne
+Individuel Groupe
+PARTICIPANTS En direct
+AB
+Arnaud
+En cours
+01:24:18
+MM
+Maxime
+En cours
+00:48:32
+TG
+Thomas
+Terminé
+02:07:14
+PN
+Patrick
+Terminé · -17 min
+01:42:10
+Retard
+EN COURS
+2
+personnes
+TERMINÉES
+2
+personnes
+CUMUL
+6h02
+groupe
+MOYENNE
+1h30
+par personne
+5. Temps / Durée
+Le dashboard temps doit donner un sentiment de suivi en direct : qui est
+actuellement actif, depuis combien de temps, et qui a terminé.
+LINGS CONCERNÉES
+Chronomètre · Valeur Début-Fin · Ling Programme
+PRINCIPE DE LECTURE
+Le statut en ligne/en cours devient très visible. La durée individuelle domine la
+ligne ; la durée cumulée et moyenne du groupe restent secondaires.
+LÉGENDE
+En ligne / OK Retard / Attention
+Non réalisé / Critique Hors ligne
+LING - Suivi collaboratif 07
+
+===== PAGE 8 =====
+
+14:22 4G  82%
+‹ Production terrain ⋮
+Quantité + temps
+Individuel Groupe
+PRODUCTIVITÉ Cadence
+AB
+Arnaud
+124 unités · 01h20
+93 u/h
++8 %
+MM
+Maxime
+116 unités · 01h35
+73 u/h
+-3 %
+TG
+Thomas
+98 unités · 01h10
+84 u/h
++4 %
+PN
+Patrick
+62 unités · 00h48
+78 u/h
+stable
+400 unités
+4h53 de travail
+82 unités / heure
+Cadence moyenne du groupe
+6. Cadence / Productivité
+Ici, l’intérêt n’est pas seulement la quantité ou la durée, mais la relation
+entre les deux : la cadence.
+LINGS CONCERNÉES
+Chronocomptage
+PRINCIPE DE LECTURE
+Chaque ligne affiche quantité, temps et cadence. Le groupe consolide la
+production totale, le temps cumulé et la cadence moyenne. Un classement
+peut être pertinent ici.
+LÉGENDE
+En ligne / OK Retard / Attention
+Non réalisé / Critique Hors ligne
+LING - Suivi collaboratif 08
+
+===== PAGE 9 =====
+
+14:22 4G  82%
+‹ Projet déploiement ⋮
+6 membres · workflow
+Tâches Équipe
+ÉQUIPE PROJET Avancement
+AB
+Arnaud
+8/10 · 1 en retard
+80 %
+MM
+Maxime
+6/8 · 2 à corriger
+75 %
+À corriger
+TG
+Thomas
+5/5 · tout validé
+100 %
+EK
+Eric
+3/9 · 4 en retard
+33 %
+Critique
+À TRAITER
+4 tâches en retard
+2 validations attendues
+3 corrections attendues
+7. Todo / Workflow
+Pour le pilotage de projet, les personnes restent au-dessus des tâches : le
+manager doit d’abord identifier chez qui intervenir.
+LINGS CONCERNÉES
+Todo List · Todo List Workflow
+PRINCIPE DE LECTURE
+Chaque personne affiche son avancement, ses retards, corrections ou
+validations. Un bloc “À traiter” consolide ensuite les points nécessitant une
+action managériale.
+LÉGENDE
+En ligne / OK Retard / Attention
+Non réalisé / Critique Hors ligne
+LING - Suivi collaboratif 09
+
+===== PAGE 10 =====
+
+Trois modes de calcul pour le suivi en groupe
+Le même langage visuel peut couvrir trois logiques collaboratives différentes.
+14:22 4G  82%
+‹ Score qualité ⋮
+Suivi groupe
+PARTICIPANTS
+AR
+Arnaud 82 %
+MA
+Maxime 76 %
+TH
+Thomas 91 %
+PA
+Patrick 64 %
+Moyenne 78 %
+Résultat moyen
+1. Comparatif
+Chacun possède sa propre valeur. Le groupe compare ou
+calcule une moyenne.
+14:22 4G  82%
+‹ Prospection ⋮
+Suivi groupe
+PARTICIPANTS
+AR
+Arnaud 25
+MA
+Maxime 18
+TH
+Thomas 31
+PA
+Patrick 16
+Groupe 90
+Somme des contributions
+2. Cumulé
+Les résultats individuels s’additionnent pour former l’objectif
+commun.
+14:22 4G  82%
+‹ Préparation événement⋮
+Suivi groupe
+PARTICIPANTS
+AR
+Arnaud 8 points
+MA
+Maxime 6 points
+TH
+Thomas 4 points
+ER
+Eric 3 points
+76 % complété
+Valeur commune
+3. Ling commune
+Tout le monde agit sur une même valeur ou une même liste,
+avec traçabilité des contributions.
+LING - Suivi collaboratif 10
