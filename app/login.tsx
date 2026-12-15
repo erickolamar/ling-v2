@@ -29,7 +29,13 @@ import {
 
 import { getFirebaseConfigurationErrorMessage } from "@/firebaseConfig";
 import { useAuth } from "@/providers/AuthProvider";
-import { loginWithEmail, sendPasswordResetLink } from "@/services/authService";
+import {
+  GOOGLE_LOGIN_AVAILABLE,
+  googleLoginErrorMessage,
+  loginWithEmail,
+  loginWithGoogle,
+  sendPasswordResetLink,
+} from "@/services/authService";
 import { activePalette } from "@/utils/activePalette";
 import { logAppError } from "@/utils/logger";
 import {authReturnPath} from '@/utils/authReturn';
@@ -175,11 +181,35 @@ export default function LoginScreen() {
     }
   };
 
-  const handleGoogleLogin = () => {
-    Alert.alert(
-      "Connexion Google",
-      "Cette option n'est pas encore configurée dans l'application.",
-    );
+  const handleGoogleLogin = async () => {
+    if (!GOOGLE_LOGIN_AVAILABLE) {
+      Alert.alert(
+        "Connexion Google",
+        "La connexion Google arrive bientôt sur mobile. En attendant, utilisez votre adresse e-mail.",
+      );
+      return;
+    }
+
+    const configurationError = getFirebaseConfigurationErrorMessage();
+    if (configurationError) {
+      Alert.alert("Configuration manquante", configurationError);
+      return;
+    }
+
+    try {
+      beginPostLoginSplash();
+      setLoading(true);
+      await loginWithGoogle();
+    } catch (error) {
+      endPostLoginSplash();
+      const message = googleLoginErrorMessage(error);
+      if (message) {
+        logAppError("LoginScreen.handleGoogleLogin", error);
+        Alert.alert("Connexion Google impossible", message);
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -350,7 +380,8 @@ export default function LoginScreen() {
 
                 <Pressable
                   onPress={handleGoogleLogin}
-                  style={styles.googleButton}
+                  disabled={loading}
+                  style={[styles.googleButton, loading && { opacity: 0.6 }]}
                 >
                   <View style={styles.googleIconWrap}>
                     <GoogleMark />

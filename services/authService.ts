@@ -1,9 +1,12 @@
+import { Platform } from 'react-native';
 import {
+  GoogleAuthProvider,
   createUserWithEmailAndPassword,
   updateProfile,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -28,6 +31,41 @@ export async function registerWithEmail(email: string, password: string) {
 export async function loginWithEmail(email: string, password: string) {
   const auth = requireAuth();
   const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+  return credential.user;
+}
+
+export const GOOGLE_LOGIN_AVAILABLE = Platform.OS === 'web';
+
+/** Messages français pour les erreurs de connexion Google (null = annulation silencieuse). */
+export function googleLoginErrorMessage(error: unknown): string | null {
+  const code = (error as { code?: string } | null)?.code ?? '';
+  switch (code) {
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return null;
+    case 'auth/popup-blocked':
+      return 'La fenêtre Google a été bloquée par le navigateur. Autorisez les fenêtres pour ce site puis réessayez.';
+    case 'auth/unauthorized-domain':
+      return "Ce site n'est pas encore autorisé pour la connexion Google. L'administrateur doit ajouter ce domaine dans Firebase (Authentication > Paramètres > Domaines autorisés).";
+    case 'auth/operation-not-allowed':
+      return "La connexion Google n'est pas encore activée. L'administrateur doit l'activer dans Firebase (Authentication > Méthode de connexion).";
+    case 'auth/account-exists-with-different-credential':
+      return 'Un compte existe déjà avec cette adresse e-mail. Connectez-vous avec votre mot de passe.';
+    case 'auth/network-request-failed':
+      return 'Connexion réseau impossible. Vérifiez votre connexion puis réessayez.';
+    default:
+      return error instanceof Error ? error.message : 'Connexion Google impossible. Veuillez réessayer.';
+  }
+}
+
+export async function loginWithGoogle() {
+  if (!GOOGLE_LOGIN_AVAILABLE) {
+    throw new Error('La connexion Google arrive bientôt sur mobile.');
+  }
+  const auth = requireAuth();
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const credential = await signInWithPopup(auth, provider);
   return credential.user;
 }
 
