@@ -23,7 +23,7 @@ import { IconSheet } from '@/components/parameters/IconSheet';
 import { getTrackingIconName } from '@/utils/trackingIcons';
 import { lingIconKeys, lingIcons, type LingIconKey } from '@/utils/lingIcons';
 import { getLingParameterSchema, getMissingRequiredParameters, type LingParameterDefinition } from '@/utils/lingParameterSchemas';
-import { addDays, createId, todayKey } from '@/utils/date';
+import { addDays, createId, formatHumanDate, todayKey } from '@/utils/date';
 import { deleteTask, getTaskById, saveTask, updateTaskEngagement } from '@/services/tasksService';
 import { logTaskChanges } from '@/services/taskChangeLogService';
 import { subscribeGroups } from '@/services/groupsService';
@@ -57,6 +57,14 @@ function stepLabel(step: Step) {
   if (step === 5) return 'Reporting et accès';
   return 'Résumé';
 }
+
+const FREQUENCY_LABELS: Record<string, string> = {
+  once: 'Une seule fois',
+  daily: 'Tous les jours',
+  weekly: 'Chaque semaine',
+  monthly: 'Chaque mois',
+  custom: 'Personnalisé',
+};
 
 function formFromTask(task: Task): TaskFormValues {
   const form = createEmptyTaskForm();
@@ -161,7 +169,16 @@ export default function LingWizardScreen() {
   const smartDraft = !taskId && Boolean(smartTitle || smartTarget || smartUnit);
   const [form, setForm] = useState<TaskFormValues>(() => {
     const empty = createEmptyTaskForm();
-    if (!smartDraft) return empty;
+    if (!smartDraft) {
+      // Valeurs par défaut d'une nouvelle Ling : 30 jours, un point par jour.
+      return {
+        ...empty,
+        endDate: addDays(empty.startDate, 29),
+        durationDays: '30',
+        reportingFrequency: 'daily',
+        reportingFrequencyPreset: 'daily',
+      };
+    }
     const duration = Math.max(1, Number(smartDurationDays) || 1);
     const startDate = smartStartDate || todayKey();
     return {
@@ -363,10 +380,10 @@ export default function LingWizardScreen() {
     { label: 'Type', value: getTrackingTypeLabel(form.trackingType), step: 1 as Step },
     { label: 'Nom', value: form.title || 'Sans titre', step: 2 as Step },
     { label: 'Objectif', value: form.targetValue || 'Non défini', step: 3 as Step },
-    { label: 'Planning', value: `${form.startDate} → ${form.endDate}`, step: 4 as Step },
+    { label: 'Planning', value: form.startDate === form.endDate ? formatHumanDate(form.startDate) : `${formatHumanDate(form.startDate)} → ${formatHumanDate(form.endDate)}`, step: 4 as Step },
     {
       label: 'Reporting',
-      value: `${form.reportingFrequency} · ${form.executionTime}`,
+      value: `${FREQUENCY_LABELS[form.reportingFrequency] ?? form.reportingFrequency} · ${form.executionTime}`,
       step: 5 as Step,
     },
   ];

@@ -91,7 +91,7 @@ function statusFor(task: Task) {
   if (task.engagementState === 'suspended') {
     return { label: 'Suspendue', color: dayColors.gold, bg: dayColors.goldSoft };
   }
-  if (task.status === 'planned') {
+  if (task.status === 'planned' && task.startDate > todayKey()) {
     return { label: 'À venir', color: dayColors.textMuted, bg: activePalette.surfaceSecondary};
   }
   return { label: 'En cours', color: dayColors.gold, bg: dayColors.goldSoft };
