@@ -125,7 +125,20 @@ function RootNavigator() {
   useEffect(() => {
     if (!user || onboarded !== false || postLoginSplashVisible) return;
     if (pathname === "/Bienvenue" || pathname === "/login" || pathname === "/register" || pathname === "/GroupInviteScreen") return;
-    router.replace("/Bienvenue" as never);
+    // L'écran Bienvenue écrit « done » dans le stockage sans prévenir cet état :
+    // on relit le stockage avant de rediriger, sinon l'utilisateur reboucle sur Bienvenue.
+    let alive = true;
+    AsyncStorage.getItem(ONBOARDING_KEY + ":" + user.uid)
+      .then((value) => {
+        if (!alive) return;
+        if (value === "done") {
+          setOnboarded(true);
+          return;
+        }
+        router.replace("/Bienvenue" as never);
+      })
+      .catch(() => { if (alive) setOnboarded(true); });
+    return () => { alive = false; };
   }, [onboarded, pathname, postLoginSplashVisible, router, user]);
 
   useEffect(() => {
