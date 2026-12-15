@@ -529,7 +529,7 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
     [...(hasMin ? [node('min', 'Minimum', count(min, numericUnit))] : []), ...(hasMax ? [node('max', 'Maximum', count(max, numericUnit))] : [])])
     : isInterval && last && targetValue != null ? node('rhythm', 'Écart de durée', signed(current - targetValue, 'min'),
       [node('actual', 'Durée réalisée', count(current, 'min')), node('target-time', 'Durée prévue', count(targetValue, 'min'))])
-    : expected != null ? comparison(current, expected, numericUnit, task.valueConfig.valueDirection === 'negative')
+    : expected != null && !(current === 0 && task.startDate === requestedDate) ? comparison(current, expected, numericUnit, task.valueConfig.valueDirection === 'negative')
     : node('rhythm', 'Appréciation', targetValue == null ? 'Sans cible' : current >= targetValue ? 'Cible atteinte' : 'Cible en cours',
       targetValue != null ? [node('remaining', 'Reste à la cible', count(Math.max(0, targetValue - current), numericUnit))] : undefined,
       'Comparaison à la cible complète.');

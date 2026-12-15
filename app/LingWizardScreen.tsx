@@ -319,13 +319,26 @@ export default function LingWizardScreen() {
   const canContinue = useMemo(() => {
     if (step === 1) return hasChosenType;
     if (step === 2) return form.title.trim().length > 0;
+    if (step === 3) {
+      return !getMissingRequiredParameters(
+        form.trackingType,
+        form as unknown as Record<string, unknown>,
+      ).some((parameter) => parameter.step === 3);
+    }
     if (step === 4) return Boolean(form.startDate && form.endDate);
     return true;
-  }, [form.endDate, form.startDate, form.title, hasChosenType, step]);
+  }, [form, hasChosenType, step]);
 
   const chooseType = (type: TrackingType) => {
     if (typeLocked) return;
-    update('trackingType', type);
+    // Pour une quantité ou une valeur, l'objectif est à saisir (pas de « 1 » imposé).
+    setForm((current) => ({
+      ...current,
+      trackingType: type,
+      targetValue: ['valeur_simple', 'counter'].includes(type)
+        ? (current.targetValue === '1' ? '' : current.targetValue)
+        : (current.targetValue === '' ? '1' : current.targetValue),
+    }));
     setHasChosenType(true);
   };
 
@@ -1022,7 +1035,9 @@ export default function LingWizardScreen() {
                   'Champ requis',
                   step === 1
                     ? 'Choisissez d’abord le type de Ling.'
-                    : 'Complétez les informations principales.',
+                    : step === 3
+                      ? 'Renseignez l’objectif de cette Ling.'
+                      : 'Complétez les informations principales.',
                 );
                 return;
               }
@@ -1033,14 +1048,9 @@ export default function LingWizardScreen() {
             <Text style={styles.primaryText}>Continuer</Text>
           </Pressable>
         ) : (
-          <>
-            <Pressable onPress={() => void save(false)} disabled={saving} style={styles.secondaryButton}>
-              <Text style={styles.secondaryText}>Enregistrer</Text>
-            </Pressable>
-            <Pressable onPress={() => void save(createCombinationAfter)} disabled={saving} style={styles.primaryButton}>
-              {saving ? <ActivityIndicator color={activePalette.primaryText} /> : <Text style={styles.primaryText}>Terminer</Text>}
-            </Pressable>
-          </>
+          <Pressable onPress={() => void save(createCombinationAfter)} disabled={saving} style={styles.primaryButton}>
+            {saving ? <ActivityIndicator color={activePalette.primaryText} /> : <Text style={styles.primaryText}>{createCombinationAfter ? 'Enregistrer et créer la combinaison' : 'Enregistrer'}</Text>}
+          </Pressable>
         )}
       </View>
       <ChoiceSheet
