@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ComponentProps } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -60,6 +60,7 @@ export default function ProfilScreen() {
 
         <Text style={styles.section}>Application</Text>
         <View style={styles.card}>
+          <Row icon="compass-outline" label="Découvrir Ling" hint="Visite guidée sur données fictives" onPress={() => { const u = '/decouvrir/index.html'; if (Platform.OS === 'web') { (globalThis as any).location.href = u; } else { void Linking.openURL('https://ling-eta.vercel.app' + u); } }} />
           <Row icon="settings-outline" label="Paramètres" hint="Apparence, rappels, compte" onPress={() => router.push('/settings')} last />
         </View>
 

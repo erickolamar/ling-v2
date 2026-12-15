@@ -1,0 +1,39 @@
+#gd{position:fixed;z-index:99990;pointer-events:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#gd *{box-sizing:border-box}
+#gd button{font:inherit;cursor:pointer;pointer-events:auto}
+#gd .coach{position:absolute;left:10px;right:10px;background:#14213D;color:#F7F4EE;border-radius:16px;padding:9px 11px;box-shadow:0 10px 28px rgba(0,0,0,.4);pointer-events:auto;transition:top .35s,bottom .35s}
+#gd.night .coach{background:#F3EEDF;color:#14213D}
+#gd .coach .row{display:flex;gap:9px;align-items:flex-start}
+#gd .av{width:28px;height:28px;border-radius:50%;background:#C79B2C;color:#14110a;display:grid;place-items:center;font:900 15px Georgia,serif;flex:none}
+#gd .stepl{font-size:10px;font-weight:800;letter-spacing:.1em;opacity:.7;text-transform:uppercase}
+#gd .coach p{margin:2px 0 0;font-size:13px;line-height:1.36;font-weight:600}
+#gd .praise{color:#7de0a4;font-weight:800}
+#gd .acts{display:flex;gap:5px;margin-top:7px;align-items:center}
+#gd .cb{border:0;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;background:rgba(127,127,127,.28);color:inherit}
+#gd .cb.go{background:#C79B2C;color:#14110a}#gd .cb.go.rdy{animation:gpulse 1.2s infinite}#gd .cb[disabled]{opacity:.35}
+#gd .sp{flex:1}
+#gd .dots{display:inline-flex;gap:3px;margin-left:6px}#gd .dots i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.3}#gd .dots i.on{opacity:1;background:#7de0a4}
+@keyframes gpulse{0%,100%{box-shadow:0 0 0 0 rgba(199,155,44,.6)}50%{box-shadow:0 0 0 7px rgba(199,155,44,0)}}
+#gd svg.sk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#gd .sk path{fill:none;stroke:#E0243C;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#gd .sk path.c{stroke-dasharray:1;stroke-dashoffset:1;animation:gdraw .8s ease forwards}
+#gd .sk path.a{stroke-width:2.6;stroke-dasharray:1;stroke-dashoffset:1;animation:gdraw .6s .55s ease forwards}
+@keyframes gdraw{to{stroke-dashoffset:0}}
+#gd .note{position:absolute;font-family:"Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS","Marker Felt",cursive;font-weight:700;font-size:15px;line-height:1.15;color:#E0243C;background:rgba(255,255,255,.9);padding:3px 9px;border-radius:9px;transform:rotate(-2deg);max-width:190px;text-align:center;opacity:0;animation:gfade .4s .35s forwards;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+@keyframes gfade{to{opacity:1}}
+#gd .laser{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#ff2d2d;box-shadow:0 0 0 3px rgba(255,45,45,.25),0 0 16px 6px rgba(255,45,45,.55);transition:left .7s cubic-bezier(.4,.1,.2,1),top .7s cubic-bezier(.4,.1,.2,1)}
+#gd .gbtn{position:absolute;top:8px;right:8px;background:#14213D;color:#F7F4EE;border:0;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#gd .toast{position:absolute;top:50px;left:50%;transform:translateX(-50%);background:#2f7d4f;color:#fff;padding:8px 14px;border-radius:99px;font-weight:800;font-size:13px;white-space:nowrap;animation:gfade .3s forwards}
+#gd .sheet{position:absolute;inset:0;background:rgba(10,12,20,.55);pointer-events:auto;display:flex;align-items:flex-end}
+#gd .panel{background:#F7F4EE;color:#14213D;width:100%;max-height:78%;overflow:auto;border-radius:22px 22px 0 0;padding:12px 16px 20px}
+#gd .panel h2{font:900 21px Georgia,serif;margin:0 0 8px}
+#gd .panel input{width:100%;padding:10px;border:1px solid #E2DACA;border-radius:11px;font:inherit;margin:6px 0}
+#gd .item{display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #E2DACA;cursor:pointer;font-size:13.5px;font-weight:700}
+#gd .chip{font-size:11px;font-weight:800;border-radius:99px;padding:3px 9px;background:#F6EACB;color:#9A6F08}
+#gd .chip.ok{background:#DDF1E4;color:#2f7d4f}
+#gd .pbtn{border:0;border-radius:13px;background:#9A6F08;color:#fff;padding:13px;font-weight:900;width:100%;margin-top:8px}
+#gd .pbtn.g{background:transparent;color:#14213D;border:1px solid #E2DACA}
+#gd .big{font:900 24px Georgia,serif;text-align:center}
+#gd .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+#gd .kp div{border:1px solid #E2DACA;border-radius:12px;padding:9px;text-align:center;font-size:11px;color:#5b6478}#gd .kp b{display:block;font:900 20px Georgia,serif;color:#14213D}
+#gd .lock{opacity:.55}
