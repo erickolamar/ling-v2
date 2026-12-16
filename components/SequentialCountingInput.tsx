@@ -14,6 +14,9 @@ export function SequentialCountingInput({ columns: countingColumns, step: counti
   const column = countingColumns[countingStep];
   if (!column) return null;
 
+  const previewText = countingColumns
+    .map((item) => { const raw = countingDraft[item.id]; return typeof raw === 'boolean' ? (raw ? item.label : '') : String(raw ?? '').trim(); })
+    .filter(Boolean).join(' · ');
   const setValue = (value: string | boolean) => onChange({ ...countingDraft, [column.id]: value }, countingStep);
   function commitCountingStep() {
     const result = validateCountingStep(countingColumns, countingDraft, countingStep);
@@ -77,6 +80,7 @@ export function SequentialCountingInput({ columns: countingColumns, step: counti
               ? 'Appuyez sur Entrée pour passer à la colonne suivante.'
               : 'Appuyez sur Entrée pour ajouter la ligne.'}
           </Text>
+          {previewText ? <Text numberOfLines={1} style={styles.countingHint}>Aperçu · {previewText}</Text> : null}
           <Pressable accessibilityRole="button" onPress={commitCountingStep} style={styles.countingAddButton}>
             <Ionicons name={countingStep < countingColumns.length - 1 ? 'arrow-forward' : 'add'} size={16} color={activePalette.background} />
             <Text style={styles.countingAddText}>{countingStep < countingColumns.length - 1 ? 'Suivant' : 'Ajouter la ligne'}</Text>

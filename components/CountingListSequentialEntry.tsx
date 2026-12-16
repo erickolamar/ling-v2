@@ -118,6 +118,16 @@ export function CountingListSequentialEntry({
 
   if (!column) return null;
 
+  // Aperçu très discret : la ligne en cours, au fur et à mesure de la saisie.
+  const previewText = columns
+    .map((item) => {
+      const raw = draft[item.id];
+      if (typeof raw === 'boolean') return raw ? item.label : '';
+      return String(raw ?? '').trim();
+    })
+    .filter(Boolean)
+    .join(' · ');
+
   const setValue = (value: string | boolean) => {
     const next = { ...draftRef.current, [column.id]: value };
     draftRef.current = next;
@@ -398,11 +408,17 @@ export function CountingListSequentialEntry({
           {isLast ? 'pour ajouter la ligne' : 'pour passer à la colonne suivante'}
         </Text>
       </View>
+      {previewText ? (
+        <Text accessibilityLabel={`Aperçu de la ligne : ${previewText}`} numberOfLines={1} style={styles.previewText}>
+          Aperçu · {previewText}
+        </Text>
+      ) : null}
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  previewText: { color: p.textMuted, fontSize: 11, marginBottom: 6, paddingHorizontal: 12 },
   card: {
     backgroundColor: p.surface,
     borderColor: goldLine,

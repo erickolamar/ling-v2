@@ -107,6 +107,7 @@ export function EngagementSheet({ visible, parse, onClose, reparse, onCreated, o
           <View style={styles.inputBox}>
             <TextInput
               accessibilityLabel="Votre engagement"
+              autoFocus
               multiline
               returnKeyType="done"
               submitBehavior="submit"
