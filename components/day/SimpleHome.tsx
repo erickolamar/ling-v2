@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { WeekMarks } from '@/components/day/WeekMarks';
 import { Press } from '@/components/kit/Press';
+import { useComfort } from '@/utils/comfort';
 import { Ring } from '@/components/kit/Ring';
 import { cardLook } from '@/components/kit/elevation';
 import { activePalette as p } from '@/utils/activePalette';
@@ -16,9 +17,10 @@ export function SimpleHome({ done, total, next, todo, week, weekDone, weekTotal,
   done: number; total: number; next?: SimpleHomeItem; todo: SimpleHomeItem[]; week: DayMark[]; weekDone: number; weekTotal: number;
   onOpen: (id: string) => void; onAll: () => void;
 }) {
+  const { showNumbers } = useComfort();
   const percent = total ? (done / total) * 100 : 0;
-  const message = !total ? 'Rien de prévu aujourd’hui.' : done >= total ? 'Bravo, vous tenez parole.' : `Vous avez tenu ${done} ${plural(done, 'engagement', 'engagements')} sur ${total}.`;
-  const sub = !total ? 'Profitez de cette journée libre.' : done >= total ? 'Tout est fait pour aujourd’hui.' : next ? `Prochain : ${next.title} à ${next.timeLabel.toLowerCase()}` : `Plus que ${total - done} pour finir la journée.`;
+  const message = !total ? 'Rien de prévu aujourd’hui.' : done >= total ? 'Bravo, vous tenez parole.' : !showNumbers ? 'Il reste des engagements à tenir aujourd’hui.' : `Vous avez tenu ${done} ${plural(done, 'engagement', 'engagements')} sur ${total}.`;
+  const sub = !total ? 'Profitez de cette journée libre.' : done >= total ? 'Tout est fait pour aujourd’hui.' : next ? `Prochain : ${next.title} à ${next.timeLabel.toLowerCase()}` : (showNumbers ? `Plus que ${total - done} pour finir la journée.` : 'Courage, la journée n’est pas finie.');
   return (
     <>
       <View style={[styles.card, cardLook(1), { alignItems: 'center' }]}>
@@ -26,8 +28,8 @@ export function SimpleHome({ done, total, next, todo, week, weekDone, weekTotal,
         <View style={styles.ringWrap}>
           <Ring value={percent} size={150} stroke={14} showValue={false} color={p.success} />
           <View style={styles.ringCenter} pointerEvents="none">
-            <Text style={styles.ringNum}>{done}/{total}</Text>
-            <Text style={styles.ringCap}>tenus</Text>
+            <Text style={styles.ringNum}>{showNumbers ? `${done}/${total}` : done >= total && total ? '✓' : '…'}</Text>
+            {showNumbers ? <Text style={styles.ringCap}>tenus</Text> : null}
           </View>
         </View>
         <Text style={styles.say}>{message}</Text>
@@ -42,7 +44,7 @@ export function SimpleHome({ done, total, next, todo, week, weekDone, weekTotal,
       <View style={[styles.card, cardLook(1)]}>
         <Text style={styles.eyebrow}>MA SEMAINE</Text>
         <WeekMarks marks={week} />
-        {weekTotal ? <Text style={styles.weekSub}>{weekDone} {plural(weekDone, 'jour tenu', 'jours tenus')} sur {weekTotal}</Text> : null}
+        {weekTotal && showNumbers ? <Text style={styles.weekSub}>{weekDone} {plural(weekDone, 'jour tenu', 'jours tenus')} sur {weekTotal}</Text> : null}
       </View>
 
       {todo.length ? (

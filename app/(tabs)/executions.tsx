@@ -1,3 +1,4 @@
+import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SimpleBilan } from '@/components/day/SimpleBilan';
 import { useTrackingLevel } from '@/utils/trackingLevel';
@@ -191,6 +192,7 @@ export default function ExecutionsScreen() {
                 </Pressable>
               ) : null}
               <PinButton title="Rapports" />
+              <ProfileAvatar />
             </View>
           </View>
         </View>

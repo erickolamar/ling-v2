@@ -1,3 +1,4 @@
+import { useComfort } from '@/utils/comfort';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -21,10 +22,11 @@ export function SimpleBilan() {
     const b = subscribeAllExecutions(setExecutions, () => undefined);
     return () => { a(); b(); };
   }, [user]);
+  const { showNumbers } = useComfort();
   const marks = useMemo(() => weekMarks(tasks, executions, todayKey(), new Date()), [tasks, executions]);
   const done = marks.filter((m) => m === 'y').length;
   const total = marks.filter((m) => m === 'y' || m === 'o' || m === 'n').length;
-  const text = !total ? 'Pas encore de bilan cette semaine.' : `Vous avez tenu ${done} ${done > 1 ? 'jours' : 'jour'} sur ${total}.`;
+  const text = !total ? 'Pas encore de bilan cette semaine.' : (showNumbers ? `Vous avez tenu ${done} ${done > 1 ? 'jours' : 'jour'} sur ${total}.` : done === total ? 'Vous avez tenu parole toute la semaine.' : 'Voici votre semaine.');
   const sub = !total ? 'Dès le premier jour terminé, il apparaît ici.' : done === total ? 'Belle semaine : vous tenez parole.' : done * 2 >= total ? 'Bonne semaine. Continuez ainsi.' : 'Une semaine plus difficile : la suivante est une nouvelle chance.';
   return (
     <View style={[styles.card, cardLook(1)]}>

@@ -29,6 +29,7 @@ import {
 import { HourDashboardBlock } from '@/components/reports/HourBlocks';
 import { hourStatus, hourTrackedOn, hourTrackingOf, delayMinutes, firstOfDay, hourLabel } from '@/utils/hourTracking';
 import { getCashierExecutionTotal } from '@/utils/cashier';
+import { appearanceWithColor, LING_COLORS, lingAccent } from '@/utils/lingAccent';
 import { computePace, minutesLabel, splitCatchUp } from '@/utils/rhythmPace';
 import { RHYTHM_CHOICES } from '@/components/intelligence/EngagementProgram';
 import { chronoStats, fmtMin, fmtSignedMin } from '@/utils/chronoStats';
@@ -78,6 +79,7 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
   const [page, setPage] = useState<LingPage>(initialPage);
   const [menu, setMenu] = useState(false);
   const [rhythmMenu, setRhythmMenu] = useState(false);
+  const [colorMenu, setColorMenu] = useState(false);
   const current = LING_PAGES.find((x) => x.id === page)!;
   const execute = () => router.push(executionRoute(task, { openExecution: true }) as never);
   return (
@@ -111,7 +113,23 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
         {task.trackingType === 'valeur_simple' || task.trackingType === 'counter' || task.trackingType === 'chronometer' ? (
           <OptionLink icon="repeat-outline" label="Rattrapage" hint={task.rhythmCarry === undefined ? 'Rythme du suivi' : task.rhythmCarry ? 'Oui · cumul' : 'Non · jour par jour'} onPress={() => { setMenu(false); setRhythmMenu(true); }} />
         ) : null}
+        <OptionLink icon="color-palette-outline" label="Couleur" hint={LING_COLORS.find((c) => c.hex === lingAccent(task))?.label ?? 'Automatique'} onPress={() => { setMenu(false); setColorMenu(true); }} />
         <OptionLink icon="create-outline" label="Modifier le paramétrage" onPress={() => { setMenu(false); router.push(settingsRoute(task) as never); }} />
+      </OptionsSheet>
+      <OptionsSheet visible={colorMenu} onClose={() => setColorMenu(false)} title="Couleur de cette Ling">
+        <Text style={styles.muted}>Elle remplace la couleur automatique sur la carte, Ma journée et ce tableau de bord.</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingVertical: 12 }}>
+          {[null, ...LING_COLORS.map((c) => c.hex)].map((hex) => {
+            const on = (lingAccent(task) ?? null) === hex;
+            return (
+              <Press key={hex ?? 'auto'} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={hex ? `Couleur ${LING_COLORS.find((c) => c.hex === hex)?.label}` : 'Couleur automatique'}
+                onPress={() => { setColorMenu(false); updateTaskFields(task.id, { appearance: appearanceWithColor(task, hex) }).catch((e) => Alert.alert('Enregistrement impossible', e instanceof Error ? e.message : 'Réessayez.')); }}
+                style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: hex ?? p.surfaceSecondary, borderWidth: on ? 3 : 1.5, borderColor: on ? p.text : p.border, alignItems: 'center', justifyContent: 'center' }}>
+                {hex ? (on ? <Ionicons name="checkmark" size={20} color="#fff" /> : null) : <Text style={{ color: p.text, fontWeight: '800', fontSize: 13 }}>Auto</Text>}
+              </Press>
+            );
+          })}
+        </View>
       </OptionsSheet>
       <OptionsSheet visible={rhythmMenu} onClose={() => setRhythmMenu(false)} title="Rattrapage">
         {RHYTHM_CHOICES.map((o) => (
@@ -122,6 +140,8 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
     </View>
   );
 }
+
+const accentStyle = (t: Task) => (lingAccent(t) ? { borderLeftColor: lingAccent(t), borderLeftWidth: 5 } : null);
 
 /* ── Rythme selon le réglage « Rattrapage » : l'avance se cumule (oui) ou chaque jour est indépendant (non) ── */
 function RhythmCard({ task, doneByDay, scale, unit, minutesUnit }: { task: Task; doneByDay: Map<string, number>; scale: number; unit: string; minutesUnit?: boolean }) {
@@ -199,7 +219,7 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
   const router = useRouter();
   return (
     <>
-      <Enter><View style={[styles.card, styles.hero]}>
+      <Enter><View style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>{task.trackingType === 'chronometer' ? 'Durée réalisée' : 'Réalisé'}</Text>
           <Text style={styles.big}>{fmt(total)}{target > 0 ? <Text style={styles.bigSub}> / {fmt(target)}{u}</Text> : u}</Text>
@@ -275,7 +295,7 @@ function ChecklistDashboardPage({ task, rows, go }: { task: Task; rows: Executio
   };
   return (
     <>
-      <Enter><View style={[styles.card, styles.hero]}>
+      <Enter><View style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>{occurrence ? 'Occurrences complètes' : 'Progression de la période'}</Text>
           <Text style={styles.big}>{occurrence ? completeOcc : checkedNow}<Text style={styles.bigSub}> / {occurrence ? done.length : total}</Text></Text>
@@ -346,7 +366,7 @@ function ChronoDashboardPage({ task, rows, go, combos }: { task: Task; rows: Exe
   const reachedOf = (e: Execution) => hasObj && (st.dayTotalsMin.get(e.date) ?? 0) >= st.objectiveMin;
   return (
     <>
-      <Enter><View style={[styles.card, styles.hero]}>
+      <Enter><View style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>Aujourd’hui</Text>
           <Text style={styles.big}>{fmtMin(st.doneTodayMin)}{hasObj ? <Text style={styles.bigSub}> / {fmtMin(st.objectiveMin)}</Text> : null}</Text>
@@ -435,7 +455,7 @@ function PointageCalcDashboardPage({ task, rows }: { task: Task; rows: Execution
   const k = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return (
     <>
-      <Enter><View style={[styles.card, styles.hero]}>
+      <Enter><View style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>{last.date === todayKey() ? 'Aujourd’hui' : formatHumanDate(last.date)}</Text>
           <Text style={styles.big}>{k(last.value)}<Text style={styles.bigSub}> / {k(last.planned)} {unit}</Text></Text>

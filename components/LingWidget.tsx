@@ -1,3 +1,4 @@
+import { lingAccent } from '@/utils/lingAccent';
 import { cardLook } from '@/components/kit/elevation';
 import { Pulse } from '@/components/kit/Pulse';
 import { Ionicons } from '@expo/vector-icons';
@@ -69,9 +70,11 @@ export function LingWidget({ task, rows, sessions, status, context, onPress, onV
   const badgeView = badge ? <Text style={[styles.rhythm, { color: toneColor(badge.tone) }]}>{badge.sign} {badge.label}</Text> : null;
   const urgency = urgencyOf(task, badge, model?.progress);
   const urgencyStyle = urgency === 'none' ? undefined : { backgroundColor: urgencyBg[urgency], borderColor: urgencyBorder[urgency] };
+  const accent = lingAccent(task);
+  const accentStyle = accent ? { borderLeftColor: accent, borderLeftWidth: 5 } : undefined;
   const newBadge = isNew ? <Text style={styles.newBadge}>NOUVEAU</Text> : null;
   if (layout === 'row') {
-    return <View style={[styles.card, isNew && styles.cardNew, urgencyStyle]}>
+    return <View style={[styles.card, isNew && styles.cardNew, urgencyStyle, accentStyle]}>
       <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.content, pressed && styles.pressed]}>
         <View style={styles.headingRow}>
           <View style={styles.icon}><Ionicons name={getTrackingIconName(task.trackingType)} size={17} color={palette.primary} /></View>
@@ -85,7 +88,7 @@ export function LingWidget({ task, rows, sessions, status, context, onPress, onV
       </Pressable>
     </View>;
   }
-  return <View style={[styles.card, isNew && styles.cardNew, urgencyStyle]}>
+  return <View style={[styles.card, isNew && styles.cardNew, urgencyStyle, accentStyle]}>
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.content, pressed && styles.pressed]}>
       {newBadge}
       <View style={styles.headingRow}>

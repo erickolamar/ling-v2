@@ -1,3 +1,4 @@
+import { useComfort } from '@/utils/comfort';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -87,6 +88,7 @@ function SimpleLingDashboard({ task, executions, onDetails }: { task: Task; exec
     return { planned, kept, best, weeks };
   }, [task, executions, today]);
   const percent = stats.planned ? (stats.kept / stats.planned) * 100 : 0;
+  const { showNumbers } = useComfort();
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
@@ -96,12 +98,12 @@ function SimpleLingDashboard({ task, executions, onDetails }: { task: Task; exec
           <View style={styles.ringWrap}>
             <Ring value={percent} size={150} stroke={14} showValue={false} color={p.success} />
             <View style={styles.ringCenter} pointerEvents="none">
-              <Text style={styles.ringNum}>{stats.kept}/{stats.planned}</Text>
-              <Text style={styles.ringCap}>jours tenus</Text>
+              <Text style={styles.ringNum}>{showNumbers ? `${stats.kept}/${stats.planned}` : stats.planned && stats.kept >= stats.planned ? '✓' : '…'}</Text>
+              {showNumbers ? <Text style={styles.ringCap}>jours tenus</Text> : null}
             </View>
           </View>
-          <Text style={styles.say}>{stats.planned ? `Vous avez tenu parole ${stats.kept} jour${stats.kept > 1 ? 's' : ''} sur ${stats.planned}.` : 'Rien d’attendu pour l’instant ce mois-ci.'}</Text>
-          {stats.best > 1 ? <Text style={styles.saySub}>Votre meilleure série : {stats.best} jours.</Text> : null}
+          <Text style={styles.say}>{stats.planned ? (showNumbers ? `Vous avez tenu parole ${stats.kept} jour${stats.kept > 1 ? 's' : ''} sur ${stats.planned}.` : 'Voici votre mois en un coup d’œil.') : 'Rien d’attendu pour l’instant ce mois-ci.'}</Text>
+          {stats.best > 1 && showNumbers ? <Text style={styles.saySub}>Votre meilleure série : {stats.best} jours.</Text> : null}
         </View>
         <View style={[styles.card, cardLook(1), { gap: 10 }]}>
           <Text style={styles.eyebrow}>MES 4 DERNIÈRES SEMAINES</Text>

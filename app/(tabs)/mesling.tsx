@@ -1,3 +1,4 @@
+import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { FocusButton, FocusDetails, FocusGrid } from '@/components/FocusLayout';
 import { LingWidget, useLingWidgetSummary, WidgetProgress } from '@/components/LingWidget';
 import { Ionicons } from '@expo/vector-icons';
@@ -342,6 +343,7 @@ export default function MesLingScreen() {
           style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.76 }]}>
           <Ionicons name="add" size={24} color={activePalette.primaryText}/>
         </Pressable>
+        <ProfileAvatar />
       </View>
 
       <View style={styles.searchRow}>

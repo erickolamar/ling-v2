@@ -1,3 +1,4 @@
+import { lingAccent } from '@/utils/lingAccent';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { WeekMarks } from '@/components/day/WeekMarks';
@@ -24,7 +25,7 @@ export function simpleFrequency(task: Pick<Task, 'reporting' | 'executionTime'>)
 /** Mes Ling au niveau « Simple » : le nom, le rythme et la semaine en ✓ ✗. */
 export function SimpleLing({ task, marks, onPress }: { task: Task; marks: DayMark[]; onPress: () => void }) {
   return (
-    <Press accessibilityRole="button" accessibilityLabel={task.title} onPress={onPress} style={[styles.card, cardLook(1)]}>
+    <Press accessibilityRole="button" accessibilityLabel={task.title} onPress={onPress} style={[styles.card, cardLook(1), lingAccent(task) ? { borderLeftColor: lingAccent(task), borderLeftWidth: 5 } : null]}>
       <View>
         <Text numberOfLines={2} style={styles.name}>{task.title}</Text>
         <Text style={styles.sub}>{simpleFrequency(task)}</Text>

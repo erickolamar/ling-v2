@@ -1,10 +1,12 @@
 import { useIsFocused } from '@react-navigation/native';
 import { isRuleFrequency, ruleLabel, ruleSpec } from "@/utils/frequencyRules";
 import { SimpleDay } from "@/components/day/SimpleDay";
+import { lingAccent } from "@/utils/lingAccent";
 import { useTrackingLevel } from "@/utils/trackingLevel";
 import { DayCompactHeader } from "@/components/day/DayCompactHeader";
 import { DayActionRow, type DayActionData } from "@/components/day/DayActionRow";
 import { PinButton } from "@/components/PinButton";
+import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { QuickAddFab } from "@/components/QuickAddFab";
 import { Enter } from "@/components/kit/Enter";
 import { Logo } from "@/components/kit/Logo";
@@ -888,7 +890,7 @@ export default function JourneeScreen() {
       return (
         <>
           <SimpleDay
-            items={timelineItems.map((item) => ({ id: item.task.id, title: item.title, timeLabel: item.timeLabel, kind: item.statusKind as 'done' | 'late' | 'progress' | 'upcoming' }))}
+            items={timelineItems.map((item) => ({ id: item.task.id, title: item.title, timeLabel: item.timeLabel, kind: item.statusKind as 'done' | 'late' | 'progress' | 'upcoming', accent: lingAccent(item.task) }))}
             onOpen={(id) => { const item = byId.get(id); if (item) openLingMetric(item); }}
             onToggle={(id) => { const item = byId.get(id); if (item) openTaskDetail(item.task, undefined, true); }}
           />
@@ -957,6 +959,7 @@ export default function JourneeScreen() {
             rhythmTone: r.tone,
             status,
             tone: toneOf(item.statusKind),
+            tint: lingAccent(item.task),
             accent: item.statusKind === 'late' ? palette.red : item.statusKind === 'done' ? palette.green : item.statusKind === 'progress' ? palette.greenStrong : activePalette.border,
           };
           return (
@@ -1054,6 +1057,7 @@ export default function JourneeScreen() {
           <Logo variant="side" scale={0.36} tagline={false} tone={activePalette.scheme === "light" ? "ink" : "gold"} />
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             <PinButton title="Ma journée" />
+            <ProfileAvatar />
             <Press accessibilityLabel="Calendrier" onPress={() => router.push('/LingCalendarScreen' as never)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
               <Ionicons name="calendar-outline" size={22} color={activePalette.text} />
             </Press>

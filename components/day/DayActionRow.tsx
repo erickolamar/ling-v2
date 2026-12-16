@@ -22,6 +22,8 @@ export type DayActionData = {
   status: string;
   tone: PillTone;
   accent: string;
+  /** Couleur choisie pour cette Ling (point devant le titre, teinte de l'icône). */
+  tint?: string;
 };
 
 const ACTION_W = 68;
@@ -76,7 +78,8 @@ export function DayActionRow({ data, layout, onPress, onDone, onLaunch, onMore }
             {layout === 'row' ? (
               <>
                 <View style={styles.titleLine}>
-                  <Text numberOfLines={1} style={styles.title}>{data.title}</Text>
+                  {data.tint ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: data.tint, marginRight: 6, alignSelf: 'center' }} /> : null}
+                  <Text numberOfLines={1} style={[styles.title, { flexShrink: 1 }]}>{data.title}</Text>
                   <Text style={styles.time}>{data.timeLabel}</Text>
                 </View>
                 {bar}
@@ -88,7 +91,7 @@ export function DayActionRow({ data, layout, onPress, onDone, onLaunch, onMore }
             ) : (
               <>
                 <View style={styles.titleLine}>
-                  <View style={styles.icon}><Ionicons name={data.icon} size={17} color={p.primary} /></View>
+                  <View style={styles.icon}><Ionicons name={data.icon} size={17} color={data.tint ?? p.primary} /></View>
                   <Text numberOfLines={1} style={styles.title}>{data.title}</Text>
                 </View>
                 {bar}

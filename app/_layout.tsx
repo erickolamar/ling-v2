@@ -1,3 +1,4 @@
+import '@/utils/largeText';
 import { NativeToolOptions } from '@/components/NativeToolOptions';
 import { AddLingOverlay } from '@/components/AddLingOverlay';
 import { FloatingChrono } from '@/components/FloatingChrono';

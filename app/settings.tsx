@@ -13,6 +13,7 @@ import { activeUiStyle, setUiStyle, uiStyleLabels, uiStyleOrder } from '@/utils/
 
 import { activePalette } from '@/utils/activePalette';
 import { TRACKING_LEVELS, useTrackingLevel } from '@/utils/trackingLevel';
+import { setComfort, useComfort } from '@/utils/comfort';
 import { setEffectsReduced, useEffectsReduced } from '@/utils/effects';
 type IconName = ComponentProps<typeof Ionicons>['name'];
 function SettingsScreen() {
@@ -20,6 +21,7 @@ function SettingsScreen() {
   const { colors, themeChoice, setPalette } = useTheme();
   const { user } = useAuth();
   const effectsOff = useEffectsReduced();
+  const comfort = useComfort();
   const { level: displayLevel, setLevel: setDisplayLevel } = useTrackingLevel();
   const [chosenStyle, setChosenStyle] = useState(activeUiStyle);
   const askRestart = () => { if (Platform.OS !== 'web') Alert.alert('Redémarrage nécessaire', 'Fermez complètement Ling puis rouvrez-la pour appliquer ce réglage.'); };
@@ -203,7 +205,36 @@ function SettingsScreen() {
               </Pressable>;
             })}
           </View>
-          <Text style={[styles.footnote, { color: colors.textSecondary }]}>Pour l’instant, « Simple » s’applique à Ma journée. Les chiffres restent enregistrés.</Text>
+          <Text style={[styles.footnote, { color: colors.textSecondary }]}>« Simple » s’applique à Ma journée, Accueil, Mes Ling, Rapports et au tableau de bord. Les chiffres restent enregistrés.</Text>
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: 16 }]}>CONFORT</Text>
+          <View style={[styles.group, { backgroundColor: colors.surface }]}>
+            {([
+              ['largeText', 'Grands caractères', 'Textes et boutons plus grands', true],
+              ['kidMode', 'Mode enfant', 'Mots simples, gros boutons', false],
+              ['showNumbers', 'Afficher les chiffres', 'Pourcentages et valeurs', false],
+            ] as const).map(([key, label, hint, reload], index, all) => {
+              const on = comfort[key];
+              return <Pressable
+                key={key}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={label}
+                onPress={() => {
+                  setComfort(key, !on);
+                  if (reload) { askRestart(); if (typeof window !== 'undefined' && Platform.OS === 'web') window.location.reload(); }
+                }}
+                style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSecondary }]}
+              >
+                <View style={[styles.rowBody, { flex: 1 }, index < all.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }]}>
+                  <View style={styles.rowCopy}>
+                    <Text style={[styles.rowLabel, { color: colors.text }]}>{label}</Text>
+                    <Text style={[styles.caption, { color: colors.textSecondary }]}>{hint}</Text>
+                  </View>
+                  <Ionicons name={on ? 'toggle' : 'toggle-outline'} size={30} color={on ? colors.primary : colors.border} />
+                </View>
+              </Pressable>;
+            })}
+          </View>
           <Text style={[styles.footnote, { color: colors.textSecondary }]}>Clarté et le style Discret sont par défaut. Votre choix est conservé sur cet appareil.</Text>
         </View>}
 
