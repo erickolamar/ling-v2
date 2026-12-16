@@ -365,10 +365,29 @@ export default function CombinationWindowScreen() {
       <Text style={s.k}>Description</Text>
       <TextInput accessibilityLabel="Description" value={description} onChangeText={setDescription} onBlur={() => { if (description.trim() !== (combination.description ?? '')) void patch({ description }); }} style={s.nameInput} />
       <View style={s.card}>
-        <View style={s.line}>
-          <View style={{ flex: 1 }}><Text style={s.rowT}>Chronos liés</Text><Text style={s.sub}>{(combination.timerMode ?? 'fusion') === 'fusion' ? 'Ils démarrent et s’arrêtent ensemble.' : 'Chacun se déclenche séparément.'}</Text></View>
-          <Switch accessibilityLabel="Chronos liés" value={(combination.timerMode ?? 'fusion') === 'fusion'} onValueChange={(v) => void patch({ timerMode: v ? 'fusion' : 'independent' })} trackColor={{ true: p.primary, false: p.border }} />
+        <Text style={s.rowT}>Lancement</Text>
+        <Text style={s.sub}>Comment on remplit les Ling de la combinaison.</Text>
+        <View style={s.seg}>
+          {([['simultaneous', 'En simultané'], ['sequential', 'L’un après l’autre']] as const).map(([k, label]) => (
+            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: (combination.launchMode ?? 'simultaneous') === k }} onPress={() => void patch({ launchMode: k })} style={[s.segItem, (combination.launchMode ?? 'simultaneous') === k && s.segOn]}>
+              <Text style={[s.segText, (combination.launchMode ?? 'simultaneous') === k && { color: p.primaryText }]}>{label}</Text>
+            </Pressable>
+          ))}
         </View>
+        <Text style={s.sub}>Simultané : on peut commencer une Ling sans la finir et passer à une autre. Par défaut.</Text>
+      </View>
+      <View style={s.card}>
+        <Text style={s.rowT}>Ling durée · liaison</Text>
+        <Text style={s.sub}>Chrono, Nb chrono, Tracking time, Exécution.</Text>
+        {([['auto', 'Fusion automatique', 'Elles démarrent dès « Lancer la combinaison ».'], ['manual', 'Fusion manuelle', 'Une fenêtre d’accueil : on choisit par laquelle commencer, puis « Commencer ».'], ['none', 'Sans liaison', 'Chacune se déclenche à part, comme les autres Ling.']] as const).map(([k, label, hint]) => {
+          const on = (combination.timerLink ?? ((combination.timerMode ?? 'fusion') === 'fusion' ? 'auto' : 'none')) === k;
+          return (
+            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => void patch({ timerLink: k })} style={s.optRow}>
+              <View style={[s.radio, on && s.radioOn]} />
+              <View style={{ flex: 1 }}><Text style={s.rowT}>{label}</Text><Text style={s.sub}>{hint}</Text></View>
+            </Pressable>
+          );
+        })}
       </View>
       <Pressable accessibilityRole="button" onPress={() => Alert.alert('Supprimer la combinaison ?', 'Les Ling qu’elle contient restent intactes.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => void deleteCombination(combination.id).then(() => router.back()).catch((e) => setError(e instanceof Error ? e.message : 'Suppression impossible.')) }])} style={s.addBtn}>
         <Text style={[s.linkText, { color: p.danger }]}>Supprimer la combinaison (les Ling restent)</Text>
@@ -406,6 +425,13 @@ export default function CombinationWindowScreen() {
 }
 
 const s = StyleSheet.create({
+  seg: { backgroundColor: p.surfaceSecondary, borderRadius: 12, flexDirection: 'row', gap: 4, padding: 4 },
+  segItem: { alignItems: 'center', borderRadius: 9, flex: 1, justifyContent: 'center', minHeight: 40 },
+  segOn: { backgroundColor: p.primary },
+  segText: { color: p.text, fontSize: 13, fontWeight: '800' },
+  optRow: { alignItems: 'flex-start', borderTopColor: p.border, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: 10, paddingVertical: 10 },
+  radio: { borderColor: p.border, borderRadius: 10, borderWidth: 2, height: 20, marginTop: 2, width: 20 },
+  radioOn: { backgroundColor: p.primary, borderColor: p.primary },
   big: { color: p.text, fontSize: 28, fontWeight: '800' },
   heroRow: { alignItems: 'center', flexDirection: 'row', gap: 12 },
   bold: { color: p.text, fontWeight: '800' },

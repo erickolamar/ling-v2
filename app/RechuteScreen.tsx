@@ -1,6 +1,7 @@
 import { FocusButton, FocusGrid } from '@/components/FocusLayout';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -99,7 +100,8 @@ function formatMonths(from: Date, to: Date) {
 export default function RechuteScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { taskId } = useLocalSearchParams<{ taskId?: string }>();
+  const { taskId } = useExecutionParams<{ taskId?: string }>();
+  const embedded = useIsEmbeddedExecution();
   const [task, setTask] = useState<Task | null>(null);
   const [executions, setExecutions] = useState<Execution[]>([]);
   const [loading, setLoading] = useState(true);
@@ -357,8 +359,8 @@ export default function RechuteScreen() {
   const history = [...stats.events].reverse().slice(0, 8);
 
   return (
-    <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
-      <View style={styles.header}>
+    <View style={[styles.root, { paddingTop: embedded ? 0 : Math.max(insets.top, 8) }]}>
+      {embedded ? null : <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.headerButton}>
           <Ionicons name="chevron-back" size={22} color={activePalette.text} />
         </Pressable>
@@ -373,7 +375,7 @@ export default function RechuteScreen() {
         >
           <Ionicons name="settings-outline" size={20} color={activePalette.text} />
         </Pressable>
-      </View>
+      </View>}
 
       <ScrollView
         style={{ flex: 1 }}

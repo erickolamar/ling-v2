@@ -1,4 +1,5 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { useExecutionParams } from '@/utils/embeddedExecution';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -140,7 +141,7 @@ export default function ProgramSessionsScreen() {
     sessionId,
     reportSessionId,
     panel: initialPanel,
-  } = useLocalSearchParams<{
+  } = useExecutionParams<{
     taskId?: string;
     focus?: string;
     sessionId?: string;

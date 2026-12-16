@@ -71,6 +71,10 @@ export type Combination = {
   sessionMode?: 'none' | 'together' | 'successive';
   /** Chronos fusionnels : démarrent et s'arrêtent avec la combinaison. */
   timerMode?: 'fusion' | 'independent';
+  /** Ling durée : démarrage automatique, depuis une fenêtre d'accueil (« Commencer »), ou chacune à part. */
+  timerLink?: 'auto' | 'manual' | 'none';
+  /** Remplissage des Ling : en simultané (défaut) ou l'une après l'autre. */
+  launchMode?: 'simultaneous' | 'sequential';
   /** Ling de la combinaison qui n'existent que dedans (invisibles dans Mes Ling). */
   hiddenIds?: string[];
   schemaVersion?: number;

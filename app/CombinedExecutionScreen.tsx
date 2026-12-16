@@ -5,14 +5,18 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Te
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddLingSheet } from '@/components/AddLingSheet';
+import { OptionLink, OptionsSheet } from '@/components/kit/OptionsSheet';
 import ChronocomptaScreenV2 from '@/app/ChronocomptaScreenV2';
 import ChronometerScreen from '@/app/ChronometerScreen';
 import CountingListScreen from '@/app/CountingListScreen';
 import CounterExecutionScreen from '@/app/CounterExecutionScreen';
 import IntervalExecutionScreen from '@/app/IntervalExecutionScreen';
 import PointageScreen from '@/app/PointageScreen';
+import ProgramSessionsScreen from '@/app/ProgramSessionsScreen';
+import RechuteScreen from '@/app/RechuteScreen';
 import ValeurSimpleScreen from '@/app/ValeurSimpleScreen';
 import { createCombination, subscribeCombinations, updateCombination } from '@/services/combinationsService';
+import { todayKey } from '@/utils/date';
 import { saveTask, subscribeExecutionsForTask, subscribeTasks, updateExecution, updateExecutionJustification } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { formatDuration, buildCommit, combinationsOf, type SessionAddition } from '@/utils/combinationModel';
@@ -29,6 +33,8 @@ const PAGES: Record<string, ComponentType> = {
   '/IntervalExecutionScreen': IntervalExecutionScreen,
   '/PointageScreen': PointageScreen,
   '/CountingListScreen': CountingListScreen,
+  '/ProgramSessionsScreen': ProgramSessionsScreen,
+  '/RechuteScreen': RechuteScreen,
   '/ChronocomptaScreenV2': ChronocomptaScreenV2,
 };
 
@@ -49,6 +55,10 @@ export default function CombinedExecutionScreen() {
   const [addOpen, setAddOpen] = useState(add === '1');
   const [saveOpen, setSaveOpen] = useState(false);
   const [reportsOpen, setReportsOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [firstIdx, setFirstIdx] = useState(0);
+  const [doneToday, setDoneToday] = useState<Record<string, number>>({});
   const scroller = useRef<ScrollView>(null);
   const startedAt = useRef(new Date().toISOString());
 
@@ -68,6 +78,23 @@ export default function CombinedExecutionScreen() {
 
   const orderedIds = useMemo(() => [...baseIds, ...additions.map((a) => a.taskId).filter((id) => !baseIds.includes(id))], [baseIds, additions]);
   const pages = useMemo(() => orderedIds.map((id) => tasks.find((t) => t.id === id)).filter((t): t is Task => !!t), [orderedIds, tasks]);
+  const pageKey = pages.map((t) => t.id).join(',');
+  useEffect(() => {
+    const today = todayKey();
+    const stops = pages.map((t) => subscribeExecutionsForTask(t.id, (rows) => {
+      const n = rows.filter((e) => e.status === 'done' && e.date === today).length;
+      setDoneToday((prev) => (prev[t.id] === n ? prev : { ...prev, [t.id]: n }));
+    }));
+    return () => stops.forEach((stop) => stop());
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageKey]);
+  const sequential = (combination?.launchMode ?? 'simultaneous') === 'sequential';
+  const timerLink = combination?.timerLink ?? ((combination?.timerMode ?? 'fusion') === 'fusion' ? 'auto' : 'none');
+  const firstUndone = pages.findIndex((t) => !doneToday[t.id]);
+  const maxIndex = sequential ? (firstUndone === -1 ? pages.length - 1 : firstUndone) : pages.length - 1;
+  const goTo = useCallback((i: number) => { setIndex(i); scroller.current?.scrollTo({ x: width * i, animated: true }); }, [width]);
+  // L'un après l'autre : quand la Ling en cours est faite, la suivante s'ouvre.
+  useEffect(() => { if (sequential && firstUndone > index) goTo(firstUndone); }, [sequential, firstUndone]); // eslint-disable-line react-hooks/exhaustive-deps
   const originId = baseIds[0] ?? '';
   const origin = tasks.find((t) => t.id === originId);
 
@@ -92,29 +119,82 @@ export default function CombinedExecutionScreen() {
   const hasTimersEarly = pages.some((t) => t.trackingType === 'chronometer' || t.trackingType === 'chronocompta' || (t.trackingType === 'simple' && t.valueConfig.intervalMode === 'time'));
   // Lancement d'une combinaison à chronos fusionnels : ils démarrent d'eux-mêmes (relancé une fois, le démarrage est idempotent).
   useEffect(() => {
-    if (autoStarted.current || !combination || (combination.timerMode ?? 'fusion') !== 'fusion' || !hasTimersEarly) return undefined;
+    if (autoStarted.current || !combination || timerLink !== 'auto' || !hasTimersEarly) return undefined;
     autoStarted.current = true;
     setTimeout(() => emitFusion('start'), 1000);
     setTimeout(() => emitFusion('start'), 2500);
     return undefined;
-  }, [combination, hasTimersEarly]);
+  }, [combination, hasTimersEarly, timerLink]);
   const hasTimers = hasTimersEarly;
 
   if (!pages.length) {
     return <View style={[s.root, s.center]}><ActivityIndicator color={p.primary} /></View>;
   }
 
+  const isDuration = (t: Task) => t.trackingType === 'chronometer' || t.trackingType === 'chronocompta' || t.trackingType === 'execution' || (t.trackingType === 'simple' && t.valueConfig.intervalMode === 'time');
+  const durationPages = pages.filter(isDuration);
+  const showHome = !!combination && timerLink === 'manual' && hasTimers && !started;
+  const doneCount = pages.filter((t) => doneToday[t.id]).length;
+
+  const head = (
+    <View style={[s.bar, { paddingTop: Math.max(insets.top, 8) }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Terminer" onPress={finish} style={s.ib}><Ionicons name="close" size={22} color={p.text} /></Pressable>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text numberOfLines={1} style={s.title}>{combination?.name ?? (pages.length > 1 ? 'Exécution commune' : origin?.title ?? 'Exécution')}</Text>
+        <Text numberOfLines={1} style={s.sub}>{showHome ? `Combinaison · ${pages.length} Ling` : `${pages[index]?.title ?? ''}${pages.length > 1 ? ` · ${index + 1}/${pages.length}` : ''}`}</Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Options" onPress={() => setOptionsOpen(true)} style={s.ib}><Ionicons name="ellipsis-horizontal" size={22} color={p.text} /></Pressable>
+    </View>
+  );
+  const band = pages.length > 1 ? (
+    <View style={s.band}>
+      <Text style={s.bandT}>Aujourd’hui</Text>
+      <Text style={s.sub}>{doneCount} / {pages.length} faites</Text>
+    </View>
+  ) : null;
+
+  if (showHome) {
+    return (
+      <View style={s.root}>
+        {head}{band}
+        <ScrollView contentContainerStyle={{ gap: 8, padding: 14 }}>
+          <Text style={s.label}>Ling durée · démarrage automatique</Text>
+          {durationPages.map((t) => {
+            const on = pages.indexOf(t) === firstIdx;
+            return (
+              <Pressable key={t.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setFirstIdx(pages.indexOf(t))} style={[s.homeRow, on && s.homeRowOn]}>
+                <View style={[s.radio, on && s.radioOn]} />
+                <View style={{ flex: 1, minWidth: 0 }}><Text style={s.rowT} numberOfLines={1}>{t.title}</Text></View>
+                <Text style={s.auto}>Automatique</Text>
+              </Pressable>
+            );
+          })}
+          <Text style={s.sub}>Touchez une Ling pour commencer par elle. « Commencer » déclenche les chronos liés.</Text>
+          {pages.filter((t) => !isDuration(t)).length ? <Text style={[s.label, { marginTop: 8 }]}>Autres Ling</Text> : null}
+          {pages.filter((t) => !isDuration(t)).map((t) => (
+            <Pressable key={t.id} accessibilityRole="button" onPress={() => { setStarted(true); goTo(pages.indexOf(t)); }} style={s.homeRow}>
+              <View style={{ flex: 1, minWidth: 0 }}><Text style={s.rowT} numberOfLines={1}>{t.title}</Text></View>
+              <Ionicons name="chevron-forward" size={16} color={p.textMuted} />
+            </Pressable>
+          ))}
+        </ScrollView>
+        <View style={[s.homeCta, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <Pressable accessibilityRole="button" onPress={() => { setStarted(true); setTimeout(() => goTo(firstIdx), 50); setTimeout(() => emitFusion('start'), 900); setTimeout(() => emitFusion('start'), 2400); }} style={s.cta}><Text style={s.ctaText}>Commencer</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setStarted(true)} style={s.ghost}><Text style={s.ghostText}>Lancer à la main</Text></Pressable>
+        </View>
+        <AddLingSheet visible={addOpen} candidates={candidates} onClose={() => setAddOpen(false)} onPickExisting={addExisting} onCreate={createNew} />
+        <OptionsSheet visible={optionsOpen} onClose={() => setOptionsOpen(false)} title="Options">
+          <OptionLink icon="add-circle-outline" label="Ajouter une Ling" onPress={() => { setOptionsOpen(false); setAddOpen(true); }} />
+        </OptionsSheet>
+      </View>
+    );
+  }
+
   return (
     <View style={s.root}>
-      <View style={[s.bar, { paddingTop: Math.max(insets.top, 8) }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Terminer" onPress={finish} style={s.ib}><Ionicons name="close" size={22} color={p.text} /></Pressable>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={s.title}>{combination?.name ?? (pages.length > 1 ? 'Exécution commune' : origin?.title ?? 'Exécution')}</Text>
-          <Text numberOfLines={1} style={s.sub}>{pages[index]?.title ?? ''}{pages.length > 1 ? ` · ${index + 1}/${pages.length}` : ''}</Text>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Ajouter un Ling" onPress={() => setAddOpen(true)} style={s.plus}><Text style={s.plusText}>+</Text></Pressable>
-      </View>
-      {hasTimers ? (
+      {head}
+      {band}
+      {hasTimers && timerLink !== 'none' ? (
         <View style={s.timers}>
           <Text style={s.timersLabel}>⏱ Chronos</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Lancer tous les chronos" onPress={() => emitFusion('start')} style={s.timerBtn}><Text style={s.timerText}>▶ Tout lancer</Text></Pressable>
@@ -122,9 +202,19 @@ export default function CombinedExecutionScreen() {
         </View>
       ) : null}
       {pages.length > 1 ? (
-        <View style={s.dots}>{pages.map((t, i) => <View key={t.id} style={[s.dot, i === index && s.dotOn]} />)}</View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} style={{ flexGrow: 0 }}>
+          {pages.map((t, i) => {
+            const locked = i > maxIndex;
+            const done = !!doneToday[t.id];
+            return (
+              <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: i === index, disabled: locked }} disabled={locked} onPress={() => goTo(i)} style={[s.chip, i === index && s.chipOn, done && s.chipDone, locked && { opacity: 0.5 }]}>
+                <Text style={[s.chipText, i === index && { color: p.primary }, done && { color: p.success }]} numberOfLines={1}>{locked ? '🔒 ' : done ? '✓ ' : ''}{t.title}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       ) : null}
-      <ScrollView ref={scroller} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { const next = Math.round(e.nativeEvent.contentOffset.x / width); if (next !== index) setIndex(next); }} style={{ flex: 1 }}>
+      <ScrollView ref={scroller} horizontal pagingEnabled scrollEnabled={!sequential} showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { const next = Math.round(e.nativeEvent.contentOffset.x / width); if (next !== index) setIndex(next); }} style={{ flex: 1 }}>
         {pages.map((task) => {
           const Page = PAGES[executionRoute(task).pathname];
           return (
@@ -142,6 +232,9 @@ export default function CombinedExecutionScreen() {
           );
         })}
       </ScrollView>
+      <OptionsSheet visible={optionsOpen} onClose={() => setOptionsOpen(false)} title="Options">
+        <OptionLink icon="add-circle-outline" label="Ajouter une Ling" onPress={() => { setOptionsOpen(false); setAddOpen(true); }} />
+      </OptionsSheet>
       <AddLingSheet visible={addOpen} candidates={candidates} onClose={() => setAddOpen(false)} onPickExisting={addExisting} onCreate={createNew} />
       {reportsOpen ? <ReportsSheet tasks={pages} onDone={afterReports} onClose={() => setReportsOpen(false)} /> : null}
       {saveOpen && origin ? (
@@ -317,6 +410,19 @@ function SaveSheet({ sessionStartedAt, origin, additions, combination, existingC
 }
 
 const s = StyleSheet.create({
+  band: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6, marginHorizontal: 12, backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 },
+  bandT: { color: p.text, fontSize: 13.5, fontWeight: '800' },
+  chips: { gap: 6, paddingBottom: 8, paddingHorizontal: 12 },
+  chip: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 99, borderWidth: 1.5, justifyContent: 'center', maxWidth: 190, minHeight: 36, paddingHorizontal: 12 },
+  chipOn: { backgroundColor: p.primaryContainer, borderColor: p.primary },
+  chipDone: { borderColor: p.success },
+  chipText: { color: p.text, fontSize: 12.5, fontWeight: '800' },
+  homeRow: { alignItems: 'center', backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1.5, flexDirection: 'row', gap: 10, minHeight: 56, padding: 12 },
+  homeRowOn: { backgroundColor: p.primaryContainer, borderColor: p.primary },
+  radio: { borderColor: p.border, borderRadius: 10, borderWidth: 2, height: 20, width: 20 },
+  radioOn: { backgroundColor: p.primary, borderColor: p.primary },
+  auto: { backgroundColor: p.surfaceSecondary, borderRadius: 99, color: p.success, fontSize: 11, fontWeight: '800', overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 3 },
+  homeCta: { gap: 8, paddingHorizontal: 14, paddingTop: 8 },
   root: { backgroundColor: p.background, flex: 1 },
   center: { alignItems: 'center', flex: 1, gap: 8, justifyContent: 'center', padding: 24 },
   bar: { alignItems: 'center', flexDirection: 'row', gap: 8, paddingBottom: 4, paddingHorizontal: 10 },

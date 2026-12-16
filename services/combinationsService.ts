@@ -35,6 +35,8 @@ function asCombination(id: string, data: Record<string, unknown>): Combination {
     relations: Array.isArray(data.relations) && data.relations.length ? (data.relations as Combination['relationMode'][]).map((r) => r as NonNullable<Combination['relationMode']>) : [((data.relationMode as Combination['relationMode']) ?? 'independence') as NonNullable<Combination['relationMode']>],
     sessionMode: (data.sessionMode as Combination['sessionMode']) ?? 'none',
     timerMode: data.timerMode === 'independent' ? 'independent' : 'fusion',
+    timerLink: data.timerLink === 'manual' || data.timerLink === 'none' || data.timerLink === 'auto' ? data.timerLink : (data.timerMode === 'independent' ? 'none' : 'auto'),
+    launchMode: data.launchMode === 'sequential' ? 'sequential' : 'simultaneous',
     formula: data.formula && typeof data.formula === 'object' ? (data.formula as Combination['formula']) : undefined,
     transformedFromId: typeof data.transformedFromId === 'string' ? data.transformedFromId : undefined,
     transformedAt: typeof data.transformedAt === 'string' ? data.transformedAt : undefined,
@@ -167,7 +169,7 @@ export async function detachCombinationMember(combinationId: string, taskId: str
 
 export async function updateCombination(
   combinationId: string,
-  patch: Partial<Pick<Combination, 'name' | 'description' | 'memberIds' | 'relationMode' | 'relations' | 'formula' | 'transformedFromId' | 'transformedAt' | 'primaryTaskId' | 'timerMode' | 'hiddenIds'>>,
+  patch: Partial<Pick<Combination, 'name' | 'description' | 'memberIds' | 'relationMode' | 'relations' | 'formula' | 'transformedFromId' | 'transformedAt' | 'primaryTaskId' | 'timerMode' | 'timerLink' | 'launchMode' | 'hiddenIds'>>,
 ) {
   const firestore = requireDb();
   const next: Record<string, unknown> = {
@@ -193,6 +195,8 @@ export async function updateCombination(
   if (patch.transformedFromId && patch.transformedAt) { next.transformedFromId = patch.transformedFromId; next.transformedAt = patch.transformedAt; }
   if (typeof patch.primaryTaskId === 'string') next.primaryTaskId = patch.primaryTaskId;
   if (patch.timerMode) next.timerMode = patch.timerMode;
+  if (patch.timerLink) { next.timerLink = patch.timerLink; next.timerMode = patch.timerLink === 'none' ? 'independent' : 'fusion'; }
+  if (patch.launchMode) next.launchMode = patch.launchMode;
   if (patch.hiddenIds) next.hiddenIds = patch.hiddenIds;
   await updateDoc(doc(firestore, 'combinations', combinationId), next);
   if (patch.hiddenIds && patch.memberIds) {
