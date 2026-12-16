@@ -43,6 +43,7 @@ const colors = {
   border: activePalette.border,
   muted: activePalette.surfaceSecondary,
 };
+import { LingClosureSheet } from '@/components/LingClosureSheet';
 import { logAppError } from '@/utils/logger';
 import { lingIconKeys, lingIcons, type LingIconKey } from '@/utils/lingIcons';
 import {
@@ -92,6 +93,7 @@ export default function ParametersScreen() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [taskRecord, setTaskRecord] = useState<Task | null>(null);
+  const [closureOpen, setClosureOpen] = useState(false);
   const [engagementBusy, setEngagementBusy] = useState(false);
   const [pointageMore, setPointageMore] = useState(windowOptions);
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -884,27 +886,16 @@ export default function ParametersScreen() {
               )}
               <Pressable
                 disabled={engagementBusy || taskRecord.engagementState === 'ended'}
-                onPress={async () => {
-                  if (!taskRecord) return;
-                  setEngagementBusy(true);
-                  try {
-                    await updateTaskEngagement(taskRecord.id, {
-                      engagementState: 'ended',
-                      status: 'completed',
-                    });
-                    setTaskRecord({ ...taskRecord, engagementState: 'ended', status: 'completed' });
-                  } finally {
-                    setEngagementBusy(false);
-                  }
-                }}
+                onPress={() => setClosureOpen(true)}
                 style={[styles.engagementButton, styles.engagementDanger]}
               >
-                <Text style={[styles.engagementButtonText, { color: activePalette.danger }]}>Arrêter</Text>
+                <Text style={[styles.engagementButtonText, { color: activePalette.danger }]}>Terminer la Ling</Text>
               </Pressable>
             </View>
             <Text style={styles.engagementHint}>
-              Une Ling suspendue ou arrêtée n’apparaît plus dans Ma journée. L’historique est conservé.
+              Une Ling suspendue ou terminée n’apparaît plus dans Ma journée. L’historique est conservé.
             </Text>
+            <LingClosureSheet task={taskRecord} visible={closureOpen} onClose={() => setClosureOpen(false)} onDone={(patch) => setTaskRecord({ ...taskRecord, ...patch })} />
           </View>
         ) : null}
 

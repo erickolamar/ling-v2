@@ -45,7 +45,8 @@ import { LingFocusOverview } from '@/components/reports/LingFocusOverview';
 import { useAuth } from '@/providers/AuthProvider';
 import { executionRoute } from '@/utils/executionNavigation';
 import { programActivityResults, programGroupSummary, programSessionInterval } from '@/utils/programActivities';
-import { completeProgram, recordProgramSessionEvent, subscribeProgramSessions } from '@/services/programSessionsService';
+import { LingClosureSheet } from '@/components/LingClosureSheet';
+import { recordProgramSessionEvent, subscribeProgramSessions } from '@/services/programSessionsService';
 import { subscribeAllExecutions, subscribeTasks, subscribeTaskById } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { dateToKey, todayKey } from '@/utils/date';
@@ -167,6 +168,7 @@ export default function ProgramSessionsScreen() {
   const [linkedExecutions, setLinkedExecutions] = useState<Execution[]>([]);
   const [bilanTab, setBilanTab] = useState<'programme' | 'seances' | 'inter' | 'month' | 'cycle'>('programme');
   const [busy, setBusy] = useState(false);
+  const [closureOpen, setClosureOpen] = useState(false);
   const pending = useRef(false);
   const opened = useRef(false);
   const [date, setDate] = useState('');
@@ -1221,6 +1223,7 @@ export default function ProgramSessionsScreen() {
         )}
       </ProgramModal>
 
+      <LingClosureSheet task={task} visible={closureOpen} onClose={() => setClosureOpen(false)} onDone={() => setNotice('Programme terminé.')} />
       <FocusDetails title="Bilan du programme" visible={review} onClose={() => { setReview(false); setActionError(''); }}>
         <PeriodTabs label="Vue du bilan" value={bilanTab} onChange={setBilanTab} items={[
           { id: 'programme', label: 'Programme' }, { id: 'seances', label: 'Séances' }, { id: 'inter', label: 'Inter-séance' },
@@ -1247,18 +1250,7 @@ export default function ProgramSessionsScreen() {
             ) : null}
           </ProgramCard>)) : null}
         {included.length > 0 && completed.length === included.length && task.status !== 'completed' ? (
-          <ProgramButton variant="primary" label="Clôturer le programme" disabled={busy} onPress={async () => {
-            setBusy(true);
-            try {
-              await completeProgram(task.id);
-              setReview(false);
-              setNotice('Programme clôturé.');
-            } catch (failure) {
-              setActionError(failure instanceof Error ? failure.message : 'Clôture impossible.');
-            } finally {
-              setBusy(false);
-            }
-          }} />
+          <ProgramButton variant="primary" label="Terminer le programme" disabled={busy} onPress={() => { setReview(false); setClosureOpen(true); }} />
         ) : null}
         <ProgramButton variant="line" label="Vue détaillée" icon="stats-chart-outline" onPress={() => { setReview(false); openDetail('graphs'); }} />
         {actionError ? <Text style={styles.inlineError}>{actionError}</Text> : null}

@@ -1,5 +1,6 @@
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { FocusButton, FocusDetails, FocusGrid } from '@/components/FocusLayout';
+import { isLingClosed } from '@/utils/lingOutcome';
 import { LingWidget, useLingWidgetSummary, WidgetProgress } from '@/components/LingWidget';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -318,6 +319,8 @@ export default function MesLingScreen() {
   }, [executions, summaryTask, totalByTask]);
 
   const openSummary = (task: Task) => {
+    // Ling terminée : on ouvre directement son résultat final.
+    if (isLingClosed(task)) { router.push({ pathname: '/LingFinalReportScreen', params: { taskId: task.id } } as never); return; }
     setSummaryTask(task);
   };
 

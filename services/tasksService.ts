@@ -356,7 +356,7 @@ export async function updateTaskFields(
 
 export async function updateTaskEngagement(
   taskId: string,
-  patch: Partial<Pick<Task, 'engagementState' | 'suspensions' | 'endDate' | 'status'>>,
+  patch: Partial<Pick<Task, 'engagementState' | 'suspensions' | 'endDate' | 'status' | 'outcomePercent' | 'closedAt'>>,
 ) {
   const task = await getTaskById(taskId);
   if (!task) throw new Error('Tache introuvable.');

@@ -1,0 +1,16 @@
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+const src = readFileSync(new URL('../utils/lingOutcome.ts', import.meta.url), 'utf8').replace(/import type[^\n]*\n/, '');
+const js = ts.transpileModule(src, { compilerOptions: { module: 'ES2022', target: 'ES2022' } }).outputText;
+const m = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
+let bad = 0; const ok = (c, n) => { if (!c) { bad++; console.error('KO', n); } else console.log('ok', n); };
+ok(m.outcomeFromPercent(100) === 'success' && m.outcomeFromPercent(90) === 'success', '90+ succès');
+ok(m.outcomeFromPercent(89) === 'average' && m.outcomeFromPercent(60) === 'average', '60-89 moyen');
+ok(m.outcomeFromPercent(59) === 'poor', '<60 insuffisant');
+ok(m.lingOutcome({ status: 'active' }, 100) === undefined, 'non terminée: pas de note');
+ok(m.lingOutcome({ status: 'completed' }, 75).kind === 'average', 'calcul dynamique');
+ok(m.lingOutcome({ status: 'completed', outcomePercent: 40 }, 100).kind === 'poor', 'note enregistrée prioritaire');
+ok(m.combinedPercent(100, [{ value: 22, target: 25 }]) === 94, 'mère + liée perf');
+ok(m.combinedPercent(100, [{ value: 0, target: 10, fused: true }]) === 100, 'fusionnée non comptée deux fois');
+ok(m.combinedPercent(80, []) === 80, 'sans liée');
+process.exit(bad ? 1 : 0);

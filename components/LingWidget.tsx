@@ -8,6 +8,7 @@ import { buildFocusSummary, type FocusSummary } from '@/utils/trackingFocus';
 import { todayKey } from '@/utils/date';
 import { activePalette as palette } from '@/utils/activePalette';
 import { getTrackingTypeLabel } from '@/utils/types';
+import { lingOutcome } from '@/utils/lingOutcome';
 import { getTrackingIconName } from '@/utils/trackingIcons';
 import { subscribeProgramSessions } from '@/services/programSessionsService';
 import type { ProgramSessionV2 } from '@/utils/reformV2';
@@ -24,6 +25,16 @@ export function useLingWidgetSummary(task: Task | null, rows: readonly Execution
   const sessions = suppliedSessions ?? (id && loaded?.taskId === id ? loaded.sessions : undefined);
   return useMemo(() => task && (!id || sessions) ? buildFocusSummary(task, rows, today, undefined, sessions) : undefined,
     [task, rows, today, id, sessions]);
+}
+
+/** Petit badge en indice : résultat d'une Ling terminée (réussie, moyenne, insuffisante). */
+export function OutcomeBadge({ task, progress }: { task: Task; progress?: number | null }) {
+  const outcome = lingOutcome(task, progress);
+  if (!outcome) return null;
+  return <View accessibilityLabel={'Terminée : ' + outcome.label} pointerEvents="none" style={[styles.outcome, { backgroundColor: outcome.color }]}>
+    <View style={styles.outcomeDot}><Ionicons name={outcome.icon} size={9} color="#fff" /></View>
+    <Text style={styles.outcomeText}>{outcome.label}</Text>
+  </View>;
 }
 
 export function WidgetProgress({ progress }: { progress?: number }) {
@@ -75,6 +86,7 @@ export function LingWidget({ task, rows, sessions, status, context, onPress, onV
   const newBadge = isNew ? <Text style={styles.newBadge}>NOUVEAU</Text> : null;
   if (layout === 'row') {
     return <View style={[styles.card, isNew && styles.cardNew, urgencyStyle, accentStyle]}>
+      <OutcomeBadge task={task} progress={model?.progress} />
       <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.content, pressed && styles.pressed]}>
         <View style={styles.headingRow}>
           <View style={styles.icon}><Ionicons name={getTrackingIconName(task.trackingType)} size={17} color={palette.primary} /></View>
@@ -89,6 +101,7 @@ export function LingWidget({ task, rows, sessions, status, context, onPress, onV
     </View>;
   }
   return <View style={[styles.card, isNew && styles.cardNew, urgencyStyle, accentStyle]}>
+    <OutcomeBadge task={task} progress={model?.progress} />
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.content, pressed && styles.pressed]}>
       {newBadge}
       <View style={styles.headingRow}>
@@ -127,6 +140,9 @@ const styles = StyleSheet.create({
   card: { flex: 1, minWidth: 0, backgroundColor: palette.surface, borderRadius: 15, borderWidth: 1, borderColor: palette.border, ...cardLook(1) },
   content: { flex: 1, gap: 6, padding: 11, minWidth: 0 },
   pressed: { opacity: 0.7 },
+  outcome: { position: 'absolute', top: -8, right: 12, zIndex: 2, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 99, paddingVertical: 2, paddingLeft: 4, paddingRight: 8 },
+  outcomeDot: { width: 14, height: 14, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.28)' },
+  outcomeText: { color: '#fff', fontSize: 10.5, fontWeight: '800' },
   cardNew: { borderColor: palette.primary },
   newBadge: { alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 6, backgroundColor: palette.primary, color: palette.background, fontSize: 9, fontWeight: '800', paddingHorizontal: 6, paddingVertical: 1 },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },

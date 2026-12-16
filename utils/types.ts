@@ -219,6 +219,9 @@ export type Task = {
   valueConfig: TaskValueConfig;
   status: TaskStatus;
   engagementState?: EngagementState;
+  /** Note de clôture enregistrée quand la Ling est terminée (% de l'objectif). */
+  outcomePercent?: number;
+  closedAt?: string;
   suspensions?: TaskSuspension[];
   /** Exceptions et exclusions, ordonnées par priorité (index 0 = prioritaire). */
   scheduleRules?: ScheduleRule[];

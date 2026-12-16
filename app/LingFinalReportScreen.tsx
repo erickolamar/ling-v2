@@ -10,6 +10,8 @@ import { InfoValue } from '@/components/values/InfoValue';
 import { subscribeExecutionsForTask, subscribeTaskById } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { formatHumanDate, todayKey } from '@/utils/date';
+import { useLingOutcomeModel } from '@/components/useLingOutcome';
+import { lingOutcome } from '@/utils/lingOutcome';
 import { taskValueInfo } from '@/utils/valueInfo';
 import {
   getElapsedRhythmTarget,
@@ -75,13 +77,16 @@ export default function LingFinalReportScreen() {
     };
   }, [taskId]);
 
+  const model = useLingOutcomeModel(task);
+  const outcome = task ? lingOutcome(task, model?.percent) : undefined;
   const ordered = useMemo(() => executions.slice().sort((left, right) => left.date.localeCompare(right.date)), [executions]);
   const unit = task ? unitFor(task) : 'unités';
   const target = task ? targetFor(task) : 0;
   const total = task
     ? ordered.reduce((sum, execution) => sum + getExecutionEffectiveValue(execution), 0)
     : 0;
-  const progress = target > 0 ? Math.min(100, Math.round((total / target) * 100)) : null;
+  const isProgram = task?.trackingType === 'program';
+  const progress = isProgram ? (model?.mother ?? null) : target > 0 ? Math.min(100, Math.round((total / target) * 100)) : null;
   const reference = task && task.endDate < todayKey() ? new Date(`${task.endDate}T12:00:00`) : new Date();
   const expected = task ? getElapsedRhythmTarget(task, reference) : 0;
   const gap = total - expected;
@@ -94,8 +99,8 @@ export default function LingFinalReportScreen() {
   }
 
   const latest = ordered[ordered.length - 1];
-  const totalText = fmt(total, unit);
-  const targetText = fmt(target, unit);
+  const totalText = isProgram && model?.summary ? `${model.summary.result.value} séances` : fmt(total, unit);
+  const targetText = isProgram && model?.summary ? String(model.summary.target.value) : fmt(target, unit);
   const progressText = progress !== null ? `${progress} %` : 'Libre';
   const rhythmText = gap >= 0 ? 'Dans les temps' : 'En retard';
 
@@ -104,12 +109,17 @@ export default function LingFinalReportScreen() {
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={22} color={p.text} /></Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={styles.eyebrow}>BILAN DE FIN DE LING</Text>
           <Text style={styles.headerTitle} numberOfLines={1}>{task.title}</Text>
         </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {outcome ? (
+          <View style={[styles.outcomePill, { backgroundColor: outcome.color }]}>
+            <Ionicons name={outcome.icon} size={13} color="#fff" />
+            <Text style={styles.outcomeText}>Terminée · {outcome.label} · {outcome.percent} %</Text>
+          </View>
+        ) : null}
         <View style={styles.hero}>
           <Text style={styles.heroType}>{getTrackingTypeLabel(task.trackingType)}</Text>
           <InfoValue info={taskValueInfo(task, ordered, totalText, 'Résultat final', 'Cumul final de la Ling.', { formula: 'Somme des exécutions retenues.' })}>
@@ -149,6 +159,27 @@ export default function LingFinalReportScreen() {
           {!ordered.length ? <Text style={styles.empty}>Aucune exécution enregistrée.</Text> : null}
         </View>
 
+        {model?.linked.length ? (
+          <View style={styles.card}>
+            <Text style={styles.sectionLabel}>LING LIÉES</Text>
+            {model.linked.filter((item) => item.target > 0 || item.fused).map((item) => {
+              const ratio = item.target > 0 ? Math.round(item.value / item.target * 100) : null;
+              const minutes = item.unit === 'min';
+              const hm = (m: number) => `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}`;
+              return (
+                <View key={item.key} style={styles.historyRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.historyValue}>{item.title}</Text>
+                    <Text style={styles.historyDate}>{item.fused ? 'Fusionnée · déjà comptée dans la séance' : item.linkedLing ? 'Ling liée · valeur propre' : 'Activité'}</Text>
+                  </View>
+                  <Text style={styles.historyValue}>{minutes ? `${hm(item.value)} / ${hm(item.target)}` : ratio != null ? `${ratio} %` : '—'}</Text>
+                </View>
+              );
+            })}
+            <Text style={styles.chartHint}>Note = moyenne à poids égaux entre la Ling mère et ses Ling liées non fusionnées.</Text>
+          </View>
+        ) : null}
+
         {latest?.note?.trim() ? <Text style={styles.note}>« {latest.note} »</Text> : null}
 
         <Pressable
@@ -175,7 +206,8 @@ const styles = StyleSheet.create({
   root: { backgroundColor: p.background, flex: 1 },
   header: { alignItems: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingBottom: 8 },
   back: { alignItems: 'center', height: 38, justifyContent: 'center', width: 38 },
-  eyebrow: { color: p.primary, fontSize: 7.5, fontWeight: '900', letterSpacing: 1 },
+  outcomePill: { alignItems: 'center', alignSelf: 'flex-start', borderRadius: 99, flexDirection: 'row', gap: 6, paddingHorizontal: 11, paddingVertical: 5 },
+  outcomeText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   headerTitle: { color: p.text, fontSize: 19, fontWeight: '900', marginTop: 1 },
   content: { gap: 10, padding: 16, paddingBottom: 30 },
   hero: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, padding: 13 },
