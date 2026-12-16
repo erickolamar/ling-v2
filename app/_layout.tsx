@@ -220,7 +220,7 @@ function RootNavigator() {
       <Stack.Screen name="QuickToolsScreen" options={{ headerShown: false }} />
       <Stack.Screen name="QuickExecutionScreen" options={{ headerShown: false }} />
       <Stack.Screen name="LingWizardScreen" options={{ headerShown: false }} />
-      <Stack.Screen name="NiveauAffichage" options={{ headerShown: false, gestureEnabled: false }} />
+      <Stack.Screen name="NiveauAffichage" options={{ headerShown: false, gestureEnabled: false, presentation: 'transparentModal', animation: 'fade' }} />
       <Stack.Screen name="NouvelleLing" options={{ headerShown: false, presentation: 'transparentModal', animation: 'fade' }} />
       <Stack.Screen name="EngagementPlanScreen" options={{ headerShown: false }} />
       <Stack.Screen name="FriendsChallengeScreen" options={{ headerShown: false }} />
