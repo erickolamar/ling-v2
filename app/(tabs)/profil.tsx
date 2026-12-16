@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { DisciplineCard } from '@/components/profile/DisciplineCard';
 import type { ComponentProps } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,6 +28,7 @@ function Row({ icon, label, hint, onPress, last }: { icon: ComponentProps<typeof
 export default function ProfilScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const { user } = useAuth();
   const name = user?.displayName?.trim() || 'Mon profil';
   const email = user?.email ?? '';
@@ -43,6 +45,8 @@ export default function ProfilScreen() {
         <Text style={styles.title}>Profil</Text>
       </View>
 
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
       <View style={styles.identity}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{initials || 'L'}</Text>
@@ -50,8 +54,8 @@ export default function ProfilScreen() {
         <Text style={styles.name} numberOfLines={1}>{name}</Text>
         <Text style={styles.email} numberOfLines={1}>{email}</Text>
       </View>
+        <View style={{ marginTop: 20 }}><DisciplineCard width={width - 32} /></View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <Text style={styles.section}>Mon espace</Text>
         <View style={styles.card}>
           <Row icon="people-outline" label="Groupes" hint="Suivre et animer vos groupes" onPress={() => router.push('/GroupsScreen' as never)} />

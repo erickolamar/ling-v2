@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import ReportingScreen from './reporting';
 import { PinButton } from '@/components/PinButton';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
@@ -43,6 +44,11 @@ export default function ExecutionsScreen() {
   const [openedRefreshKey, setOpenedRefreshKey] = useState(0);
   const [reportFilter, setReportFilter] = useState<'all' | 'unread' | 'action'>('all');
   const [reportQuery, setReportQuery] = useState('');
+  const [period, setPeriod] = useState<'all' | 'day' | 'week' | 'month'>('all');
+  const [typeFilter, setTypeFilter] = useState<string>('all');
+  const { width: winW } = useWindowDimensions();
+  const pagerRef = useRef<ScrollView>(null);
+  const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const visibleItems = useMemo(() => {
@@ -50,6 +56,16 @@ export default function ExecutionsScreen() {
     return items.filter((item) => {
       if (reportFilter === 'unread' && isReportOpened(item.id)) return false;
       if (reportFilter === 'action' && !item.actionLabel) return false;
+      if (typeFilter !== 'all' && item.trackingType !== typeFilter) return false;
+      if (period !== 'all') {
+        const today = todayKey();
+        if (period === 'day' && item.date !== today) return false;
+        if (period === 'week') {
+          const monday = addDays(today, -((dateKeyToDate(today).getDay() + 6) % 7));
+          if (item.date < monday || item.date > addDays(monday, 6)) return false;
+        }
+        if (period === 'month' && item.date.slice(0, 7) !== today.slice(0, 7)) return false;
+      }
       if (!query) return true;
       return `${item.taskTitle} ${item.taskDescription ?? ''} ${
         item.ownerDisplayName ?? ''
@@ -57,7 +73,12 @@ export default function ExecutionsScreen() {
         .toLocaleLowerCase('fr')
         .includes(query);
     });
-  }, [items, reportFilter, reportQuery, openedRefreshKey]);
+  }, [items, reportFilter, reportQuery, openedRefreshKey, period, typeFilter]);
+  const typeCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    items.forEach((item) => map.set(item.trackingType, (map.get(item.trackingType) ?? 0) + 1));
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+  }, [items]);
   const reportSections = useMemo(() => {
     const grouped = new Map<string, LingReportItem[]>();
     const needsAction = visibleItems.filter((item) => item.actionLabel);
@@ -140,7 +161,12 @@ export default function ExecutionsScreen() {
     });
   };
 
+  const goPage = (next: number) => { pagerRef.current?.scrollTo({ x: next * winW, animated: true }); setPage(next); };
   return (
+    <View style={{ flex: 1 }}>
+      <ScrollView ref={pagerRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} bounces={false} scrollEventThrottle={16}
+        onMomentumScrollEnd={(event) => setPage(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, winW)))} style={{ flex: 1 }}>
+      <View style={{ width: winW }}>
     <ScreenContainer scrollable={false} includeBottomInset={false}>
       <ScrollView
         bounces={false}
@@ -152,44 +178,53 @@ export default function ExecutionsScreen() {
       >
         <View style={styles.header}>
           <View style={styles.subtitleRow}>
-            <Ionicons name="mail-unread-outline" size={16} color={colors.primary} />
-            <Text style={styles.subtitle}>{unreadCount} non lus</Text>
-            <View style={{ marginLeft: 'auto' }}><PinButton title="Rapports" /></View>
+            <Text style={[styles.title, { fontSize: 22 }]}>Rapports</Text>
+            <Text style={styles.subtitle}>{unreadCount} non lu{unreadCount > 1 ? 's' : ''}</Text>
+            <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              {unreadCount > 0 ? (
+                <Pressable accessibilityRole="button" onPress={markAllRead} style={styles.markAllButton}>
+                  <Ionicons name="checkmark-done-outline" size={16} color={colors.primary} />
+                  <Text style={styles.markAllText}>Tout lire</Text>
+                </Pressable>
+              ) : null}
+              <PinButton title="Rapports" />
+            </View>
           </View>
         </View>
 
         <View style={styles.filterRow}>
+          {([['all', 'Tout'], ['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois']] as const).map(([id, label]) => (
+            <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: period === id }} onPress={() => setPeriod(id)}
+              style={[styles.filterChip, period === id && styles.filterChipActive]}>
+              <Text style={[styles.filterChipText, period === id && styles.filterChipTextActive]}>{label}</Text>
+            </Pressable>
+          ))}
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: reportFilter === 'unread' }} onPress={() => setReportFilter(reportFilter === 'unread' ? 'all' : 'unread')}
+            style={[styles.filterChip, { marginLeft: 'auto' }, reportFilter === 'unread' && styles.filterChipActive]}>
+            <Text style={[styles.filterChipText, reportFilter === 'unread' && styles.filterChipTextActive]}>Non lus {unreadCount}</Text>
+          </Pressable>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.typeRow} style={{ flexGrow: 0, marginBottom: 12 }}>
           {needsActionCount || reportFilter === 'action' ? (
-            <Pressable accessibilityRole="button" onPress={() => setReportFilter('action')}
-              style={[styles.filterChip, reportFilter === 'action' && styles.filterChipActive]}>
+            <Pressable accessibilityRole="button" onPress={() => setReportFilter(reportFilter === 'action' ? 'all' : 'action')}
+              style={[styles.typeChip, reportFilter === 'action' && styles.filterChipActive]}>
+              <Ionicons name="create-outline" size={15} color={reportFilter === 'action' ? colors.primary : colors.subtleText} />
               <Text style={[styles.filterChipText, reportFilter === 'action' && styles.filterChipTextActive]}>À compléter {needsActionCount}</Text>
             </Pressable>
           ) : null}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setReportFilter('all')}
-            style={[styles.filterChip, reportFilter === 'all' && styles.filterChipActive]}
-          >
-            <Text style={[styles.filterChipText, reportFilter === 'all' && styles.filterChipTextActive]}>
-              Tous
-            </Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Tous les types" accessibilityState={{ selected: typeFilter === 'all' }} onPress={() => setTypeFilter('all')}
+            style={[styles.typeChip, typeFilter === 'all' && styles.filterChipActive]}>
+            <Ionicons name="apps-outline" size={15} color={typeFilter === 'all' ? colors.primary : colors.subtleText} />
+            <Text style={[styles.filterChipText, typeFilter === 'all' && styles.filterChipTextActive]}>Tous</Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setReportFilter('unread')}
-            style={[styles.filterChip, reportFilter === 'unread' && styles.filterChipActive]}
-          >
-            <Text style={[styles.filterChipText, reportFilter === 'unread' && styles.filterChipTextActive]}>
-              Non lus {unreadCount}
-            </Text>
-          </Pressable>
-          {unreadCount > 0 ? (
-            <Pressable accessibilityRole="button" onPress={markAllRead} style={styles.markAllButton}>
-              <Ionicons name="checkmark-done-outline" size={16} color={colors.primary} />
-              <Text style={styles.markAllText}>Tout lire</Text>
+          {typeCounts.map(([type, count]) => (
+            <Pressable key={type} accessibilityRole="button" accessibilityLabel={getTrackingTypeLabel(type)} accessibilityState={{ selected: typeFilter === type }}
+              onPress={() => setTypeFilter(typeFilter === type ? 'all' : type)} style={[styles.typeChip, typeFilter === type && styles.filterChipActive]}>
+              <Ionicons name={getTrackingIconName(type as never)} size={15} color={typeFilter === type ? colors.primary : colors.subtleText} />
+              <Text style={[styles.filterChipText, typeFilter === type && styles.filterChipTextActive]}>{typeFilter === type ? `${getTrackingTypeLabel(type)} ${count}` : count}</Text>
             </Pressable>
-          ) : null}
-        </View>
+          ))}
+        </ScrollView>
 
         <View style={styles.searchRow}>
           <Ionicons name="search-outline" size={18} color={activePalette.textMuted}/>
@@ -235,7 +270,10 @@ export default function ExecutionsScreen() {
           <View style={styles.sections}>
             {reportSections.map((section) => (
               <View key={section.date} style={styles.section}>
-                <Text style={styles.sectionTitle}>{section.label}</Text>
+                <View style={styles.sectionHead}>
+                  <Text style={styles.sectionTitle}>{section.label}</Text>
+                  {section.items.some((item) => !isReportOpened(item.id)) ? <Text style={styles.sectionUnread}>{section.items.filter((item) => !isReportOpened(item.id)).length} non lu{section.items.filter((item) => !isReportOpened(item.id)).length > 1 ? 's' : ''}</Text> : null}
+                </View>
                 <View style={styles.sectionCard}>
                   {section.items.map((item, index) => {
                     const opened = isReportOpened(item.id);
@@ -297,6 +335,14 @@ export default function ExecutionsScreen() {
         )}
       </ScrollView>
     </ScreenContainer>
+      </View>
+      <View style={{ width: winW }}><ReportingScreen /></View>
+      </ScrollView>
+      <View pointerEvents="box-none" style={styles.dots}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Rapports" onPress={() => goPage(0)} hitSlop={8}><View style={[styles.dot, page === 0 && styles.dotOn]} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Statistiques" onPress={() => goPage(1)} hitSlop={8}><View style={[styles.dot, page === 1 && styles.dotOn]} /></Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -390,6 +436,14 @@ const styles = StyleSheet.create({
   subtitle: { color: colors.primary, fontSize: 14, fontWeight: '800' },
   sections: { gap: spacing.lg },
   section: { gap: spacing.sm },
+  sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: spacing.xs },
+  sectionUnread: { color: colors.primary, fontSize: 12, fontWeight: '800' },
+  typeRow: { gap: 8, alignItems: 'center' },
+  typeChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, borderColor: activePalette.border, backgroundColor: activePalette.surface, paddingHorizontal: 11, paddingVertical: 7 },
+  dots: { position: 'absolute', alignSelf: 'center', bottom: 84, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: activePalette.surface, borderColor: activePalette.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 6 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: activePalette.border },
+  dotOn: { backgroundColor: activePalette.primary, width: 18 },
+  dotsHint: { color: activePalette.textMuted, fontSize: 11, fontWeight: '600', marginLeft: 6 },
   sectionTitle: {
     color: colors.text,
     fontSize: 18,
