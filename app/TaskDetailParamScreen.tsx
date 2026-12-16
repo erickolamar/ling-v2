@@ -1,4 +1,5 @@
 import { areCashierItemsEqual, buildCashierDraftDelta, buildCashierActionHistory, buildCashierReportLines, buildExecutionNoteWithReportLines } from '@/utils/cashierMovements';
+import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { isRuleFrequency, ruleLabel, ruleSpec } from "@/utils/frequencyRules";
 import { realizedPointageLines, valuedPointageMetrics, valuedPointageLineValue } from '@/utils/pointageExecution';
 import { pointagePeriodStart } from '@/utils/pointageOccurrence';
@@ -177,7 +178,7 @@ const repeatWeekdays: RepeatWeekday[] = [
 const MODAL_TOP_SAFE_PADDING =
   (Constants.statusBarHeight || (Platform.OS === "ios" ? 47 : 24)) + 12;
 
-export default function TaskDetailParamScreen() {
+function TaskDetailParamScreenOriginal() {
   const [legacyDashboardOpen, setLegacyDashboardOpen] = useState(false);
   const { user } = useAuth();
   const router = useRouter();
@@ -22147,3 +22148,9 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 }); /*  */
+
+
+export default function TaskDetailParamScreen() {
+  const { taskId, tab, openExecution, smartFlow } = useLocalSearchParams<{ taskId: string; tab?: string; openExecution?: string; smartFlow?: string }>();
+  return <SimpleGate kind="dashboard" taskId={taskId} enabled={tab === "graphs" && openExecution !== "1" && !smartFlow}><TaskDetailParamScreenOriginal /></SimpleGate>;
+}

@@ -1,4 +1,5 @@
 import { LingFocusOverview } from '@/components/reports/LingFocusOverview';
+import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { useExecutionParams } from '@/utils/embeddedExecution';
 import { FocusButton } from '@/components/FocusLayout';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -44,7 +45,7 @@ function signed(value: number) {
   return `${rounded > 0 ? '+' : ''}${rounded}`;
 }
 
-export default function ValeurSimpleScreen() {
+function ValeurSimpleScreenOriginal() {
   const [moreDashboard, setMoreDashboard] = useState(false);
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -660,3 +661,9 @@ const styles = StyleSheet.create({
   saveButton: { alignItems: 'center', backgroundColor: activePalette.primary, borderRadius: 12, flex: 1, height: 50, justifyContent: 'center' },
   saveText: { color: activePalette.primaryText, fontSize: 14, fontWeight: '800' },
 });
+
+
+export default function ValeurSimpleScreen() {
+  const { taskId, openExecution } = useExecutionParams<{ taskId?: string; openExecution?: string }>();
+  return <SimpleGate kind="dashboard" taskId={taskId} enabled={openExecution !== "1"}><ValeurSimpleScreenOriginal /></SimpleGate>;
+}

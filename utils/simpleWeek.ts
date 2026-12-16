@@ -23,5 +23,6 @@ export function dayMark(tasks: readonly Task[], executions: readonly Execution[]
   return score.progress < MARK_LOW ? 'n' : 'o';
 }
 
-export const weekMarks = (tasks: readonly Task[], executions: readonly Execution[], today: string, now: Date): DayMark[] =>
-  weekDates(today).map((date) => dayMark(tasks, executions, date, today, now));
+/** Marques de la semaine qui contient `anchor` ; `today` borne ce qui est déjà passé (par défaut : `anchor`). */
+export const weekMarks = (tasks: readonly Task[], executions: readonly Execution[], anchor: string, now: Date, today: string = anchor): DayMark[] =>
+  weekDates(anchor).map((date) => dayMark(tasks, executions, date, today, now));

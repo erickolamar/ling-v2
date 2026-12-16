@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
@@ -46,7 +47,7 @@ function valueOf(task: Task, e: Execution) {
   return task.trackingType === 'chronometer' ? (e.durationSeconds ?? v) / 60 : v;
 }
 
-export default function LingDashboardScreen() {
+function LingDashboardScreenOriginal() {
   const { taskId, page: pageParam } = useLocalSearchParams<{ taskId: string; page?: LingPage }>();
   const router = useRouter();
   const [task, setTask] = useState<Task | undefined>();
@@ -821,3 +822,9 @@ const styles = StyleSheet.create({
   warn: { backgroundColor: p.warningContainer, borderRadius: 14, gap: 3, padding: 12 },
   warnTitle: { color: p.warning, fontSize: 14, fontWeight: '800' },
 });
+
+
+export default function LingDashboardScreen() {
+  const { taskId, page } = useLocalSearchParams<{ taskId: string; page?: string }>();
+  return <SimpleGate kind="dashboard" taskId={taskId} enabled={!page || page === 'dashboard'}><LingDashboardScreenOriginal /></SimpleGate>;
+}

@@ -1,4 +1,5 @@
 import { LingFocusExecutionReport } from '@/components/reports/LingFocusOverview';
+import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { hasFocusTracking } from '@/utils/trackingFocus';
 import { StagedExecutionReport } from '@/components/reports/StagedExecutionReport';
 import { Ionicons } from "@expo/vector-icons";
@@ -89,7 +90,7 @@ const palette = {
   white: activePalette.onAccent,
 };
 
-export default function ReportDetailScreen() {
+function ReportDetailScreenOriginal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -1569,3 +1570,9 @@ const styles = StyleSheet.create({
     color: palette.amber,
   },
 });
+
+
+export default function ReportDetailScreen() {
+  const { taskId, executionId } = useLocalSearchParams<{ taskId?: string; executionId?: string }>();
+  return <SimpleGate kind="report" taskId={taskId} enabled={!!taskId && !!executionId} executionId={executionId}><ReportDetailScreenOriginal /></SimpleGate>;
+}
