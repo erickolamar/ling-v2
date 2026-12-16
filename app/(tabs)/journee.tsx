@@ -1248,7 +1248,7 @@ export default function JourneeScreen() {
           </View>
         </View>
       </Modal>
-      <FocusDetails visible={closingOpen&&isFocused} title="Votre bilan du soir" onClose={()=>setClosingOpen(false)}>
+      <FocusDetails compact closeLabel="Plus tard" visible={closingOpen&&isFocused} title="Votre bilan du soir" onClose={()=>setClosingOpen(false)}>
         <View style={styles.scoreHero}>
           <Text style={{color:palette.subtle,fontSize:14}}>{formatHumanDate(closingScore.date)}</Text>
           <Text style={styles.scoreValue}>{closingScore.entries.filter((entry)=>entry.status==='done').length} / {closingScore.entries.length}</Text>

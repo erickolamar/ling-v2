@@ -3,6 +3,7 @@ import { Alert, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } 
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import { OptionsSheet } from '@/components/kit/OptionsSheet';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { ThemeProvider, useTheme } from '@/providers/ThemeProvider';
 import { useAuth } from '@/providers/AuthProvider';
@@ -16,6 +17,19 @@ import { TRACKING_LEVELS, useTrackingLevel } from '@/utils/trackingLevel';
 import { setComfort, useComfort } from '@/utils/comfort';
 import { setEffectsReduced, useEffectsReduced } from '@/utils/effects';
 type IconName = ComponentProps<typeof Ionicons>['name'];
+/** Tuile de choix : 3 par ligne (ou 2 si « wide »), la sélection est entourée. */
+function Tile({ label, hint, selected, onPress, lead, wide }: { label: string; hint?: string; selected: boolean; onPress: () => void; lead?: React.ReactNode; wide?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={label} onPress={onPress}
+      style={[styles.tile, { flexBasis: wide ? '47%' : '30%', backgroundColor: selected ? colors.primaryContainer : colors.surfaceSecondary, borderColor: selected ? colors.primary : colors.borderLight }]}>
+      {lead}
+      <Text style={[styles.tileLabel, { color: colors.text }]}>{label}</Text>
+      {hint ? <Text numberOfLines={2} style={[styles.tileHint, { color: colors.textSecondary }]}>{hint}</Text> : null}
+    </Pressable>
+  );
+}
+
 function SettingsScreen() {
   const router = useRouter();
   const { colors, themeChoice, setPalette } = useTheme();
@@ -27,13 +41,17 @@ function SettingsScreen() {
   const askRestart = () => { if (Platform.OS !== 'web') Alert.alert('Redémarrage nécessaire', 'Fermez complètement Ling puis rouvrez-la pour appliquer ce réglage.'); };
   const [query, setQuery] = useState('');
   const [helpVisible, setHelpVisible] = useState(false);
+  const [open, setOpen] = useState<null | 'appearance' | 'tracking' | 'comfort' | 'account' | 'about'>(null);
+  const rows: { id: 'appearance' | 'tracking' | 'comfort' | 'account' | 'about'; label: string; value: string; icon: IconName; keywords: string }[] = [
+    { id: 'appearance', label: 'Apparence', value: `${themeChoice === 'auto' ? 'Automatique' : appPalettes[themeChoice].label} · ${uiStyleLabels[chosenStyle].label}`, icon: 'color-palette-outline', keywords: 'Apparence thème clair sombre système style cartes effets' },
+    { id: 'tracking', label: 'Affichage du suivi', value: TRACKING_LEVELS.find((l) => l.id === displayLevel)?.label ?? '', icon: 'options-outline', keywords: 'Affichage suivi simple détaillé complet niveau' },
+    { id: 'comfort', label: 'Confort', value: [comfort.largeText && 'Grands caractères', comfort.kidMode && 'Mode enfant', !comfort.showNumbers && 'Sans chiffres'].filter(Boolean).join(' · ') || 'Aucune option', icon: 'accessibility-outline', keywords: 'Confort grands caractères mode enfant chiffres' },
+    { id: 'account', label: 'Compte', value: user?.email || user?.displayName || 'Mon compte', icon: 'person-outline', keywords: `Compte profil déconnexion ${user?.displayName ?? ''} ${user?.email ?? ''}` },
+    { id: 'about', label: 'À propos', value: 'Aide, version', icon: 'information-circle-outline', keywords: 'Aide guide utilisation objectifs Ling propos version recharger' },
+  ];
   const [loggingOut, setLoggingOut] = useState(false);
   const normalizedQuery = query.trim().toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const matches = (text: string) => text.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(normalizedQuery);
-  const showAccount = matches(`Compte profil ${user?.displayName ?? ''} ${user?.email ?? ''}`);
-  const showAppearance = matches('Apparence thème clair sombre système');
-  const showHelp = matches('Aide guide utilisation objectifs Ling');
-  const showLogout = matches('Compte déconnexion');
 
   const handleLogout = async () => {
     if (loggingOut) return;
@@ -103,171 +121,112 @@ function SettingsScreen() {
           </Pressable> : null}
         </View>
 
-        {showAccount && <View style={[styles.account, { backgroundColor: colors.surface }]}>
-          <View style={[styles.avatar, { backgroundColor: colors.primaryContainer }]}>
-            <Text style={[styles.initial, { color: colors.primary }]}>{(user?.displayName || user?.email || 'L').charAt(0).toUpperCase()}</Text>
-          </View>
-          <View style={styles.accountCopy}>
-            <Text style={[styles.accountName, { color: colors.text }]}>{user?.displayName || 'Mon compte'}</Text>
-            <Text style={[styles.secondary, { color: colors.textSecondary }]} selectable>{user?.email || 'Votre espace Ling'}</Text>
-          </View>
-        </View>}
-
-        {showAppearance && <View style={styles.section}>
-          <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>APPARENCE</Text>
-          <View style={[styles.group, { backgroundColor: colors.surface }]}>
-            {themeChoiceOrder.map((key, index) => {
-              const option = key === 'auto'
-                ? { label: 'Automatique', description: 'Suit le mode sombre ou clair du téléphone', dot: '#6F7A90' }
-                : appPalettes[key];
-              const selected = themeChoice === key;
-              return <Pressable
-                key={key}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                accessibilityLabel={`Thème ${option.label}`}
-                onPress={() => { setPalette(key); askRestart(); }}
-                style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSecondary }]}
-              >
-                <View style={[styles.iconTile, { backgroundColor: `${option.dot}22`, borderColor: `${option.dot}55`, borderWidth: 1 }]}>
-                  <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: option.dot }} />
+        <View style={[styles.group, { backgroundColor: colors.surface }]}>
+          {rows.filter((r) => matches(r.keywords)).map((r, index, all) => (
+            <Pressable
+              key={r.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${r.label}, ${r.value}`}
+              onPress={() => setOpen(r.id)}
+              style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSecondary }]}
+            >
+              <View style={[styles.iconTile, { backgroundColor: colors.primaryContainer }]}><Ionicons name={r.icon} size={18} color={colors.primary} /></View>
+              <View style={[styles.rowBody, index < all.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }]}>
+                <View style={styles.rowCopy}>
+                  <Text style={[styles.rowLabel, { color: colors.text }]}>{r.label}</Text>
+                  <Text numberOfLines={1} style={[styles.caption, { color: colors.textSecondary }]}>{r.value}</Text>
                 </View>
-                <View style={[styles.rowBody, index < themeChoiceOrder.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }]}>
-                  <View style={styles.rowCopy}>
-                    <Text style={[styles.rowLabel, { color: colors.text }]}>{option.label}</Text>
-                    <Text style={[styles.caption, { color: colors.textSecondary }]}>{option.description}</Text>
-                  </View>
-                  <Ionicons name={selected ? 'checkmark' : 'ellipse-outline'} size={22} color={selected ? option.dot : colors.border} />
-                </View>
-              </Pressable>;
-            })}
-          </View>
-          <Pressable
-            accessibilityRole="switch"
-            accessibilityState={{ checked: effectsOff }}
-            accessibilityLabel="Effets réduits"
-            onPress={() => {
-              setEffectsReduced(!effectsOff);
-              askRestart();
-              if (typeof window !== 'undefined' && Platform.OS === 'web') window.location.reload();
-            }}
-            style={({ pressed }) => [styles.row, { marginTop: 10, backgroundColor: colors.surface, borderRadius: 14 }, pressed && { backgroundColor: colors.surfaceSecondary }]}
-          >
-            <View style={[styles.rowBody, { flex: 1 }]}>
-              <View style={styles.rowCopy}>
-                <Text style={[styles.rowLabel, { color: colors.text }]}>Effets réduits</Text>
-                <Text style={[styles.caption, { color: colors.textSecondary }]}>Sans ombres ni animations, pour un affichage plus léger.</Text>
-              </View>
-              <Ionicons name={effectsOff ? 'toggle' : 'toggle-outline'} size={30} color={effectsOff ? colors.primary : colors.border} />
-            </View>
-          </Pressable>
-          <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: 16 }]}>STYLE DES CARTES</Text>
-          <View style={[styles.group, { backgroundColor: colors.surface }]}>
-            {uiStyleOrder.map((key, index) => {
-              const selected = chosenStyle === key;
-              return <Pressable
-                key={key}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                accessibilityLabel={`Style ${uiStyleLabels[key].label}`}
-                onPress={() => { if (!selected) { setChosenStyle(key); setUiStyle(key); askRestart(); } }}
-                style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSecondary }]}
-              >
-                <View style={[styles.rowBody, { flex: 1 }, index < uiStyleOrder.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }]}>
-                  <View style={styles.rowCopy}>
-                    <Text style={[styles.rowLabel, { color: colors.text }]}>{uiStyleLabels[key].label}</Text>
-                    <Text style={[styles.caption, { color: colors.textSecondary }]}>{uiStyleLabels[key].description}</Text>
-                  </View>
-                  <Ionicons name={selected ? 'checkmark' : 'ellipse-outline'} size={22} color={selected ? colors.primary : colors.border} />
-                </View>
-              </Pressable>;
-            })}
-          </View>
-          <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: 16 }]}>AFFICHAGE DU SUIVI</Text>
-          <View style={[styles.group, { backgroundColor: colors.surface }]}>
-            {TRACKING_LEVELS.map((lvl, index) => {
-              const selected = displayLevel === lvl.id;
-              return <Pressable
-                key={lvl.id}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                accessibilityLabel={`Affichage ${lvl.label}`}
-                onPress={() => setDisplayLevel(lvl.id)}
-                style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSecondary }]}
-              >
-                <View style={[styles.rowBody, { flex: 1 }, index < TRACKING_LEVELS.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }]}>
-                  <View style={styles.rowCopy}>
-                    <Text style={[styles.rowLabel, { color: colors.text }]}>{lvl.label}</Text>
-                    <Text style={[styles.caption, { color: colors.textSecondary }]}>{lvl.hint}</Text>
-                  </View>
-                  <Ionicons name={selected ? 'checkmark' : 'ellipse-outline'} size={22} color={selected ? colors.primary : colors.border} />
-                </View>
-              </Pressable>;
-            })}
-          </View>
-          <Text style={[styles.footnote, { color: colors.textSecondary }]}>« Simple » s’applique à Ma journée, Accueil, Mes Ling, Rapports et au tableau de bord. Les chiffres restent enregistrés.</Text>
-          <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: 16 }]}>CONFORT</Text>
-          <View style={[styles.group, { backgroundColor: colors.surface }]}>
-            {([
-              ['largeText', 'Grands caractères', 'Textes et boutons plus grands', true],
-              ['kidMode', 'Mode enfant', 'Mots simples, gros boutons', false],
-              ['showNumbers', 'Afficher les chiffres', 'Pourcentages et valeurs', false],
-            ] as const).map(([key, label, hint, reload], index, all) => {
-              const on = comfort[key];
-              return <Pressable
-                key={key}
-                accessibilityRole="switch"
-                accessibilityState={{ checked: on }}
-                accessibilityLabel={label}
-                onPress={() => {
-                  setComfort(key, !on);
-                  if (reload) { askRestart(); if (typeof window !== 'undefined' && Platform.OS === 'web') window.location.reload(); }
-                }}
-                style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSecondary }]}
-              >
-                <View style={[styles.rowBody, { flex: 1 }, index < all.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }]}>
-                  <View style={styles.rowCopy}>
-                    <Text style={[styles.rowLabel, { color: colors.text }]}>{label}</Text>
-                    <Text style={[styles.caption, { color: colors.textSecondary }]}>{hint}</Text>
-                  </View>
-                  <Ionicons name={on ? 'toggle' : 'toggle-outline'} size={30} color={on ? colors.primary : colors.border} />
-                </View>
-              </Pressable>;
-            })}
-          </View>
-          <Text style={[styles.footnote, { color: colors.textSecondary }]}>Clarté et le style Discret sont par défaut. Votre choix est conservé sur cet appareil.</Text>
-        </View>}
-
-        {showHelp && <View style={styles.section}>
-          <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>À PROPOS</Text>
-          <View style={[styles.group, { backgroundColor: colors.surface }]}>
-            <Pressable accessibilityRole="button" onPress={() => setHelpVisible(true)} style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSecondary }]}>
-              <View style={[styles.iconTile, { backgroundColor: colors.primary }]}><Ionicons name="help" size={21} color={activePalette.onAccent}/></View>
-              <View style={styles.rowBody}>
-                <Text style={[styles.rowLabel, styles.rowCopy, { color: colors.text }]}>Bien démarrer avec Ling</Text>
                 <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
               </View>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={handleReloadApp} style={({ pressed }) => [styles.row, { borderTopColor: colors.borderLight, borderTopWidth: StyleSheet.hairlineWidth }, pressed && { backgroundColor: colors.surfaceSecondary }]}>
-              <View style={[styles.iconTile, { backgroundColor: activePalette.success}]}><Ionicons name="refresh" size={20} color={activePalette.onAccent}/></View>
-              <View style={styles.rowBody}>
-                <Text style={[styles.rowLabel, styles.rowCopy, { color: colors.text }]}>Recharger l’application</Text>
-                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-              </View>
-            </Pressable>
-          </View>
-        </View>}
-
-        {showLogout && <View style={[styles.group, { backgroundColor: colors.surface }]}>
-          <Pressable accessibilityRole="button" accessibilityState={{ disabled: loggingOut, busy: loggingOut }} disabled={loggingOut} onPress={handleLogout} style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSecondary }]}>
-            <View style={[styles.iconTile, { backgroundColor: colors.dangerContainer }]}><Ionicons name="log-out-outline" size={20} color={colors.danger} /></View>
-            <Text style={[styles.rowLabel, { color: colors.danger }]}>{loggingOut ? 'Déconnexion…' : 'Se déconnecter'}</Text>
-          </Pressable>
-        </View>}
-        {!showAccount && !showAppearance && !showHelp && !showLogout && <Text style={[styles.empty, { color: colors.textSecondary }]}>Aucun paramètre trouvé.</Text>}
+          ))}
+        </View>
+        {rows.every((r) => !matches(r.keywords)) && <Text style={[styles.empty, { color: colors.textSecondary }]}>Aucun paramètre trouvé.</Text>}
         <Text style={[styles.footer, { color: colors.textSecondary }]}>Ling · Votre progression, simplement.</Text>
         <Text style={[styles.footer, { color: colors.textMuted }]}>Version 24.11.2026</Text>
       </View>
+
+      <OptionsSheet visible={open === 'appearance'} onClose={() => setOpen(null)} title="Apparence">
+        <Text style={[styles.sectionLabel, { color: colors.textSecondary, paddingHorizontal: 0 }]}>THÈME</Text>
+        <View style={styles.tiles}>
+          {themeChoiceOrder.map((key) => {
+            const option = key === 'auto' ? { label: 'Automatique', dot: '#6F7A90' } : appPalettes[key];
+            return <Tile key={key} selected={themeChoice === key} label={option.label} onPress={() => { setPalette(key); askRestart(); }} lead={<View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: option.dot }} />} />;
+          })}
+        </View>
+        <Text style={[styles.sectionLabel, { color: colors.textSecondary, paddingHorizontal: 0 }]}>STYLE DES CARTES</Text>
+        <View style={styles.tiles}>
+          {uiStyleOrder.map((key) => (
+            <Tile key={key} wide selected={chosenStyle === key} label={uiStyleLabels[key].label} hint={uiStyleLabels[key].description} onPress={() => { if (chosenStyle !== key) { setChosenStyle(key); setUiStyle(key); askRestart(); } }} />
+          ))}
+        </View>
+        <Pressable accessibilityRole="switch" accessibilityState={{ checked: effectsOff }} accessibilityLabel="Effets réduits"
+          onPress={() => { setEffectsReduced(!effectsOff); askRestart(); if (typeof window !== 'undefined' && Platform.OS === 'web') window.location.reload(); }}
+          style={styles.switchRow}>
+          <View style={styles.rowCopy}>
+            <Text style={[styles.rowLabel, { color: colors.text }]}>Effets réduits</Text>
+            <Text style={[styles.caption, { color: colors.textSecondary }]}>Sans ombres ni animations</Text>
+          </View>
+          <Ionicons name={effectsOff ? 'toggle' : 'toggle-outline'} size={30} color={effectsOff ? colors.primary : colors.border} />
+        </Pressable>
+      </OptionsSheet>
+
+      <OptionsSheet visible={open === 'tracking'} onClose={() => setOpen(null)} title="Affichage du suivi">
+        <View style={styles.tiles}>
+          {TRACKING_LEVELS.map((lvl) => (
+            <Tile key={lvl.id} selected={displayLevel === lvl.id} label={lvl.label} hint={lvl.hint} onPress={() => setDisplayLevel(lvl.id)} />
+          ))}
+        </View>
+        <Text style={[styles.caption, { color: colors.textSecondary }]}>« Simple » s’applique à Ma journée, Accueil, Mes Ling, Rapports et au tableau de bord. Les chiffres restent enregistrés.</Text>
+      </OptionsSheet>
+
+      <OptionsSheet visible={open === 'comfort'} onClose={() => setOpen(null)} title="Confort">
+        {([
+          ['largeText', 'Grands caractères', 'Textes et boutons plus grands', true],
+          ['kidMode', 'Mode enfant', 'Mots simples, gros boutons', false],
+          ['showNumbers', 'Afficher les chiffres', 'Pourcentages et valeurs', false],
+        ] as const).map(([key, label, hint, reload]) => {
+          const on = comfort[key];
+          return (
+            <Pressable key={key} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} style={styles.switchRow}
+              onPress={() => { setComfort(key, !on); if (reload) { askRestart(); if (typeof window !== 'undefined' && Platform.OS === 'web') window.location.reload(); } }}>
+              <View style={styles.rowCopy}>
+                <Text style={[styles.rowLabel, { color: colors.text }]}>{label}</Text>
+                <Text style={[styles.caption, { color: colors.textSecondary }]}>{hint}</Text>
+              </View>
+              <Ionicons name={on ? 'toggle' : 'toggle-outline'} size={30} color={on ? colors.primary : colors.border} />
+            </Pressable>
+          );
+        })}
+      </OptionsSheet>
+
+      <OptionsSheet visible={open === 'account'} onClose={() => setOpen(null)} title="Compte">
+        <View style={[styles.account, { backgroundColor: colors.surfaceSecondary, padding: 12 }]}>
+          <View style={[styles.avatar, { backgroundColor: colors.primaryContainer, height: 46, width: 46, borderRadius: 23 }]}>
+            <Text style={[styles.initial, { color: colors.primary, fontSize: 20 }]}>{(user?.displayName || user?.email || 'L').charAt(0).toUpperCase()}</Text>
+          </View>
+          <View style={styles.accountCopy}>
+            <Text style={[styles.accountName, { color: colors.text, fontSize: 17 }]}>{user?.displayName || 'Mon compte'}</Text>
+            <Text style={[styles.secondary, { color: colors.textSecondary }]} selectable>{user?.email || 'Votre espace Ling'}</Text>
+          </View>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: loggingOut, busy: loggingOut }} disabled={loggingOut} onPress={handleLogout} style={styles.switchRow}>
+          <Text style={[styles.rowLabel, styles.rowCopy, { color: colors.danger }]}>{loggingOut ? 'Déconnexion…' : 'Se déconnecter'}</Text>
+          <Ionicons name="log-out-outline" size={20} color={colors.danger} />
+        </Pressable>
+      </OptionsSheet>
+
+      <OptionsSheet visible={open === 'about'} onClose={() => setOpen(null)} title="À propos">
+        <Pressable accessibilityRole="button" onPress={() => { setOpen(null); setHelpVisible(true); }} style={styles.switchRow}>
+          <Text style={[styles.rowLabel, styles.rowCopy, { color: colors.text }]}>Bien démarrer avec Ling</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={handleReloadApp} style={styles.switchRow}>
+          <Text style={[styles.rowLabel, styles.rowCopy, { color: colors.text }]}>Recharger l’application</Text>
+          <Ionicons name="refresh" size={18} color={colors.textMuted} />
+        </Pressable>
+        <Text style={[styles.caption, { color: colors.textSecondary }]}>Ling · Version 24.11.2026</Text>
+      </OptionsSheet>
 
       <Modal visible={helpVisible} transparent animationType="fade" onRequestClose={() => setHelpVisible(false)}>
         <View style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}>
@@ -287,6 +246,11 @@ function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { flexGrow: 1, alignItems: 'center', gap: 6, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 6, paddingVertical: 12, minHeight: 74, justifyContent: 'center' },
+  tileLabel: { fontSize: 13.5, fontWeight: '700', textAlign: 'center' },
+  tileHint: { fontSize: 11, lineHeight: 14, textAlign: 'center' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
   exitRow: {
     alignItems: "flex-start",
     marginBottom: -14,

@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps, PropsWithChildren } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ComponentProps, type PropsWithChildren } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { activePalette as p } from '@/utils/activePalette';
 import { shape } from './elevation';
@@ -8,6 +7,10 @@ import { Press } from './Press';
 import { motion, prefersReducedMotion } from './motion';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
+
+/** Au-delà de ce nombre d'actions, la feuille les range en tuiles sur 3 colonnes (pas de longue liste). */
+const TILE_THRESHOLD = 5;
+const TileContext = createContext(false);
 
 /** Feuille d'options : tout ce qui n'est pas l'essentiel de la fenêtre y est rangé. */
 export function OptionsSheet({ visible, onClose, title = 'Options', children }: PropsWithChildren<{ visible: boolean; onClose: () => void; title?: string }>) {
@@ -20,6 +23,9 @@ export function OptionsSheet({ visible, onClose, title = 'Options', children }: 
     anim.start(({ finished }) => { if (finished && !visible) setMounted(false); });
     return () => anim.stop();
   }, [visible, t]);
+  const items = Children.toArray(children);
+  const links = items.filter((c) => isValidElement(c) && c.type === OptionLink);
+  const tiles = links.length > TILE_THRESHOLD && links.length === items.length;
   return (
     <Modal animationType="none" onRequestClose={onClose} transparent visible={mounted}>
       <Animated.View style={[styles.scrim, { opacity: t }]}>
@@ -29,7 +35,9 @@ export function OptionsSheet({ visible, onClose, title = 'Options', children }: 
         <Animated.View style={[styles.sheet, { transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [420, 0] }) }] }]}>
           <View style={styles.grab} />
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-          <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }} contentContainerStyle={{ gap: 10, paddingBottom: 4 }}>{children}</ScrollView>
+          <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }} contentContainerStyle={tiles ? styles.grid : { gap: 10, paddingBottom: 4 }}>
+            <TileContext.Provider value={tiles}>{children}</TileContext.Provider>
+          </ScrollView>
           <Press accessibilityRole="button" onPress={onClose} style={styles.done}><Text style={styles.doneText}>Terminé</Text></Press>
         </Animated.View>
       </View>
@@ -56,6 +64,16 @@ export function OptionGroup<T extends string>({ label, value, options, onChange 
 
 /** Action rangée dans les options (gérer le groupe, calendrier, outils…). */
 export function OptionLink({ icon, label, hint, onPress }: { icon: IconName; label: string; hint?: string; onPress: () => void }) {
+  const tile = useContext(TileContext);
+  if (tile) {
+    return (
+      <Press accessibilityRole="button" accessibilityLabel={hint ? `${label}, ${hint}` : label} onPress={onPress} style={styles.tile}>
+        <View style={styles.tileIcon}><Ionicons color={p.primary} name={icon} size={20} /></View>
+        <Text numberOfLines={2} style={styles.tileText}>{label}</Text>
+        {hint ? <Text numberOfLines={1} style={styles.tileHint}>{hint}</Text> : null}
+      </Press>
+    );
+  }
   return (
     <Press accessibilityRole="button" onPress={onPress} style={styles.link}>
       <View style={styles.linkIcon}><Ionicons color={p.primary} name={icon} size={19} /></View>
@@ -81,6 +99,11 @@ const styles = StyleSheet.create({
   optOn: { backgroundColor: p.primary },
   optText: { color: p.text, fontSize: 14.5, fontWeight: '700' },
   optTextOn: { color: p.primaryText },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 4 },
+  tile: { alignItems: 'center', backgroundColor: p.surfaceSecondary, borderColor: p.border, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, flexBasis: '31%', flexGrow: 1, gap: 5, minHeight: 92, paddingHorizontal: 6, paddingVertical: 10 },
+  tileIcon: { alignItems: 'center', backgroundColor: p.primaryContainer, borderRadius: 11, height: 36, justifyContent: 'center', width: 36 },
+  tileText: { color: p.text, fontSize: 12, fontWeight: '800', lineHeight: 15, textAlign: 'center' },
+  tileHint: { color: p.textMuted, fontSize: 10.5, textAlign: 'center' },
   link: { alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 52 },
   linkIcon: { alignItems: 'center', backgroundColor: p.primaryContainer, borderRadius: 14, height: 38, justifyContent: 'center', width: 38 },
   linkText: { color: p.text, fontSize: 15.5, fontWeight: '700' },

@@ -74,12 +74,30 @@ export function FocusButton({ label, onPress, disabled, primary }: {
   );
 }
 
-export function FocusDetails({ visible, title, onClose, children }: {
+export function FocusDetails({ visible, title, onClose, children, compact, closeLabel }: {
   visible: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Petit modal centré (fenêtre presque vide) au lieu d'un plein écran. */
+  compact?: boolean;
+  /** Texte du bouton qui ferme le petit modal (ex. « Plus tard »). */
+  closeLabel?: string;
 }) {
+  if (compact) {
+    return (
+      <Modal visible={visible} onRequestClose={onClose} transparent animationType="fade">
+        <View style={styles.scrim}>
+          <Pressable accessibilityLabel="Fermer" onPress={onClose} style={StyleSheet.absoluteFill} />
+          <View style={styles.dialog}>
+            <Text accessibilityRole="header" style={styles.dialogTitle}>{title.toUpperCase()}</Text>
+            {children}
+            <FocusButton label={closeLabel ?? 'Fermer'} onPress={onClose} />
+          </View>
+        </View>
+      </Modal>
+    );
+  }
   return (
     <Modal visible={visible} onRequestClose={onClose} animationType="slide">
       <SafeAreaView style={styles.details}>
@@ -118,5 +136,8 @@ const styles = StyleSheet.create({
   details: { flex: 1, backgroundColor: palette.background },
   header: { flexDirection: 'row', gap: 10, alignItems: 'center', padding: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.border, backgroundColor: palette.background },
   title: { flex: 1, minWidth: 0, color: palette.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.6 },
+  scrim: { flex: 1, backgroundColor: palette.scrim, alignItems: 'center', justifyContent: 'center', padding: 22 },
+  dialog: { width: '100%', maxWidth: 400, backgroundColor: palette.background, borderRadius: 22, padding: 18, gap: 12, ...elevation(2) },
+  dialogTitle: { color: palette.textSecondary, fontSize: 12.5, fontWeight: '800', letterSpacing: 1, textAlign: 'center' },
   detailsContent: { alignSelf: 'center', width: '100%', maxWidth: 560, padding: 14, gap: 12 },
 });
