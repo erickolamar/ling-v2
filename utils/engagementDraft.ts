@@ -1,7 +1,15 @@
 import { saveTask } from '@/services/tasksService';
 import { addDays, dateKeyToDate, formatHumanDate, todayKey } from '@/utils/date';
 import type { SmartParse } from '@/utils/smartInput';
-import { createEmptyTaskForm, getTrackingTypeLabel, type Task, type TaskFormValues, type TrackingType } from '@/utils/types';
+import {
+  computeChronocomptaTargetCount,
+  countPlannedOccurrences,
+  createEmptyTaskForm,
+  getTrackingTypeLabel,
+  type Task,
+  type TaskFormValues,
+  type TrackingType,
+} from '@/utils/types';
 
 /**
  * « Mon engagement » : brouillon de Ling construit à partir d'une phrase.
@@ -9,49 +17,132 @@ import { createEmptyTaskForm, getTrackingTypeLabel, type Task, type TaskFormValu
  * raisonnable, seule une information réellement indispensable bloque « Créer et commencer ».
  */
 export type Origin = 'understood' | 'default' | 'edited';
+export type Weekday = 'lun' | 'mar' | 'mer' | 'jeu' | 'ven' | 'sam' | 'dim';
+export const WEEKDAYS: { id: Weekday; short: string; label: string }[] = [
+  { id: 'lun', short: 'L', label: 'Lundi' }, { id: 'mar', short: 'M', label: 'Mardi' }, { id: 'mer', short: 'M', label: 'Mercredi' },
+  { id: 'jeu', short: 'J', label: 'Jeudi' }, { id: 'ven', short: 'V', label: 'Vendredi' }, { id: 'sam', short: 'S', label: 'Samedi' },
+  { id: 'dim', short: 'D', label: 'Dimanche' },
+];
+export type Rhythm = 'daily' | 'weekdays' | 'weekly' | 'monthly';
 
 export type EngagementDraft = {
   title: string;
   type: TrackingType;
+  /** Valeur de l'objectif : par occurrence (valeur, comptage), minutes par occurrence (chrono),
+   *  heures (Nb Chrono), objectif final (Tracking Time), budget (liste). */
   value?: number;
   unit?: string;
+  startValue: number;
+  objectiveMode: 'achieve' | 'avoid';
   stepMinutes?: number;
-  frequency: 'daily' | 'weekly' | 'monthly';
-  frequencyLabel: string;
+  startHours: number;
+  chronoAuto: boolean;
+  rhythm: Rhythm;
+  weekdays: Weekday[];
+  time?: string;
+  sessions: number;
   startDate: string;
   durationDays: number;
   origins: { value: Origin; frequency: Origin; duration: Origin };
 };
 
-const FREQ_LABEL = { daily: 'Chaque jour', weekly: 'Chaque semaine', monthly: 'Chaque mois' } as const;
+/** Types proposables dans « Mon objectif » (le Programme a sa propre fenêtre). */
+export const ENGAGEMENT_TYPES: { id: TrackingType; label: string }[] = [
+  { id: 'execution', label: 'Fait / pas fait' },
+  { id: 'valeur_simple', label: 'Valeur' },
+  { id: 'counter', label: 'Comptage' },
+  { id: 'chronometer', label: 'Chrono' },
+  { id: 'chronocompta', label: 'Nb Chrono' },
+  { id: 'simple', label: 'Tracking Time' },
+  { id: 'list_calculated', label: 'Liste calculée' },
+  { id: 'rechute', label: 'Rechute' },
+];
+
 const DAY = 24 * 60 * 60 * 1000;
+export const round2 = (n: number) => Math.round(n * 100) / 100;
+export const fmtNum = (n: number | undefined) => (n === undefined || !Number.isFinite(n) ? '' : String(round2(n)).replace('.', ','));
+export const parseNum = (text: string) => {
+  const n = Number(text.replace(/\s/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? n : undefined;
+};
 
 /** Types gérés par d'autres parcours (plan de médicaments, groupes). */
 export function isSpecialFlow(parse: SmartParse) {
   return parse.type === 'medication_plan' || parse.type === 'group';
 }
 
+export const endDateOf = (startDate: string, durationDays: number) => addDays(startDate, Math.max(1, durationDays) - 1);
+export const durationBetween = (startDate: string, endDate: string) =>
+  Math.max(1, Math.floor((dateKeyToDate(endDate).getTime() - dateKeyToDate(startDate).getTime()) / DAY) + 1);
+
+export function frequencyString(d: Pick<EngagementDraft, 'rhythm' | 'weekdays'>) {
+  if (d.rhythm === 'weekdays') return d.weekdays.length ? `weekdays:${d.weekdays.join(',')}` : 'daily';
+  return d.rhythm;
+}
+export function rhythmLabel(d: Pick<EngagementDraft, 'rhythm' | 'weekdays'>) {
+  if (d.rhythm === 'daily') return 'Chaque jour';
+  if (d.rhythm === 'weekly') return 'Chaque semaine';
+  if (d.rhythm === 'monthly') return 'Chaque mois';
+  if (d.weekdays.length === 7) return 'Chaque jour';
+  return d.weekdays.map((id) => WEEKDAYS.find((w) => w.id === id)?.label.slice(0, 3)).join(', ') || 'Chaque jour';
+}
+
+/** Nombre d'occurrences prévues sur la période, selon rythme. */
+export function occurrencesIn(d: Pick<EngagementDraft, 'rhythm' | 'weekdays' | 'startDate' | 'durationDays'>) {
+  return Math.max(1, countPlannedOccurrences(d.startDate, endDateOf(d.startDate, d.durationDays), frequencyString(d)));
+}
+
+/** Durée minimale (en jours) pour obtenir `count` occurrences. */
+export function durationForOccurrences(d: Pick<EngagementDraft, 'rhythm' | 'weekdays' | 'startDate'>, count: number) {
+  const target = Math.max(1, Math.round(count));
+  let days = 1;
+  while (days < 3650 && countPlannedOccurrences(d.startDate, endDateOf(d.startDate, days), frequencyString(d)) < target) days += 1;
+  return days;
+}
+
+/** Choix d'un type : valeurs de départ raisonnables, sans rien inventer pour « Fait / pas fait ». */
+export function withType(d: EngagementDraft, type: TrackingType): EngagementDraft {
+  const next: EngagementDraft = { ...d, type };
+  if (type === 'execution' || type === 'rechute') next.value = undefined;
+  else if (type === 'chronometer') next.value = d.type === 'chronometer' ? d.value : 30;
+  else if (type === 'chronocompta') { next.value = d.type === 'chronocompta' ? d.value : 12; next.stepMinutes = d.stepMinutes || 12; }
+  else if (type === 'list_calculated') next.value = d.type === 'list_calculated' ? d.value : undefined;
+  else if (d.value === undefined || d.type === 'chronometer' || d.type === 'chronocompta' || d.type === 'list_calculated') next.value = 1;
+  return next;
+}
+
 export function draftFromParse(parse: SmartParse): EngagementDraft {
   const freqText = (parse.frequency ?? '').toLowerCase();
-  const frequency: EngagementDraft['frequency'] = /semaine/.test(freqText) ? 'weekly' : /mois/.test(freqText) ? 'monthly' : 'daily';
+  const rhythm: Rhythm = /semaine/.test(freqText) ? 'weekly' : /mois/.test(freqText) ? 'monthly' : 'daily';
   let type = (parse.type ?? 'valeur_simple') as TrackingType;
   const hasValue = typeof parse.value === 'number' && parse.value > 0;
   // Sans quantité comprise : « fait / pas fait », jamais de quantité inventée.
   if ((type === 'valeur_simple' || type === 'counter') && !hasValue) type = 'execution';
   // Pas de quantité à suivre pour un programme ou une rechute : « 12 » désigne alors des jours.
   const hasQuantity = hasValue && type !== 'program' && type !== 'rechute';
-  const plain = (parse.raw || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const plain = (parse.raw || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const startDate = /\bdemain\b/.test(plain) ? addDays(todayKey(), 1) : todayKey();
+  const durationDays = parse.durationDays && parse.durationDays > 0 ? parse.durationDays : 30;
+  let value = hasQuantity ? parse.value : undefined;
+  // « Lire 300 pages pendant 30 jours » (sans rythme) : 300 est le total, pas la part de chaque jour.
+  if (value && (type === 'valeur_simple' || type === 'counter') && !parse.frequency && parse.durationDays) {
+    value = round2(value / occurrencesIn({ rhythm, weekdays: [], startDate, durationDays }));
+  }
   return {
     title: (parse.draftTitle || parse.raw || 'Nouvelle Ling').trim(),
     type,
-    value: hasQuantity ? parse.value : undefined,
+    value,
     unit: parse.unit,
+    startValue: 0,
+    objectiveMode: 'achieve',
     stepMinutes: parse.stepMinutes,
-    frequency,
-    frequencyLabel: FREQ_LABEL[frequency],
+    startHours: 0,
+    chronoAuto: true,
+    rhythm,
+    weekdays: [],
+    sessions: 1,
     startDate,
-    durationDays: parse.durationDays && parse.durationDays > 0 ? parse.durationDays : 30,
+    durationDays,
     origins: {
       value: hasQuantity ? 'understood' : 'default',
       frequency: parse.frequency ? 'understood' : 'default',
@@ -59,10 +150,6 @@ export function draftFromParse(parse: SmartParse): EngagementDraft {
     },
   };
 }
-
-export const endDateOf = (startDate: string, durationDays: number) => addDays(startDate, Math.max(1, durationDays) - 1);
-export const durationBetween = (startDate: string, endDate: string) =>
-  Math.max(1, Math.floor((dateKeyToDate(endDate).getTime() - dateKeyToDate(startDate).getTime()) / DAY) + 1);
 
 export function periodLabel(d: Pick<EngagementDraft, 'startDate' | 'durationDays'>) {
   const end = endDateOf(d.startDate, d.durationDays);
@@ -73,10 +160,12 @@ export function periodLabel(d: Pick<EngagementDraft, 'startDate' | 'durationDays
 /** Informations réellement indispensables qui manquent (vide = prêt). */
 export function missingFor(d: EngagementDraft): string[] {
   const missing: string[] = [];
+  const has = d.value !== undefined && d.value > 0;
   if (!d.title.trim()) missing.push('le nom');
-  if (d.type === 'list_calculated' && !(d.value && d.value > 0)) missing.push('le budget');
-  if (d.type === 'chronocompta' && !(d.value && d.value > 0)) missing.push('l’objectif en heures');
-  if (d.type === 'chronometer' && !(d.value && d.value > 0)) missing.push('la durée visée');
+  if (['valeur_simple', 'counter', 'simple'].includes(d.type) && !has) missing.push('l’objectif');
+  if (d.type === 'list_calculated' && !has) missing.push('le budget');
+  if (d.type === 'chronocompta' && !has) missing.push('l’objectif en heures');
+  if (d.type === 'chronometer' && !has) missing.push('la durée visée');
   if (d.type === 'pointage') missing.push('les points à suivre');
   return missing;
 }
@@ -86,10 +175,23 @@ export const SPECIFIC_WINDOW: Partial<Record<TrackingType, { pathname: string }>
   program: { pathname: '/ProgramCreateScreen' },
 };
 
-export function occurrencesIn(d: Pick<EngagementDraft, 'frequency' | 'durationDays'>) {
-  if (d.frequency === 'weekly') return Math.max(1, Math.ceil(d.durationDays / 7));
-  if (d.frequency === 'monthly') return Math.max(1, Math.ceil(d.durationDays / 30));
-  return d.durationDays;
+/** Total de l'objectif sur la période, pour les types où la valeur est « par occurrence ». */
+export function totalOf(d: EngagementDraft) {
+  return round2((d.value ?? 0) * occurrencesIn(d));
+}
+
+/** Paliers d'un Nb Chrono (objectif en heures ÷ minutes par palier). */
+export function paliersOf(d: EngagementDraft) {
+  return computeChronocomptaTargetCount(d.value ?? 0, d.startHours, d.stepMinutes || 12);
+}
+
+function spreadTimes(count: number, first = '07:00', last = '20:00') {
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const a = toMin(first); const b = toMin(last);
+  return Array.from({ length: count }, (_, i) => {
+    const m = Math.round(a + ((b - a) * i) / Math.max(1, count - 1));
+    return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  });
 }
 
 export function formFromDraft(d: EngagementDraft): TaskFormValues {
@@ -103,23 +205,36 @@ export function formFromDraft(d: EngagementDraft): TaskFormValues {
     startDate: d.startDate,
     endDate,
     durationDays: String(d.durationDays),
-    reportingFrequencyPreset: d.frequency,
-    reportingFrequency: d.frequency,
+    reportingFrequencyPreset: d.rhythm === 'weekdays' ? 'custom' : d.rhythm,
+    reportingFrequency: frequencyString(d),
     status: 'in_progress',
     valueUnit: d.unit || (d.type === 'list_calculated' ? 'FCFA' : base.valueUnit),
     simpleValueMode: 'number',
+    objectiveMode: d.objectiveMode,
+    simpleStartValue: String(d.startValue || 0),
   };
+  if (d.time) form.executionTime = d.time;
   const v = d.value ?? 0;
-  if (d.type === 'execution') form.targetValue = String(occurrencesIn(d));
-  else if (d.type === 'chronometer') form.targetValue = String((d.unit === 'heures' ? v * 3600 : v * 60) || 1800);
+  if (d.type === 'execution') {
+    form.targetValue = String(occurrencesIn(d));
+    if (d.sessions > 1) {
+      form.executionPreciseTimeEnabled = true;
+      form.executionTimes = spreadTimes(d.sessions).join(', ');
+    }
+  } else if (d.type === 'chronometer') form.targetValue = String(Math.round(v * 60) || 1800);
   else if (d.type === 'chronocompta') {
     form.targetValue = String(v || 1);
     form.chronocomptaMinutes = String(d.stepMinutes || 12);
+    form.chronocomptaStartHours = String(d.startHours || 0);
+    form.chronocomptaTargetMode = d.chronoAuto ? 'auto' : 'manual';
   } else if (d.type === 'list_calculated') {
     form.targetValue = String(v || 1);
-    form.listeReference = /budget/i.test(d.title) ? 'budget' : 'aucune';
-  } else if (d.type === 'rechute') form.targetValue = '1';
-  else form.targetValue = String(v || 1);
+    form.listeReference = /budget/i.test(d.title) || v > 0 ? 'budget' : 'aucune';
+  } else if (d.type === 'rechute') {
+    form.targetValue = '1';
+    if (d.time) form.startTime = d.time;
+  } else if (d.type === 'simple') form.targetValue = String(v || 1);
+  else form.targetValue = String(round2(v * occurrencesIn(d)) || 1);
   return form;
 }
 

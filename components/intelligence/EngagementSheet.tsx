@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View 
 
 import { ModalSheet } from '@/components/kit/ModalSheet';
 import { LingGlyph, glyphForText } from '@/components/kit/LingGlyph';
+import { DaysView, ObjectiveView, ProgramHome, SessionsView, TimeView } from '@/components/intelligence/EngagementProgram';
 import { Press } from '@/components/kit/Press';
 import { cardLook } from '@/components/kit/elevation';
 import { activePalette as p } from '@/utils/activePalette';
@@ -14,6 +15,7 @@ import {
   endDateOf,
   missingFor,
   periodLabel,
+  rhythmLabel,
   SPECIFIC_WINDOW,
   typeLabelOf,
   type EngagementDraft,
@@ -49,7 +51,7 @@ export function EngagementSheet({ visible, parse, onClose, reparse, onCreated, o
   const [phrase, setPhrase] = useState('');
   const [current, setCurrent] = useState<SmartParse | null>(null);
   const [draft, setDraft] = useState<EngagementDraft | null>(null);
-  const [view, setView] = useState<'main' | 'period'>('main');
+  const [view, setView] = useState<'main' | 'period' | 'program' | 'objective' | 'days' | 'time' | 'sessions'>('main');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -119,7 +121,7 @@ export function EngagementSheet({ visible, parse, onClose, reparse, onCreated, o
             </View>
             <View style={styles.tags}>
               {valueTag ? <Tag label={valueTag} origin={draft.origins.value} /> : null}
-              <Tag label={draft.frequencyLabel} origin={draft.origins.frequency} />
+              <Tag label={rhythmLabel(draft)} origin={draft.origins.frequency} />
               {typeLabelOf(draft) ? <Tag label={typeLabelOf(draft) as string} origin="default" /> : null}
             </View>
             <Press accessibilityRole="button" accessibilityLabel="Modifier la période" onPress={() => setView('period')} style={styles.dates}>
@@ -140,14 +142,24 @@ export function EngagementSheet({ visible, parse, onClose, reparse, onCreated, o
             {busy ? <ActivityIndicator color={p.background} /> : <LingGlyph name="check" size={16} color={p.background} />}
             <Text style={styles.ctaText}>Créer et commencer</Text>
           </Press>
-          <Press accessibilityRole="button" onPress={() => onContinue(draft, current)} style={styles.cta2}>
+          <Press accessibilityRole="button" onPress={() => (SPECIFIC_WINDOW[draft.type] ? onContinue(draft, current) : setView('program'))} style={styles.cta2}>
             <Text style={styles.cta2Text}>Continuer le paramétrage</Text>
             <LingGlyph name="go" size={14} color={p.primary} />
           </Press>
           <Text style={styles.foot}>Vous pourrez toujours modifier vos paramètres plus tard.</Text>
         </>
-      ) : (
+      ) : view === 'period' ? (
         <PeriodView draft={draft} onChange={setDraft} onBack={() => setView('main')} onClose={onClose} />
+      ) : view === 'program' ? (
+        <ProgramHome draft={draft} onClose={onClose} onBack={() => setView('main')} onOpen={setView} onStart={start} busy={busy} missing={missing} />
+      ) : view === 'objective' ? (
+        <ObjectiveView draft={draft} onChange={setDraft} onClose={onClose} onBack={() => setView('program')} />
+      ) : view === 'days' ? (
+        <DaysView draft={draft} onChange={setDraft} onClose={onClose} onBack={() => setView('program')} />
+      ) : view === 'time' ? (
+        <TimeView draft={draft} onChange={setDraft} onClose={onClose} onBack={() => setView('program')} />
+      ) : (
+        <SessionsView draft={draft} onChange={setDraft} onClose={onClose} onBack={() => setView('program')} />
       )}
     </ModalSheet>
   );

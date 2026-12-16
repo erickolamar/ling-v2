@@ -60,7 +60,7 @@ export function QuickSmartInput({ tasks, executions }: { tasks: Task[]; executio
                       smartTitle: draft.title,
                       smartTarget: draft.value !== undefined ? String(draft.value) : "",
                       smartUnit: draft.unit || "",
-                      smartFrequency: draft.frequency,
+                      smartFrequency: draft.rhythm,
                       smartDurationDays: String(draft.durationDays),
                       smartType: draft.type,
                       smartStepMinutes: draft.stepMinutes ? String(draft.stepMinutes) : "",
