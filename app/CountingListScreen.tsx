@@ -422,6 +422,7 @@ export default function CountingListScreen() {
   const openRowEdit = useCallback((entry: CountingListEntry) => {
     const draft: CountingDraft = {};
     for (const [key, value] of Object.entries(entry.row)) draft[key] = typeof value === 'number' ? String(value) : value;
+    if (typeof draft.__date !== 'string' || !draft.__date) draft.__date = entry.date;
     setEditDraft(draft);
     setEditTarget(entry);
   }, []);
@@ -459,6 +460,13 @@ export default function CountingListScreen() {
       else if (column.type === 'number') row[column.id] = String(raw ?? '').trim() === '' ? '' : Number(String(raw).replace(',', '.').replace(/\s/g, '')) || 0;
       else row[column.id] = String(raw ?? '');
     }
+    const date = String(editDraft.__date ?? '').trim();
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      Alert.alert('Date invalide', 'Format attendu : AAAA-MM-JJ.');
+      return;
+    }
+    row.__date = date;
+    row.__observation = String(editDraft.__observation ?? '').trim();
     void writeRows(editTarget, (rows) => rows.map((item, index) => (index === editTarget.rowIndex ? { ...item, ...row } : item)));
   }, [editDraft, editTarget, orderedColumns, writeRows]);
   const deleteRowEdit = useCallback(() => {
@@ -914,9 +922,10 @@ export default function CountingListScreen() {
                 <Ionicons name="close" size={20} color={p.text} />
               </Pressable>
             </View>
-            <ScrollView style={{ maxHeight: 360 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <ScrollView style={{ maxHeight: 420 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between' }}>
               {orderedColumns.map((column) => (
-                <View key={column.id} style={{ marginBottom: 8 }}>
+                <View key={column.id} style={{ marginBottom: 2, width: column.type === 'select' && (column.options?.length ?? 0) > 3 ? '100%' : '48.5%' }}>
                   <Text style={{ color: p.textSecondary, fontSize: 12, fontWeight: '700', marginBottom: 3 }}>
                     {column.label}{column.required ? ' *' : ''}
                   </Text>
@@ -961,6 +970,32 @@ export default function CountingListScreen() {
                   )}
                 </View>
               ))}
+              <View style={{ marginBottom: 2, width: '48.5%' }}>
+                <Text style={{ color: p.textSecondary, fontSize: 12, fontWeight: '700', marginBottom: 3 }}>Date</Text>
+                <TextInput
+                  accessibilityLabel="Date de la ligne"
+                  value={String(editDraft.__date ?? '')}
+                  onChangeText={(value) => setEditDraft((cur) => ({ ...cur, __date: value }))}
+                  placeholder="AAAA-MM-JJ"
+                  placeholderTextColor={p.textMuted}
+                  autoCapitalize="none"
+                  style={{ backgroundColor: p.background, borderColor: p.border, borderRadius: 12, borderWidth: 1, color: p.text, fontSize: 16, minHeight: 42, paddingHorizontal: 12 }}
+                />
+              </View>
+              <View style={{ marginBottom: 2, width: '100%' }}>
+                <Text style={{ color: p.textSecondary, fontSize: 12, fontWeight: '700', marginBottom: 3 }}>Observation</Text>
+                <TextInput
+                  accessibilityLabel="Observation"
+                  value={String(editDraft.__observation ?? '')}
+                  onChangeText={(value) => setEditDraft((cur) => ({ ...cur, __observation: value }))}
+                  placeholder="Facultatif"
+                  placeholderTextColor={p.textMuted}
+                  multiline
+                  textAlignVertical="top"
+                  style={{ backgroundColor: p.background, borderColor: p.border, borderRadius: 12, borderWidth: 1, color: p.text, fontSize: 16, minHeight: 60, paddingHorizontal: 12, paddingTop: 8 }}
+                />
+              </View>
+              </View>
             </ScrollView>
             <Pressable accessibilityRole="button" accessibilityLabel="Enregistrer la ligne" onPress={saveRowEdit} style={({ pressed }) => [styles.sendButton, { marginTop: 8 }, pressed && styles.pressed]}>
               <Text style={styles.sendButtonText}>Enregistrer</Text>
