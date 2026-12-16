@@ -44,6 +44,7 @@ import { captureRef } from "react-native-view-shot";
 
 import { CashierListInput } from "@/components/CashierListInput";
 import { ExecutionProofPicker } from "@/components/ExecutionProofPicker";
+import { OptionLink, OptionsSheet } from "@/components/kit/OptionsSheet";
 import { executionTiming, formatClock, isSpontaneousExecution, longPressMark, timingLabel } from "@/utils/executionTiming";
 import { CashierListInputLegacy } from "@/components/CashierListInputLegacy";
 import { EmptyState } from "@/components/EmptyState";
@@ -272,6 +273,7 @@ export default function TaskDetailParamScreen() {
   const [executionSaveSheetReadOnly, setExecutionSaveSheetReadOnly] =
     useState(false);
   const [executionSaving, setExecutionSaving] = useState(false);
+  const [pcOptionsOpen, setPcOptionsOpen] = useState(false);
   const [smartSavedExecutionId, setSmartSavedExecutionId] = useState<string | null>(null);
   const [
     pointageCalculationListSetupMode,
@@ -427,6 +429,8 @@ export default function TaskDetailParamScreen() {
     () => (task ? normalizeTask(task) : null),
     [task],
   );
+  /** Pointage calculé : fenêtre d'exécution compacte (date + heure + Options sur la ligne 1, preuve dans Options). */
+  const pcCompact = normalizedTask?.trackingType === "pointage_calculation" && !pointageCalculationListSetupMode && !executionSaveSheetReadOnly;
   useEffect(() => {
     if (!normalizedTask || !openExecutionRequested) return;
     if (!['chronocompta', 'chronometer', 'pointage', 'rechute'].includes(normalizedTask.trackingType)) return;
@@ -6236,8 +6240,22 @@ export default function TaskDetailParamScreen() {
               >
                 {normalizedTask.trackingType !== "chronocompta" ? (
                   <>
+                    {pcCompact ? (
+                      <View style={{ alignItems: "center", flexDirection: "row", gap: 8 }}>
+                        <Text style={{ color: activePalette.textSecondary, fontSize: 13, fontWeight: "700" }}>Contrôle</Text>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Modifier la date du rapport" onPress={openExecutionSaveDatePicker}
+                          style={{ alignItems: "center", backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 999, borderWidth: 1, flexDirection: "row", gap: 5, paddingHorizontal: 10, paddingVertical: 5 }}>
+                          <Ionicons name="calendar-outline" size={14} color={activePalette.primary} />
+                          <Text style={{ color: screenColors.text, fontSize: 12, fontWeight: "700" }}>{`${formatHumanDate(executionSaveDate).replace(/ \d{4}$/, "")} · ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`}</Text>
+                        </Pressable>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Options" onPress={() => setPcOptionsOpen(true)} style={{ marginLeft: "auto", padding: 6 }}>
+                          <Text style={{ color: activePalette.primary, fontSize: 14, fontWeight: "800" }}>Options</Text>
+                        </Pressable>
+                      </View>
+                    ) : null}
                     <View
                       style={[
+                        pcCompact && { display: "none" },
                         styles.saveModalHeader,
                         normalizedTask.trackingType === "pointage_calculation" &&
                           styles.saveModalHeaderCentered,
@@ -6335,7 +6353,7 @@ export default function TaskDetailParamScreen() {
                   )
                 ) : null}
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                {!executionSaveSheetReadOnly ? (
+                {!executionSaveSheetReadOnly && !pcCompact ? (
                   <Pressable
                     accessibilityLabel="Modifier la date du rapport"
                     onPress={openExecutionSaveDatePicker}
@@ -6371,7 +6389,7 @@ export default function TaskDetailParamScreen() {
                     </Text>
                   </Pressable>
                 ) : null}
-                {(normalizedTask.trackingType === "list_calculated" || normalizedTask.trackingType === "pointage_calculation" || normalizedTask.trackingType === "evolution") && !executionSaveSheetReadOnly ? (
+                {(normalizedTask.trackingType === "list_calculated" || normalizedTask.trackingType === "pointage_calculation" || normalizedTask.trackingType === "evolution") && !executionSaveSheetReadOnly && !pcCompact ? (
                   <ExecutionProofPicker
                     value={executionProofUri}
                     onChange={setExecutionProofUri}
@@ -6385,6 +6403,15 @@ export default function TaskDetailParamScreen() {
                     renderItem={(time) => <FocusButton label={time} primary={time === plannedExecutionTime || plannedExecutionTimesOnDate(normalizedTask,executionSaveDate).length === 1}
                       onPress={() => setPlannedExecutionTime(time)} />}
                   />
+                ) : null}
+                {pcCompact ? (
+                  <OptionsSheet visible={pcOptionsOpen} onClose={() => setPcOptionsOpen(false)} title="Options">
+                    <OptionLink icon="calendar-outline" label="Date et heure" hint={`${formatHumanDate(executionSaveDate)} · ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`}
+                      onPress={() => { setPcOptionsOpen(false); openExecutionSaveDatePicker(); }} />
+                    <ExecutionProofPicker value={executionProofUri} onChange={setExecutionProofUri} disabled={executionSaving} />
+                    <OptionLink icon="settings-outline" label="Autres options de la liste"
+                      onPress={() => { setPcOptionsOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id } } as never); }} />
+                  </OptionsSheet>
                 ) : null}
                 {executionSaveDatePickerVisible ? (
                   <DateTimePicker
@@ -6487,25 +6514,25 @@ export default function TaskDetailParamScreen() {
               ) : normalizedTask.trackingType === "pointage_calculation" ? (
                 <View style={styles.saveModalPointageLayout}>
                   <View style={styles.saveModalPointageStickyHeader}>
-                    <View style={styles.saveModalPointageSummaryCard}>
+                    <View style={[styles.saveModalPointageSummaryCard, { gap: 3, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14 }]}>
                       <View style={styles.saveModalPointageSummaryHeader}>
-                        <Text style={styles.saveModalPointageSummaryLabel}>
+                        <Text style={[styles.saveModalPointageSummaryLabel, { fontSize: 9, letterSpacing: 0.5, textTransform: "uppercase" }]}>
                           Score du contrôle
                         </Text>
                       </View>
                       <Text
-                        style={styles.saveModalPointageSummaryValue}
+                        style={[styles.saveModalPointageSummaryValue, { fontSize: 19, lineHeight: 22 }]}
                         numberOfLines={1}
                       >
                         <Text
-                          style={styles.saveModalPointageSummaryValuePrimary}
+                          style={[styles.saveModalPointageSummaryValuePrimary, { fontSize: 19 }]}
                         >
                           {formatCashierAmount(
                             executionPointageCalculationTotals.realized,
                           )}
                         </Text>
                         <Text
-                          style={styles.saveModalPointageSummaryValueSecondary}
+                          style={[styles.saveModalPointageSummaryValueSecondary, { fontSize: 10 }]}
                         >
                           {` /${formatCashierAmount(
                             executionPointageCalculationTotals.total,
@@ -6527,10 +6554,10 @@ export default function TaskDetailParamScreen() {
                         />
                       </View>
                       <View style={styles.saveModalPointageSummaryFooter}>
-                        <Text style={styles.saveModalPointageSummaryFooterText}>
+                        <Text style={[styles.saveModalPointageSummaryFooterText, { fontSize: 10 }]}>
                           {`${executionPointageCalculationSummary?.realizedPoints ?? 0} / ${executionPointageCalculationSummary?.totalPoints ?? 0} pointée${(executionPointageCalculationSummary?.realizedPoints ?? 0) > 1 ? "s" : ""}`}
                         </Text>
-                        <Text style={styles.saveModalPointageSummaryFooterText}>
+                        <Text style={[styles.saveModalPointageSummaryFooterText, { fontSize: 10 }]}>
                           {`${Math.round(
                             executionPointageCalculationSummary?.completionPercent ??
                               0,
