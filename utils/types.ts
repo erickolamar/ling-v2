@@ -207,6 +207,8 @@ export type Task = {
   targetValue: number;
   reminders: string[];
   hourTracking?: HourTracking;
+  /** Niveau de suivi propre à cette Ling (sinon niveau global de l'utilisateur). */
+  trackingLevel?: 'simple' | 'equilibre' | 'rigoureux';
   subGoals: string[];
   reporting: { frequency: string; notes: string; extraFields?: ReportExtraField[] };
   requireJustificationOnLate?: boolean;

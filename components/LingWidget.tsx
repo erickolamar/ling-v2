@@ -32,14 +32,46 @@ export function WidgetProgress({ progress }: { progress?: number }) {
   </View>;
 }
 
-export function LingWidget({ task, rows, sessions, status, context, onPress, onValuePress, onAction, actionLabel }: {
+/** Rythme résumé en un signe discret : ▲ en avance, ● dans les temps, ▼ en retard. */
+export function rhythmBadge(text?: string): { sign: string; label: string; tone: 'good' | 'mid' | 'bad' } | undefined {
+  const t = (text ?? '').toLowerCase();
+  if (!t) return undefined;
+  if (t.includes('avance') || t.includes('atteinte') || t.includes('au-dessus')) return { sign: '▲', label: 'en avance', tone: 'good' };
+  if (t.includes('retard') || t.includes('sous le')) return { sign: '▼', label: 'en retard', tone: 'bad' };
+  if (t.includes('dans les temps') || t.includes('dans les seuils') || t.includes('en cours')) return { sign: '●', label: 'en rythme', tone: 'mid' };
+  return undefined;
+}
+const toneColor = (tone: 'good' | 'mid' | 'bad') => tone === 'good' ? palette.success : tone === 'bad' ? palette.danger : palette.gold;
+
+export function LingWidget({ task, rows, sessions, status, context, onPress, onValuePress, onAction, actionLabel, layout = 'card', isNew }: {
   task: Task; rows: readonly Execution[]; sessions?: readonly ProgramSessionV2[];
   status?: string; context?: string; onPress: () => void; /** Toucher la valeur ouvre directement l'exécution. */ onValuePress?: () => void; onAction?: () => void; actionLabel?: string;
+  /** « row » : une ligne compacte (liste) ; « card » : carte (grille). */
+  layout?: 'card' | 'row'; isNew?: boolean;
 }) {
   const model = useLingWidgetSummary(task, rows, sessions);
   const primary = widgetValue(model);
-  return <View style={styles.card}>
+  const badge = rhythmBadge(model?.rhythm.value);
+  const badgeView = badge ? <Text style={[styles.rhythm, { color: toneColor(badge.tone) }]}>{badge.sign} {badge.label}</Text> : null;
+  const newBadge = isNew ? <Text style={styles.newBadge}>NOUVEAU</Text> : null;
+  if (layout === 'row') {
+    return <View style={[styles.card, isNew && styles.cardNew]}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.content, pressed && styles.pressed]}>
+        <View style={styles.headingRow}>
+          <View style={styles.icon}><Ionicons name={getTrackingIconName(task.trackingType)} size={17} color={palette.primary} /></View>
+          <View style={styles.headingText}>
+            <View style={styles.titleLine}><Text numberOfLines={2} style={[styles.title, { flexShrink: 1 }]}>{task.title}</Text>{newBadge}</View>
+            <Text numberOfLines={1} style={styles.meta}>{(status ?? getTrackingTypeLabel(task.trackingType)) + (primary ? ' · ' + primary : '')}</Text>
+          </View>
+          {badgeView}
+        </View>
+        <WidgetProgress progress={task.trackingType === 'list_calculated' && task.valueConfig.listeReference === 'aucune' ? undefined : model?.progress} />
+      </Pressable>
+    </View>;
+  }
+  return <View style={[styles.card, isNew && styles.cardNew]}>
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.content, pressed && styles.pressed]}>
+      {newBadge}
       <View style={styles.headingRow}>
         <View style={styles.icon}><Ionicons name={getTrackingIconName(task.trackingType)} size={19} color={palette.primary} /></View>
         <View style={styles.headingText}>
@@ -56,7 +88,7 @@ export function LingWidget({ task, rows, sessions, status, context, onPress, onV
         <Text numberOfLines={2} style={styles.meta}>{model?.result.label}</Text>
       </> : null}
       <WidgetProgress progress={task.trackingType === 'list_calculated' && task.valueConfig.listeReference === 'aucune' ? undefined : model?.progress} />
-      {context || model?.rhythm.value ? <Text numberOfLines={2} style={styles.context}>{context || model?.rhythm.value}</Text> : null}
+      {context ? <Text numberOfLines={2} style={styles.context}>{context}</Text> : badgeView ?? (model?.rhythm.value ? <Text numberOfLines={2} style={styles.context}>{model.rhythm.value}</Text> : null)}
     </Pressable>
     {onAction && actionLabel ? <Pressable accessibilityRole="button" accessibilityLabel={actionLabel + ' · ' + task.title}
       onPress={onAction} style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
@@ -76,6 +108,10 @@ const styles = StyleSheet.create({
   card: { flex: 1, minWidth: 0, backgroundColor: palette.surface, borderRadius: 15, borderWidth: 1, borderColor: palette.border },
   content: { flex: 1, gap: 6, padding: 11, minWidth: 0 },
   pressed: { opacity: 0.7 },
+  cardNew: { borderColor: palette.primary },
+  newBadge: { alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 6, backgroundColor: palette.primary, color: palette.background, fontSize: 9, fontWeight: '800', paddingHorizontal: 6, paddingVertical: 1 },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  rhythm: { fontSize: 11, fontWeight: '800' },
   headingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
   headingText: { minWidth: 0, flex: 1, gap: 2 },
   icon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.primaryContainer },

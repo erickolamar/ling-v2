@@ -1,0 +1,66 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCallback, useEffect, useState } from 'react';
+
+import type { Task } from '@/utils/types';
+
+/**
+ * Niveau de suivi : ce que l'utilisateur veut voir.
+ * - simple : fait / pas fait (« ai-je fait ce que j'avais dit ? »)
+ * - equilibre : progression et rythme (affichage historique)
+ * - rigoureux : écarts, tolérance d'heure, justifications, preuves
+ * Les données restent complètes ; seul l'affichage change.
+ */
+export type TrackingLevel = 'simple' | 'equilibre' | 'rigoureux';
+
+export const TRACKING_LEVELS: { id: TrackingLevel; label: string; hint: string }[] = [
+  { id: 'simple', label: 'Simple', hint: 'Fait ou pas fait' },
+  { id: 'equilibre', label: 'Équilibré', hint: 'Progression et rythme' },
+  { id: 'rigoureux', label: 'Rigoureux', hint: 'Écarts, heures, justifications' },
+];
+
+export const DEFAULT_TRACKING_LEVEL: TrackingLevel = 'equilibre';
+const KEY = 'ling.trackingLevel.v1';
+
+let current: TrackingLevel = DEFAULT_TRACKING_LEVEL;
+let loaded = false;
+let loading: Promise<void> | null = null;
+const listeners = new Set<(level: TrackingLevel) => void>();
+
+export function isTrackingLevel(value: unknown): value is TrackingLevel {
+  return value === 'simple' || value === 'equilibre' || value === 'rigoureux';
+}
+
+function load(): Promise<void> {
+  if (loaded) return Promise.resolve();
+  if (!loading) {
+    loading = AsyncStorage.getItem(KEY)
+      .then((raw) => { if (isTrackingLevel(raw)) current = raw; })
+      .catch(() => undefined)
+      .finally(() => { loaded = true; listeners.forEach((fn) => fn(current)); });
+  }
+  return loading;
+}
+
+export function setGlobalTrackingLevel(level: TrackingLevel) {
+  current = level;
+  loaded = true;
+  AsyncStorage.setItem(KEY, level).catch(() => undefined);
+  listeners.forEach((fn) => fn(level));
+}
+
+/** Niveau effectif d'une Ling : son réglage propre, sinon le niveau global. */
+export function trackingLevelOf(task: Pick<Task, 'trackingLevel'> | null | undefined, global: TrackingLevel): TrackingLevel {
+  return isTrackingLevel(task?.trackingLevel) ? task!.trackingLevel! : global;
+}
+
+export function useTrackingLevel() {
+  const [level, setLevel] = useState<TrackingLevel>(current);
+  const [ready, setReady] = useState(loaded);
+  useEffect(() => {
+    listeners.add(setLevel);
+    void load().then(() => { setLevel(current); setReady(true); });
+    return () => { listeners.delete(setLevel); };
+  }, []);
+  const update = useCallback((next: TrackingLevel) => setGlobalTrackingLevel(next), []);
+  return { level, setLevel: update, ready, isSimple: level === 'simple', isRigorous: level === 'rigoureux' };
+}

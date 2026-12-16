@@ -2,6 +2,7 @@ import { FocusButton, FocusDetails, FocusGrid } from '@/components/FocusLayout';
 import { LingWidget, useLingWidgetSummary, WidgetProgress } from '@/components/LingWidget';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -67,6 +68,12 @@ const CATEGORY_DEFS = [
   { key: 'personal', label: 'Vie personnelle', icon: 'sparkles-outline' as const, color: activePalette.gold, bg: 'rgba(244,197,66,0.14)', icons: ['drink', 'music', 'travel'] },
 ];
 
+/** Une Ling créée depuis moins de 24 h porte le badge « Nouveau ». */
+function isNewLing(task: Task) {
+  const created = Date.parse(task.createdAt);
+  return Number.isFinite(created) && Date.now() - created < 24 * 3600 * 1000;
+}
+
 function categoryFor(task: Task) {
   if (task.category?.trim()) {
     const label = task.category.trim();
@@ -112,6 +119,9 @@ export default function MesLingScreen() {
   const [quickEntryOpen, setQuickEntryOpen] = useState(false);
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const [sortMode, setSortMode] = useState<SortMode>('recent');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  useEffect(() => { AsyncStorage.getItem('ling.meslingView.v1').then((v) => { if (v === 'grid' || v === 'list') setViewMode(v); }).catch(() => undefined); }, []);
+  const chooseView = (mode: 'grid' | 'list') => { setViewMode(mode); AsyncStorage.setItem('ling.meslingView.v1', mode).catch(() => undefined); };
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [organizeOpen, setOrganizeOpen] = useState(false);
   const [summaryTask, setSummaryTask] = useState<Task | null>(null);
@@ -408,6 +418,20 @@ export default function MesLingScreen() {
           })}
         </View>
 
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Changer le tri" onPress={() => setSortMode(sortMode === 'recent' ? 'name' : sortMode === 'name' ? 'deadline' : 'recent')} hitSlop={8}>
+            <Text style={{ color: dayColors.textMuted, fontSize: 12 }}>Trier : <Text style={{ color: dayColors.text, fontWeight: '800' }}>{sortMode === 'recent' ? 'Plus récentes' : sortMode === 'name' ? 'Nom' : 'Échéance'} ▾</Text></Text>
+          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {(['grid', 'list'] as const).map((mode) => (
+              <Pressable key={mode} accessibilityRole="button" accessibilityLabel={mode === 'grid' ? 'Affichage grille' : 'Affichage liste'} onPress={() => chooseView(mode)} hitSlop={6}
+                style={{ width: 34, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: viewMode === mode ? dayColors.gold : dayColors.border }}>
+                <Ionicons name={mode === 'grid' ? 'grid-outline' : 'list-outline'} size={16} color={viewMode === mode ? dayColors.gold : dayColors.textMuted} />
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
         {loading ? (
           <ActivityIndicator color={dayColors.gold} style={{ marginTop: 24 }} />
         ) : visibleTasks.length === 0 ? (
@@ -423,6 +447,11 @@ export default function MesLingScreen() {
             ) : null}
           </View>
         ) : (
+          viewMode === 'list' ? (
+            <View style={{ gap: 8 }}>{visibleTasks.map((task) => (
+              <LingWidget key={task.id} layout="row" isNew={isNewLing(task)} task={task} rows={executionsByTask.get(task.id) ?? []} status={statusFor(task).label} onPress={() => openSummary(task)} />
+            ))}</View>
+          ) : (
           <FocusGrid key={filter + ':' + (categoryFilter ?? '') + ':' + visibleTasks.length}
             items={visibleTasks} itemKey={(task) => task.id} label="Pages de mes Ling"
             renderItem={(task) => {
@@ -432,7 +461,7 @@ export default function MesLingScreen() {
               const hiddenKids = ids.length - kids.length;
               return (
                 <View style={{ gap: 6 }}>
-                  <LingWidget task={task} rows={executionsByTask.get(task.id) ?? []} status={status.label} onPress={() => openSummary(task)} onValuePress={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
+                  <LingWidget task={task} isNew={isNewLing(task)} rows={executionsByTask.get(task.id) ?? []} status={status.label} onPress={() => openSummary(task)} onValuePress={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
                   {ids.length ? (
                     <View style={styles.comboKids}>
                       {kids.map((kid) => (
@@ -447,6 +476,7 @@ export default function MesLingScreen() {
               );
             }}
           />
+          )
         )}
         <FocusButton label="Dossiers, catégories et programmes" onPress={() => setOrganizeOpen(true)} />
       </ScrollView>

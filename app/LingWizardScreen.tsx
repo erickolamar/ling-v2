@@ -27,6 +27,7 @@ import { addDays, createId, formatHumanDate, todayKey } from '@/utils/date';
 import { deleteTask, getTaskById, saveTask, updateTaskEngagement } from '@/services/tasksService';
 import { logTaskChanges } from '@/services/taskChangeLogService';
 import { subscribeGroups } from '@/services/groupsService';
+import { dashboardRoute } from '@/utils/lingActions';
 import { useAuth } from '@/providers/AuthProvider';
 import { getLingDrafts, removeLingDraft, saveLingDraft } from '@/services/lingDrafts';
 import { activePalette } from '@/utils/activePalette';
@@ -379,6 +380,9 @@ export default function LingWizardScreen() {
           pathname: '/CombinationsScreen',
           params: { primaryTaskId: saved.id },
         });
+      } else if (!taskId) {
+        // Une Ling créée s'ouvre aussitôt (son tableau de bord).
+        router.replace(dashboardRoute(saved) as never);
       } else {
         router.replace('/(tabs)/mesling' as never);
       }
