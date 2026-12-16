@@ -1,24 +1,38 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, PropsWithChildren } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { activePalette as p } from '@/utils/activePalette';
 import { shape } from './elevation';
 import { Press } from './Press';
+import { motion, prefersReducedMotion } from './motion';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 /** Feuille d'options : tout ce qui n'est pas l'essentiel de la fenêtre y est rangé. */
 export function OptionsSheet({ visible, onClose, title = 'Options', children }: PropsWithChildren<{ visible: boolean; onClose: () => void; title?: string }>) {
+  const [mounted, setMounted] = useState(visible);
+  const t = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  useEffect(() => {
+    if (visible) setMounted(true);
+    if (prefersReducedMotion()) { t.setValue(visible ? 1 : 0); if (!visible) setMounted(false); return undefined; }
+    const anim = Animated.timing(t, { toValue: visible ? 1 : 0, duration: visible ? motion.base + 60 : motion.quick + 40, easing: motion.easeOut, useNativeDriver: true });
+    anim.start(({ finished }) => { if (finished && !visible) setMounted(false); });
+    return () => anim.stop();
+  }, [visible, t]);
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
-      <Pressable accessibilityLabel="Fermer les options" onPress={onClose} style={styles.scrim}>
-        <Pressable onPress={() => undefined} style={styles.sheet}>
+    <Modal animationType="none" onRequestClose={onClose} transparent visible={mounted}>
+      <Animated.View style={[styles.scrim, { opacity: t }]}>
+        <Pressable accessibilityLabel="Fermer les options" onPress={onClose} style={styles.scrimHit} />
+      </Animated.View>
+      <View pointerEvents="box-none" style={styles.layer}>
+        <Animated.View style={[styles.sheet, { transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [420, 0] }) }] }]}>
           <View style={styles.grab} />
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>
           <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }} contentContainerStyle={{ gap: 10, paddingBottom: 4 }}>{children}</ScrollView>
           <Press accessibilityRole="button" onPress={onClose} style={styles.done}><Text style={styles.doneText}>Terminé</Text></Press>
-        </Pressable>
-      </Pressable>
+        </Animated.View>
+      </View>
     </Modal>
   );
 }
@@ -55,7 +69,9 @@ export function OptionLink({ icon, label, hint, onPress }: { icon: IconName; lab
 }
 
 const styles = StyleSheet.create({
-  scrim: { backgroundColor: p.scrim, flex: 1, justifyContent: 'flex-end' },
+  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: p.scrim },
+  scrimHit: { flex: 1 },
+  layer: { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end' },
   sheet: { alignSelf: 'center', backgroundColor: p.surface, borderTopLeftRadius: shape.sheet, borderTopRightRadius: shape.sheet, gap: 12, maxWidth: 560, padding: 20, paddingBottom: 28, width: '100%' },
   grab: { alignSelf: 'center', backgroundColor: p.border, borderRadius: 3, height: 5, width: 42 },
   title: { color: p.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },

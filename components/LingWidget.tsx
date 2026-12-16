@@ -1,4 +1,5 @@
 import { cardLook } from '@/components/kit/elevation';
+import { Pulse } from '@/components/kit/Pulse';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -97,9 +98,9 @@ export function LingWidget({ task, rows, sessions, status, context, onPress, onV
       {primary ? <>
         {onValuePress ? (
           <Pressable accessibilityRole="button" accessibilityLabel={'Saisir · ' + task.title + ' · ' + primary} hitSlop={6} onPress={onValuePress} style={({ pressed }) => pressed && styles.pressed}>
-            <Text numberOfLines={2} style={styles.value}>{primary}</Text>
+            <Pulse trigger={String(primary)}><Text numberOfLines={2} style={styles.value}>{primary}</Text></Pulse>
           </Pressable>
-        ) : <Text numberOfLines={2} style={styles.value}>{primary}</Text>}
+        ) : <Pulse trigger={String(primary)}><Text numberOfLines={2} style={styles.value}>{primary}</Text></Pulse>}
         <Text numberOfLines={2} style={styles.meta}>{model?.result.label}</Text>
       </> : null}
       <WidgetProgress progress={task.trackingType === 'list_calculated' && task.valueConfig.listeReference === 'aucune' ? undefined : model?.progress} />

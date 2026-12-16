@@ -6,6 +6,7 @@ import { cardLook, shape } from './elevation';
 import { AnimatedFill } from './AnimatedFill';
 import { Enter } from './Enter';
 import { Pill, type PillTone } from './Pill';
+import { Pulse } from './Pulse';
 import { Press } from './Press';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -69,7 +70,7 @@ function Metric({ label, value, gap, tone }: { label: string; value: string; gap
   return (
     <View style={styles.metric}>
       <Text numberOfLines={1} style={styles.mLabel}>{label}</Text>
-      <Text numberOfLines={1} style={styles.mValue}>{value}</Text>
+      <Pulse trigger={value} style={{ alignSelf: 'flex-start' }}><Text numberOfLines={1} style={styles.mValue}>{value}</Text></Pulse>
       <Text numberOfLines={1} style={[styles.mGap, { color }]}>{gap}</Text>
     </View>
   );
