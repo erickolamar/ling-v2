@@ -1,6 +1,6 @@
 import { parseRuleText, ruleFrequency, ruleLabel } from '@/utils/frequencyRules';
 import { saveEngagementPlanVersion } from '@/services/engagementPlanService';
-import { saveTask, updateTaskScheduleRules } from '@/services/tasksService';
+import { saveTask, updateTaskFields, updateTaskScheduleRules } from '@/services/tasksService';
 import { describeRule, type ScheduleRule } from '@/utils/scheduleRules';
 import { createPlanConfigFromTask, isEngagementPlanPilotType } from '@/utils/engagementPlanModel';
 import type { DisciplineLevel } from '@/utils/engagementPlan';
@@ -55,6 +55,8 @@ export type EngagementDraft = {
   more: MoreSettings;
   /** « Adapter mon programme » : pauses (exclusions) et exceptions de valeur, créées avec la Ling. */
   adapt: ScheduleRule[];
+  /** Rattrapage du rythme : true = cumul, false = jour indépendant, absent = non précisé. */
+  rhythmCarry?: boolean;
 };
 
 export type MoreSettings = {
@@ -278,6 +280,9 @@ export function formFromDraft(d: EngagementDraft): TaskFormValues {
 /** Crée la Ling immédiatement (sans passer par l'assistant en six étapes). */
 export async function createEngagement(d: EngagementDraft): Promise<Task> {
   const task = await saveTask(formFromDraft(d));
+  if (d.rhythmCarry !== undefined) {
+    try { await updateTaskFields(task.id, { rhythmCarry: d.rhythmCarry }); } catch { /* réglable ensuite depuis le tableau de bord */ }
+  }
   if (d.adapt.length) {
     try {
       const now = new Date().toISOString();
@@ -313,6 +318,8 @@ export async function createEngagement(d: EngagementDraft): Promise<Task> {
 
 /** Étiquette du type, seulement quand elle aide : le type générique (valeur simple) reste implicite. */
 /** Les adaptations n'ont de sens que pour un suivi chiffré ou fait / pas fait, hors programme et rechute. */
+/** Le rythme n'existe que pour les suivis chiffrés ou chronométrés. */
+export const supportsRhythm = (type: TrackingType) => type === 'valeur_simple' || type === 'counter' || type === 'chronometer' || type === 'execution';
 export const supportsAdapt = (type: TrackingType) => type !== 'program' && type !== 'rechute';
 
 export function typeLabelOf(d: Pick<EngagementDraft, 'type'>): string | null {

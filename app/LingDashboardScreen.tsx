@@ -16,7 +16,7 @@ import { ScreenBar } from '@/components/kit/ScreenBar';
 import { cardLook, shape } from '@/components/kit/elevation';
 import { subscribeCombinations } from '@/services/combinationsService';
 import { combinationsOf } from '@/utils/combinationModel';
-import { subscribeExecutionsForTask, subscribeTaskById, updateTaskScheduleRules } from '@/services/tasksService';
+import { subscribeExecutionsForTask, subscribeTaskById, updateTaskFields, updateTaskScheduleRules } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { addDays, formatHumanDate, todayKey } from '@/utils/date';
 import { executionRoute } from '@/utils/executionNavigation';
@@ -29,6 +29,8 @@ import {
 import { HourDashboardBlock } from '@/components/reports/HourBlocks';
 import { hourStatus, hourTrackedOn, hourTrackingOf, delayMinutes, firstOfDay, hourLabel } from '@/utils/hourTracking';
 import { getCashierExecutionTotal } from '@/utils/cashier';
+import { computePace, minutesLabel } from '@/utils/rhythmPace';
+import { RHYTHM_CHOICES } from '@/components/intelligence/EngagementProgram';
 import { chronoStats, fmtMin, fmtSignedMin } from '@/utils/chronoStats';
 import { getElapsedRhythmTarget, getExecutionEffectiveValue, getTrackingTypeLabel, type Combination, type Execution, type Task } from '@/utils/types';
 
@@ -75,6 +77,7 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState<LingPage>(initialPage);
   const [menu, setMenu] = useState(false);
+  const [rhythmMenu, setRhythmMenu] = useState(false);
   const current = LING_PAGES.find((x) => x.id === page)!;
   const execute = () => router.push(executionRoute(task, { openExecution: true }) as never);
   return (
@@ -105,9 +108,44 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
         ))}
         <OptionLink icon="link-outline" label="Combiner avec d’autres Ling" onPress={() => { setMenu(false); router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never); }} />
         {combos.map((c) => <OptionLink key={c.id} icon="git-network-outline" label={c.name} hint={`Combinaison · ${c.count} Ling`} onPress={() => { setMenu(false); router.push({ pathname: '/CombinationWindowScreen', params: { combinationId: c.id } } as never); }} />)}
+        {task.trackingType === 'valeur_simple' || task.trackingType === 'counter' || task.trackingType === 'chronometer' ? (
+          <OptionLink icon="repeat-outline" label="Rattrapage" hint={task.rhythmCarry === undefined ? 'Rythme du suivi' : task.rhythmCarry ? 'Oui · cumul' : 'Non · jour par jour'} onPress={() => { setMenu(false); setRhythmMenu(true); }} />
+        ) : null}
         <OptionLink icon="create-outline" label="Modifier le paramétrage" onPress={() => { setMenu(false); router.push(settingsRoute(task) as never); }} />
       </OptionsSheet>
+      <OptionsSheet visible={rhythmMenu} onClose={() => setRhythmMenu(false)} title="Rattrapage">
+        {RHYTHM_CHOICES.map((o) => (
+          <OptionLink key={String(o.carry)} icon={task.rhythmCarry === o.carry ? 'radio-button-on' : 'radio-button-off'} label={o.title} hint={o.sub}
+            onPress={() => { setRhythmMenu(false); updateTaskFields(task.id, { rhythmCarry: o.carry }).catch((e) => Alert.alert('Enregistrement impossible', e instanceof Error ? e.message : 'Réessayez.')); }} />
+        ))}
+      </OptionsSheet>
     </View>
+  );
+}
+
+/* ── Rythme selon le réglage « Rattrapage » : l'avance se cumule (oui) ou chaque jour est indépendant (non) ── */
+function RhythmCard({ task, doneByDay, scale, unit, minutesUnit }: { task: Task; doneByDay: Map<string, number>; scale: number; unit: string; minutesUnit?: boolean }) {
+  if (task.rhythmCarry === undefined) return null;
+  const carry = task.rhythmCarry;
+  const pace = computePace({ expectedAt: (d) => getElapsedRhythmTarget(task, d) * scale, doneByDay, startKey: task.startDate || todayKey(), now: new Date(), carry });
+  if (pace.state === 'none') return null;
+  const u = unit ? ` ${unit}` : '';
+  const show = (n: number) => (minutesUnit ? minutesLabel(n) : `${fmt(n)}${u}`);
+  const behind = pace.state === 'behind';
+  const line = behind
+    ? `Faites ${show(-pace.gap)} maintenant pour revenir dans le rythme`
+    : pace.minutesLeft != null
+      ? `Il vous reste ${minutesLabel(pace.minutesLeft)} avant de passer en retard`
+      : carry ? 'Vous êtes en avance sur le rythme' : 'Objectif du jour atteint';
+  const badge = behind ? `Retard de ${show(-pace.gap)}` : pace.state === 'ahead' ? `En avance · +${show(pace.gap)}` : 'Dans le rythme';
+  return (
+    <Enter index={1}><View style={styles.card} accessibilityLabel={`Mon rythme. ${badge}. ${line}`}>
+      <Text style={styles.k}>{`MON RYTHME · ${carry ? 'AVEC CUMUL' : 'JOUR PAR JOUR'}`}</Text>
+      <Text style={styles.big}>{show(pace.done)}<Text style={styles.bigSub}> / {show(pace.expected)}</Text></Text>
+      <View style={{ flexDirection: 'row', marginTop: 6 }}><Pill label={badge} tone={behind ? 'warn' : 'ok'} /></View>
+      <Text style={[styles.strong, { marginTop: 8 }]}>{line}</Text>
+      <Text style={[styles.muted, { marginTop: 4 }]}>{pace.lateCount === 0 ? 'Jamais tombé en retard' : `${pace.lateCount} fois tombé en retard`}</Text>
+    </View></Enter>
   );
 }
 
@@ -160,6 +198,7 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
         {target > 0 ? <Ring value={percent} size={84} /> : null}
       </View></Enter>
       <HourDashboardBlock task={task} rows={rows} today={today} />
+      <RhythmCard task={task} doneByDay={dayTotals} scale={scale} unit={task.trackingType === 'chronometer' ? '' : unit} minutesUnit={task.trackingType === 'chronometer'} />
       <Enter index={1}><View style={styles.tiles}>
         <Tile label="Rythme du jour" value={rhythmDay == null ? '—' : `${fmt(doneToday)}/${fmt(expectedDay)}`} sub={rhythmDay == null ? 'Aucun attendu' : rhythmDay >= 100 ? 'Au rythme' : `Retard ${fmt(expectedDay - doneToday)}`} ok={rhythmDay != null && rhythmDay >= 100} />
         <Tile label="Rythme global" value={rhythmGlobal == null ? '—' : `${rhythmGlobal} %`} sub={rhythmGlobal == null ? 'Aucun attendu' : gap >= 0 ? `Avance ${fmt(gap)}` : `Retard ${fmt(Math.abs(gap))}`} ok={rhythmGlobal != null && gap >= 0} />
@@ -306,6 +345,7 @@ function ChronoDashboardPage({ task, rows, go, combos }: { task: Task; rows: Exe
         {hasObj ? <Ring value={pct} size={84} /> : null}
       </View></Enter>
       <HourDashboardBlock task={task} rows={rows} today={today} />
+      <RhythmCard task={task} doneByDay={st.dayTotalsMin} scale={1 / 60} unit="" minutesUnit />
       <Enter index={1}><View style={styles.tiles}>
         <Tile label="Rythme du jour" value={hasObj ? fmtSignedMin(st.gapDayMin) : '—'} sub={!hasObj ? 'Aucun objectif' : late ? 'En retard' : 'Au rythme'} ok={!late} />
         <Tile label="Rythme global" value={st.rhythmGlobalPct == null ? '—' : `${st.rhythmGlobalPct} %`} sub={st.rhythmGlobalPct == null ? 'Aucun attendu' : `${fmtMin(st.totalMin)} sur ${fmtMin(st.expectedGlobalMin)}`} ok={st.gapGlobalMin >= 0} />

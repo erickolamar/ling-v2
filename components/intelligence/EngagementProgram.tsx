@@ -52,9 +52,9 @@ export const daysSummary = (d: EngagementDraft) => `${rhythmLabel(d)} · ${occur
 export const timeSummary = (d: EngagementDraft) => d.time ?? 'Aucun horaire';
 
 /** Modale 2 · Mon programme : une ligne par rubrique, chaque rubrique s'ouvre dans un demi-écran. */
-export function ProgramHome({ draft, onClose, onBack, onOpen, onStart, onMore, onAdapt, busy, missing }: {
+export function ProgramHome({ draft, onClose, onBack, onOpen, onStart, onMore, onAdapt, onRhythm, busy, missing }: {
   draft: EngagementDraft; onClose: () => void; onBack: () => void; onOpen: (v: 'objective' | 'days' | 'time' | 'sessions') => void;
-  onStart: () => void; onMore?: () => void; onAdapt?: () => void; busy: boolean; missing: string[];
+  onStart: () => void; onMore?: () => void; onAdapt?: () => void; onRhythm?: () => void; busy: boolean; missing: string[];
 }) {
   return (
     <>
@@ -65,6 +65,7 @@ export function ProgramHome({ draft, onClose, onBack, onOpen, onStart, onMore, o
         <Row glyph="days" title="Mes jours" value={daysSummary(draft)} onPress={() => onOpen('days')} />
         <Row glyph="time" title="Mes horaires" value={timeSummary(draft)} onPress={() => onOpen('time')} />
         {draft.type === 'execution' ? <Row glyph="loop" title="Mes séances" value={`${draft.sessions} par jour`} onPress={() => onOpen('sessions')} /> : null}
+        {onRhythm ? <Row glyph="loop" title="Rattrapage" value={draft.rhythmCarry === undefined ? 'Rythme du suivi' : draft.rhythmCarry ? 'Oui · cumul' : 'Non · jour par jour'} onPress={onRhythm} /> : null}
         {onAdapt ? <Row glyph="adapt" title="Adapter mon programme" value={draft.adapt.length ? `${draft.adapt.length} adaptation${draft.adapt.length > 1 ? 's' : ''}` : 'Pauses, exceptions'} onPress={onAdapt} /> : null}
       </Box>
       {missing.length ? <Text style={styles.warn}>Il manque : {missing.join(', ')}</Text> : null}
@@ -242,6 +243,35 @@ function AdvancedRule({ d, edit }: { d: EngagementDraft; edit: (patch: Partial<E
   );
 }
 
+/** Rattrapage : l'avance et le retard se cumulent-ils dans le rythme ? Les journées ✓ / ✗ restent strictes. */
+export const RHYTHM_CHOICES = [
+  { carry: false, title: 'Non · chaque jour est indépendant', sub: 'Le rythme se calcule jour par jour. Faire plus aujourd’hui ne compte pas pour demain. Ex. : boire 2 L par jour.' },
+  { carry: true, title: 'Oui · l’avance et le retard se cumulent', sub: 'Une avance compense un retard dans le rythme. La journée manquée reste « non faite ». Ex. : marcher 1 km par jour.' },
+] as const;
+
+export function RhythmView({ draft, onChange, onClose, onBack }: Common) {
+  return (
+    <>
+      <SheetHeader title="Rattrapage" onBack={onBack} onClose={onClose} />
+      <Text style={styles.sub}>L’avance d’un jour peut-elle compenser le retard d’un autre ?</Text>
+      {RHYTHM_CHOICES.map((o) => {
+        const on = draft.rhythmCarry === o.carry;
+        return (
+          <Press key={String(o.carry)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={o.title} onPress={() => onChange({ ...draft, rhythmCarry: o.carry })} style={[styles.rhOpt, on && styles.rhOptOn]}>
+            <View style={[styles.rhRadio, on && styles.rhRadioOn]}>{on ? <View style={styles.rhDot} /> : null}</View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rhTitle}>{o.title}</Text>
+              <Text style={styles.rhSub}>{o.sub}</Text>
+            </View>
+          </Press>
+        );
+      })}
+      <Hint>Dans les deux cas, une journée manquée reste ✗ même si vous compensez plus tard. Seul le rythme change.</Hint>
+      <Cta label="Valider" onPress={onBack} />
+    </>
+  );
+}
+
 /** Adapter mon programme : une pause (rien d'attendu) ou une exception (autre valeur) sur une période. */
 export function AdaptView({ draft, onChange, onClose, onBack }: Common) {
   const d = draft;
@@ -403,6 +433,13 @@ export function SessionsView({ draft, onChange, onClose, onBack }: Common) {
 }
 
 const styles = StyleSheet.create({
+  rhOpt: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, borderWidth: 1.5, borderColor: p.border, borderRadius: 14, padding: 12, backgroundColor: p.surface },
+  rhOptOn: { borderColor: p.primary, backgroundColor: p.surfaceSecondary },
+  rhRadio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: p.textSecondary, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  rhRadioOn: { borderColor: p.primary },
+  rhDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: p.primary },
+  rhTitle: { color: p.text, fontSize: 14, fontWeight: '800' },
+  rhSub: { color: p.textSecondary, fontSize: 12, lineHeight: 17, marginTop: 2 },
   adaptRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12 },
   adaptLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.border },
   adaptTxt: { flex: 1, color: p.text, fontSize: 13, fontWeight: '700' },
