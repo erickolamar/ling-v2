@@ -45,6 +45,10 @@ import { InfoValue } from '@/components/values/InfoValue';
 import { taskValueInfo } from '@/utils/valueInfo';
 import { getLingIcon } from '@/utils/lingIcons';
 import { SmartInput } from '@/components/intelligence/SmartInput';
+import { QuickAddFab } from '@/components/QuickAddFab';
+import { AlertsSheet, type AlertItem } from '@/components/AlertsSheet';
+import { rhythmBadge, urgencyOf } from '@/components/LingWidget';
+import { buildFocusSummary } from '@/utils/trackingFocus';
 import { getTaskProgress } from '@/utils/taskProgress';
 import {
   getElapsedRhythmTarget,
@@ -121,7 +125,7 @@ export default function MesLingScreen() {
   const [executions, setExecutions] = useState<Execution[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [quickEntryOpen, setQuickEntryOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const [sortMode, setSortMode] = useState<SortMode>('recent');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -247,6 +251,22 @@ export default function MesLingScreen() {
     return rows;
   }, [categoryFilter, filter, search, sortMode, tasks]);
 
+  const alertItems: AlertItem[] = useMemo(() => {
+    const today = todayKey();
+    const out: (AlertItem & { rank: number })[] = [];
+    tasks.filter((task) => !task.archived && task.engagementState !== 'ended').forEach((task) => {
+      try {
+        const summary = buildFocusSummary(task, executionsByTask.get(task.id) ?? [], today);
+        if (!summary) return;
+        const badge = rhythmBadge(summary.rhythm.value);
+        const level = urgencyOf(task, badge, summary.progress);
+        if (level === 'red') out.push({ id: task.id, title: task.title, subtitle: 'En retard sur le rythme', tone: 'bad', rank: 0, onPress: () => openSummary(task) });
+        else if (level === 'orange') out.push({ id: task.id, title: task.title, subtitle: 'Échéance proche : ' + formatHumanDate(task.endDate), tone: 'warn', rank: 1, onPress: () => openSummary(task) });
+      } catch { /* Ling ignorée */ }
+    });
+    return out.sort((a, b) => a.rank - b.rank);
+  }, [tasks, executionsByTask]);
+
   const renderCell = (task: Task) => {
               const status = statusFor(task);
               const ids = task.trackingType === 'combination' ? task.combinationMemberIds ?? [] : [];
@@ -305,8 +325,9 @@ export default function MesLingScreen() {
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Mes Ling</Text>
         </View>
-        <Pressable onPress={() => router.push("/FriendsChallengeScreen" as never)} style={styles.headerButton}>
-          <Ionicons name="trophy-outline" size={19} color={dayColors.gold} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Alertes et rappels" onPress={() => setAlertsOpen(true)} style={styles.headerButton}>
+          <Ionicons name={alertItems.length ? 'notifications' : 'notifications-outline'} size={19} color={dayColors.gold} />
+          {alertItems.length ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: '#C23B4E', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 }}><Text style={{ color: '#fff', fontSize: 9.5, fontWeight: '800' }}>{alertItems.length}</Text></View> : null}
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Calendrier" onPress={() => router.push('/LingCalendarScreen' as never)} style={styles.headerButton}>
           <Ionicons name="calendar-outline" size={20} color={dayColors.text} />
@@ -342,75 +363,6 @@ export default function MesLingScreen() {
         </Pressable>
       </View>
 
-      <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-        <FocusButton label={quickEntryOpen ? 'Fermer la saisie rapide' : 'Ouvrir la saisie rapide'} onPress={() => setQuickEntryOpen((open) => !open)} />
-        {quickEntryOpen ? <SmartInput
-          tasks={tasks}
-          compact
-          onOpenTask={(selection, mode) => {
-            if (mode === "detail") {
-              setSummaryTask(selection.task);
-              return;
-            }
-            router.push(executionRoute(selection.task, {
-              openExecution: true,
-              smartFlow: mode,
-              smartValue: selection.parse.value ? String(selection.parse.value) : "",
-              smartDate: selection.parse.date,
-            }) as never);
-          }}
-          onCollective={(draft) => router.push({
-                pathname: draft.kind === "group" ? "/GroupsScreen" : "/CombinationsScreen",
-                params: draft.kind === "group"
-                  ? {
-                      smartCreate: "1",
-                      smartName: draft.title,
-                      smartTarget: draft.targetValue ? String(draft.targetValue) : "",
-                      smartDurationDays: draft.durationDays ? String(draft.durationDays) : "30",
-                    }
-                  : {
-                      smartCreate: "1",
-                      smartName: draft.title,
-                      smartDescription: draft.tasks.map((task) => task.title).join(" · "),
-                      smartTaskIds: JSON.stringify(draft.tasks.map((task) => task.id)),
-                    },
-              } as never)}
-          executions={executions}
-          onModify={(task, draft) => router.push({ pathname: "/LingWizardScreen", params: { taskId: task.id, smartTarget: draft.value !== undefined ? String(draft.value) : "" } } as never)}
-          onReports={(task) => router.push({ pathname: "/LingReportsScreen", params: { taskId: task.id } } as never)}
-          onOpenReport={(taskId, executionId) => router.push({ pathname: "/reportDetail", params: { taskId, executionId } } as never)}
-          onCombinationCreated={(result) => router.push({ pathname: "/CombinationDetailScreen", params: { combinationId: result.combinationId } } as never)}
-          onCreate={(draft) => {
-            if (draft.type === "medication_plan") {
-              router.push({
-                pathname: "/MedicationPlanScreen",
-                params: {
-                  title: draft.draftTitle || "Médicaments",
-                  medications: draft.value ? String(draft.value) : "3",
-                  moments: "matin,midi,soir",
-                  durationDays: draft.durationDays ? String(draft.durationDays) : "30",
-                },
-              } as never);
-              return;
-            }
-            router.push({
-              pathname: "/LingWizardScreen",
-              params: {
-                smartTitle: draft.draftTitle || draft.raw,
-                smartTarget: draft.value !== undefined ? String(draft.value) : "",
-                smartUnit: draft.unit || "",
-                smartFrequency: draft.frequency || "",
-                smartDurationDays: draft.durationDays ? String(draft.durationDays) : "",
-                smartType: draft.type || "",
-                smartStepMinutes: draft.stepMinutes ? String(draft.stepMinutes) : "",
-                smartTargetMinutes: draft.targetMinutes ? String(draft.targetMinutes) : "",
-                smartStartDate: draft.date || "",
-                smartReference: /budget/i.test(draft.raw) ? "budget" : "",
-              },
-            } as never);
-          }}
-        /> : null}
-      </View>
 
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ flex: 1 }}
         scrollEventThrottle={16} onMomentumScrollEnd={(event) => setPagerPage(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, winW)))}
@@ -567,6 +519,78 @@ export default function MesLingScreen() {
         </ScrollView>
       </ScrollView>
 
+
+      <QuickAddFab onTools={() => router.push('/QuickToolsScreen' as never)}>
+        <SmartInput
+          tasks={tasks}
+          compact
+          autoFocus
+          onOpenTask={(selection, mode) => {
+            if (mode === "detail") {
+              setSummaryTask(selection.task);
+              return;
+            }
+            router.push(executionRoute(selection.task, {
+              openExecution: true,
+              smartFlow: mode,
+              smartValue: selection.parse.value ? String(selection.parse.value) : "",
+              smartDate: selection.parse.date,
+            }) as never);
+          }}
+          onCollective={(draft) => router.push({
+                pathname: draft.kind === "group" ? "/GroupsScreen" : "/CombinationsScreen",
+                params: draft.kind === "group"
+                  ? {
+                      smartCreate: "1",
+                      smartName: draft.title,
+                      smartTarget: draft.targetValue ? String(draft.targetValue) : "",
+                      smartDurationDays: draft.durationDays ? String(draft.durationDays) : "30",
+                    }
+                  : {
+                      smartCreate: "1",
+                      smartName: draft.title,
+                      smartDescription: draft.tasks.map((task) => task.title).join(" · "),
+                      smartTaskIds: JSON.stringify(draft.tasks.map((task) => task.id)),
+                    },
+              } as never)}
+          executions={executions}
+          onModify={(task, draft) => router.push({ pathname: "/LingWizardScreen", params: { taskId: task.id, smartTarget: draft.value !== undefined ? String(draft.value) : "" } } as never)}
+          onReports={(task) => router.push({ pathname: "/LingReportsScreen", params: { taskId: task.id } } as never)}
+          onOpenReport={(taskId, executionId) => router.push({ pathname: "/reportDetail", params: { taskId, executionId } } as never)}
+          onCombinationCreated={(result) => router.push({ pathname: "/CombinationDetailScreen", params: { combinationId: result.combinationId } } as never)}
+          onCreate={(draft) => {
+            if (draft.type === "medication_plan") {
+              router.push({
+                pathname: "/MedicationPlanScreen",
+                params: {
+                  title: draft.draftTitle || "Médicaments",
+                  medications: draft.value ? String(draft.value) : "3",
+                  moments: "matin,midi,soir",
+                  durationDays: draft.durationDays ? String(draft.durationDays) : "30",
+                },
+              } as never);
+              return;
+            }
+            router.push({
+              pathname: "/LingWizardScreen",
+              params: {
+                smartTitle: draft.draftTitle || draft.raw,
+                smartTarget: draft.value !== undefined ? String(draft.value) : "",
+                smartUnit: draft.unit || "",
+                smartFrequency: draft.frequency || "",
+                smartDurationDays: draft.durationDays ? String(draft.durationDays) : "",
+                smartType: draft.type || "",
+                smartStepMinutes: draft.stepMinutes ? String(draft.stepMinutes) : "",
+                smartTargetMinutes: draft.targetMinutes ? String(draft.targetMinutes) : "",
+                smartStartDate: draft.date || "",
+                smartReference: /budget/i.test(draft.raw) ? "budget" : "",
+              },
+            } as never);
+          }}
+        />
+      </QuickAddFab>
+
+      <AlertsSheet visible={alertsOpen} items={alertItems} onClose={() => setAlertsOpen(false)} />
 
       <QuickLingModal
         task={summaryTask}

@@ -41,6 +41,18 @@ export function rhythmBadge(text?: string): { sign: string; label: string; tone:
   if (t.includes('dans les temps') || t.includes('dans les seuils') || t.includes('en cours')) return { sign: '●', label: 'en rythme', tone: 'mid' };
   return undefined;
 }
+/** Teinte légère selon l'urgence : rouge si en retard, orange si l'échéance approche, sinon blanc (défaut). */
+export function urgencyOf(task: Pick<Task, 'endDate'>, badge: ReturnType<typeof rhythmBadge>, progress?: number): 'red' | 'orange' | 'none' {
+  if (badge?.tone === 'bad') return 'red';
+  const end = Date.parse(task.endDate ?? '');
+  if (Number.isFinite(end) && (progress ?? 0) < 100) {
+    const days = (end - Date.now()) / 86400000;
+    if (days >= -1 && days <= 3) return 'orange';
+  }
+  return 'none';
+}
+const urgencyBg = { red: 'rgba(194,59,78,0.08)', orange: 'rgba(224,138,40,0.10)', none: undefined } as const;
+const urgencyBorder = { red: 'rgba(194,59,78,0.35)', orange: 'rgba(224,138,40,0.40)', none: undefined } as const;
 const toneColor = (tone: 'good' | 'mid' | 'bad') => tone === 'good' ? palette.success : tone === 'bad' ? palette.danger : palette.gold;
 
 export function LingWidget({ task, rows, sessions, status, context, onPress, onValuePress, onAction, actionLabel, layout = 'card', isNew }: {
@@ -53,9 +65,11 @@ export function LingWidget({ task, rows, sessions, status, context, onPress, onV
   const primary = widgetValue(model);
   const badge = rhythmBadge(model?.rhythm.value);
   const badgeView = badge ? <Text style={[styles.rhythm, { color: toneColor(badge.tone) }]}>{badge.sign} {badge.label}</Text> : null;
+  const urgency = urgencyOf(task, badge, model?.progress);
+  const urgencyStyle = urgency === 'none' ? undefined : { backgroundColor: urgencyBg[urgency], borderColor: urgencyBorder[urgency] };
   const newBadge = isNew ? <Text style={styles.newBadge}>NOUVEAU</Text> : null;
   if (layout === 'row') {
-    return <View style={[styles.card, isNew && styles.cardNew]}>
+    return <View style={[styles.card, isNew && styles.cardNew, urgencyStyle]}>
       <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.content, pressed && styles.pressed]}>
         <View style={styles.headingRow}>
           <View style={styles.icon}><Ionicons name={getTrackingIconName(task.trackingType)} size={17} color={palette.primary} /></View>
@@ -69,7 +83,7 @@ export function LingWidget({ task, rows, sessions, status, context, onPress, onV
       </Pressable>
     </View>;
   }
-  return <View style={[styles.card, isNew && styles.cardNew]}>
+  return <View style={[styles.card, isNew && styles.cardNew, urgencyStyle]}>
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.content, pressed && styles.pressed]}>
       {newBadge}
       <View style={styles.headingRow}>

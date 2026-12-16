@@ -70,6 +70,7 @@ export function SmartInput({
   onCombinationCreated,
   executions = [],
   compact = false,
+  autoFocus = false,
 }: {
   tasks: Task[];
   onOpenTask: (selection: SmartInputSelection, mode: SmartExecutionMode) => void;
@@ -81,6 +82,7 @@ export function SmartInput({
   onCombinationCreated?: (result: MultiGoalResult) => void;
   executions?: Execution[];
   compact?: boolean;
+  autoFocus?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -294,6 +296,7 @@ export function SmartInput({
             <Ionicons name="sparkles-outline" size={16} color={activePalette.primary} />
           </View>
           <TextInput
+            autoFocus={autoFocus}
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={open}
