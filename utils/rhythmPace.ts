@@ -25,6 +25,8 @@ export type Pace = {
   minutesLeft: number | null;
   /** Nombre de fois tombé en retard depuis le début. */
   lateCount: number;
+  /** Dates (AAAA-MM-JJ) des passages en retard, la plus récente en dernier. */
+  lateDays: string[];
 };
 
 const EPS = 1e-6;
@@ -48,6 +50,7 @@ export function computePace({ expectedAt, doneByDay, startKey, now, carry }: Pac
 
   // Compteur : passages vers « en retard », au fil des jours puis à l'instant présent.
   let lateCount = 0;
+  const lateDays: string[] = [];
   let wasLate = false;
   let cumDone = 0;
   for (let day = start; day.getTime() < today0.getTime(); day = nextMidnight(day)) {
@@ -58,17 +61,17 @@ export function computePace({ expectedAt, doneByDay, startKey, now, carry }: Pac
     const late = carry
       ? cumDone - expectedAt(nextMidnight(day)) < -EPS
       : dayExpected > EPS && dayDone < dayExpected - EPS;
-    if (late && !wasLate) lateCount += 1;
+    if (late && !wasLate) { lateCount += 1; lateDays.push(key); }
     wasLate = carry ? late : false;
   }
   const refDone = carry ? totalDone : todayDone;
   const refExpected = carry ? expectedGlobal : expectedToday;
   const gap = refDone - refExpected;
   if (expectedGlobal <= EPS) {
-    return { carry, state: 'none', gap: 0, expected: 0, done: refDone, minutesLeft: null, lateCount };
+    return { carry, state: 'none', gap: 0, expected: 0, done: refDone, minutesLeft: null, lateCount, lateDays };
   }
   const behind = gap < -EPS;
-  if (behind && (carry ? !wasLate : true)) lateCount += 1;
+  if (behind && (carry ? !wasLate : true)) { lateCount += 1; lateDays.push(paceDayKey(now)); }
   const state: Pace['state'] = behind ? 'behind' : gap > EPS ? 'ahead' : 'on';
 
   let minutesLeft: number | null = null;
@@ -82,7 +85,7 @@ export function computePace({ expectedAt, doneByDay, startKey, now, carry }: Pac
       if (leadAt(new Date(t)) < -EPS) { minutesLeft = Math.max(0, Math.round((t - 300000 - now.getTime()) / 60000)); break; }
     }
   }
-  return { carry, state, gap, expected: refExpected, done: refDone, minutesLeft, lateCount };
+  return { carry, state, gap, expected: refExpected, done: refDone, minutesLeft, lateCount, lateDays };
 }
 
 /** « 1 h 12 », « 45 min » : durée lisible. */
@@ -93,4 +96,18 @@ export function minutesLabel(min: number) {
   const r = m % 60;
   if (h >= 48) return `${Math.round(h / 24)} j`;
   return r ? `${h} h ${String(r).padStart(2, '0')}` : `${h} h`;
+}
+
+/**
+ * Répartition du retard sur les heures restantes de la journée (jusqu'à 20 h), au plus 3 séances.
+ * Retourne null s'il reste moins de 2 créneaux.
+ */
+export function splitCatchUp(gap: number, now: Date, lastHour = 20): { count: number; each: number; times: string[] } | null {
+  if (gap <= 0) return null;
+  const slots: number[] = [];
+  for (let h = now.getHours() + 1; h <= lastHour; h += 1) slots.push(h);
+  if (slots.length < 2) return null;
+  const count = Math.min(3, slots.length);
+  const picked = count === slots.length ? slots : Array.from({ length: count }, (_, i) => slots[Math.round((i * (slots.length - 1)) / (count - 1))]);
+  return { count, each: Math.ceil(gap / count), times: picked.map((h) => `${pad(h)}h00`) };
 }

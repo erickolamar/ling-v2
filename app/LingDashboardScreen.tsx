@@ -29,7 +29,7 @@ import {
 import { HourDashboardBlock } from '@/components/reports/HourBlocks';
 import { hourStatus, hourTrackedOn, hourTrackingOf, delayMinutes, firstOfDay, hourLabel } from '@/utils/hourTracking';
 import { getCashierExecutionTotal } from '@/utils/cashier';
-import { computePace, minutesLabel } from '@/utils/rhythmPace';
+import { computePace, minutesLabel, splitCatchUp } from '@/utils/rhythmPace';
 import { RHYTHM_CHOICES } from '@/components/intelligence/EngagementProgram';
 import { chronoStats, fmtMin, fmtSignedMin } from '@/utils/chronoStats';
 import { getElapsedRhythmTarget, getExecutionEffectiveValue, getTrackingTypeLabel, type Combination, type Execution, type Task } from '@/utils/types';
@@ -125,9 +125,11 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
 
 /* ── Rythme selon le réglage « Rattrapage » : l'avance se cumule (oui) ou chaque jour est indépendant (non) ── */
 function RhythmCard({ task, doneByDay, scale, unit, minutesUnit }: { task: Task; doneByDay: Map<string, number>; scale: number; unit: string; minutesUnit?: boolean }) {
+  const [open, setOpen] = useState(false);
   if (task.rhythmCarry === undefined) return null;
   const carry = task.rhythmCarry;
-  const pace = computePace({ expectedAt: (d) => getElapsedRhythmTarget(task, d) * scale, doneByDay, startKey: task.startDate || todayKey(), now: new Date(), carry });
+  const now = new Date();
+  const pace = computePace({ expectedAt: (d) => getElapsedRhythmTarget(task, d) * scale, doneByDay, startKey: task.startDate || todayKey(), now, carry });
   if (pace.state === 'none') return null;
   const u = unit ? ` ${unit}` : '';
   const show = (n: number) => (minutesUnit ? minutesLabel(n) : `${fmt(n)}${u}`);
@@ -137,6 +139,7 @@ function RhythmCard({ task, doneByDay, scale, unit, minutesUnit }: { task: Task;
     : pace.minutesLeft != null
       ? `Il vous reste ${minutesLabel(pace.minutesLeft)} avant de passer en retard`
       : carry ? 'Vous êtes en avance sur le rythme' : 'Objectif du jour atteint';
+  const split = behind ? splitCatchUp(-pace.gap, now) : null;
   const badge = behind ? `Retard de ${show(-pace.gap)}` : pace.state === 'ahead' ? `En avance · +${show(pace.gap)}` : 'Dans le rythme';
   return (
     <Enter index={1}><View style={styles.card} accessibilityLabel={`Mon rythme. ${badge}. ${line}`}>
@@ -144,7 +147,14 @@ function RhythmCard({ task, doneByDay, scale, unit, minutesUnit }: { task: Task;
       <Text style={styles.big}>{show(pace.done)}<Text style={styles.bigSub}> / {show(pace.expected)}</Text></Text>
       <View style={{ flexDirection: 'row', marginTop: 6 }}><Pill label={badge} tone={behind ? 'warn' : 'ok'} /></View>
       <Text style={[styles.strong, { marginTop: 8 }]}>{line}</Text>
-      <Text style={[styles.muted, { marginTop: 4 }]}>{pace.lateCount === 0 ? 'Jamais tombé en retard' : `${pace.lateCount} fois tombé en retard`}</Text>
+      {split ? <Text style={[styles.muted, { marginTop: 4 }]}>{`Ou ${split.count} séances de ${show(split.each)} · à ${split.times.join(', ')}`}</Text> : null}
+      <Press accessibilityRole="button" accessibilityState={{ expanded: open }} disabled={pace.lateCount === 0} onPress={() => setOpen((v) => !v)} style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={styles.muted}>{pace.lateCount === 0 ? 'Jamais tombé en retard' : `${pace.lateCount} fois tombé en retard`}</Text>
+        {pace.lateCount > 0 ? <Text style={styles.link}>{open ? 'Masquer' : 'Voir les dates'}</Text> : null}
+      </Press>
+      {open ? pace.lateDays.slice().reverse().slice(0, 12).map((k) => (
+        <Text key={k} style={[styles.muted, { marginTop: 4 }]}>{`${formatHumanDate(k)}${k === todayKey() ? ' · en cours' : ''}`}</Text>
+      )) : null}
     </View></Enter>
   );
 }

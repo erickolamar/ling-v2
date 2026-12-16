@@ -1,4 +1,4 @@
-import { computePace, paceDayKey } from '../utils/rhythmPace.ts';
+import { computePace, paceDayKey, splitCatchUp } from '../utils/rhythmPace.ts';
 const d0 = new Date(2026, 11, 14, 0, 0, 0); // lundi
 const expectedAt = (d) => Math.max(0, (d.getTime() - d0.getTime()) / 86400000); // 1 par jour, linéaire
 const k = (n) => paceDayKey(new Date(2026, 11, 14 + n));
@@ -19,7 +19,11 @@ ok(p.lateCount === 3, 'indépendant : mar, mer et jeu comptés (' + p.lateCount 
 const m = new Map([[k(1), 3]]); // rien lundi, 3 mardi
 p = computePace({ expectedAt, doneByDay: m, startKey: k(0), now: new Date(2026, 11, 14, 12), carry: true });
 ok(p.state === 'behind' && p.lateCount === 1, 'cumul : retard lundi midi, 1 chute');
+ok(p.lateDays.length === 1 && p.lateDays[0] === k(0), 'jours en retard listés');
 // aucun attendu
 p = computePace({ expectedAt: () => 0, doneByDay: new Map(), startKey: k(0), now: new Date(2026, 11, 14, 12), carry: true });
 ok(p.state === 'none', 'aucun attendu');
+const sp = splitCatchUp(48, new Date(2026, 11, 14, 14, 10));
+ok(sp && sp.count === 3 && sp.each === 16 && sp.times.length === 3 && sp.times[2] === '20h00', 'répartition en 3 séances');
+ok(splitCatchUp(10, new Date(2026, 11, 14, 19, 30)) === null, 'trop tard : pas de répartition');
 process.exit(fail ? 1 : 0);
