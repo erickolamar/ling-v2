@@ -21,7 +21,7 @@ const CPAGES: { id: CPage; label: string; short: string; icon: React.ComponentPr
   { id: 'dashboard', label: 'Tableau de bord', short: 'Tableau', icon: 'grid-outline' },
   { id: 'calendar', label: 'Calendrier', short: 'Calendrier', icon: 'calendar-outline' },
   { id: 'relations', label: 'Relations', short: 'Relations', icon: 'git-network-outline' },
-  { id: 'lings', label: 'Ling', short: 'Ling', icon: 'list-outline' },
+  { id: 'lings', label: 'Ling combinées', short: 'Ling combinées', icon: 'list-outline' },
   { id: 'params', label: 'Paramètres', short: 'Paramètres', icon: 'settings-outline' },
 ];
 const PALETTE = [p.primary, p.success, '#3D5A99', '#B45F06'];
