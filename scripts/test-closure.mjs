@@ -1,0 +1,16 @@
+import { computeClosure } from '../utils/closureStats.ts';
+let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.error('FAIL', m); } else console.log('ok', m); };
+const now = new Date(2026, 11, 16, 12, 0);
+const at = (d, h, m = 0) => new Date(2026, 11, d, h, m).toISOString();
+const rep = (d, h, m) => ({ comment: '', validated: true, validatedAt: at(d, h, m) });
+const reports = { '2026-12-12': rep(12, 22, 30), '2026-12-13': rep(14, 8), '2026-12-15': rep(15, 21) };
+const s = computeClosure(reports, now, 23, 5);
+const m = Object.fromEntries(s.days.map((d) => [d.date, d.mark]));
+ok(m['2026-12-12'] === 'ontime', 'à temps avant 23h');
+ok(m['2026-12-13'] === 'late', 'clôturée le lendemain = en retard');
+ok(m['2026-12-14'] === 'missed', 'non clôturée = manquée');
+ok(m['2026-12-15'] === 'ontime' && m['2026-12-16'] === 'pending', 'hier à temps, aujourd’hui en attente');
+ok(s.onTime === 2 && s.late === 1 && s.missed === 1 && s.counted === 4 && s.percent === 50, 'comptes');
+ok(s.streak === 1, 'série = 1 (aujourd’hui ignoré)');
+ok(s.avgMinutes !== null, 'heure moyenne');
+process.exit(fail ? 1 : 0);

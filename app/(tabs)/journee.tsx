@@ -16,7 +16,8 @@ import type { PillTone } from "@/components/kit/Pill";
 import type { RhythmInfo } from "@/components/kit/LingCard";
 import { getTrackingIconName } from "@/utils/trackingIcons";
 import { calculateDayScore, dayScorePercent, defaultDayScoreSettings } from '@/utils/dayScore';
-import { subscribeDailyReport, subscribeDayScoreSettings } from '@/services/dailyReportService';
+import { saveClosureExcuse, subscribeDailyReport, subscribeDayScoreSettings } from '@/services/dailyReportService';
+import { bumpSnooze, excuseDay, readSnooze, SNOOZE_MAX, SNOOZE_MINUTES } from '@/utils/closure';
 import { addDays } from '@/utils/date';
 import { FocusButton, FocusDetails } from '@/components/FocusLayout';
 import { LingWidget } from '@/components/LingWidget';
@@ -37,6 +38,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -217,12 +219,22 @@ export default function JourneeScreen() {
   const closingScore=weightedScore.closed?weightedScore:previousScore;
   const reportReady=weightedScore.closed?closingReport.ready&&!closingReport.validated:
     previousReport?.date===yesterday&&!previousReport.validated;
+  // Niveau Complet : le bilan insiste (rappel reporté 3 fois au plus, puis bannière jusqu'à la clôture).
+  const strictClosure=displayLevel==='rigoureux';
+  const [closureTick,setClosureTick]=useState(0);
+  const [excuseMode,setExcuseMode]=useState(false);
+  const [excuseNote,setExcuseNote]=useState('');
+  const snooze=useMemo(()=>readSnooze(closingScore.date),[closingScore.date,closureTick]);
+  const unclosed=reportReady&&closingScore.entries.length>0;
   useEffect(()=>{
     const id=(user?.uid??'')+':'+closingScore.date;
-    if(isFocused&&reportReady&&!loading&&closingScore.entries.length&&closureShown.current!==id){
-      closureShown.current=id;setClosingOpen(true);
+    if(!isFocused||!reportReady||loading||!closingScore.entries.length)return;
+    if(strictClosure){
+      if(snooze.until<=Date.now()&&!closingOpen)setClosingOpen(true);
+      return;
     }
-  },[isFocused,reportReady,loading,closingScore,user?.uid]);
+    if(closureShown.current!==id){closureShown.current=id;setClosingOpen(true);}
+  },[isFocused,reportReady,loading,closingScore,user?.uid,strictClosure,snooze,scoreMinute]);
 
   useEffect(() => {
     setProgramSessions({});
@@ -1099,7 +1111,21 @@ export default function JourneeScreen() {
           ) : loading ? (
             <LoadingState label="Chargement de la journée..." />
           ) : (
-            renderDashboard()
+            <>
+              {strictClosure&&unclosed&&!closingOpen?(
+                <View accessibilityRole="alert" style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:activePalette.dangerContainer,borderRadius:14,borderWidth:1,borderColor:activePalette.danger,padding:12,marginBottom:12}}>
+                  <View style={{flex:1}}>
+                    <Text style={{color:activePalette.danger,fontSize:12.5,fontWeight:'800'}}>{closingScore.date<today?'Hier n’est pas clôturé':'Journée à clôturer'}</Text>
+                    <Text style={{color:activePalette.text,fontSize:14,fontWeight:'800'}}>{(()=>{const n=closingScore.entries.filter((entry)=>entry.status!=='done').length;return n?`Il reste ${n} engagement${n>1?'s':''} non tenu${n>1?'s':''}`:'Tout est fait : validez la journée';})()}</Text>
+                  </View>
+                  <Press accessibilityRole="button" accessibilityLabel="Clôturer la journée" onPress={()=>router.push({pathname:'/reportDetail',params:{date:closingScore.date}})}
+                    style={{backgroundColor:activePalette.danger,borderRadius:999,paddingHorizontal:14,paddingVertical:9}}>
+                    <Text style={{color:'#fff',fontWeight:'800',fontSize:13}}>Clôturer</Text>
+                  </Press>
+                </View>
+              ):null}
+              {renderDashboard()}
+            </>
           )}
         </Animated.ScrollView>
       </View>
@@ -1248,15 +1274,36 @@ export default function JourneeScreen() {
           </View>
         </View>
       </Modal>
-      <FocusDetails compact closeLabel="Plus tard" visible={closingOpen&&isFocused} title="Votre bilan du soir" onClose={()=>setClosingOpen(false)}>
+      <FocusDetails compact closeLabel={!strictClosure?'Plus tard':snooze.count<SNOOZE_MAX?`Me le rappeler dans ${SNOOZE_MINUTES} min · ${SNOOZE_MAX-snooze.count} restant${SNOOZE_MAX-snooze.count>1?'s':''}`:'Fermer'}
+        visible={closingOpen&&isFocused} title={strictClosure&&closingScore.date<today?'Hier n’est pas clôturé':'Votre bilan du soir'}
+        onClose={()=>{
+          if(!strictClosure){setClosingOpen(false);return;}
+          if(snooze.count<SNOOZE_MAX){bumpSnooze(closingScore.date,Date.now());setClosureTick((t)=>t+1);setClosingOpen(false);}
+        }}>
         <View style={styles.scoreHero}>
           <Text style={{color:palette.subtle,fontSize:14}}>{formatHumanDate(closingScore.date)}</Text>
           <Text style={styles.scoreValue}>{closingScore.entries.filter((entry)=>entry.status==='done').length} / {closingScore.entries.length}</Text>
           <Text style={{color:palette.subtle,fontSize:14}}>Engagements dont l’objectif du jour est atteint</Text>
         </View>
-        <FocusButton primary label="Vérifier et clôturer" onPress={()=>{
+        <FocusButton primary label={strictClosure?'Clôturer maintenant':'Vérifier et clôturer'} onPress={()=>{
           setClosingOpen(false);router.push({pathname:'/reportDetail',params:{date:closingScore.date}});
         }} />
+        {strictClosure?(excuseMode?(
+          <>
+            <TextInput accessibilityLabel="Motif" value={excuseNote} onChangeText={setExcuseNote} placeholder="Pourquoi n’avez-vous pas pu ?" placeholderTextColor={palette.subtle} multiline
+              style={{borderWidth:1,borderColor:palette.cardBorder,borderRadius:12,padding:10,minHeight:64,color:palette.text,backgroundColor:palette.card}} />
+            <FocusButton label="Enregistrer le motif" onPress={()=>{
+              const end=new Date();end.setHours(23,59,59,999);
+              excuseDay(closingScore.date,end.getTime());
+              saveClosureExcuse(closingScore.date,excuseNote).catch(()=>undefined);
+              setExcuseMode(false);setExcuseNote('');setClosureTick((t)=>t+1);setClosingOpen(false);
+            }} />
+          </>
+        ):(
+          <Press accessibilityRole="button" onPress={()=>setExcuseMode(true)} style={{alignItems:'center',paddingVertical:4}}>
+            <Text style={{color:palette.subtle,fontSize:13,fontWeight:'700'}}>Je n’ai pas pu · ajouter un motif</Text>
+          </Press>
+        )):null}
       </FocusDetails>
     </SafeAreaView>
   );

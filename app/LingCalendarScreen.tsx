@@ -72,6 +72,9 @@ export default function LingCalendarScreen() {
   function drill(day:string) {
     setParent({period,date});setPeriod('day');setCompact(false);setDate(day);
   }
+  function drillWeek(day:string) {
+    setParent({period,date});setPeriod('week');setDate(day);
+  }
   function change(direction:number) {
     if(period==='month'){
       const month=dateKeyToDate(date);month.setDate(1);month.setMonth(month.getMonth()+direction);setDate(dateToKey(month));
@@ -140,7 +143,7 @@ export default function LingCalendarScreen() {
       {!busy&&!entries.length?<Text style={styles.detail}>Aucun engagement sur cette période.</Text>:null}
       {period==='day'&&(compact?<DayCards groups={groups} onOpen={setSelected} />:<DayDetail rows={entries.filter((row)=>row.state!=='cancelled')} onOpen={setSelected} />)}
       {period==='week'?<WeekRows from={from} rows={entries} onDay={drill} />:null}
-      {period==='month'?<MonthGrid from={from} through={through} rows={entries} onDay={drill} />:null}
+      {period==='month'?<MonthGrid from={from} through={through} rows={entries} onDay={drill} onWeek={drillWeek} />:null}
     </ScrollView>
     <FocusDetails visible={!!selected} title={selected?.[0]?.task.title||'Occurrences'} onClose={()=>setSelected(undefined)}>
       {selected?.map((row)=><View key={row.id} style={styles.card}>

@@ -438,6 +438,7 @@ function pcStat(e: Execution): PcStat {
 }
 function PointageCalcDashboardPage({ task, rows }: { task: Task; rows: Execution[] }) {
   const router = useRouter();
+  const [more, setMore] = useState(false);
   const unit = 'points';
   const stats = useMemo(() => {
     const byDay = new Map<string, Execution>();
@@ -475,14 +476,22 @@ function PointageCalcDashboardPage({ task, rows }: { task: Task; rows: Execution
           <Tile label="Solde net" value={`${last.positive - last.negative >= 0 ? '+' : '−'}${k(Math.abs(last.positive - last.negative))}`} sub="positif − négatif" ok={last.positive - last.negative >= 0} />
         </View>
       </Card>
-      <Card title={`Score par exécution · ${recent.length} derniers jours`}>
+      <Press accessibilityRole="button" accessibilityLabel="Plus : score par exécution et critères" onPress={() => setMore(true)} style={[styles.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.strong}>Plus</Text>
+          <Text style={styles.muted}>Score par exécution · régularité des critères</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={p.textMuted} />
+      </Press>
+      <OptionsSheet visible={more} onClose={() => setMore(false)} title="Plus">
+        <Card title={`Score par exécution · ${recent.length} derniers jours`}>
         <View style={[styles.bars, { height: 92 }]}>
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 4, borderTopColor: p.warning, borderTopWidth: 2, borderStyle: 'dashed', opacity: 0.6 }} />
           {recent.map((st, i) => { const r = st.planned ? st.value / st.planned : 0; return <View key={st.id} style={[styles.bar, { height: Math.max(3, r * 88), backgroundColor: r >= 0.7 ? p.success : p.warning, opacity: i === recent.length - 1 ? 1 : 0.8 }]} />; })}
         </View>
         <View style={styles.sec}><Text style={styles.muted}>{formatHumanDate(recent[0].date)}</Text><Text style={styles.muted}>objectif {k(last.planned)}</Text></View>
-      </Card>
-      <Card title={`Critères · régularité sur ${recent.length} jours`}>
+        </Card>
+        <Card title={`Critères · régularité sur ${recent.length} jours`}>
         {critRows.map((c) => (
           <View key={c.name} style={{ alignItems: 'center', flexDirection: 'row', gap: 8, paddingVertical: 4 }}>
             <Text style={[styles.strong, { width: 70 }]} numberOfLines={1}>{c.name}</Text>
@@ -491,7 +500,8 @@ function PointageCalcDashboardPage({ task, rows }: { task: Task; rows: Execution
           </View>
         ))}
         {worst ? <Text style={styles.muted}>Le critère le moins pointé est en orange.</Text> : null}
-      </Card>
+        </Card>
+      </OptionsSheet>
       <View style={styles.sec}><Text style={styles.h3}>Dernières exécutions</Text></View>
       <View style={[styles.card, { paddingVertical: 4 }]}>
         {stats.slice(-5).reverse().map((st) => (

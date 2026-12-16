@@ -1,3 +1,4 @@
+import { ClosureCard } from '@/components/day/ClosureCard';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SimpleBilan } from '@/components/day/SimpleBilan';
@@ -198,6 +199,7 @@ export default function ExecutionsScreen() {
         </View>
 
         {displayLevel === 'simple' ? <SimpleBilan /> : null}
+        {displayLevel === 'rigoureux' ? <ClosureCard /> : null}
         <View style={styles.filterRow}>
           {([['all', 'Tout'], ['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois']] as const).map(([id, label]) => (
             <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: period === id }} onPress={() => setPeriod(id)}

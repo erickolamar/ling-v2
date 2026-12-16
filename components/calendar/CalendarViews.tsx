@@ -171,7 +171,16 @@ export function WeekRows({ from, rows, onDay }: { from: string; rows: CalendarOc
 }
 
 /** Mois : grille colorée, le nombre d'occurrences faites en exergue. */
-export function MonthGrid({ from, through, rows, onDay }: { from: string; through: string; rows: CalendarOccurrence[]; onDay: (date: string) => void }) {
+/** Numéro de semaine (la semaine commence le lundi ; la semaine 1 contient le 4 janvier). */
+export function weekNumberOf(dateKey: string) {
+  const d = dateKeyToDate(dateKey);
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  const thursday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 3);
+  const jan1 = new Date(thursday.getFullYear(), 0, 1);
+  return 1 + Math.floor((thursday.getTime() - jan1.getTime()) / 86400000 / 7);
+}
+
+export function MonthGrid({ from, through, rows, onDay, onWeek }: { from: string; through: string; rows: CalendarOccurrence[]; onDay: (date: string) => void; onWeek?: (date: string) => void }) {
   const today = todayKey();
   const first = dateKeyToDate(from);
   const offset = (first.getDay() + 6) % 7;
@@ -182,9 +191,17 @@ export function MonthGrid({ from, through, rows, onDay }: { from: string; throug
   const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
   return (
     <View style={{ gap: 5 }}>
-      <View style={s.mRow}>{['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((l, i) => <Text key={i} style={s.mHead}>{l}</Text>)}</View>
+      <View style={s.mRow}>{onWeek ? <Text style={s.mWeekHead}>Sem.</Text> : null}{['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((l, i) => <Text key={i} style={s.mHead}>{l}</Text>)}</View>
       {weeks.map((w, i) => (
         <View key={i} style={s.mRow}>
+          {onWeek ? (() => {
+            const anchor = w.find(Boolean) as string;
+            return (
+              <Pressable accessibilityRole="button" accessibilityLabel={`Ouvrir la semaine ${weekNumberOf(anchor)}`} onPress={() => onWeek(anchor)} style={s.mWeek}>
+                <Text style={s.mWeekText}>S{weekNumberOf(anchor)}</Text>
+              </Pressable>
+            );
+          })() : null}
           {w.map((date, j) => {
             if (!date) return <View key={j} style={s.mCell} />;
             const all = counted(rows.filter((r) => r.date === date));
@@ -221,8 +238,7 @@ export const periodLabel = (date: string, range: CalendarRange, from: string, th
   if (range === 'day') return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/^./, (c) => c.toUpperCase());
   if (range === 'month') return d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
   const start = dateKeyToDate(from);
-  const jan4 = new Date(start.getFullYear(), 0, 4);
-  const week = 1 + Math.round(((start.getTime() - jan4.getTime()) / 86400000 - 3 + ((jan4.getDay() + 6) % 7)) / 7);
+  const week = weekNumberOf(from);
   return `Semaine ${week} · ${start.getDate()}–${dateKeyToDate(through).getDate()} ${dateKeyToDate(through).toLocaleDateString('fr-FR', { month: 'short' })}`;
 };
 
@@ -252,6 +268,9 @@ const s = StyleSheet.create({
   seg: { flex: 1, height: 8, borderRadius: 4 },
   weekNote: { color: p.textSecondary, fontSize: 11, fontWeight: '600' },
   mRow: { flexDirection: 'row', gap: 5 },
+  mWeekHead: { width: 34, textAlign: 'center', color: p.textMuted, fontSize: 9.5, fontWeight: '700' },
+  mWeek: { width: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: p.surfaceSecondary },
+  mWeekText: { color: p.primary, fontSize: 11, fontWeight: '800' },
   mHead: { flex: 1, textAlign: 'center', color: p.textMuted, fontSize: 11, fontWeight: '700' },
   mCell: { flex: 1, aspectRatio: 0.92 },
   mBox: { borderRadius: 11, alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 },

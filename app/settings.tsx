@@ -15,6 +15,7 @@ import { activeUiStyle, setUiStyle, uiStyleLabels, uiStyleOrder } from '@/utils/
 import { activePalette } from '@/utils/activePalette';
 import { TRACKING_LEVELS, useTrackingLevel } from '@/utils/trackingLevel';
 import { setComfort, useComfort } from '@/utils/comfort';
+import { setClosureLimitHour, useClosureLimitHour } from '@/utils/closure';
 import { setEffectsReduced, useEffectsReduced } from '@/utils/effects';
 type IconName = ComponentProps<typeof Ionicons>['name'];
 /** Tuile de choix : 3 par ligne (ou 2 si « wide »), la sélection est entourée. */
@@ -36,6 +37,7 @@ function SettingsScreen() {
   const { user } = useAuth();
   const effectsOff = useEffectsReduced();
   const comfort = useComfort();
+  const limitHour = useClosureLimitHour();
   const { level: displayLevel, setLevel: setDisplayLevel } = useTrackingLevel();
   const [chosenStyle, setChosenStyle] = useState(activeUiStyle);
   const askRestart = () => { if (Platform.OS !== 'web') Alert.alert('Redémarrage nécessaire', 'Fermez complètement Ling puis rouvrez-la pour appliquer ce réglage.'); };
@@ -178,6 +180,20 @@ function SettingsScreen() {
           ))}
         </View>
         <Text style={[styles.caption, { color: colors.textSecondary }]}>« Simple » s’applique à Ma journée, Accueil, Mes Ling, Rapports et au tableau de bord. Les chiffres restent enregistrés.</Text>
+        {displayLevel === 'rigoureux' ? (
+          <View style={{ gap: 6 }}>
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary, paddingHorizontal: 0 }]}>NIVEAU COMPLET · CLÔTURE</Text>
+            <Text style={[styles.caption, { color: colors.textSecondary }]}>Ling insiste pour que chaque journée soit clôturée et mesure la clôture à temps, avant l’heure limite.</Text>
+            <View style={styles.switchRow}>
+              <View style={styles.rowCopy}>
+                <Text style={[styles.rowLabel, { color: colors.text }]}>Heure limite</Text>
+                <Text style={[styles.caption, { color: colors.textSecondary }]}>{limitHour} h 00</Text>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="Heure limite plus tôt" onPress={() => setClosureLimitHour(limitHour - 1)} style={[styles.step, { backgroundColor: colors.surfaceSecondary }]}><Ionicons name="remove" size={20} color={colors.text} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Heure limite plus tard" onPress={() => setClosureLimitHour(limitHour + 1)} style={[styles.step, { backgroundColor: colors.surfaceSecondary }]}><Ionicons name="add" size={20} color={colors.text} /></Pressable>
+            </View>
+          </View>
+        ) : null}
       </OptionsSheet>
 
       <OptionsSheet visible={open === 'comfort'} onClose={() => setOpen(null)} title="Confort">
@@ -246,6 +262,7 @@ function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  step: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { flexGrow: 1, alignItems: 'center', gap: 6, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 6, paddingVertical: 12, minHeight: 74, justifyContent: 'center' },
   tileLabel: { fontSize: 13.5, fontWeight: '700', textAlign: 'center' },

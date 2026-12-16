@@ -296,9 +296,9 @@ export default function PointageScreen() {
                 const sub = o.status === 'excluded' ? 'exclue' : o.status === 'future' ? 'à venir' : `${Math.min(o.checked, o.total)}/${o.total}`;
                 return (
                   <Pressable key={o.start} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Occurrence ${o.label}, ${sub}`} onPress={() => selectOcc(o.start)}
-                    style={{ alignItems: 'center', backgroundColor: on ? activePalette.primaryContainer : colors.background, borderColor: on ? activePalette.primary : colors.border, borderRadius: 12, borderStyle: o.status === 'excluded' ? 'dashed' : 'solid', borderWidth: 1.5, minWidth: 58, opacity: o.status === 'excluded' || o.status === 'future' ? 0.6 : 1, paddingHorizontal: 10, paddingVertical: 6 }}>
-                    <Text style={{ color: colors.subtleText, fontSize: 11, fontWeight: '800' }}>{o.label}</Text>
-                    <Text style={{ color: o.status === 'done' ? activePalette.success : o.status === 'late' ? activePalette.danger : colors.text, fontSize: 13, fontWeight: '800' }}>{sub}</Text>
+                    style={{ alignItems: 'center', backgroundColor: on ? activePalette.primaryContainer : 'transparent', borderColor: on ? activePalette.primary : activePalette.border, borderRadius: 10, borderStyle: o.status === 'excluded' ? 'dashed' : 'solid', borderWidth: on ? 1 : StyleSheet.hairlineWidth, minWidth: 50, opacity: o.status === 'excluded' || o.status === 'future' ? 0.55 : 1, paddingHorizontal: 8, paddingVertical: 4 }}>
+                    <Text style={{ color: colors.subtleText, fontSize: 10.5, fontWeight: '600' }}>{o.label}</Text>
+                    <Text style={{ color: o.status === 'done' ? activePalette.success : o.status === 'late' ? activePalette.danger : colors.text, fontSize: 12, fontWeight: '700' }}>{sub}</Text>
                   </Pressable>
                 );
               })}

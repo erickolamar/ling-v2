@@ -83,3 +83,9 @@ export async function validateDailyReport(date: string, comment: string,
     ...(version ? { versions: arrayUnion(version), step: 4, decisions: version.decisions } : {}),
   }, { merge: true });
 }
+
+/** Niveau Complet : motif d'une journée non clôturée (« Je n'ai pas pu »). Ne valide pas la journée. */
+export async function saveClosureExcuse(date: string, note: string) {
+  const user = requireCurrentUser();
+  await setDoc(ref(user.uid, date), { ownerId: user.uid, date, excuse: note.trim(), excusedAt: new Date().toISOString() }, { merge: true });
+}
