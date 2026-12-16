@@ -22,6 +22,7 @@ import { activePalette as p } from '@/utils/activePalette';
 import { formatDuration, buildCommit, combinationsOf, type SessionAddition } from '@/utils/combinationModel';
 import { EmbeddedExecution } from '@/utils/embeddedExecution';
 import { emitFusion } from '@/utils/fusionClock';
+import QuickDeclareScreen from '@/app/QuickDeclareScreen';
 import { executionRoute } from '@/utils/executionNavigation';
 import { quickLingForm, type QuickLingType } from '@/utils/quickLing';
 import { getExecutionEffectiveValue, type Combination, type Execution, type Task } from '@/utils/types';
@@ -37,6 +38,12 @@ const PAGES: Record<string, ComponentType> = {
   '/RechuteScreen': RechuteScreen,
   '/ChronocomptaScreenV2': ChronocomptaScreenV2,
 };
+
+/** Page d'exécution d'une Ling : types légers (Exécution, Calcul List) ou fenêtre propre au type. */
+function pageFor(task: Task): ComponentType | undefined {
+  if (task.trackingType === 'execution' || task.trackingType === 'list_calculated') return QuickDeclareScreen;
+  return PAGES[executionRoute(task).pathname];
+}
 
 /**
  * Exécution commune : chaque Ling garde sa vraie fenêtre d'exécution, on balaie de l'une à l'autre.
@@ -98,7 +105,7 @@ export default function CombinedExecutionScreen() {
   const originId = baseIds[0] ?? '';
   const origin = tasks.find((t) => t.id === originId);
 
-  const candidates = useMemo(() => tasks.filter((t) => !orderedIds.includes(t.id) && !t.hidden && t.trackingType !== 'combination' && PAGES[executionRoute(t).pathname]), [tasks, orderedIds]);
+  const candidates = useMemo(() => tasks.filter((t) => !orderedIds.includes(t.id) && !t.hidden && t.trackingType !== 'combination' && pageFor(t)), [tasks, orderedIds]);
 
   const addExisting = useCallback((task: Task) => {
     setAdditions((prev) => (prev.some((a) => a.taskId === task.id) ? prev : [...prev, { taskId: task.id, title: task.title, isNew: false }]));
@@ -216,7 +223,7 @@ export default function CombinedExecutionScreen() {
       ) : null}
       <ScrollView ref={scroller} horizontal pagingEnabled scrollEnabled={!sequential} showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { const next = Math.round(e.nativeEvent.contentOffset.x / width); if (next !== index) setIndex(next); }} style={{ flex: 1 }}>
         {pages.map((task) => {
-          const Page = PAGES[executionRoute(task).pathname];
+          const Page = pageFor(task);
           return (
             <View key={task.id} style={{ width, flex: 1 }}>
               {Page ? (
