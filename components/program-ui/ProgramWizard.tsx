@@ -38,7 +38,7 @@ import {
 import { createProgramSessions, subscribeProgramSessions } from '@/services/programSessionsService';
 import { saveTask, subscribeTaskById, updateTaskFields } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
-import { todayKey } from '@/utils/date';
+import { addDays, todayKey } from '@/utils/date';
 import {
   generateProgramSessions,
   programDateIsValid,
@@ -76,6 +76,8 @@ export type ProgramWizardProps = {
   onClose?: () => void;
   onSaved?: (taskId: string) => void | Promise<void>;
   embedded?: boolean;
+  /** Préremplissage depuis « Mon engagement » : nom, début et durée en jours compris dans la phrase. */
+  preset?: { name?: string; start?: string; days?: number; autoCreate?: boolean };
 };
 
 function titleFor(prefix: string, index: number) {
@@ -100,7 +102,7 @@ function Step({ number, title, description, children }: {
   );
 }
 
-export function ProgramWizard({ taskId, mode, onClose, onSaved, embedded = false }: ProgramWizardProps) {
+export function ProgramWizard({ taskId, mode, onClose, onSaved, embedded = false, preset }: ProgramWizardProps) {
   const insets = useSafeAreaInsets();
   const effectiveMode: 'create' | 'settings' = mode ?? (taskId ? 'settings' : 'create');
   const [loaded, setLoaded] = useState(!taskId);
@@ -108,10 +110,10 @@ export function ProgramWizard({ taskId, mode, onClose, onSaved, embedded = false
   const [task, setTask] = useState<Task>();
   const [sessions, setSessions] = useState<ProgramSessionV2[] | null>(null);
 
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(() => (taskId ? '' : preset?.name?.trim() ?? ''));
   const [goal, setGoal] = useState('');
-  const [first, setFirst] = useState(todayKey());
-  const [last, setLast] = useState(todayKey());
+  const [first, setFirst] = useState(() => (taskId ? todayKey() : preset?.start || todayKey()));
+  const [last, setLast] = useState(() => (taskId ? todayKey() : preset?.days && preset.days > 1 ? addDays(preset.start || todayKey(), preset.days - 1) : todayKey()));
   const [frequencyMode, setFrequencyMode] = useState<'auto' | 'manual'>('auto');
   const [frequency, setFrequency] = useState<ProgramFrequency>('daily');
   const [manualExcluded, setManualExcluded] = useState<Set<string>>(new Set());
@@ -527,6 +529,16 @@ export function ProgramWizard({ taskId, mode, onClose, onSaved, embedded = false
       setBusy(false);
     }
   }
+
+  // « Créer et commencer » depuis « Mon engagement » : valeurs par défaut de cette fenêtre, validation immédiate.
+  const autoDone = useRef(false);
+  useEffect(() => {
+    if (!preset?.autoCreate || taskId || !loaded || autoDone.current) return;
+    if (!canValidate || !preview.length) return;
+    autoDone.current = true;
+    void save();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset?.autoCreate, taskId, loaded, canValidate, preview.length]);
 
   if (loadError) {
     return (

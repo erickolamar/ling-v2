@@ -29,6 +29,10 @@ export default function ProgramCreateScreen() {
     afterSave?: string;
     returnTo?: string;
     fromPlan?: string;
+    presetName?: string;
+    presetStart?: string;
+    presetDays?: string;
+    presetAuto?: string;
   }>();
   const taskId = typeof params.taskId === 'string' && params.taskId ? params.taskId : undefined;
   const modeParam = typeof params.mode === 'string' ? params.mode : undefined;
@@ -56,6 +60,7 @@ export default function ProgramCreateScreen() {
     <ProgramWizard
       taskId={taskId}
       mode={mode}
+      preset={!taskId ? { name: params.presetName, start: params.presetStart, days: Number(params.presetDays) || undefined, autoCreate: params.presetAuto === '1' } : undefined}
       onClose={() => router.back()}
       onSaved={handleSaved}
     />

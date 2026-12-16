@@ -165,7 +165,7 @@ function extractDurationDays(normalized: string) {
 function detectIntent(normalized: string, hasValue: boolean, hasDate: boolean): SmartIntent {
   const hasPastMarker = /\bj ai\b|\bhier\b|\bavant hier\b|\bdeja\b|\bce matin\b.*\bfait\b|\bce soir\b.*\bfait\b/.test(normalized);
   const hasFrequency = /chaque (jour|matin|soir|semaine|mois)|tous les (jours|matins|soirs|semaines|mois)|par (jour|semaine|mois)|quotidien|hebdomadaire|mensuel/.test(normalized);
-  const hasCreationDomain = /budget|depense|dette|epargne|objectif|liste|projet|suivi|routine|programme|habitude|arret|groupe|medicament|inventaire|prospect/.test(normalized);
+  const hasCreationDomain = /jeune|cure|budget|depense|dette|epargne|objectif|liste|projet|suivi|routine|programme|habitude|arret|groupe|medicament|inventaire|prospect/.test(normalized);
   const hasProjectMarker = /\bpendant\s+\d+|\bobjectif\b|\bcommencer\b|\bmettre en place\b|\bje veux\b|\bj aimerais\b|\bje voudrais\b|\bcreer\b/.test(normalized);
   const startsWithAction = /^(marcher|lire|boire|prier|courir|faire|dormir|mediter|etudier|apprendre|travailler|ecrire|ranger|arroser|visiter|appeler|contacter)\b/.test(normalized);
 
@@ -210,6 +210,7 @@ function scoreTask(task: Task, normalized: string, unit?: string, usage?: Record
 function inferLingType(normalized: string, value?: number, unit?: string, durationMinutes?: number) {
   if (/medicaments?|medicament/.test(normalized) && /matin|midi|soir/.test(normalized)) return 'medication_plan';
   if (/groupe|membres?|equipe|collectif/.test(normalized)) return 'group';
+  if (/\bprogramme\b|\bjeune\b|\bcure\b/.test(normalized)) return 'program';
   if (/arret|arreter|sans|sevrage|rechute/.test(normalized)) return 'rechute';
   if (/depense|budget|facture|prix|cout|argent|achat/.test(normalized)) return 'list_calculated';
   if (/cocher|checklist|controle|verifier|appeler\s+\d+\s+personnes/.test(normalized)) return 'pointage';
@@ -264,8 +265,12 @@ export function parseSmartInput(raw: string, tasks: Task[], usage?: Record<strin
   const durationMinutes = extractDuration(normalized);
   const date = extractDate(normalized);
   const frequency = extractFrequency(normalized);
-  const durationDays = extractDurationDays(normalized);
   const type = inferLingType(normalized, value, unit, durationMinutes);
+  let durationDays = extractDurationDays(normalized);
+  if (type === 'program' && !durationDays) {
+    const span = normalized.match(/(\d+)\s*(jours?|semaines?|mois)\b/);
+    if (span) durationDays = Number(span[1]) * (/semaine/.test(span[2]) ? 7 : /mois/.test(span[2]) ? 30 : 1);
+  }
   if (!unit && type === 'list_calculated') {
     unit = 'FCFA';
     unitLabel = 'FCFA';

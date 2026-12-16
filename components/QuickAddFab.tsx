@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import type { ComponentProps } from 'react';
 
 import { unpinWindow, usePinnedWindows, windowTarget } from '@/utils/pinnedWindows';
@@ -18,6 +18,9 @@ export function QuickAddFab({ children, onTools, bottom = 92 }: { children: Reac
   const [quick, setQuick] = useState(false);
   const [edit, setEdit] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
+  // Une fenêtre s'ouvre (Ling créée, outil…) : la feuille du « + » se referme d'elle-même.
+  useEffect(() => { setOpen(false); setQuick(false); setEdit(false); }, [pathname]);
   const pins = usePinnedWindows();
   const go = (fn: () => void) => { setQuick(false); setEdit(false); fn(); };
   const actions: { icon: ComponentProps<typeof Ionicons>['name']; label: string; run: () => void }[] = [

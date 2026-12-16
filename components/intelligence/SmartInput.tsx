@@ -23,7 +23,8 @@ import { MultiExecutionSheet } from '@/components/intelligence/MultiExecutionShe
 import { CollectiveDraftSheet } from '@/components/intelligence/CollectiveDraftSheet';
 import { MultiGoalDraftSheet } from '@/components/intelligence/MultiGoalDraftSheet';
 import { ConsultationSheet, ModificationPreviewSheet } from '@/components/intelligence/SmartReviewSheets';
-import { SmartDraftReviewSheet } from '@/components/intelligence/SmartDraftReviewSheet';
+import { EngagementSheet } from '@/components/intelligence/EngagementSheet';
+import { isSpecialFlow, type EngagementDraft } from '@/utils/engagementDraft';
 import { ExecutionProposalSheet } from '@/components/intelligence/ExecutionProposalSheet';
 import { formatHumanDate } from '@/utils/date';
 import { getLingIcon } from '@/utils/lingIcons';
@@ -63,6 +64,8 @@ export function SmartInput({
   tasks,
   onOpenTask,
   onCreate,
+  onEngagementCreated,
+  onEngagementContinue,
   onCollective,
   onModify,
   onReports,
@@ -75,6 +78,10 @@ export function SmartInput({
   tasks: Task[];
   onOpenTask: (selection: SmartInputSelection, mode: SmartExecutionMode) => void;
   onCreate: (parse: SmartParse) => void;
+  /** Modale « Mon engagement » : la Ling est créée, l'ouvrir en exécution. */
+  onEngagementCreated?: (task: Task) => void;
+  /** Modale « Mon engagement » : continuer le paramétrage. */
+  onEngagementContinue?: (draft: EngagementDraft, parse: SmartParse, autoCreate?: boolean) => void;
   onCollective?: (draft: CollectiveDraft) => void;
   onModify?: (task: Task, parse: SmartParse) => void;
   onReports?: (task: Task) => void;
@@ -152,8 +159,7 @@ export function SmartInput({
       return;
     }
     setQuery(favorite.query);
-    setParse(nextParse);
-    setSheetOpen(true);
+    present(nextParse);
   };
 
   const saveTapBatch = () => {
@@ -190,12 +196,21 @@ export function SmartInput({
       const transcript = event.results?.[0]?.[0]?.transcript ?? '';
       if (!transcript) return;
       setQuery(transcript);
-      const next = parseSmartInput(transcript, tasks, taskUsage);
-      setParse(next);
-      setSheetOpen(true);
+      present(parseSmartInput(transcript, tasks, taskUsage));
     };
     recognition.onerror = () => Alert.alert('Dictée vocale', 'La dictée n’a pas pu aboutir. Réessayez ou saisissez le texte.');
     recognition.start();
+  };
+
+  /** Une phrase de création s'ouvre directement dans « Mon engagement » ; le reste garde ses feuilles. */
+  const present = (next: SmartParse) => {
+    if (next.intent === 'create' && !isSpecialFlow(next) && onEngagementCreated) {
+      setParse(next);
+      setReviewParse(next);
+      return;
+    }
+    setParse(next);
+    setSheetOpen(true);
   };
 
   const open = () => {
@@ -223,8 +238,7 @@ export function SmartInput({
       setCollectiveVisible(true);
       return;
     }
-    setParse(next);
-    setSheetOpen(true);
+    present(next);
   };
 
   const choose = (task: Task, mode: SmartExecutionMode = 'detail') => {
@@ -421,13 +435,19 @@ export function SmartInput({
           onCreate(draft);
         }}
       />
-      <SmartDraftReviewSheet
+      <EngagementSheet
         visible={Boolean(reviewParse)}
         parse={reviewParse}
         onClose={() => setReviewParse(null)}
-        onContinue={(next) => {
+        reparse={(raw) => parseSmartInput(raw, tasks, taskUsage)}
+        onCreated={(task) => {
           setReviewParse(null);
-          onCreate(next);
+          onEngagementCreated?.(task);
+        }}
+        onContinue={(draft, current, autoCreate) => {
+          setReviewParse(null);
+          if (onEngagementContinue) onEngagementContinue(draft, current, autoCreate);
+          else onCreate(current);
         }}
       />
       <ExecutionProposalSheet
