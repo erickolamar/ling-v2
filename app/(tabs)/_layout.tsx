@@ -26,7 +26,7 @@ const colors = {
   border: activePalette.border,
 };
 
-type TabRouteName = "journee" | "focus" | "mesling" | "executions" | "reporting" | "profil";
+type TabRouteName = "accueil" | "journee" | "focus" | "mesling" | "executions" | "reporting" | "profil";
 
 type RouteTabItem = {
   kind: "route";
@@ -43,10 +43,17 @@ type ActionTabItem = {
 const TAB_ITEMS: readonly RouteTabItem[] = [
   {
     kind: "route",
-    name: "journee",
+    name: "accueil",
     label: "Accueil",
     activeIcon: "home",
     inactiveIcon: "home-outline",
+  },
+  {
+    kind: "route",
+    name: "journee",
+    label: "Ma journée",
+    activeIcon: "today",
+    inactiveIcon: "today-outline",
   },
   {
     kind: "route",
@@ -112,7 +119,7 @@ export default function TabLayout() {
 
   return (
     <Tabs
-      initialRouteName="journee"
+      initialRouteName="accueil"
       tabBar={(props) => <BottomTabBar {...props} />}
       screenOptions={{
         headerStyle: { backgroundColor: colors.background },
@@ -133,12 +140,22 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="accueil"
+        options={{
+          headerShown: false,
+          title: "Accueil",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="home" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="journee"
         options={{
           headerShown: false,
           title: "Ma journée",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home" size={size} color={color} />
+            <Ionicons name="today" size={size} color={color} />
           ),
         }}
       />
@@ -346,7 +363,7 @@ const styles = StyleSheet.create({
     height: 30,
     justifyContent: "center",
     position: "relative",
-    width: 54,
+    width: 48,
   },
   tabIconWrapActive: {
     backgroundColor: activePalette.primaryContainer,
@@ -372,7 +389,7 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     color: colors.subtleText,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "600",
     lineHeight: 14,
   },
