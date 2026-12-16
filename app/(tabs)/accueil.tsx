@@ -12,6 +12,7 @@ import Svg, { Circle, Defs, LinearGradient, Line, Path, Rect, Stop } from 'react
 import { AlertsSheet, type AlertItem } from '@/components/AlertsSheet';
 import { QuickAddFab } from '@/components/QuickAddFab';
 import { QuickSmartInput } from '@/components/intelligence/QuickSmartInput';
+import { ProfileMenu } from '@/components/ProfileMenu';
 import { OptionLink, OptionsSheet } from '@/components/kit/OptionsSheet';
 import { Ring } from '@/components/kit/Ring';
 import { SimpleHome } from '@/components/day/SimpleHome';
@@ -53,6 +54,7 @@ export default function AccueilScreen() {
   const [cover, setCover] = useState<string | null>(null);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [coverMenu, setCoverMenu] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const recents = useRecentWindows();
   const pins = usePinnedWindows();
   const [scrollY] = useState(() => new Animated.Value(0));
@@ -183,7 +185,7 @@ export default function AccueilScreen() {
             todo={classified.filter((c) => c.statusKind !== 'done').slice(0, 2).map((c) => ({ id: c.task.id, title: c.task.title, timeLabel: clock(c.scheduleDate) }))}
             week={week}
             weekDone={week.filter((m) => m === 'y').length}
-            weekTotal={week.filter((m) => m === 'y' || m === 'n').length}
+            weekTotal={week.filter((m) => m === 'y' || m === 'o' || m === 'n').length}
             onOpen={(id) => { const c = classified.find((x) => x.task.id === id); if (c) goTo(c); }}
             onAll={() => router.push('/(tabs)/journee' as never)}
           />
@@ -352,14 +354,23 @@ export default function AccueilScreen() {
           </Svg>
         )}
         <View style={styles.scrim} />
-        <Animated.View style={[styles.big, { top: insets.top + 56, opacity: bigOpacity }]} pointerEvents="none">
-          <Text style={styles.hello}>Bonjour, {name}</Text>
-          <Text style={styles.date}>{formatHumanDate(today)}</Text>
+        <Animated.View style={[styles.big, { top: insets.top + 56, opacity: bigOpacity }]} pointerEvents="box-none">
+          <Pressable accessibilityRole="button" accessibilityLabel="Ouvrir mon menu" onPress={() => setProfileOpen(true)} style={styles.helloRow}>
+            <View style={styles.avatar}><Text style={styles.avatarT}>{name.charAt(0)}</Text></View>
+            <View>
+              <Text style={styles.hello}>Bonjour, {name}</Text>
+              <Text style={styles.date}>{formatHumanDate(today)}</Text>
+            </View>
+          </Pressable>
+          <View pointerEvents="none">
           <Text style={styles.heroPct}>{simple ? `${counts.done}/${classified.length}` : cap(headline)}<Text style={styles.heroLbl}>{simple ? '  engagements tenus' : '  de mes engagements respectés'}</Text></Text>
+          </View>
         </Animated.View>
-        <Animated.View style={[styles.small, { top: insets.top + 8, opacity: smallOpacity }]} pointerEvents="none">
-          <View style={styles.avatar}><Text style={styles.avatarT}>{name.charAt(0)}</Text></View>
-          <Text style={styles.smallName}>{name}</Text>
+        <Animated.View style={[styles.small, { top: insets.top + 8, opacity: smallOpacity }]} pointerEvents="box-none">
+          <Pressable accessibilityRole="button" accessibilityLabel="Ouvrir mon menu" onPress={() => setProfileOpen(true)} style={styles.helloRow}>
+            <View style={styles.avatar}><Text style={styles.avatarT}>{name.charAt(0)}</Text></View>
+            <Text style={styles.smallName}>{name}</Text>
+          </Pressable>
           <Text style={styles.smallPct}>{simple ? `${counts.done}/${classified.length}` : cap(headline)}</Text>
         </Animated.View>
         <View style={[styles.topBtns, { top: insets.top + 6 }]}>
@@ -374,6 +385,7 @@ export default function AccueilScreen() {
       </Animated.View>
 
       <AlertsSheet visible={alertsOpen} items={alerts.map((a) => ({ ...a, onPress: a.onPress ? () => { setAlertsOpen(false); a.onPress?.(); } : undefined }))} onClose={() => setAlertsOpen(false)} title="Alertes et rappels" />
+      <ProfileMenu visible={profileOpen} onClose={() => setProfileOpen(false)} />
       <OptionsSheet visible={coverMenu} onClose={() => setCoverMenu(false)} title="Photo de couverture">
         <OptionLink icon="image-outline" label="Choisir une photo" onPress={pickCover} />
         {cover ? <OptionLink icon="trash-outline" label="Retirer la photo" onPress={removeCover} /> : null}
@@ -390,6 +402,7 @@ const styles = StyleSheet.create({
   cover: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden', backgroundColor: p.primary },
   scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.28)' },
   big: { position: 'absolute', left: 18, right: 18 },
+  helloRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   hello: { color: '#fff', fontSize: 26, fontWeight: '800', letterSpacing: -0.6 },
   date: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600', marginTop: 2 },
   heroPct: { color: '#fff', fontSize: 40, fontWeight: '800', marginTop: 14, letterSpacing: -1 },

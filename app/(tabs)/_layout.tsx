@@ -71,13 +71,7 @@ const TAB_ITEMS: readonly RouteTabItem[] = [
     activeIcon: "document-text",
     inactiveIcon: "document-text-outline",
   },
-  {
-    kind: "route",
-    name: "profil",
-    label: "Profil",
-    activeIcon: "person",
-    inactiveIcon: "person-outline",
-  },
+
 ];
 
 export default function TabLayout() {

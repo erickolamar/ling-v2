@@ -2,8 +2,11 @@ import { addDays, dateKeyToDate } from '@/utils/date';
 import { calculateDayScore, defaultDayScoreSettings } from '@/utils/dayScore';
 import type { Execution, Task } from '@/utils/types';
 
-/** ✓ tenu · ✗ pas tenu · « t » aujourd'hui, pas encore fini · vide : rien d'attendu ou à venir. */
-export type DayMark = 'y' | 'n' | 't' | '';
+/** ✓ vert : plus de 80 % · orange : de 20 à 80 % · ✗ rouge : moins de 20 % · « t » : aujourd'hui, pas fini · vide : rien d'attendu ou à venir. */
+export type DayMark = 'y' | 'o' | 'n' | 't' | '';
+
+export const MARK_LOW = 20;
+export const MARK_HIGH = 80;
 
 export function weekDates(today: string): string[] {
   const dow = (dateKeyToDate(today).getDay() + 6) % 7; // lundi = 0
@@ -15,8 +18,9 @@ export function dayMark(tasks: readonly Task[], executions: readonly Execution[]
   if (date > today) return '';
   const score = calculateDayScore(tasks, executions, date, defaultDayScoreSettings, now);
   if (score.progress == null || score.possible <= 0) return '';
-  if (score.progress >= 99.5) return 'y';
-  return date === today && !score.closed ? 't' : 'n';
+  if (score.progress > MARK_HIGH) return 'y';
+  if (date === today && !score.closed) return 't';
+  return score.progress < MARK_LOW ? 'n' : 'o';
 }
 
 export const weekMarks = (tasks: readonly Task[], executions: readonly Execution[], today: string, now: Date): DayMark[] =>

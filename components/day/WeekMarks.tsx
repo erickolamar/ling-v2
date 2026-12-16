@@ -15,8 +15,8 @@ export function WeekMarks({ marks }: { marks: DayMark[] }) {
         return (
           <View key={i} style={styles.cell}>
             <Text style={styles.letter}>{letter}</Text>
-            <View style={[styles.dot, mark === 'y' && styles.yes, mark === 'n' && styles.no, mark === 't' && styles.today]}>
-              {mark === 'y' ? <Ionicons name="checkmark" size={15} color="#fff" /> : mark === 'n' ? <Ionicons name="close" size={15} color={p.danger} /> : null}
+            <View style={[styles.dot, mark === 'y' && styles.yes, mark === 'n' && styles.no, mark === 'o' && styles.mid, mark === 't' && styles.today]}>
+              {mark === 'y' ? <Ionicons name="checkmark" size={15} color="#fff" /> : mark === 'n' ? <Ionicons name="close" size={15} color={p.danger} /> : mark === 'o' ? <Ionicons name="remove" size={16} color="#B45F06" /> : null}
             </View>
           </View>
         );
@@ -32,5 +32,6 @@ const styles = StyleSheet.create({
   dot: { width: '100%', maxWidth: 38, aspectRatio: 1, borderRadius: 999, borderWidth: 2, borderColor: p.border, alignItems: 'center', justifyContent: 'center' },
   yes: { backgroundColor: p.success, borderColor: p.success },
   no: { backgroundColor: p.dangerContainer ?? '#FBE3E6', borderColor: p.dangerContainer ?? '#FBE3E6' },
+  mid: { backgroundColor: '#FCEBD3', borderColor: '#FCEBD3' },
   today: { borderColor: p.primary },
 });

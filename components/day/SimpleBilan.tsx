@@ -23,7 +23,7 @@ export function SimpleBilan() {
   }, [user]);
   const marks = useMemo(() => weekMarks(tasks, executions, todayKey(), new Date()), [tasks, executions]);
   const done = marks.filter((m) => m === 'y').length;
-  const total = marks.filter((m) => m === 'y' || m === 'n').length;
+  const total = marks.filter((m) => m === 'y' || m === 'o' || m === 'n').length;
   const text = !total ? 'Pas encore de bilan cette semaine.' : `Vous avez tenu ${done} ${done > 1 ? 'jours' : 'jour'} sur ${total}.`;
   const sub = !total ? 'Dès le premier jour terminé, il apparaît ici.' : done === total ? 'Belle semaine : vous tenez parole.' : done * 2 >= total ? 'Bonne semaine. Continuez ainsi.' : 'Une semaine plus difficile : la suivante est une nouvelle chance.';
   return (
