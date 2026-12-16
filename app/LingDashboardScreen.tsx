@@ -112,6 +112,7 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
         {LING_PAGES.map((x) => (
           <OptionLink key={x.id} icon={x.icon} label={x.label} hint={x.id === page ? 'Page affichée' : undefined} onPress={() => { setPage(x.id); setMenu(false); }} />
         ))}
+        <OptionLink icon="link-outline" label="Combiner avec d’autres Ling" hint={combos.length ? `${combos.length} combinaison${combos.length > 1 ? 's' : ''}` : 'Facultatif'} onPress={() => { setMenu(false); router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never); }} />
         <OptionLink icon="create-outline" label="Modifier le paramétrage" onPress={() => { setMenu(false); router.push(settingsRoute(task) as never); }} />
       </OptionsSheet>
     </View>
@@ -216,16 +217,6 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
       </View></Enter>
       <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
       <Card title="Évolution · réel et attendu"><Curve task={task} dayTotals={dayTotals} scale={scale} /></Card>
-      <View style={styles.sec}><Text style={styles.h3}>Combinaisons</Text>
-        <Press accessibilityRole="button" onPress={() => router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never)}><Text style={styles.link}>+ Ajouter</Text></Press></View>
-      <View style={[styles.card, { paddingVertical: 4 }]}>
-        {combos.length === 0 ? <Text style={[styles.muted, { paddingVertical: 14 }]}>Ce Ling n’est dans aucune combinaison.</Text> : combos.map((c) => (
-          <Press key={c.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/CombinationWindowScreen', params: { combinationId: c.id } } as never)} style={styles.line}>
-            <View style={{ flex: 1, minWidth: 0 }}><Text style={styles.strong}>{c.name}</Text><Text style={styles.muted}>{c.count} Ling</Text></View>
-            <Ionicons name="chevron-forward" size={16} color={p.textMuted} />
-          </Press>
-        ))}
-      </View>
       <View style={styles.sec}><Text style={styles.h3}>Dernières exécutions</Text>
         {sorted.length > 5 ? <Press onPress={() => go('history')}><Text style={styles.link}>Voir tout ({sorted.length})</Text></Press> : null}</View>
       <View style={[styles.card, { paddingVertical: 4 }]}>
@@ -384,16 +375,6 @@ function ChronoDashboardPage({ task, rows, go, combos }: { task: Task; rows: Exe
         <Tile label="Session moyenne" value={fmtMin(st.avgSessionMin)} sub="par session" ok />
         <Tile label="Plus longue" value={fmtMin(st.longestMin)} sub="une session" ok />
         <Tile label="Créneau habituel" value={st.slot ?? '—'} sub="début des sessions" ok />
-      </View>
-      <View style={styles.sec}><Text style={styles.h3}>Combinaisons</Text>
-        <Press accessibilityRole="button" onPress={() => router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never)}><Text style={styles.link}>+ Ajouter</Text></Press></View>
-      <View style={[styles.card, { paddingVertical: 4 }]}>
-        {combos.length === 0 ? <Text style={[styles.muted, { paddingVertical: 14 }]}>Ce Ling n’est dans aucune combinaison.</Text> : combos.map((c) => (
-          <Press key={c.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/CombinationWindowScreen', params: { combinationId: c.id } } as never)} style={styles.line}>
-            <View style={{ flex: 1, minWidth: 0 }}><Text style={styles.strong}>{c.name}</Text><Text style={styles.muted}>{c.count} Ling</Text></View>
-            <Ionicons name="chevron-forward" size={16} color={p.textMuted} />
-          </Press>
-        ))}
       </View>
       <View style={styles.sec}><Text style={styles.h3}>Dernières exécutions</Text>
         {sorted.length > 5 ? <Press onPress={() => go('history')}><Text style={styles.link}>Voir tout ({sorted.length})</Text></Press> : null}</View>

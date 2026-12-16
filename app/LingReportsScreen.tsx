@@ -26,7 +26,7 @@ import {
   type Task,
 } from '@/utils/types';
 
-function valueLabel(execution: Execution) {
+function valueLabel(execution: Execution, listTotal = 0) {
   if (execution.trackingType === 'chronometer' || execution.trackingType === 'chronocompta') {
     return fmtMin((execution.durationSeconds ?? 0) / 60);
   }
@@ -38,8 +38,9 @@ function valueLabel(execution: Execution) {
     if (execution.relapseEvent === 'near_miss') return 'Failli';
     return 'Continue';
   }
-  if (execution.trackingType === 'pointage' && execution.pointedTotal) {
-    return `${Math.min(execution.pointedTotal, execution.pointedCount ?? 0)}/${execution.pointedTotal}`;
+  if (execution.trackingType === 'pointage') {
+    const total = execution.pointedTotal || listTotal;
+    if (total) return `${Math.min(total, execution.pointedCount ?? execution.pointageCheckedItems?.length ?? 0)}/${total}`;
   }
   return `${Math.round(getExecutionEffectiveValue(execution) * 100) / 100}`;
 }
@@ -211,7 +212,7 @@ export default function LingReportsScreen() {
                 })}
               </View>
               <View style={styles.valueBox}>
-                <Text style={styles.value}>{valueLabel(execution)}</Text>
+                <Text style={styles.value}>{valueLabel(execution, (task?.valueConfig.pointageItems ?? []).filter((l) => !l.startsWith('§ ')).length)}</Text>
                 {isChrono && chronoObjective > 0 ? (() => {
                   const day = chronoDay.get(execution.date)?.min ?? 0;
                   return day >= chronoObjective
@@ -219,7 +220,7 @@ export default function LingReportsScreen() {
                     : <Text style={[styles.valueUnit, { color: activePalette.warning, fontWeight: '800' }]}>{fmtSignedMin(day - chronoObjective)}</Text>;
                 })() : (
                   <Text style={styles.valueUnit}>
-                    {task ? getTrackingTypeLabel(task.trackingType) : ''}
+                    {task?.trackingType === 'pointage' ? 'cochés' : task ? getTrackingTypeLabel(task.trackingType) : ''}
                   </Text>
                 )}
               </View>
