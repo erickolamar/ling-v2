@@ -15,6 +15,7 @@ import type { ProgramSessionV2 } from '@/utils/reformV2';
 import { buildFocusSummary, focusPeriodRange, type FocusPeriod, type FocusPoint, type FocusSummary, type FocusValue } from '@/utils/trackingFocus';
 import type { Execution, Task } from '@/utils/types';
 import { selectPointageRevision } from '@/utils/pointageOccurrence';
+import { fmtMin, fmtSignedMin } from '@/utils/chronoStats';
 
 type Props = {
   task: Task;
@@ -88,10 +89,12 @@ export function LingFocusOverview({ task, executions, sessions, report, reportSe
         <AnimatedResult value={main.value ?? ''} style={styles.heroValue} onEntry />
         <Text style={styles.heroContext}>{isReport ? main.explanation : task.title}</Text>
       </Pressable>
-      <View style={styles.pair}>
-        <ValueButton metric={isReport ? data.result : data.target} onPress={() => open(isReport ? data.result : data.target)} />
-        <ValueButton metric={data.rhythm} onPress={() => open(data.rhythm)} />
-      </View>
+      {isReport && task.trackingType === 'chronometer' ? <ChronoReportBlock task={task} executions={executions} day={day} /> : (
+        <View style={styles.pair}>
+          <ValueButton metric={isReport ? data.result : data.target} onPress={() => open(isReport ? data.result : data.target)} />
+          <ValueButton metric={data.rhythm} onPress={() => open(data.rhythm)} />
+        </View>
+      )}
       {data.progress != null && !isReport ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Expliquer la progression" onPress={() => open(data.target)} style={styles.trackControl}>
           <View style={styles.track}><View style={[styles.fill, { width: `${data.progress}%` }]} /></View>
@@ -330,6 +333,54 @@ export function LingFocusExecutionReport({ task, report: latestReport, execution
           <FocusButton primary label={busy ? 'Enregistrement…' : 'Enregistrer la justification'} disabled={busy || !reason.trim()} onPress={() => void writeReason()} />
         </> : null}
       </FocusDetails>
+    </View>
+  );
+}
+
+/** Rapport Chrono : même contenu que le rapport d'envoi (objectif, écart, cumulé, sessions avec horaires, pauses). */
+function ChronoReportBlock({ task, executions, day }: { task: Task; executions: readonly Execution[]; day: string }) {
+  const read = (e: Execution) => (e.durationSeconds ?? e.value ?? 0) / 60;
+  const chrono = executions.filter((e) => e.trackingType === 'chronometer' && e.status !== 'pending');
+  const dayRows = chrono.filter((e) => e.date === day).sort((a, b) => (a.actualStartAt ?? a.createdAt ?? '').localeCompare(b.actualStartAt ?? b.createdAt ?? ''));
+  const dayMin = dayRows.reduce((n, e) => n + read(e), 0);
+  const cumulMin = chrono.filter((e) => e.date <= day).reduce((n, e) => n + read(e), 0);
+  const pauseMin = dayRows.reduce((n, e) => n + (e.pauseSeconds ?? 0), 0) / 60;
+  const objective = Math.max(0, (task.targetValue ?? 0) / 60);
+  const reached = objective > 0 && dayMin >= objective;
+  const gap = dayMin - objective;
+  const hm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—');
+  const Tile = ({ label, value, warn, ok }: { label: string; value: string; warn?: boolean; ok?: boolean }) => (
+    <View style={styles.tile}><Text style={styles.secondary}>{label}</Text><Text style={[styles.tileValue, warn && { color: p.warning }, ok && { color: p.success }]}>{value}</Text></View>
+  );
+  return (
+    <View style={styles.highlights}>
+      {objective > 0 ? (
+        <Text style={{ alignSelf: 'flex-start', backgroundColor: reached ? p.successContainer : p.warningContainer, color: reached ? p.success : p.warning, borderRadius: 999, fontSize: 13, fontWeight: '800', overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 4 }}>
+          {reached ? `Objectif atteint · ${Math.round((dayMin / objective) * 100)} %` : `${Math.round((dayMin / objective) * 100)} % de l’objectif`}
+        </Text>
+      ) : null}
+      <View style={styles.pair}>
+        <Tile label="Objectif du jour" value={objective > 0 ? fmtMin(objective) : '—'} />
+        <Tile label="Écart" value={objective > 0 ? fmtSignedMin(gap) : '—'} warn={objective > 0 && gap < 0} ok={objective > 0 && gap >= 0} />
+      </View>
+      <View style={styles.pair}>
+        <Tile label="Temps actif cumulé" value={fmtMin(cumulMin)} />
+        <Tile label="Sessions" value={String(dayRows.length)} />
+      </View>
+      {dayRows.length ? (
+        <View style={styles.note}>
+          {dayRows.map((e, i) => (
+            <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.text}>{i + 1}) Session {i + 1}</Text>
+                <Text style={styles.secondary}>{hm(e.actualStartAt)} → {hm(e.actualEndAt)}</Text>
+              </View>
+              <Text style={styles.tileValue}>{fmtMin(read(e))}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <Text style={styles.secondary}>Durée effective : {pauseMin >= 1 ? `les pauses (${fmtMin(pauseMin)}) ne sont pas comptées.` : 'les pauses ne sont pas comptées.'}</Text>
     </View>
   );
 }

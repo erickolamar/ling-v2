@@ -27,6 +27,7 @@ import {
   addRule, describeRule, findOverlaps, moveRule, resolveDay, validateRule,
   type RuleLogEntry, type ScheduleRule,
 } from '@/utils/scheduleRules';
+import { chronoStats, fmtMin, fmtSignedMin } from '@/utils/chronoStats';
 import { getElapsedRhythmTarget, getExecutionEffectiveValue, getTrackingTypeLabel, type Combination, type Execution, type Task } from '@/utils/types';
 
 const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -93,7 +94,7 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
           </ScrollView>
         ) : null}
         {page === 'dashboard' && tab !== 'self' && combos.some((c) => c.id === tab) ? <CombinationPanel combinationId={tab} /> : null}
-        {page === 'dashboard' && (tab === 'self' || !combos.some((c) => c.id === tab)) ? <DashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : null}
+        {page === 'dashboard' && (tab === 'self' || !combos.some((c) => c.id === tab)) ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
         {page === 'history' ? <HistoryPage task={task} rows={rows} /> : null}
         {page === 'calendar' ? <CalendarPage task={task} rows={rows} /> : null}
         {page === 'reports' ? <ReportsPage task={task} rows={rows} /> : null}
@@ -249,6 +250,99 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
           <Tile label="Projection" value={projection == null ? '—' : fmt(projection)} sub={target > 0 ? `sur ${fmt(target)}` : 'sans objectif'} ok={projection != null && projection >= target} />
         </View>
       </> : null}
+    </>
+  );
+}
+
+/* ── Tableau de bord du Chrono : objectif PAR JOUR, durées lisibles ── */
+function ChronoDashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution[]; go: (p: LingPage) => void; combos: { id: string; name: string; count: number }[] }) {
+  const router = useRouter();
+  const now = new Date();
+  const today = todayKey();
+  const done = rows.filter(isDone);
+  const st = useMemo(() => chronoStats({
+    objectiveSeconds: task.targetValue || 0,
+    startDate: task.startDate,
+    endDate: task.endDate,
+    today,
+    secondsOfDay: now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds(),
+    execs: done.map((e) => ({ date: e.date, seconds: e.durationSeconds ?? getExecutionEffectiveValue(e), startIso: e.actualStartAt ?? e.createdAt })),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [done, task.targetValue, task.startDate, task.endDate, today]);
+  const sorted = useMemo(() => done.slice().sort((a, b) => `${b.date}${b.createdAt ?? ''}`.localeCompare(`${a.date}${a.createdAt ?? ''}`)), [done]);
+  const hasObj = st.objectiveMin > 0;
+  const pct = hasObj ? Math.min(100, Math.round((st.doneTodayMin / st.objectiveMin) * 100)) : 0;
+  const late = hasObj && st.gapDayMin < 0 && st.doneTodayMin < st.objectiveMin;
+  const advice = {
+    tone: st.gapGlobalMin >= 0 ? ('win' as const) : ('push' as const),
+    title: !hasObj ? 'Fixez un objectif par jour pour suivre votre rythme' : st.gapGlobalMin >= 0 ? 'Vous êtes dans le rythme' : `Encore ${fmtMin(Math.abs(st.gapGlobalMin))} pour revenir dans le rythme`,
+    body: st.gapGlobalMin >= 0 ? 'Gardez la régularité : un petit pas chaque jour suffit.' : 'Un effort aujourd’hui suffit à réduire l’écart. Ling vous accompagne.',
+    actionLabel: actionLabel(task),
+    action: 'create' as never,
+  };
+  const maxBar = Math.max(1, st.objectiveMin, ...st.last12.map((d) => d.min)) * 1.05;
+  const reachedOf = (e: Execution) => hasObj && (st.dayTotalsMin.get(e.date) ?? 0) >= st.objectiveMin;
+  return (
+    <>
+      <Enter><View style={[styles.card, styles.hero]}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.k}>Aujourd’hui</Text>
+          <Text style={styles.big}>{fmtMin(st.doneTodayMin)}{hasObj ? <Text style={styles.bigSub}> / {fmtMin(st.objectiveMin)}</Text> : null}</Text>
+          {hasObj ? <Text style={styles.k}>Attendu à cette heure : {fmtMin(st.expectedTodayMin)}</Text> : null}
+        </View>
+        {hasObj ? <Ring value={pct} size={84} /> : null}
+      </View></Enter>
+      <Enter index={1}><View style={styles.tiles}>
+        <Tile label="Rythme du jour" value={hasObj ? fmtSignedMin(st.gapDayMin) : '—'} sub={!hasObj ? 'Aucun objectif' : late ? 'En retard' : 'Au rythme'} ok={!late} />
+        <Tile label="Rythme global" value={st.rhythmGlobalPct == null ? '—' : `${st.rhythmGlobalPct} %`} sub={st.rhythmGlobalPct == null ? 'Aucun attendu' : `${fmtMin(st.totalMin)} sur ${fmtMin(st.expectedGlobalMin)}`} ok={st.gapGlobalMin >= 0} />
+        <Tile label="Série" value={`${st.streak} j`} sub={st.streak > 0 ? 'objectif atteint' : 'à relancer'} ok={st.streak > 0} />
+      </View></Enter>
+      <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
+      <Card title={`Temps par jour${hasObj ? ` · objectif ${fmtMin(st.objectiveMin)}` : ''}`}>
+        <View style={[styles.bars, { height: 92 }]} accessibilityLabel={`Temps par jour, ${task.title}`}>
+          {hasObj ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: (st.objectiveMin / maxBar) * 92, borderTopColor: p.danger, borderTopWidth: 2, borderStyle: 'dashed', opacity: 0.6 }} /> : null}
+          {st.last12.map((d, i) => (
+            <View key={d.date} style={[styles.bar, { height: Math.max(3, (d.min / maxBar) * 92), backgroundColor: i === 11 ? p.primary : d.reached ? p.primary : p.surfaceSecondary, opacity: i === 11 ? 1 : d.reached ? 0.5 : 1 }]} />
+          ))}
+        </View>
+        <View style={styles.sec}><Text style={styles.muted}>12 derniers jours</Text><Text style={styles.muted}>barres dorées : objectif atteint</Text></View>
+      </Card>
+      <View style={styles.sec}><Text style={styles.h3}>Vos sessions</Text></View>
+      <View style={styles.tiles}>
+        <Tile label="Session moyenne" value={fmtMin(st.avgSessionMin)} sub="par session" ok />
+        <Tile label="Plus longue" value={fmtMin(st.longestMin)} sub="une session" ok />
+        <Tile label="Créneau habituel" value={st.slot ?? '—'} sub="début des sessions" ok />
+      </View>
+      <View style={styles.sec}><Text style={styles.h3}>Combinaisons</Text>
+        <Press accessibilityRole="button" onPress={() => router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never)}><Text style={styles.link}>+ Ajouter</Text></Press></View>
+      <View style={[styles.card, { paddingVertical: 4 }]}>
+        {combos.length === 0 ? <Text style={[styles.muted, { paddingVertical: 14 }]}>Ce Ling n’est dans aucune combinaison.</Text> : combos.map((c) => (
+          <Press key={c.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/CombinationWindowScreen', params: { combinationId: c.id } } as never)} style={styles.line}>
+            <View style={{ flex: 1, minWidth: 0 }}><Text style={styles.strong}>{c.name}</Text><Text style={styles.muted}>{c.count} Ling</Text></View>
+            <Ionicons name="chevron-forward" size={16} color={p.textMuted} />
+          </Press>
+        ))}
+      </View>
+      <View style={styles.sec}><Text style={styles.h3}>Dernières exécutions</Text>
+        {sorted.length > 5 ? <Press onPress={() => go('history')}><Text style={styles.link}>Voir tout ({sorted.length})</Text></Press> : null}</View>
+      <View style={[styles.card, { paddingVertical: 4 }]}>
+        {sorted.length === 0 ? <Text style={[styles.muted, { paddingVertical: 14 }]}>Aucune exécution pour le moment.</Text> : sorted.slice(0, 5).map((e) => (
+          <Press key={e.id} onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} style={styles.line}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.strong}>{formatHumanDate(e.date)}{e.createdAt ? ` · ${hhmm(e.createdAt)}` : ''}</Text>
+              {e.note ? <Text numberOfLines={1} style={styles.muted}>{e.note}</Text> : null}
+            </View>
+            <Text style={styles.strong}>{fmtMin(valueOf(task, e))}</Text>
+            <Pill label={e.reportStatus !== 'sent' ? 'À envoyer' : reachedOf(e) ? 'Atteint' : 'Envoyé'} tone={e.reportStatus !== 'sent' ? 'warn' : 'ok'} />
+          </Press>
+        ))}
+      </View>
+      <View style={styles.sec}><Text style={styles.h3}>Pour aller plus loin</Text></View>
+      <View style={styles.tiles}>
+        <Tile label="Moyenne / jour" value={fmtMin(st.avgDayMin)} sub="depuis le début" ok />
+        <Tile label="Meilleur jour" value={fmtMin(st.bestDayMin)} sub="un jour" ok />
+        <Tile label="Projection" value={st.projectionMin == null ? '—' : fmtMin(st.projectionMin)} sub={hasObj ? `sur ${fmtMin(st.totalObjectiveMin)}` : 'sans objectif'} ok={st.projectionMin != null && st.projectionMin >= st.totalObjectiveMin} />
+      </View>
     </>
   );
 }

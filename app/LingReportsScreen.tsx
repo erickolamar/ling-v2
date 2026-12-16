@@ -18,6 +18,7 @@ import {
 import { subscribeTaskChangeLog, type TaskChange } from '@/services/taskChangeLogService';
 import { activePalette } from '@/utils/activePalette';
 import { formatHumanDate } from '@/utils/date';
+import { fmtMin, fmtSignedMin } from '@/utils/chronoStats';
 import {
   getExecutionEffectiveValue,
   getTrackingTypeLabel,
@@ -27,7 +28,7 @@ import {
 
 function valueLabel(execution: Execution) {
   if (execution.trackingType === 'chronometer' || execution.trackingType === 'chronocompta') {
-    return `${Math.round((execution.durationSeconds ?? 0) / 60)} min`;
+    return fmtMin((execution.durationSeconds ?? 0) / 60);
   }
   if (execution.trackingType === 'execution') {
     return execution.status === 'done' ? 'Fait' : 'Non fait';
@@ -80,6 +81,19 @@ export default function LingReportsScreen() {
     [executions],
   );
 
+  const isChrono = task?.trackingType === 'chronometer';
+  const chronoObjective = isChrono ? Math.max(0, (task?.targetValue ?? 0) / 60) : 0;
+  const chronoDay = useMemo(() => {
+    const map = new Map<string, { min: number; count: number }>();
+    if (!isChrono) return map;
+    executions.filter((e) => e.trackingType === 'chronometer' && e.status !== 'pending').forEach((e) => {
+      const cur = map.get(e.date) ?? { min: 0, count: 0 };
+      map.set(e.date, { min: cur.min + (e.durationSeconds ?? e.value ?? 0) / 60, count: cur.count + 1 });
+    });
+    return map;
+  }, [executions, isChrono]);
+  const reachedDays = useMemo(() => (chronoObjective > 0 ? Array.from(chronoDay.values()).filter((d) => d.min >= chronoObjective).length : 0), [chronoDay, chronoObjective]);
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -109,6 +123,7 @@ export default function LingReportsScreen() {
           <Text style={styles.heroValue}>{rows.length}</Text>
           <Text style={styles.heroLabel}>
             rapport{rows.length > 1 ? 's' : ''} envoyé{rows.length > 1 ? 's' : ''}
+            {isChrono && chronoObjective > 0 ? <Text style={{ color: activePalette.success, fontWeight: '800' }}>{` · ${reachedDays} objectif${reachedDays > 1 ? 's' : ''} atteint${reachedDays > 1 ? 's' : ''}`}</Text> : null}
           </Text>
           <Text style={styles.heroHint}>
             Chaque ligne ouvre le rapport exact de l’exécution.
@@ -175,7 +190,7 @@ export default function LingReportsScreen() {
                 <Text style={styles.rowTitle}>{formatHumanDate(execution.date)}</Text>
                 <Text style={styles.rowMeta}>
                   {execution.status === 'done'
-                    ? 'Envoyé'
+                    ? (isChrono ? `${chronoDay.get(execution.date)?.count ?? 1} session${(chronoDay.get(execution.date)?.count ?? 1) > 1 ? 's' : ''}` : 'Envoyé')
                     : execution.status === 'not_done'
                       ? 'Non fait'
                       : 'En cours'}
@@ -193,9 +208,16 @@ export default function LingReportsScreen() {
               </View>
               <View style={styles.valueBox}>
                 <Text style={styles.value}>{valueLabel(execution)}</Text>
-                <Text style={styles.valueUnit}>
-                  {task ? getTrackingTypeLabel(task.trackingType) : ''}
-                </Text>
+                {isChrono && chronoObjective > 0 ? (() => {
+                  const day = chronoDay.get(execution.date)?.min ?? 0;
+                  return day >= chronoObjective
+                    ? <Text style={[styles.valueUnit, { color: activePalette.success, fontWeight: '800' }]}>Atteint</Text>
+                    : <Text style={[styles.valueUnit, { color: activePalette.warning, fontWeight: '800' }]}>{fmtSignedMin(day - chronoObjective)}</Text>;
+                })() : (
+                  <Text style={styles.valueUnit}>
+                    {task ? getTrackingTypeLabel(task.trackingType) : ''}
+                  </Text>
+                )}
               </View>
               <Ionicons name="chevron-forward" size={15} color={activePalette.textMuted} />
             </Pressable>

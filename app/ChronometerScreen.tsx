@@ -240,6 +240,13 @@ export default function ChronometerScreen() {
         {focus ? (
           <View style={{ gap: 14 }}>
             <Text style={[styles.muted, { textAlign: 'center' }]}>Objectif du jour <Text style={styles.strong}>{formatDuration(objective)}</Text> · fait aujourd’hui <Text style={styles.strong}>{formatDuration(stat.realised)}</Text></Text>
+            {objective > 0 ? (
+              <Text style={[styles.muted, { textAlign: 'center', marginTop: -6 }]}>
+                {stat.reached
+                  ? 'Objectif atteint ✓'
+                  : <>Objectif atteint à <Text style={[styles.strong, { color: p.success }]}>{formatClockTime(new Date(now.getTime() + stat.rest * 1000).toISOString()).slice(0, 5)}</Text> si vous continuez</>}
+              </Text>
+            ) : null}
             <View style={styles.tri}>
               <Pressable accessibilityRole="button" accessibilityLabel="Suspendre" disabled={!clock.ready || saving} onPress={onToggle} style={[styles.focusBtn, { backgroundColor: p.primary, borderColor: p.primary }]}>
                 <Ionicons name="pause" size={22} color={p.primaryText} /><Text style={[styles.focusText, { color: p.primaryText }]}>Suspendre</Text>
@@ -255,8 +262,8 @@ export default function ChronometerScreen() {
         {focus ? null : <View style={styles.grid}>
           <Kpi icon="timer-outline" label="Réalisé aujourd’hui" value={formatDuration(stat.realised)} />
           <Kpi icon="hourglass-outline" label="Restant" value={formatDuration(stat.rest)} />
-          <Kpi icon="layers-outline" label="Sessions" value={String(sessions.length)} />
-          <Kpi hl icon="pulse-outline" label="Rythme" value={`${Math.round(stat.realised / 60)}/${Math.round(stat.expected / 60)} min`} warn={stat.late} />
+          <Kpi icon="layers-outline" label="Sessions" value={String(sessions.length)} sub={todays.length && todays[todays.length - 1].actualStartAt ? rangeOf(todays[todays.length - 1]) : undefined} />
+          <Kpi hl icon="pulse-outline" label="Écart au rythme" value={signedMinutes(stat.gap)} warn={stat.late} sub={`${Math.round(stat.expected / 60)} min attendues à cette heure`} />
         </View>}
 
         {focus ? null : <View style={styles.tri}>
@@ -365,12 +372,13 @@ function rangeOf(e: Execution) {
   return `${hm(e.actualStartAt)} → ${hm(e.actualEndAt)}`;
 }
 
-function Kpi({ label, value, icon, hl, warn }: { label: string; value: string; icon?: keyof typeof Ionicons.glyphMap; hl?: boolean; warn?: boolean }) {
+function Kpi({ label, value, icon, hl, warn, sub }: { label: string; value: string; icon?: keyof typeof Ionicons.glyphMap; hl?: boolean; warn?: boolean; sub?: string }) {
   return (
     <View style={[styles.kpi, hl && { borderColor: p.gold }]}>
       {icon ? <Ionicons name={icon} size={16} color={p.gold} /> : null}
       <Text style={styles.muted}>{label}</Text>
       <Text style={[styles.kpiValue, warn && { color: activePalette.warning}]}>{value}</Text>
+      {sub ? <Text style={[styles.muted, { fontSize: 11 }, warn && { color: activePalette.warning }]}>{sub}</Text> : null}
     </View>
   );
 }
