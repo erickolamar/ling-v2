@@ -24,7 +24,7 @@ export function QuickAddFab({ children, onTools, bottom = 92 }: { children: Reac
   const pins = usePinnedWindows();
   const go = (fn: () => void) => { setQuick(false); setEdit(false); fn(); };
   const actions: { icon: ComponentProps<typeof Ionicons>['name']; label: string; run: () => void }[] = [
-    { icon: 'add-circle-outline', label: 'Nouvelle Ling', run: () => router.push('/LingWizardScreen' as never) },
+    { icon: 'add-circle-outline', label: 'Nouvelle Ling', run: () => router.push('/NouvelleLing' as never) },
     { icon: 'create-outline', label: 'Saisie rapide', run: () => setOpen(true) },
     { icon: 'stopwatch-outline', label: 'Chrono', run: onTools },
     { icon: 'checkmark-circle-outline', label: 'Réalisation', run: () => router.push('/(tabs)/journee' as never) },

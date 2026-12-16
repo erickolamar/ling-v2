@@ -1,3 +1,4 @@
+import { parseRuleText, ruleFrequency, ruleLabel } from '@/utils/frequencyRules';
 import { saveEngagementPlanVersion } from '@/services/engagementPlanService';
 import { saveTask } from '@/services/tasksService';
 import { createPlanConfigFromTask, isEngagementPlanPilotType } from '@/utils/engagementPlanModel';
@@ -26,7 +27,7 @@ export const WEEKDAYS: { id: Weekday; short: string; label: string }[] = [
   { id: 'jeu', short: 'J', label: 'Jeudi' }, { id: 'ven', short: 'V', label: 'Vendredi' }, { id: 'sam', short: 'S', label: 'Samedi' },
   { id: 'dim', short: 'D', label: 'Dimanche' },
 ];
-export type Rhythm = 'daily' | 'weekdays' | 'weekly' | 'monthly';
+export type Rhythm = 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'rule';
 
 export type EngagementDraft = {
   title: string;
@@ -42,6 +43,8 @@ export type EngagementDraft = {
   chronoAuto: boolean;
   rhythm: Rhythm;
   weekdays: Weekday[];
+  /** Fréquence avancée (rhythm = 'rule'), ex. « nth:1:dim » = premier dimanche du mois. */
+  rule?: string;
   time?: string;
   sessions: number;
   startDate: string;
@@ -100,11 +103,13 @@ export const endDateOf = (startDate: string, durationDays: number) => addDays(st
 export const durationBetween = (startDate: string, endDate: string) =>
   Math.max(1, Math.floor((dateKeyToDate(endDate).getTime() - dateKeyToDate(startDate).getTime()) / DAY) + 1);
 
-export function frequencyString(d: Pick<EngagementDraft, 'rhythm' | 'weekdays'>) {
+export function frequencyString(d: Pick<EngagementDraft, 'rhythm' | 'weekdays' | 'rule'>) {
+  if (d.rhythm === 'rule' && d.rule) return ruleFrequency(d.rule);
   if (d.rhythm === 'weekdays') return d.weekdays.length ? `weekdays:${d.weekdays.join(',')}` : 'daily';
   return d.rhythm;
 }
-export function rhythmLabel(d: Pick<EngagementDraft, 'rhythm' | 'weekdays'>) {
+export function rhythmLabel(d: Pick<EngagementDraft, 'rhythm' | 'weekdays' | 'rule'>) {
+  if (d.rhythm === 'rule' && d.rule) return ruleLabel(d.rule);
   if (d.rhythm === 'daily') return 'Chaque jour';
   if (d.rhythm === 'weekly') return 'Chaque semaine';
   if (d.rhythm === 'monthly') return 'Chaque mois';
@@ -113,12 +118,12 @@ export function rhythmLabel(d: Pick<EngagementDraft, 'rhythm' | 'weekdays'>) {
 }
 
 /** Nombre d'occurrences prévues sur la période, selon rythme. */
-export function occurrencesIn(d: Pick<EngagementDraft, 'rhythm' | 'weekdays' | 'startDate' | 'durationDays'>) {
+export function occurrencesIn(d: Pick<EngagementDraft, 'rhythm' | 'weekdays' | 'rule' | 'startDate' | 'durationDays'>) {
   return Math.max(1, countPlannedOccurrences(d.startDate, endDateOf(d.startDate, d.durationDays), frequencyString(d)));
 }
 
 /** Durée minimale (en jours) pour obtenir `count` occurrences. */
-export function durationForOccurrences(d: Pick<EngagementDraft, 'rhythm' | 'weekdays' | 'startDate'>, count: number) {
+export function durationForOccurrences(d: Pick<EngagementDraft, 'rhythm' | 'weekdays' | 'rule' | 'startDate'>, count: number) {
   const target = Math.max(1, Math.round(count));
   let days = 1;
   while (days < 3650 && countPlannedOccurrences(d.startDate, endDateOf(d.startDate, days), frequencyString(d)) < target) days += 1;
@@ -138,7 +143,8 @@ export function withType(d: EngagementDraft, type: TrackingType): EngagementDraf
 
 export function draftFromParse(parse: SmartParse): EngagementDraft {
   const freqText = (parse.frequency ?? '').toLowerCase();
-  const rhythm: Rhythm = /semaine/.test(freqText) ? 'weekly' : /mois/.test(freqText) ? 'monthly' : 'daily';
+  const rule = parseRuleText(parse.raw || '');
+  const rhythm: Rhythm = rule ? 'rule' : /semaine/.test(freqText) ? 'weekly' : /mois/.test(freqText) ? 'monthly' : 'daily';
   let type = (parse.type ?? 'valeur_simple') as TrackingType;
   const hasValue = typeof parse.value === 'number' && parse.value > 0;
   // Sans quantité comprise : « fait / pas fait », jamais de quantité inventée.
@@ -151,7 +157,7 @@ export function draftFromParse(parse: SmartParse): EngagementDraft {
   let value = hasQuantity ? parse.value : undefined;
   // « Lire 300 pages pendant 30 jours » (sans rythme) : 300 est le total, pas la part de chaque jour.
   if (value && (type === 'valeur_simple' || type === 'counter') && !parse.frequency && parse.durationDays) {
-    value = round2(value / occurrencesIn({ rhythm, weekdays: [], startDate, durationDays }));
+    value = round2(value / occurrencesIn({ rhythm, weekdays: [], rule, startDate, durationDays }));
   }
   return {
     title: (parse.draftTitle || parse.raw || 'Nouvelle Ling').trim(),
@@ -165,13 +171,14 @@ export function draftFromParse(parse: SmartParse): EngagementDraft {
     chronoAuto: true,
     rhythm,
     weekdays: [],
+    rule,
     sessions: 1,
     startDate,
     durationDays,
     more: { ...DEFAULT_MORE },
     origins: {
       value: hasQuantity ? 'understood' : 'default',
-      frequency: parse.frequency ? 'understood' : 'default',
+      frequency: parse.frequency || rule ? 'understood' : 'default',
       duration: parse.durationDays ? 'understood' : 'default',
     },
   };
@@ -231,7 +238,7 @@ export function formFromDraft(d: EngagementDraft): TaskFormValues {
     startDate: d.startDate,
     endDate,
     durationDays: String(d.durationDays),
-    reportingFrequencyPreset: d.rhythm === 'weekdays' ? 'custom' : d.rhythm,
+    reportingFrequencyPreset: d.rhythm === 'weekdays' || d.rhythm === 'rule' ? 'custom' : d.rhythm,
     reportingFrequency: frequencyString(d),
     status: 'in_progress',
     valueUnit: d.unit || (d.type === 'list_calculated' ? 'FCFA' : base.valueUnit),

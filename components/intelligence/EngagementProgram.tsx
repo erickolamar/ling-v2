@@ -5,6 +5,7 @@ import { LingGlyph } from '@/components/kit/LingGlyph';
 import { Press } from '@/components/kit/Press';
 import { Box, Chips, Cta, Cta2, Field, Hint, LinkedPair, Row, SheetHeader, Seg, SwitchRow, TextBox } from '@/components/intelligence/engagementUi';
 import { activePalette as p } from '@/utils/activePalette';
+import { parseRuleText } from '@/utils/frequencyRules';
 import { addDays, formatHumanDate, todayKey } from '@/utils/date';
 import {
   ENGAGEMENT_TYPES,
@@ -185,6 +186,60 @@ export function ObjectiveView({ draft, onChange, onClose, onBack }: Common) {
   );
 }
 
+const ORDINALS = [{ id: '1', label: '1er' }, { id: '2', label: '2e' }, { id: '3', label: '3e' }, { id: '4', label: '4e' }, { id: '-1', label: 'Dernier' }] as const;
+const RULE_KINDS = [{ id: 'nth', label: 'Jour du mois' }, { id: 'last', label: 'Derniers jours' }, { id: 'dom', label: 'Le … du mois' }, { id: 'every', label: 'Un jour sur …' }] as const;
+
+/** Fréquence avancée : « premier dimanche du mois », « 3 derniers jours du mois », « le 15 de chaque mois », « un jour sur deux ». */
+function AdvancedRule({ d, edit }: { d: EngagementDraft; edit: (patch: Partial<EngagementDraft>) => void }) {
+  const [text, setText] = useState('');
+  const on = d.rhythm === 'rule' && !!d.rule;
+  const [kind, a = '1', b = 'dim'] = (d.rule ?? 'nth:1:dim').split(':');
+  const n = Number(a) || 1;
+  const setRule = (rule: string) => edit({ rhythm: 'rule', rule });
+  const bump = (delta: number, min: number, max: number) => setRule(`${kind}:${Math.min(max, Math.max(min, n + delta))}`);
+  const change = (id: string) => setRule(id === 'nth' ? 'nth:1:dim' : id === 'last' ? 'last:3' : id === 'dom' ? 'dom:15' : 'every:2');
+  const understand = (t: string) => { setText(t); const r = parseRuleText(t); if (r) setRule(r); };
+  if (!on) {
+    return (
+      <Press accessibilityRole="button" accessibilityLabel="Fréquence avancée" onPress={() => setRule('nth:1:dim')} style={styles.advLink}>
+        <LingGlyph name="rule" size={16} color={p.textSecondary} />
+        <Text style={styles.advLinkTxt}>Fréquence avancée</Text>
+        <Text style={styles.advHint}>premier dimanche du mois…</Text>
+      </Press>
+    );
+  }
+  const unitMax = kind === 'dom' ? 31 : kind === 'every' ? 30 : 15;
+  return (
+    <Box>
+      <Text style={styles.advTitle}>Fréquence avancée</Text>
+      <TextBox label="Dites-le avec vos mots" value={text} onChangeText={understand} placeholder="ex. le premier dimanche du mois" />
+      <Chips value={kind as 'nth'} onChange={change} options={RULE_KINDS as never} />
+      {kind === 'nth' ? (
+        <>
+          <Chips value={a} onChange={(id) => setRule(`nth:${id}:${b}`)} options={ORDINALS as never} />
+          <View style={styles.days}>
+            {WEEKDAYS.map((w) => (
+              <Pressable accessibilityRole="button" accessibilityLabel={w.label} accessibilityState={{ selected: b === w.id }} key={w.id} onPress={() => setRule(`nth:${a}:${w.id}`)} style={[styles.day, b === w.id && styles.dayOn]}>
+                <Text style={[styles.dayText, b === w.id && styles.dayTextOn]}>{w.short}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      ) : (
+        <View style={styles.prioRow}>
+          <Text style={styles.prioLabel}>{kind === 'last' ? 'Nombre de jours' : kind === 'dom' ? 'Jour du mois' : 'Tous les … jours'}</Text>
+          <Press accessibilityRole="button" accessibilityLabel="Moins" onPress={() => bump(-1, kind === 'every' ? 2 : 1, unitMax)} style={styles.miniBtn}><Text style={styles.stepTxt}>−</Text></Press>
+          <Text style={styles.prioVal}>{n}</Text>
+          <Press accessibilityRole="button" accessibilityLabel="Plus" onPress={() => bump(1, kind === 'every' ? 2 : 1, unitMax)} style={styles.miniBtn}><Text style={styles.stepTxt}>+</Text></Press>
+        </View>
+      )}
+      <Press accessibilityRole="button" accessibilityLabel="Retirer la fréquence avancée" onPress={() => edit({ rhythm: 'daily', rule: undefined })} style={styles.advLink}>
+        <Text style={styles.advHint}>Revenir aux rythmes simples</Text>
+      </Press>
+    </Box>
+  );
+}
+
 /** Mes jours : rythme, jours choisis, nombre d'occurrences ⇄ fin de période. */
 export function DaysView({ draft, onChange, onClose, onBack }: Common) {
   const d = draft;
@@ -211,6 +266,7 @@ export function DaysView({ draft, onChange, onClose, onBack }: Common) {
           ))}
         </View>
       ) : null}
+      <AdvancedRule d={d} edit={edit} />
       <LinkedPair
         a={{ label: 'Occurrences', display: String(occurrencesIn(d)), keyboardType: 'number-pad', onEdit: (t) => { const n = parseNum(t); if (n && n > 0) onChange({ ...d, durationDays: durationForOccurrences(d, n), origins: { ...d.origins, duration: 'edited' } }); } }}
         b={{ label: 'Fin de période', display: end, keyboardType: 'default', placeholder: 'AAAA-MM-JJ', onEdit: (t) => { if (/^\d{4}-\d{2}-\d{2}$/.test(t) && t >= d.startDate) onChange({ ...d, durationDays: Math.min(3650, durationBetween(d.startDate, t)), origins: { ...d.origins, duration: 'edited' } }); } }}
@@ -296,6 +352,10 @@ export function SessionsView({ draft, onChange, onClose, onBack }: Common) {
 }
 
 const styles = StyleSheet.create({
+  advLink: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
+  advLinkTxt: { color: p.text, fontSize: 13.5, fontWeight: '800' },
+  advHint: { color: p.textMuted, fontSize: 12, fontWeight: '600' },
+  advTitle: { color: p.text, fontSize: 14, fontWeight: '800' },
   sub: { color: p.textMuted, fontSize: 12 },
   warn: { color: p.primary, fontSize: 12, fontWeight: '800' },
   two: { flexDirection: 'row', gap: 8 },

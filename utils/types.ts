@@ -1,3 +1,4 @@
+import { countRuleOccurrences, isRuleFrequency, ruleSpec } from './frequencyRules';
 import { resolvedElapsedTarget, type RuleLogEntry, type ScheduleRule } from '@/utils/scheduleRules';
 import type { QuickDraft } from '@/utils/quickExecution';
 import { readPointageItems, type PointageRhythm, type PointageRhythmPeriod } from '@/utils/pointageChecklist';
@@ -1237,6 +1238,7 @@ export function getTaskWindowFraction(task: Task, at = new Date()) {
 }
 
 export function countPlannedOccurrences(startDate: string, endDate: string, frequency: string) {
+  if (isRuleFrequency(frequency)) return Math.max(1, countRuleOccurrences(ruleSpec(frequency), startDate, endDate));
   const start = dateKeyToDate(startDate);
   const end = dateKeyToDate(endDate);
   const diffDays = getDateRangeDurationDays(startDate, endDate);

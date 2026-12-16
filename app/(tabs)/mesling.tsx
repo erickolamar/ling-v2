@@ -333,10 +333,7 @@ export default function MesLingScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel="Calendrier" onPress={() => router.push('/LingCalendarScreen' as never)} style={styles.headerButton}>
           <Ionicons name="calendar-outline" size={20} color={dayColors.text} />
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Nouvelle Ling guidée" onPress={() => router.push('/EngagementPlanScreen' as never)} style={styles.headerButton}>
-          <Ionicons name="sparkles-outline" size={19} color={dayColors.gold} />
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Créer une Ling" onPress={() => router.push('/LingWizardScreen' as never)}
+        <Pressable accessibilityRole="button" accessibilityLabel="Créer une Ling" onPress={() => router.push('/NouvelleLing' as never)}
           style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.76 }]}>
           <Ionicons name="add" size={24} color={activePalette.primaryText}/>
         </Pressable>
@@ -423,7 +420,7 @@ export default function MesLingScreen() {
             <Text style={styles.emptyTitle}>{tasks.length === 0 ? 'Créez votre première Ling' : 'Aucune Ling trouvée'}</Text>
             <Text style={styles.emptyText}>{tasks.length === 0 ? 'Un engagement, un objectif, un rythme : en quelques instants.' : 'Modifiez votre recherche ou vos filtres.'}</Text>
             {tasks.length === 0 ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Créer ma première Ling" onPress={() => router.push('/LingWizardScreen' as never)}
+              <Pressable accessibilityRole="button" accessibilityLabel="Créer ma première Ling" onPress={() => router.push('/NouvelleLing' as never)}
                 style={{ marginTop: 8, backgroundColor: dayColors.gold, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 11 }}>
                 <Text style={{ color: dayColors.card, fontWeight: '800' }}>Créer ma première Ling</Text>
               </Pressable>

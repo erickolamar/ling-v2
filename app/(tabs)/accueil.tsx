@@ -316,7 +316,7 @@ export default function AccueilScreen() {
         </Pressable>
 
         <View style={styles.quick}>
-          {([['construct-outline', 'Outils', '/QuickToolsScreen'], ['calendar-outline', 'Calendrier', '/LingCalendarScreen'], ['albums-outline', 'Combinaisons', '/CombinationsScreen'], ['add-circle-outline', 'Nouvelle Ling', '/LingWizardScreen']] as const).map(([icon, label, href]) => (
+          {([['construct-outline', 'Outils', '/QuickToolsScreen'], ['calendar-outline', 'Calendrier', '/LingCalendarScreen'], ['albums-outline', 'Combinaisons', '/CombinationsScreen'], ['add-circle-outline', 'Nouvelle Ling', '/NouvelleLing']] as const).map(([icon, label, href]) => (
             <Pressable key={label} accessibilityRole="button" onPress={() => router.push(href as never)} style={styles.quickBtn}>
               <Ionicons name={icon} size={22} color={p.primary} /><Text style={styles.quickText}>{label}</Text>
             </Pressable>

@@ -1,3 +1,4 @@
+import { isRuleFrequency, ruleMatches, ruleSpec } from './frequencyRules';
 import { latestPointageInPeriod, pointagePeriodStart } from './pointageOccurrence';
 import { dateKeyToDate, todayKey } from "@/utils/date";
 import {
@@ -112,6 +113,7 @@ function baseTaskPlannedOnDate(task:Task,dateKey:string) {
     const targetDay = Math.min(start.getDate(), lastDay);
     return date.getDate() === targetDay;
   }
+  if (isRuleFrequency(frequency)) return ruleMatches(ruleSpec(frequency), dateKey, task.startDate);
   if (frequency.startsWith('month:')) return pointagePeriodStart(frequency, task.startDate, dateKey, true) === dateKey;
   if (frequency === "yearly") {
     return date.getMonth() === start.getMonth() && date.getDate() === start.getDate();

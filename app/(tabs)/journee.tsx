@@ -1,4 +1,5 @@
 import { useIsFocused } from '@react-navigation/native';
+import { isRuleFrequency, ruleLabel, ruleSpec } from "@/utils/frequencyRules";
 import { DayCompactHeader } from "@/components/day/DayCompactHeader";
 import { DayActionRow, type DayActionData } from "@/components/day/DayActionRow";
 import { PinButton } from "@/components/PinButton";
@@ -424,7 +425,9 @@ export default function JourneeScreen() {
                     ? "En semaine"
                     : frequency.startsWith("weekdays:")
                       ? "Jours choisis"
-                      : "Personnalisé";
+                      : isRuleFrequency(frequency)
+                        ? ruleLabel(ruleSpec(frequency))
+                        : "Personnalisé";
       let rhythmLabel = "";
       if (target > 1 && globalExpected > 0) {
         rhythmLabel = `Rythme ${formatCompactCount(globalRealized)}/${formatCompactCount(globalExpected)}`;
@@ -870,7 +873,7 @@ export default function JourneeScreen() {
       return (
         <View style={styles.emptyStateWrap}>
           <EmptyState title="Rien de prévu aujourd’hui" description="Retrouvez vos suivis ou créez une Ling pour commencer." />
-          <FocusButton primary label="Créer une Ling" onPress={() => router.push('/LingWizardScreen')} />
+          <FocusButton primary label="Créer une Ling" onPress={() => router.push('/NouvelleLing' as never)} />
           <FocusButton label="Voir mes Ling" onPress={() => router.push('/(tabs)/mesling')} />
           <FocusButton label="Voir les bilans" onPress={openTodayReport} />
         </View>

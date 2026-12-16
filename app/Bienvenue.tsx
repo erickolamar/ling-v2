@@ -432,7 +432,7 @@ export default function Bienvenue() {
     AsyncStorage.getItem(PALETTE_KEY).then((v) => { if (v === 'clarte') setVariant('clarte'); }).catch(() => {});
   }, []);
 
-  const finish = useCallback(async (target: '/(tabs)/journee' | '/LingWizardScreen') => {
+  const finish = useCallback(async (target: '/(tabs)/journee' | '/NouvelleLing') => {
     try { await AsyncStorage.setItem(ONBOARDING_KEY + ':' + (user?.uid ?? ''), 'done'); } catch { /* ignore */ }
     router.replace(target as never);
     // Le thème choisi dès l'accueil devient celui de l'application (rechargement sur le web).
@@ -453,7 +453,7 @@ export default function Bienvenue() {
   const create = () => {
     haptic('success');
     setShot((n) => n + 1);
-    setTimeout(() => void finish('/LingWizardScreen'), 900);
+    setTimeout(() => void finish('/NouvelleLing'), 900);
   };
   const shift = (i: number) => scrollX.interpolate({ inputRange: [(i - 1) * pageWidth, i * pageWidth, (i + 1) * pageWidth], outputRange: [-36, 0, 36], extrapolate: 'clamp' });
   const progress = scrollX.interpolate({ inputRange: [0, pageWidth * 2], outputRange: ['33.33%', '100%'], extrapolate: 'clamp' });

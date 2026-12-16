@@ -1,4 +1,5 @@
 import { areCashierItemsEqual, buildCashierDraftDelta, buildCashierActionHistory, buildCashierReportLines, buildExecutionNoteWithReportLines } from '@/utils/cashierMovements';
+import { isRuleFrequency, ruleLabel, ruleSpec } from "@/utils/frequencyRules";
 import { realizedPointageLines, valuedPointageMetrics, valuedPointageLineValue } from '@/utils/pointageExecution';
 import { pointagePeriodStart } from '@/utils/pointageOccurrence';
 import { SequentialCountingInput } from '@/components/SequentialCountingInput';
@@ -9625,6 +9626,7 @@ function getRepeatLabel(frequency: string) {
     return "Repeter les jours de semaine";
   if (frequency === "yearly") return "Repeter tous les ans";
   if (frequency.startsWith("duration:")) return "Ponctuelle";
+  if (isRuleFrequency(frequency)) return "Repeter selon une regle";
   if (frequency.startsWith("custom:")) return "Repeter personnalise";
   return "Repeter";
 }
@@ -9641,6 +9643,7 @@ function getRepeatValue(frequency: string) {
   if (frequency === "yearly") return "Tous les ans";
   if (frequency.startsWith("duration:")) return "Ponctuelle";
   if (frequency.startsWith("custom:")) return "Personnalise";
+  if (isRuleFrequency(frequency)) return ruleLabel(ruleSpec(frequency));
   return frequency || "Aucun";
 }
 
