@@ -16,7 +16,7 @@ const BAD = '#C23B4E';
 const DAYS = 30;
 
 /** « Ma discipline » : niveau, courbe sur 30 jours avec les périodes de baisse, progression par semaine, analyses. */
-export function DisciplineCard({ width }: { width: number }) {
+export function DisciplineCard({ width, simple = false }: { width: number; simple?: boolean }) {
   const { user } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [executions, setExecutions] = useState<Execution[]>([]);
@@ -48,10 +48,10 @@ export function DisciplineCard({ width }: { width: number }) {
   return (
     <View style={s.card}>
       <View style={s.head}>
-        <Text style={s.title}>Ma discipline</Text>
+        <Text style={s.title}>{simple ? 'Ma parole' : 'Ma discipline'}</Text>
         <View style={s.badge}><Text style={s.badgeText}>{sum.level.label}</Text></View>
       </View>
-      <Text style={s.big}>{sum.average == null ? '—' : `${sum.average} %`}<Text style={s.bigSub}>  de rythme sur 30 jours</Text></Text>
+      {simple ? <Text style={s.say}>{sum.streak > 0 ? `Vous tenez parole : ${sum.streak} jour${sum.streak > 1 ? 's' : ''} de suite.` : 'Un jour après l’autre, vous tenez parole.'}</Text> : <Text style={s.big}>{sum.average == null ? '—' : `${sum.average} %`}<Text style={s.bigSub}>  de rythme sur 30 jours</Text></Text>}
       <View style={s.ladder}>
         {DISCIPLINE_LEVELS.map((level, i) => (
           <View key={level.id} style={s.step}>
@@ -60,6 +60,7 @@ export function DisciplineCard({ width }: { width: number }) {
           </View>
         ))}
       </View>
+      {simple ? null : <>
       {sum.next ? <Text style={s.hint}>Encore {sum.toNext} points pour devenir « {sum.next.label} ».</Text> : <Text style={s.hint}>Niveau maximal atteint. Gardez le rythme.</Text>}
 
       <Svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`}>
@@ -91,6 +92,7 @@ export function DisciplineCard({ width }: { width: number }) {
       {sum.worst && sum.worst.day !== sum.best?.day ? <Text style={s.line}>Le plus fragile : <Text style={s.strong}>{sum.worst.day}</Text> ({sum.worst.value} %).</Text> : null}
       <Text style={s.line}>{sum.streak > 0 ? `${sum.streak} jour${sum.streak > 1 ? 's' : ''} de suite au-dessus de 80 %.` : 'Pas de série en cours au-dessus de 80 %.'}</Text>
       {sum.declines.length ? <Text style={s.line}>{sum.declines.length} période{sum.declines.length > 1 ? 's' : ''} de baisse sur 30 jours (2 jours ou plus sous 50 %).</Text> : null}
+      </>}
     </View>
   );
 }
@@ -107,6 +109,7 @@ const s = StyleSheet.create({
   step: { flex: 1, gap: 4 },
   bar: { height: 6, borderRadius: 3, backgroundColor: p.surfaceSecondary },
   stepText: { color: p.textMuted, fontSize: 10.5, fontWeight: '600', textAlign: 'center' },
+  say: { color: p.text, fontSize: 16, fontWeight: '800' },
   hint: { color: p.textSecondary, fontSize: 12.5, marginBottom: 6 },
   axis: { flexDirection: 'row', justifyContent: 'space-between' },
   axisText: { color: p.textMuted, fontSize: 10.5 },

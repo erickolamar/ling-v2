@@ -21,6 +21,7 @@ export const TRACKING_LEVELS: { id: TrackingLevel; label: string; hint: string }
 
 export const DEFAULT_TRACKING_LEVEL: TrackingLevel = 'equilibre';
 const KEY = 'ling.trackingLevel.v1';
+export const LEVEL_CHOSEN_KEY = 'ling.trackingLevelChosen.v1';
 
 let current: TrackingLevel = DEFAULT_TRACKING_LEVEL;
 let loaded = false;

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { SimpleBilan } from '@/components/day/SimpleBilan';
+import { useTrackingLevel } from '@/utils/trackingLevel';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -39,6 +41,7 @@ const AVATAR_COLORS = ['#205CFF', '#0E9F6E', '#F59E0B', '#7C3AED', '#EF4444', '#
 
 export default function ExecutionsScreen() {
   const router = useRouter();
+  const { level: displayLevel } = useTrackingLevel();
   const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState<LingReportItem[]>([]);
   const [openedRefreshKey, setOpenedRefreshKey] = useState(0);
@@ -192,6 +195,7 @@ export default function ExecutionsScreen() {
           </View>
         </View>
 
+        {displayLevel === 'simple' ? <SimpleBilan /> : null}
         <View style={styles.filterRow}>
           {([['all', 'Tout'], ['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois']] as const).map(([id, label]) => (
             <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: period === id }} onPress={() => setPeriod(id)}
@@ -204,7 +208,7 @@ export default function ExecutionsScreen() {
             <Text style={[styles.filterChipText, reportFilter === 'unread' && styles.filterChipTextActive]}>Non lus {unreadCount}</Text>
           </Pressable>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.typeRow} style={{ flexGrow: 0, marginBottom: 12 }}>
+        {displayLevel === 'simple' ? null : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.typeRow} style={{ flexGrow: 0, marginBottom: 12 }}>
           {needsActionCount || reportFilter === 'action' ? (
             <Pressable accessibilityRole="button" onPress={() => setReportFilter(reportFilter === 'action' ? 'all' : 'action')}
               style={[styles.typeChip, reportFilter === 'action' && styles.filterChipActive]}>
@@ -224,7 +228,7 @@ export default function ExecutionsScreen() {
               <Text style={[styles.filterChipText, typeFilter === type && styles.filterChipTextActive]}>{typeFilter === type ? `${getTrackingTypeLabel(type)} ${count}` : count}</Text>
             </Pressable>
           ))}
-        </ScrollView>
+        </ScrollView>}
 
         <View style={styles.searchRow}>
           <Ionicons name="search-outline" size={18} color={activePalette.textMuted}/>

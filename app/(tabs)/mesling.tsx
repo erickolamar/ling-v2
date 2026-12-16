@@ -47,6 +47,10 @@ import { getLingIcon } from '@/utils/lingIcons';
 import { SmartInput } from '@/components/intelligence/SmartInput';
 import { PinButton } from '@/components/PinButton';
 import { QuickAddFab } from '@/components/QuickAddFab';
+import { SimpleLing } from '@/components/day/SimpleLing';
+import { useTrackingLevel } from '@/utils/trackingLevel';
+import { weekMarks } from '@/utils/simpleWeek';
+import { todayKey as todayKeyForWeek } from '@/utils/date';
 import { AlertsSheet, type AlertItem } from '@/components/AlertsSheet';
 import { rhythmBadge, urgencyOf } from '@/components/LingWidget';
 import { buildFocusSummary } from '@/utils/trackingFocus';
@@ -115,6 +119,7 @@ function compact(value: number) {
 }
 
 export default function MesLingScreen() {
+  const { level: displayLevel } = useTrackingLevel();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width: winW } = useWindowDimensions();
@@ -427,7 +432,11 @@ export default function MesLingScreen() {
             ) : null}
           </View>
         ) : (
-          viewMode === 'list' ? (
+          displayLevel === 'simple' ? (
+            <View style={{ gap: 10 }}>{visibleTasks.map((task) => (
+              <SimpleLing key={task.id} task={task} marks={weekMarks([task], executionsByTask.get(task.id) ?? [], todayKeyForWeek(), new Date())} onPress={() => openSummary(task)} />
+            ))}</View>
+          ) : viewMode === 'list' ? (
             <View style={{ gap: 8 }}>{visibleTasks.map((task) => (
               <LingWidget key={task.id} layout="row" isNew={isNewLing(task)} task={task} rows={executionsByTask.get(task.id) ?? []} status={statusFor(task).label} onPress={() => openSummary(task)} />
             ))}</View>

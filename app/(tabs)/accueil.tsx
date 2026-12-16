@@ -14,6 +14,9 @@ import { QuickAddFab } from '@/components/QuickAddFab';
 import { QuickSmartInput } from '@/components/intelligence/QuickSmartInput';
 import { OptionLink, OptionsSheet } from '@/components/kit/OptionsSheet';
 import { Ring } from '@/components/kit/Ring';
+import { SimpleHome } from '@/components/day/SimpleHome';
+import { useTrackingLevel } from '@/utils/trackingLevel';
+import { weekMarks } from '@/utils/simpleWeek';
 import { useAuth } from '@/providers/AuthProvider';
 import { isReportOpened, subscribeLingReports, subscribeOpenedReports, type LingReportItem } from '@/services/reportsInboxService';
 import { subscribeAllExecutions, subscribeTasks, subscribeTasksForDate } from '@/services/tasksService';
@@ -38,6 +41,7 @@ const clock = (d: Date) => `${String(d.getHours()).padStart(2, '0')}h${String(d.
 export default function AccueilScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { level: displayLevel } = useTrackingLevel();
   const { width } = useWindowDimensions();
   const { user, loading: authLoading } = useAuth();
   const [now, setNow] = useState(() => new Date());
@@ -158,6 +162,8 @@ export default function AccueilScreen() {
   const goalY = ch - 8 - (GOAL / 100) * (ch - 20);
 
   const goTo = (c: (typeof classified)[number]) => router.push(executionRoute(c.task, { openExecution: true }) as never);
+  const simple = displayLevel === 'simple';
+  const week = useMemo(() => (simple ? weekMarks(allTasks, executions, today, new Date(minute * 60000)) : []), [simple, allTasks, executions, today, minute]);
   const cap = (v: number | null) => (v == null ? '—' : `${v} %`);
 
   return (
@@ -169,6 +175,19 @@ export default function AccueilScreen() {
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false })}
         contentContainerStyle={{ paddingTop: COVER_H + insets.top + 12, paddingBottom: insets.bottom + 150, paddingHorizontal: 14, gap: 12 }}
       >
+        {simple ? (
+          <SimpleHome
+            done={counts.done}
+            total={classified.length}
+            next={nextItem ? { id: nextItem.task.id, title: nextItem.task.title, timeLabel: clock(nextItem.scheduleDate) } : undefined}
+            todo={classified.filter((c) => c.statusKind !== 'done').slice(0, 2).map((c) => ({ id: c.task.id, title: c.task.title, timeLabel: clock(c.scheduleDate) }))}
+            week={week}
+            weekDone={week.filter((m) => m === 'y').length}
+            weekTotal={week.filter((m) => m === 'y' || m === 'n').length}
+            onOpen={(id) => { const c = classified.find((x) => x.task.id === id); if (c) goTo(c); }}
+            onAll={() => router.push('/(tabs)/journee' as never)}
+          />
+        ) : <>
         {nextItem ? (
           <View style={styles.card}>
             <Text style={styles.eyebrow}>Prochaine action</Text>
@@ -322,6 +341,7 @@ export default function AccueilScreen() {
             </Pressable>
           ))}
         </View>
+        </>}
       </Animated.ScrollView>
 
       <Animated.View style={[styles.cover, { height: coverH }]}>
@@ -335,12 +355,12 @@ export default function AccueilScreen() {
         <Animated.View style={[styles.big, { top: insets.top + 56, opacity: bigOpacity }]} pointerEvents="none">
           <Text style={styles.hello}>Bonjour, {name}</Text>
           <Text style={styles.date}>{formatHumanDate(today)}</Text>
-          <Text style={styles.heroPct}>{cap(headline)}<Text style={styles.heroLbl}>  de mes engagements respectés</Text></Text>
+          <Text style={styles.heroPct}>{simple ? `${counts.done}/${classified.length}` : cap(headline)}<Text style={styles.heroLbl}>{simple ? '  engagements tenus' : '  de mes engagements respectés'}</Text></Text>
         </Animated.View>
         <Animated.View style={[styles.small, { top: insets.top + 8, opacity: smallOpacity }]} pointerEvents="none">
           <View style={styles.avatar}><Text style={styles.avatarT}>{name.charAt(0)}</Text></View>
           <Text style={styles.smallName}>{name}</Text>
-          <Text style={styles.smallPct}>{cap(headline)}</Text>
+          <Text style={styles.smallPct}>{simple ? `${counts.done}/${classified.length}` : cap(headline)}</Text>
         </Animated.View>
         <View style={[styles.topBtns, { top: insets.top + 6 }]}>
           <Pressable accessibilityRole="button" accessibilityLabel="Alertes et rappels" onPress={() => setAlertsOpen(true)} style={styles.round}>

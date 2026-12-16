@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { TRACKING_LEVELS, useTrackingLevel } from '@/utils/trackingLevel';
 import { useRouter } from 'expo-router';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { DisciplineCard } from '@/components/profile/DisciplineCard';
@@ -30,6 +31,7 @@ export default function ProfilScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { user } = useAuth();
+  const { level: displayLevel } = useTrackingLevel();
   const name = user?.displayName?.trim() || 'Mon profil';
   const email = user?.email ?? '';
   const initials = name
@@ -54,7 +56,7 @@ export default function ProfilScreen() {
         <Text style={styles.name} numberOfLines={1}>{name}</Text>
         <Text style={styles.email} numberOfLines={1}>{email}</Text>
       </View>
-        <View style={{ marginTop: 20 }}><DisciplineCard width={width - 32} /></View>
+        <View style={{ marginTop: 20 }}><DisciplineCard width={width - 32} simple={displayLevel === 'simple'} /></View>
 
         <Text style={styles.section}>Mon espace</Text>
         <View style={styles.card}>
@@ -65,6 +67,7 @@ export default function ProfilScreen() {
         <Text style={styles.section}>Application</Text>
         <View style={styles.card}>
           <Row icon="compass-outline" label="Découvrir Ling" hint="Visite guidée sur données fictives" onPress={() => { const u = '/decouvrir/index.html'; if (Platform.OS === 'web') { (globalThis as any).location.href = u; } else { void Linking.openURL('https://ling-eta.vercel.app' + u); } }} />
+          <Row icon="options-outline" label="Niveau d'affichage" hint={TRACKING_LEVELS.find((l) => l.id === displayLevel)?.label ?? ''} onPress={() => router.push('/settings')} />
           <Row icon="settings-outline" label="Paramètres" hint="Apparence, rappels, compte" onPress={() => router.push('/settings')} last />
         </View>
 

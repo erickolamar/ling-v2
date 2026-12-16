@@ -1,6 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { Tabs } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Tabs, useRouter } from "expo-router";
+import { LEVEL_CHOSEN_KEY } from "@/utils/trackingLevel";
 import { useEffect, useState, type ComponentProps } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -80,6 +82,12 @@ const TAB_ITEMS: readonly RouteTabItem[] = [
 
 export default function TabLayout() {
   const { loading: authLoading, user } = useAuth();
+  const router = useRouter();
+  // Une seule fois : « Comment voulez-vous suivre vos engagements ? »
+  useEffect(() => {
+    if (authLoading || !user) return;
+    AsyncStorage.getItem(LEVEL_CHOSEN_KEY).then((v) => { if (!v) router.push("/NiveauAffichage" as never); }).catch(() => undefined);
+  }, [authLoading, user, router]);
   const [reportsBadge, setReportsBadge] = useState<number | undefined>(
     undefined,
   );
