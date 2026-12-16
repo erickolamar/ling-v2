@@ -6433,14 +6433,14 @@ export default function TaskDetailParamScreen() {
                   showsVerticalScrollIndicator={false}
                 >
                   <View style={styles.saveModalListBlock}>
-                    <View style={styles.saveModalPointageSummaryCard}>
+                    <View style={[styles.saveModalPointageSummaryCard, { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 }]}>
                       <View style={styles.saveModalPointageSummaryHeader}>
                         <Text style={styles.saveModalPointageSummaryLabel}>
                           TOTAL LISTE
                         </Text>
                       </View>
                       <Text
-                        style={styles.saveModalPointageSummaryValuePrimary}
+                        style={[styles.saveModalPointageSummaryValuePrimary, { fontSize: 22, lineHeight: 28 }]}
                         numberOfLines={1}
                       >
                         {(normalizedTask.valueConfig.listType ?? "single") ===

@@ -744,32 +744,18 @@ export default function CountingListScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Cartes de synthèse */}
-        <View style={styles.kpiRow}>
-          <View style={styles.kpiCard}>
-            <View style={styles.kpiHead}>
-              <Ionicons name="list-outline" size={17} color={gold} />
-              <Text style={styles.kpiLabel}>Total lignes</Text>
-            </View>
-            <Text style={styles.kpiValue}>{summary.total}</Text>
+        <View style={{ backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, gap: 6, paddingHorizontal: 12, paddingVertical: 9 }}>
+          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'space-between' }}>
+            <Text numberOfLines={1} style={{ color: p.text, flex: 1, fontSize: 14, fontWeight: '800' }}>
+              {summary.total} lignes
+              <Text style={{ color: p.textMuted ?? p.text, fontWeight: '600' }}> · +{summary.todayCount} aujourd’hui</Text>
+            </Text>
+            <Text style={{ color: gap >= 0 ? gold : warn, fontSize: 12, fontWeight: '800' }}>
+              Cible {expected} · {signedNumber(gap)}
+            </Text>
           </View>
-          <View style={styles.kpiCard}>
-            <View style={styles.kpiHead}>
-              <Ionicons name="person-add-outline" size={17} color={gold} />
-              <Text style={styles.kpiLabel}>Ajoutées aujourd’hui</Text>
-            </View>
-            <Text style={styles.kpiValue}>{summary.todayCount}</Text>
-          </View>
-          <View style={styles.kpiCard}>
-            <View style={styles.kpiHead}>
-              <Ionicons name="flag-outline" size={17} color={gold} />
-              <Text style={styles.kpiLabel}>Cible à ce jour</Text>
-            </View>
-            <View style={styles.kpiValueRow}>
-              <Text style={styles.kpiValue}>{expected}</Text>
-              <Text style={[styles.kpiGap, { color: gap >= 0 ? gold : warn }]}>
-                ({signedNumber(gap)})
-              </Text>
-            </View>
+          <View style={{ backgroundColor: p.border, borderRadius: 3, height: 5, overflow: 'hidden' }}>
+            <View style={{ backgroundColor: gold, height: 5, width: `${expected > 0 ? Math.min(100, Math.round((summary.total / expected) * 100)) : 0}%` }} />
           </View>
         </View>
 

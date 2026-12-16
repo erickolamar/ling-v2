@@ -315,43 +315,24 @@ export default function PointageScreen() {
         ) : null}
 
         <View style={styles.heroCard}>
-          <Text style={styles.heroInstruction}>
-            {followMode === "occurrence" ? "Occurrence du " + formatHumanDate(periodStart) : formatHumanDate(executionDate)}
-          </Text>
-          <View style={styles.heroMainRow}>
-            <View style={styles.heroValueBlock}>
-              <AnimatedResult value={computedValue + (!distributionOnly && mode === 'percent' ? ' %' : '')} style={styles.value} />
-              <Text style={styles.subtitle}>
-                {distributionOnly ? 'Réponses saisies' : getPointageModeLabel(mode)} · {effectivePointedCount} sur {totalPoints}
+          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
+            <Text numberOfLines={1} style={{ color: colors.text, flex: 1, fontSize: 14, fontWeight: '800' }}>
+              {followMode === 'occurrence' ? 'Occ. ' + formatHumanDate(periodStart) : formatHumanDate(executionDate)}
+              <Text style={{ color: colors.subtleText, fontWeight: '600' }}>
+                {' · '}{distributionOnly ? effectivePointedCount : effectivePointedCount + '/' + totalPoints}
+                {!distributionOnly && mode === 'percent' ? ' · ' + computedValue + ' %' : ''}
+                {totalPoints > 0 ? ' · reste ' + Math.max(0, totalPoints - effectivePointedCount) : ''}
               </Text>
-            </View>
-            {totalPoints > 0 ? <View style={styles.heroAside}>
-              <Text style={styles.heroAsideLabel}>Dans cette liste</Text>
-              <Text style={styles.heroAsideValue}>{Math.max(0, totalPoints - effectivePointedCount)}</Text>
-              <Text style={styles.heroAsideHint}>à traiter</Text>
-            </View> : null}
-          </View>
-          <Text style={styles.heroInstruction}>
-            {pointageItems.length
-              ? responseMode === 'three'
-              ? 'Touchez une appréciation. Touchez-la de nouveau pour la retirer.'
-              : 'Cochez chaque élément réalisé. Ling convertira automatiquement le total en nombre ou en pourcentage.'
-              : 'Ajoutez ou retirez des points pour refleter votre execution du jour.'}
-          </Text>
-          {responseMode === 'check' && pointageItems.length > 0 && initialExecution &&
-            !initialExecution.pointageCheckedItems && (initialExecution.pointedCount ?? 0) > 0 ? (
-              <Text style={styles.heroInstruction}>
-                Seul le nombre de coches avait été enregistré. Vérifiez les lignes avant de sauvegarder.
-              </Text>
-            ) : null}
-          {variation != null ? (
-            <Text style={styles.variationText}>
-              Variation {variation >= 0 ? '+' : ''}{variation} sur cette exécution
             </Text>
-          ) : null}
-          {rhythm ? <Text style={styles.heroInstruction}>
-            Rythme {pointagePeriodLabel[rhythm.period]} · {rhythm.actual}{rhythm.target ? ' / ' + rhythm.target : ' points'}{late ? ' · ' + (rhythm.target - rhythm.actual) + ' de retard' : ''}
-          </Text> : null}
+            {late ? <Text style={{ color: activePalette.danger, fontSize: 12, fontWeight: '800' }}>Retard</Text> : null}
+            <Pressable accessibilityRole="button" accessibilityLabel="Réglages de la Ling" hitSlop={8}
+              onPress={() => router.push({ pathname: '/Parameters', params: { taskId: task.id } })}>
+              <Ionicons name="settings-outline" size={20} color={colors.text} />
+            </Pressable>
+          </View>
+          <View style={styles.checklistProgressTrack}>
+            <View style={[styles.checklistProgressFill, { width: `${totalPoints ? Math.min(100, Math.round((effectivePointedCount / totalPoints) * 100)) : 0}%` }]} />
+          </View>
         </View>
 
         {pointageItems.length ? (
@@ -361,20 +342,6 @@ export default function PointageScreen() {
               <Text style={styles.checklistCount}>
                 {effectivePointedCount} / {pointageItems.length}
               </Text>
-            </View>
-            <View style={styles.checklistProgressTrack}>
-              <View
-                style={[
-                  styles.checklistProgressFill,
-                  {
-                    width: `${
-                      pointageItems.length
-                        ? Math.round((effectivePointedCount / pointageItems.length) * 100)
-                        : 0
-                    }%`,
-                  },
-                ]}
-              />
             </View>
             {configuredRows.map((item) => {
               if (item.startsWith('§ ')) return <Text key={item} style={styles.sectionTitle}>{item.slice(2)}</Text>;
@@ -424,6 +391,12 @@ export default function PointageScreen() {
       </View>
       <FocusDetails visible={detailsOpen} title="Liste à suivre et détails" onClose={() => { setDetailsOpen(false); setChecklistDraft(undefined); }}>
         {task.toolOnly?<FocusButton label="Options" onPress={()=>{setDetailsOpen(false);router.push({pathname:"/Parameters",params:{taskId:task.id,toolMode:"window"}});}} />:null}
+        <View style={styles.justificationCard}>
+          <Text style={styles.checklistHint}>{distributionOnly ? 'Réponses saisies' : getPointageModeLabel(mode)} · {effectivePointedCount} sur {totalPoints} · valeur {computedValue}{!distributionOnly && mode === 'percent' ? ' %' : ''}</Text>
+          {variation != null ? <Text style={styles.variationText}>Variation {variation >= 0 ? '+' : ''}{variation} sur cette exécution</Text> : null}
+          {rhythm ? <Text style={styles.checklistHint}>Rythme {pointagePeriodLabel[rhythm.period]} · {rhythm.actual}{rhythm.target ? ' / ' + rhythm.target : ' points'}{late ? ' · ' + (rhythm.target - rhythm.actual) + ' de retard' : ''}</Text> : null}
+          <Text style={styles.checklistHint}>{responseMode === 'three' ? 'Touchez une appréciation. Touchez-la de nouveau pour la retirer.' : 'Cochez chaque élément réalisé. Ling convertit le total en nombre ou en pourcentage.'}</Text>
+        </View>
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
             <Text style={styles.statLabel}>Cumulé</Text>
