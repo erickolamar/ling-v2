@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LingGlyph } from '@/components/kit/LingGlyph';
 import { Press } from '@/components/kit/Press';
-import { Box, Chips, Cta, Cta2, Field, Hint, LinkedPair, Row, SheetHeader, Seg, TextBox } from '@/components/intelligence/engagementUi';
+import { Box, Chips, Cta, Cta2, Field, Hint, LinkedPair, Row, SheetHeader, Seg, SwitchRow, TextBox } from '@/components/intelligence/engagementUi';
 import { activePalette as p } from '@/utils/activePalette';
 import { addDays, formatHumanDate, todayKey } from '@/utils/date';
 import {
@@ -21,6 +21,7 @@ import {
   totalOf,
   withType,
   type EngagementDraft,
+  type MoreSettings,
   type Rhythm,
   type Weekday,
 } from '@/utils/engagementDraft';
@@ -236,6 +237,45 @@ export function TimeView({ draft, onChange, onClose, onBack }: Common) {
   );
 }
 
+/** Modale 3 · Aller plus loin : niveau de suivi, reporting, supervision, rappels, priorités (plan d'engagement). */
+export function MoreView({ draft, onChange, onClose, onBack, onStart, busy, missing }: Common & { onStart: () => void; busy: boolean; missing: string[] }) {
+  const m = draft.more;
+  const [prio, setPrio] = useState(false);
+  const set = (patch: Partial<MoreSettings>) => onChange({ ...draft, more: { ...m, ...patch } });
+  const cadence = m.reportingCadence === 'per_occurrence' ? 'Par séance' : m.reportingCadence === 'monthly' ? 'Mensuel' : 'Hebdomadaire';
+  const stepper = (label: string, value: number, key: 'importance' | 'urgency') => (
+    <View style={styles.prioRow}>
+      <Text style={styles.prioLabel}>{label}</Text>
+      <Press accessibilityRole="button" accessibilityLabel={`Moins ${label}`} onPress={() => set({ [key]: Math.max(1, value - 1) } as Partial<MoreSettings>)} style={styles.miniBtn}><Text style={styles.stepTxt}>−</Text></Press>
+      <Text style={styles.prioVal}>{value}/5</Text>
+      <Press accessibilityRole="button" accessibilityLabel={`Plus ${label}`} onPress={() => set({ [key]: Math.min(5, value + 1) } as Partial<MoreSettings>)} style={styles.miniBtn}><Text style={styles.stepTxt}>+</Text></Press>
+    </View>
+  );
+  return (
+    <>
+      <SheetHeader title="Aller plus loin" onBack={onBack} onClose={onClose} step={3} />
+      <Hint>Rien n’est obligatoire. Vous pourrez modifier ces options plus tard.</Hint>
+      <Field label="Mon niveau de suivi">
+        <Seg value={m.level} onChange={(level) => set({ level })} options={[{ id: 'libre', label: 'Libre' }, { id: 'vigilant', label: 'Vigilant' }, { id: 'rigoureux', label: 'Rigoureux' }]} />
+      </Field>
+      <Box>
+        <SwitchRow first glyph="report" title="Rendre compte" sub={m.reportingEnabled ? `${cadence} · ${m.reportingRequired ? 'obligatoire' : 'facultatif'}` : 'Reporting désactivé'} on={m.reportingEnabled} onChange={(v) => set({ reportingEnabled: v })} />
+        {m.reportingEnabled ? (
+          <View style={styles.inline}>
+            <Chips value={m.reportingCadence} onChange={(c) => set({ reportingCadence: c })} options={[{ id: 'per_occurrence', label: 'Par séance' }, { id: 'weekly', label: 'Hebdomadaire' }, { id: 'monthly', label: 'Mensuel' }]} />
+            <SwitchRow first glyph="check" title="Obligatoire" on={m.reportingRequired} onChange={(v) => set({ reportingRequired: v })} />
+          </View>
+        ) : null}
+        <SwitchRow glyph="eye" title="Être supervisé" sub={m.supervisionEnabled ? 'Supervision activée' : undefined} on={m.supervisionEnabled} onChange={(v) => set({ supervisionEnabled: v })} />
+        <SwitchRow glyph="bell" title="Mes rappels" sub={m.remindersEnabled ? 'Rappels activés' : undefined} on={m.remindersEnabled} onChange={(v) => set({ remindersEnabled: v })} />
+        <Row glyph="flag" title="Mes priorités" value={`Importance ${m.importance}/5 · Urgence ${m.urgency}/5`} onPress={() => setPrio((v) => !v)} />
+        {prio ? <View style={styles.inline}>{stepper('Importance', m.importance, 'importance')}{stepper('Urgence', m.urgency, 'urgency')}</View> : null}
+      </Box>
+      <Cta label="Créer et commencer" onPress={onStart} disabled={missing.length > 0} busy={busy} />
+    </>
+  );
+}
+
 /** Mes séances : plusieurs fois par jour (types « fait / pas fait »). */
 export function SessionsView({ draft, onChange, onClose, onBack }: Common) {
   const d = draft;
@@ -271,6 +311,11 @@ const styles = StyleSheet.create({
   stepBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface, alignItems: 'center', justifyContent: 'center' },
   stepTxt: { color: p.text, fontSize: 20, fontWeight: '800' },
   stepVal: { color: p.text, fontSize: 28, fontWeight: '800', minWidth: 30, textAlign: 'center' },
+  inline: { gap: 8, paddingBottom: 10 },
+  prioRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  prioLabel: { flex: 1, color: p.text, fontSize: 12.5, fontWeight: '700' },
+  prioVal: { minWidth: 36, textAlign: 'center', color: p.text, fontSize: 13, fontWeight: '800' },
+  miniBtn: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center', color: p.textMuted, fontSize: 13 },
 });
 

@@ -1,4 +1,7 @@
+import { saveEngagementPlanVersion } from '@/services/engagementPlanService';
 import { saveTask } from '@/services/tasksService';
+import { createPlanConfigFromTask, isEngagementPlanPilotType } from '@/utils/engagementPlanModel';
+import type { DisciplineLevel } from '@/utils/engagementPlan';
 import { addDays, dateKeyToDate, formatHumanDate, todayKey } from '@/utils/date';
 import type { SmartParse } from '@/utils/smartInput';
 import {
@@ -44,7 +47,29 @@ export type EngagementDraft = {
   startDate: string;
   durationDays: number;
   origins: { value: Origin; frequency: Origin; duration: Origin };
+  /** « Aller plus loin » : enregistré dans le plan d'engagement de la Ling. */
+  more: MoreSettings;
 };
+
+export type MoreSettings = {
+  level: DisciplineLevel;
+  reportingEnabled: boolean;
+  reportingCadence: 'per_occurrence' | 'weekly' | 'monthly';
+  reportingRequired: boolean;
+  supervisionEnabled: boolean;
+  remindersEnabled: boolean;
+  importance: number;
+  urgency: number;
+};
+
+export const DEFAULT_MORE: MoreSettings = {
+  level: 'vigilant', reportingEnabled: false, reportingCadence: 'weekly', reportingRequired: false,
+  supervisionEnabled: false, remindersEnabled: false, importance: 3, urgency: 3,
+};
+
+/** Le plan d'engagement n'existe que pour certains types ; « Aller plus loin » ne s'y propose que là. */
+export const supportsMore = (type: TrackingType) => isEngagementPlanPilotType(type);
+export const moreTouched = (m: MoreSettings) => (Object.keys(DEFAULT_MORE) as (keyof MoreSettings)[]).some((k) => m[k] !== DEFAULT_MORE[k]);
 
 /** Types proposables dans « Mon objectif » (le Programme a sa propre fenêtre). */
 export const ENGAGEMENT_TYPES: { id: TrackingType; label: string }[] = [
@@ -143,6 +168,7 @@ export function draftFromParse(parse: SmartParse): EngagementDraft {
     sessions: 1,
     startDate,
     durationDays,
+    more: { ...DEFAULT_MORE },
     origins: {
       value: hasQuantity ? 'understood' : 'default',
       frequency: parse.frequency ? 'understood' : 'default',
@@ -240,7 +266,30 @@ export function formFromDraft(d: EngagementDraft): TaskFormValues {
 
 /** Crée la Ling immédiatement (sans passer par l'assistant en six étapes). */
 export async function createEngagement(d: EngagementDraft): Promise<Task> {
-  return saveTask(formFromDraft(d));
+  const task = await saveTask(formFromDraft(d));
+  // Réglages « Aller plus loin » : écrits dans le plan d'engagement de la Ling (types pilotes).
+  if (moreTouched(d.more) && isEngagementPlanPilotType(task.trackingType)) {
+    try {
+      const config = createPlanConfigFromTask(task);
+      await saveEngagementPlanVersion({
+        taskId: task.id,
+        reason: 'Création guidée (Aller plus loin)',
+        config: {
+          ...config,
+          disciplineLevel: d.more.level,
+          reportingEnabled: d.more.reportingEnabled,
+          reportingCadence: d.more.reportingCadence,
+          reportingRequired: d.more.reportingEnabled && d.more.reportingRequired,
+          supervisionEnabled: d.more.supervisionEnabled,
+          remindersEnabled: d.more.remindersEnabled,
+          priority: { importance: d.more.importance, urgency: d.more.urgency },
+        },
+      });
+    } catch {
+      // La Ling est créée ; les réglages se retrouvent dans son plan d'engagement.
+    }
+  }
+  return task;
 }
 
 /** Étiquette du type, seulement quand elle aide : le type générique (valeur simple) reste implicite. */

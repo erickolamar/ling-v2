@@ -136,6 +136,20 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boo
   );
 }
 
+/** Rubrique activable : un interrupteur et, une fois active, une seule ligne résumée. */
+export function SwitchRow({ glyph, title, sub, on, onChange, first }: { glyph: Parameters<typeof LingGlyph>[0]['name']; title: string; sub?: string; on: boolean; onChange: (v: boolean) => void; first?: boolean }) {
+  return (
+    <View style={[s.row, !first && s.rowLine]}>
+      <View style={s.rowIcon}><LingGlyph name={glyph} size={20} color={p.text} /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.rowTitle}>{title}</Text>
+        {sub ? <Text style={s.hint}>{sub}</Text> : null}
+      </View>
+      <Switch on={on} onChange={onChange} label={title} />
+    </View>
+  );
+}
+
 export const Hint = ({ children }: { children: ReactNode }) => <Text style={s.hint}>{children}</Text>;
 export const Box = ({ children }: { children: ReactNode }) => <View style={s.rows}>{children}</View>;
 
