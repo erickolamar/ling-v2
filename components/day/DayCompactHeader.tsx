@@ -26,13 +26,12 @@ export function DayCompactHeader({ dateLabel, done, total, percent, counts, peri
           <Text style={styles.date}>{dateLabel}</Text>
           <Text style={styles.big}>{done} faits sur {total}</Text>
         </View>
-        <Ring value={percent} size={56} stroke={6} />
+        <Ring value={percent} size={44} stroke={5} />
       </Press>
       <View style={styles.counts}>
         {items.map((i) => (
           <Press key={i.key} accessibilityRole="button" accessibilityLabel={`${i.label} : ${counts[i.key]}`} onPress={() => onCounter(i.key)} style={styles.count}>
-            <Text style={[styles.cv, { color: i.color }]}>{counts[i.key]}</Text>
-            <Text style={styles.cl}>{i.label}</Text>
+            <Text style={styles.cl}><Text style={[styles.cv, { color: i.color }]}>{counts[i.key]}</Text> {i.label}</Text>
           </Press>
         ))}
       </View>
@@ -42,14 +41,12 @@ export function DayCompactHeader({ dateLabel, done, total, percent, counts, peri
           return (
             <Press key={pr.key} accessibilityRole="button" accessibilityState={{ selected: active }} feedback="select"
               onPress={() => onSelect(active ? 'all' : pr.key)} style={[styles.period, active && styles.periodOn]}>
-              <Text style={[styles.pl, active && styles.plOn]}>{pr.label}</Text>
-              <Text style={[styles.pv, active && styles.plOn]}>{pr.percent} %</Text>
+              <Text style={[styles.pl, active && styles.plOn]}>{pr.label} <Text style={styles.pv}>{pr.percent}%</Text></Text>
             </Press>
           );
         })}
         <Press accessibilityRole="button" onPress={() => onSelect('all')} feedback="select" style={[styles.period, selected === 'all' && styles.periodOn]}>
-          <Text style={[styles.pl, selected === 'all' && styles.plOn]}>Global</Text>
-          <Text style={[styles.pv, selected === 'all' && styles.plOn]}>{percent} %</Text>
+          <Text style={[styles.pl, selected === 'all' && styles.plOn]}>Global <Text style={styles.pv}>{percent}%</Text></Text>
         </Press>
       </View>
     </View>
@@ -57,18 +54,18 @@ export function DayCompactHeader({ dateLabel, done, total, percent, counts, peri
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: shape.card + 2, padding: 14, marginTop: 4, gap: 12 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: shape.card + 2, paddingHorizontal: 12, paddingVertical: 9, marginTop: 2, gap: 6 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   date: { color: p.textMuted, fontSize: 12.5, fontWeight: '600' },
-  big: { color: p.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.5, marginTop: 1 },
+  big: { color: p.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.5, marginTop: 1 },
   counts: { flexDirection: 'row' },
-  count: { flex: 1, alignItems: 'center', minHeight: 40, justifyContent: 'center' },
-  cv: { fontSize: 20, fontWeight: '800', lineHeight: 24 },
-  cl: { color: p.textMuted, fontSize: 11, fontWeight: '600' },
+  count: { flex: 1, alignItems: 'center', minHeight: 24, justifyContent: 'center' },
+  cv: { fontSize: 15, fontWeight: '800' },
+  cl: { color: p.textMuted, fontSize: 10.5, fontWeight: '600' },
   periods: { flexDirection: 'row', gap: 6 },
-  period: { flex: 1, backgroundColor: p.surfaceSecondary, borderRadius: 10, paddingVertical: 7, alignItems: 'center' },
+  period: { flex: 1, backgroundColor: p.surfaceSecondary, borderRadius: 10, paddingVertical: 5, alignItems: 'center' },
   periodOn: { backgroundColor: p.primary },
-  pl: { color: p.textSecondary, fontSize: 11, fontWeight: '700' },
-  pv: { color: p.text, fontSize: 14, fontWeight: '800' },
+  pl: { color: p.textSecondary, fontSize: 11.5, fontWeight: '700' },
+  pv: { fontWeight: '800' },
   plOn: { color: p.primaryText },
 });

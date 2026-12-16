@@ -877,8 +877,7 @@ export default function JourneeScreen() {
     }
 
     const toneOf = (kind: string): PillTone => kind === 'done' ? 'ok' : kind === 'late' ? 'late' : kind === 'progress' ? 'run' : 'up';
-    const lateFirst = timelineItems.find((item) => item.statusKind === 'late');
-    const listItems = visibleTimelineItems;
+        const listItems = visibleTimelineItems;
     const fmt = (value: number) => (Number.isInteger(value) ? String(value) : String(Math.round(value * 10) / 10).replace('.', ','));
     const rhythm = (realized: number, expected: number, avoid: boolean): RhythmInfo => {
       if (!(expected > 0)) return { value: `${fmt(realized)}/–`, gap: 'Pas encore attendu', tone: 'none' };
@@ -906,13 +905,6 @@ export default function JourneeScreen() {
         />
         {yesterdayDraft ? <FocusButton label="Reprendre le bilan d’hier" onPress={() =>
           router.push({ pathname: '/reportDetail', params: { date: yesterday } })} /> : null}
-        {overdueCount > 0 && lateFirst ? (
-          <Pressable accessibilityRole="button" onPress={() => openStatusMetric('late')} style={styles.latePill}>
-            <Ionicons name="flash-outline" size={14} color={palette.red} />
-            <Text style={styles.latePillText}>{overdueCount} en retard</Text>
-            <Ionicons name="chevron-down" size={14} color={palette.red} />
-          </Pressable>
-        ) : null}
 
         <View style={styles.listHeader}>
           <Text accessibilityRole="header" style={styles.listTitle}>Actions de la journée ({visibleTimelineItems.length})</Text>
@@ -1350,7 +1342,7 @@ const styles = StyleSheet.create({
   viewToggle: { flexDirection: 'row', gap: 4 },
   viewBtn: { width: 34, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: activePalette.surfaceSecondary },
   viewBtnOn: { backgroundColor: activePalette.primary },
-  listHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginTop: 22 },
+  listHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
   listTitle: { color: palette.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },
   safeArea: {
     backgroundColor: palette.background,
