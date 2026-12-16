@@ -175,6 +175,8 @@ export type CountingListEntry = {
   row: CountingRow;
   executionId: string;
   date: string;
+  /** Position de la ligne dans les `countedRows` de son exécution (pour la modifier). */
+  rowIndex: number;
 };
 
 export type CountingListSummary = {
@@ -247,6 +249,7 @@ export function summarizeCountingList(
         row: rows[index],
         executionId: execution.id,
         date: execution.date,
+        rowIndex: index,
       };
       entries.push(entry);
       if (isToday) todayEntries.push(entry);

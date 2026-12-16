@@ -32,6 +32,7 @@ import {
   countingGap,
   countingPercent,
   countedRowsOf,
+  type CountingListEntry,
   expectedCountingTarget,
   findAppendableTodayExecution,
   findLatestTodayExecution,
@@ -51,7 +52,7 @@ import {
 } from '@/services/tasksService';
 import { uploadExecutionProofImage } from '@/services/taskAssetService';
 import { activePalette, activePalette as p } from '@/utils/activePalette';
-import type { CountingRow } from '@/utils/countingEntry';
+import type { CountingDraft, CountingRow } from '@/utils/countingEntry';
 import { todayKey } from '@/utils/date';
 import { logAppError } from '@/utils/logger';
 import type { CountingColumn, Execution, Task } from '@/utils/types';
@@ -162,15 +163,21 @@ function ListRow({
   ordered,
   first,
   showChevron = true,
+  onPress,
 }: {
   row: CountingRow;
   ordered: CountingColumn[];
   first?: boolean;
   showChevron?: boolean;
+  onPress?: () => void;
 }) {
   const summary = summarizeCountingRow(row, ordered);
+  const Wrapper = onPress ? Pressable : View;
   return (
-    <View style={[styles.personRow, !first && styles.personRowBorder]}>
+    <Wrapper
+      {...(onPress ? { accessibilityRole: 'button' as const, accessibilityLabel: `Modifier la ligne ${summary.title}`, onPress } : {})}
+      style={[styles.personRow, !first && styles.personRowBorder]}
+    >
       <View style={styles.avatar}>
         <Text style={styles.avatarText}>{summary.initials}</Text>
       </View>
@@ -194,7 +201,7 @@ function ListRow({
       {showChevron ? (
         <Ionicons name="chevron-forward" size={16} color={p.textMuted} />
       ) : null}
-    </View>
+    </Wrapper>
   );
 }
 
@@ -408,6 +415,56 @@ export default function CountingListScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
     setEntryFocusTick((tick) => tick + 1);
   }, []);
+
+  /* Modification d'une ligne de « Ma liste » (modale du bas). */
+  const [editTarget, setEditTarget] = useState<CountingListEntry | null>(null);
+  const [editDraft, setEditDraft] = useState<CountingDraft>({});
+  const openRowEdit = useCallback((entry: CountingListEntry) => {
+    const draft: CountingDraft = {};
+    for (const [key, value] of Object.entries(entry.row)) draft[key] = typeof value === 'number' ? String(value) : value;
+    setEditDraft(draft);
+    setEditTarget(entry);
+  }, []);
+  const closeRowEdit = useCallback(() => setEditTarget(null), []);
+  const writeRows = useCallback(
+    async (entry: CountingListEntry, change: (rows: CountingRow[]) => CountingRow[]) => {
+      if (!taskId) return;
+      const execution = executions.find((item) => item.id === entry.executionId);
+      const current = execution ? countedRowsOf(execution) : [];
+      const nextRows = change(current);
+      try {
+        await updateExecution(taskId, entry.executionId, { countedRows: nextRows, value: nextRows.length });
+        if (todayExecutionRef.current.id === entry.executionId) {
+          todayExecutionRef.current = { ...todayExecutionRef.current, rows: nextRows };
+        }
+        setEditTarget(null);
+      } catch (writeError) {
+        logAppError('CountingListScreen.editRow', writeError);
+        Alert.alert('Enregistrement impossible', writeError instanceof Error ? writeError.message : 'Réessayez.');
+      }
+    },
+    [executions, taskId],
+  );
+  const saveRowEdit = useCallback(() => {
+    if (!editTarget) return;
+    const missing = orderedColumns.find((column) => column.required && !String(editDraft[column.id] ?? '').trim() && typeof editDraft[column.id] !== 'boolean');
+    if (missing) {
+      Alert.alert('Champ obligatoire', `Renseignez ${missing.label}.`);
+      return;
+    }
+    const row: CountingRow = {};
+    for (const column of orderedColumns) {
+      const raw = editDraft[column.id];
+      if (typeof raw === 'boolean') row[column.id] = raw;
+      else if (column.type === 'number') row[column.id] = String(raw ?? '').trim() === '' ? '' : Number(String(raw).replace(',', '.').replace(/\s/g, '')) || 0;
+      else row[column.id] = String(raw ?? '');
+    }
+    void writeRows(editTarget, (rows) => rows.map((item, index) => (index === editTarget.rowIndex ? { ...item, ...row } : item)));
+  }, [editDraft, editTarget, orderedColumns, writeRows]);
+  const deleteRowEdit = useCallback(() => {
+    if (!editTarget) return;
+    void writeRows(editTarget, (rows) => rows.filter((_, index) => index !== editTarget.rowIndex));
+  }, [editTarget, writeRows]);
 
   /**
    * Ajout d'une ligne validée à la dernière colonne : la ligne part en tête de
@@ -798,6 +855,7 @@ export default function CountingListScreen() {
                   row={entry.row}
                   ordered={orderedColumns}
                   first={index === 0}
+                  onPress={() => openRowEdit(entry)}
                 />
               ))}
               {summary.entries.length > LIST_PREVIEW_COUNT ? (
@@ -841,6 +899,78 @@ export default function CountingListScreen() {
           <Text style={styles.sendButtonText}>Envoyer rapport</Text>
         </Pressable>
       </View>
+
+      {/* Modifier une ligne (modale du bas) */}
+      <Modal visible={editTarget != null} transparent animationType="fade" onRequestClose={closeRowEdit}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.sheetOverlay}>
+          <Pressable accessibilityLabel="Fermer" onPress={closeRowEdit} style={styles.backdrop} />
+          <View style={[styles.bottomSheet, { paddingBottom: Math.max(insets.bottom, 14) }]}>
+            <View style={styles.sheetHandle} />
+            <View style={styles.sheetHeader}>
+              <View style={styles.sheetHeaderText}>
+                <Text style={styles.sheetTitle}>Modifier la ligne</Text>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={closeRowEdit} style={({ pressed }) => [styles.sheetClose, pressed && styles.pressed]}>
+                <Ionicons name="close" size={20} color={p.text} />
+              </Pressable>
+            </View>
+            <ScrollView style={{ maxHeight: 360 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              {orderedColumns.map((column) => (
+                <View key={column.id} style={{ marginBottom: 8 }}>
+                  <Text style={{ color: p.textSecondary, fontSize: 12, fontWeight: '700', marginBottom: 3 }}>
+                    {column.label}{column.required ? ' *' : ''}
+                  </Text>
+                  {column.type === 'boolean' ? (
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      {[true, false].map((choice) => {
+                        const on = editDraft[column.id] === choice;
+                        return (
+                          <Pressable key={String(choice)} accessibilityRole="button" accessibilityState={{ selected: on }}
+                            onPress={() => setEditDraft((cur) => ({ ...cur, [column.id]: choice }))}
+                            style={{ backgroundColor: on ? gold : p.surfaceSecondary, borderColor: on ? gold : p.border, borderRadius: 99, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8 }}>
+                            <Text style={{ color: on ? onGold : p.textSecondary, fontWeight: '700' }}>{choice ? 'Oui' : 'Non'}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : column.type === 'select' && column.options?.length ? (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                      {column.options.map((option) => {
+                        const on = editDraft[column.id] === option;
+                        return (
+                          <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: on }}
+                            onPress={() => setEditDraft((cur) => ({ ...cur, [column.id]: option }))}
+                            style={{ backgroundColor: on ? gold : p.surfaceSecondary, borderColor: on ? gold : p.border, borderRadius: 99, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 }}>
+                            <Text style={{ color: on ? onGold : p.textSecondary, fontWeight: '600' }}>{option}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : (
+                    <TextInput
+                      accessibilityLabel={column.label}
+                      value={String(editDraft[column.id] ?? '')}
+                      onChangeText={(value) => setEditDraft((cur) => ({ ...cur, [column.id]: value }))}
+                      onSubmitEditing={saveRowEdit}
+                      submitBehavior="submit"
+                      returnKeyType="done"
+                      keyboardType={column.type === 'number' ? 'numeric' : 'default'}
+                      placeholderTextColor={p.textMuted}
+                      style={{ backgroundColor: p.background, borderColor: p.border, borderRadius: 12, borderWidth: 1, color: p.text, fontSize: 16, minHeight: 42, paddingHorizontal: 12 }}
+                    />
+                  )}
+                </View>
+              ))}
+            </ScrollView>
+            <Pressable accessibilityRole="button" accessibilityLabel="Enregistrer la ligne" onPress={saveRowEdit} style={({ pressed }) => [styles.sendButton, { marginTop: 8 }, pressed && styles.pressed]}>
+              <Text style={styles.sendButtonText}>Enregistrer</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Supprimer la ligne" onPress={deleteRowEdit} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 10 }}>
+              <Text style={{ color: p.danger, fontSize: 12.5, fontWeight: '600' }}>Supprimer la ligne</Text>
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
 
       {/* Menu « Plus » */}
       <Modal
