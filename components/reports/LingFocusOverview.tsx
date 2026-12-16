@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { DateInput } from '@/components/kit/DateTimeInput';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Alert, Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -123,8 +124,8 @@ export function LingFocusOverview({ task, executions, sessions, report, reportSe
             <PeriodTabs value={period} onChange={setPeriod} items={ranges.map((range) => ({ id: range.value, label: range.label }))} />
             {period === 'all' ? <View style={styles.highlights}>
               <View style={styles.pair}>
-                <TextInput accessibilityLabel="Date de début" placeholder="Du · AAAA-MM-JJ" placeholderTextColor={p.textMuted} value={from} onChangeText={setFrom} style={styles.input} />
-                <TextInput accessibilityLabel="Date de fin" placeholder="Au · AAAA-MM-JJ" placeholderTextColor={p.textMuted} value={through} onChangeText={setThrough} style={styles.input} />
+                <DateInput accessibilityLabel="Date de début" placeholder="Du" placeholderTextColor={p.textMuted} value={from} onChangeText={setFrom} style={styles.input} />
+                <DateInput accessibilityLabel="Date de fin" placeholder="Au" placeholderTextColor={p.textMuted} value={through} onChangeText={setThrough} style={styles.input} />
               </View>
               <FocusButton label="Appliquer les dates" onPress={applyRange} />
               {customRange ? <FocusButton label="Toute la période" onPress={() => { setCustomRange(undefined); setRangeMessage(''); }} /> : null}

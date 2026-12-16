@@ -1,4 +1,5 @@
 import { FocusButton, FocusGrid } from '@/components/FocusLayout';
+import { DateInput, TimeInput } from '@/components/kit/DateTimeInput';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -688,11 +689,11 @@ export default function GroupDetailScreen() {
               style={styles.input}
             />
             <View style={styles.dateRow}>
-              <View style={{ flex: 1 }}><Text style={styles.fieldLabel}>Début</Text><TextInput value={startDate} onChangeText={setStartDate} style={styles.input} /></View>
-              <View style={{ flex: 1 }}><Text style={styles.fieldLabel}>Fin</Text><TextInput value={endDate} onChangeText={setEndDate} style={styles.input} /></View>
+              <View style={{ flex: 1 }}><Text style={styles.fieldLabel}>Début</Text><DateInput accessibilityLabel="Date de début" value={startDate} onChangeText={setStartDate} style={styles.input} /></View>
+              <View style={{ flex: 1 }}><Text style={styles.fieldLabel}>Fin</Text><DateInput accessibilityLabel="Date de fin" value={endDate} onChangeText={setEndDate} style={styles.input} /></View>
             </View>
             <View style={styles.dateRow}>
-              <View style={{ flex: 1 }}><Text style={styles.fieldLabel}>Heure limite</Text><TextInput value={deadline} onChangeText={setDeadline} placeholder="20:00" placeholderTextColor={activePalette.textMuted} style={styles.input} /></View>
+              <View style={{ flex: 1 }}><Text style={styles.fieldLabel}>Heure limite</Text><TimeInput accessibilityLabel="Heure limite" value={deadline} onChangeText={setDeadline} style={styles.input} /></View>
               <View style={{ flex: 1 }}><Text style={styles.fieldLabel}>Tolérance (min)</Text><TextInput value={tolerance} onChangeText={setTolerance} keyboardType="numeric" style={styles.input} /></View>
             </View>
             <Text style={styles.fieldLabel}>Ressource suivie</Text>

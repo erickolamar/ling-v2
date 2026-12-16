@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { DateInput } from '@/components/kit/DateTimeInput';
 import { useExecutionParams } from '@/utils/embeddedExecution';
 import { dashboardRoute } from '@/utils/lingActions';
 import { useRouter } from 'expo-router';
@@ -972,13 +973,11 @@ export default function CountingListScreen() {
               ))}
               <View style={{ marginBottom: 2, width: '48.5%' }}>
                 <Text style={{ color: p.textSecondary, fontSize: 12, fontWeight: '700', marginBottom: 3 }}>Date</Text>
-                <TextInput
+                <DateInput
                   accessibilityLabel="Date de la ligne"
                   value={String(editDraft.__date ?? '')}
                   onChangeText={(value) => setEditDraft((cur) => ({ ...cur, __date: value }))}
-                  placeholder="AAAA-MM-JJ"
                   placeholderTextColor={p.textMuted}
-                  autoCapitalize="none"
                   style={{ backgroundColor: p.background, borderColor: p.border, borderRadius: 12, borderWidth: 1, color: p.text, fontSize: 16, minHeight: 42, paddingHorizontal: 12 }}
                 />
               </View>

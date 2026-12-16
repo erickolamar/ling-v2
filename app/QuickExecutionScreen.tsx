@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { DateInput, TimeInput } from '@/components/kit/DateTimeInput';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -182,7 +183,9 @@ export default function QuickExecutionScreen() {
   const title = panel === 'import' ? 'Importer des lignes' : panel === 'options' ? 'Options' : panel === 'result' ? 'Résultat' :
     panel === 'follow' ? planOnly ? 'Planifier ma Ling' : 'Activer ma Ling' : panel === 'answer' ? selected?.cells[0] || 'Appréciation' : 'Détail de la ligne';
   const field = (name: string, value: string, change: (value:string)=>void, placeholder?:string) =>
-    <TextInput accessibilityLabel={name} style={styles.input} value={value} onChangeText={change}
+    placeholder === 'AAAA-MM-JJ' ? <DateInput accessibilityLabel={name} style={styles.input} value={value} onChangeText={change} />
+    : placeholder === 'HH:MM' ? <TimeInput accessibilityLabel={name} style={styles.input} value={value} onChangeText={change} />
+    : <TextInput accessibilityLabel={name} style={styles.input} value={value} onChangeText={change}
       placeholder={placeholder ?? name} placeholderTextColor={p.textMuted} />;
   const showValues = (showDistribution = false) => <>
     <View style={styles.hero}><Text style={styles.detail}>{subtitle}</Text><Text style={styles.result}>{headline}</Text>

@@ -1,5 +1,6 @@
 import { StyleProp, StyleSheet, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle } from 'react-native';
 
+import { DateInput, TimeInput } from '@/components/kit/DateTimeInput';
 import { colors, radii, spacing } from '@/utils/theme';
 
 type FormFieldProps = TextInputProps & {
@@ -12,7 +13,9 @@ export function FormField({ label, multiline, style, containerStyle, labelStyle,
   return (
     <View style={[styles.wrapper, containerStyle]}>
       <Text style={[styles.label, labelStyle]}>{label}</Text>
-      <TextInput accessibilityLabel={label} {...props} multiline={multiline} placeholderTextColor={colors.subtleText} style={[styles.input, multiline && styles.multiline, style]} />
+      {props.placeholder === 'AAAA-MM-JJ' ? <DateInput accessibilityLabel={label} value={props.value ?? ''} onChangeText={props.onChangeText ?? (() => {})} style={[styles.input, style]} />
+        : props.placeholder === 'HH:MM' ? <TimeInput accessibilityLabel={label} value={props.value ?? ''} onChangeText={props.onChangeText ?? (() => {})} style={[styles.input, style]} />
+        : <TextInput accessibilityLabel={label} {...props} multiline={multiline} placeholderTextColor={colors.subtleText} style={[styles.input, multiline && styles.multiline, style]} />}
     </View>
   );
 }

@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { DateInput, TimeInput } from '@/components/kit/DateTimeInput';
 import { useExecutionParams } from '@/utils/embeddedExecution';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -1369,11 +1370,11 @@ export default function ProgramSessionsScreen() {
             ) : null}
             {panel === 'actual' || panel === 'schedule' || panel === 'postpone' ? (
               <>
-                <TextInput accessibilityLabel="Date" placeholder="AAAA-MM-JJ" value={date} onChangeText={setDate} style={styles.input} placeholderTextColor={p.textMuted} />
-                <TextInput accessibilityLabel="Heure de début" placeholder="HH:MM" value={start} onChangeText={setStart} style={styles.input} placeholderTextColor={p.textMuted} />
+                <DateInput accessibilityLabel="Date" value={date} onChangeText={setDate} style={styles.input} placeholderTextColor={p.textMuted} />
+                <TimeInput accessibilityLabel="Heure de début" value={start} onChangeText={setStart} style={styles.input} placeholderTextColor={p.textMuted} />
                 {panel !== 'actual' ? (
                   <>
-                    <TextInput accessibilityLabel="Heure de fin" placeholder="HH:MM" value={end} onChangeText={setEnd} style={styles.input} placeholderTextColor={p.textMuted} />
+                    <TimeInput accessibilityLabel="Heure de fin" value={end} onChangeText={setEnd} style={styles.input} placeholderTextColor={p.textMuted} />
                     <TextInput accessibilityLabel="Objectif de la séance" placeholder="Objectif" value={objective} onChangeText={setObjective} style={styles.input} placeholderTextColor={p.textMuted} />
                   </>
                 ) : null}

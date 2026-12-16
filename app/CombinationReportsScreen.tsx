@@ -1,4 +1,5 @@
 import { FocusButton, FocusDetails, FocusGrid } from '@/components/FocusLayout';
+import { DateInput } from '@/components/kit/DateTimeInput';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -171,8 +172,8 @@ export default function CombinationReportsScreen() {
             </View>
             <PeriodTabs value={groupBy} onChange={(id) => {setGroupBy(id); setMatrixPeriod(undefined);}}
               items={[{id:'day',label:'Jour'},{id:'week',label:'Semaine'},{id:'month',label:'Mois'},{id:'quarter',label:'Trimestre'},{id:'year',label:'Année'}]} />
-            <View style={styles.filters}><TextInput accessibilityLabel="Du" style={styles.dateInput} placeholder="Du · AAAA-MM-JJ" value={from} onChangeText={setFrom} />
-            <TextInput accessibilityLabel="Au" style={styles.dateInput} placeholder="Au · AAAA-MM-JJ" value={through} onChangeText={setThrough} /></View>
+            <View style={styles.filters}><DateInput accessibilityLabel="Du" style={styles.dateInput} placeholder="Du" value={from} onChangeText={setFrom} />
+            <DateInput accessibilityLabel="Au" style={styles.dateInput} placeholder="Au" value={through} onChangeText={setThrough} /></View>
             <FocusButton label="Appliquer la période" onPress={() => {
               if (!programDateIsValid(from) || !programDateIsValid(through) || from > through) {setFilterMessage('Indiquez les deux dates dans l’ordre.'); return;}
               setFilter([from,through]); setFilterMessage('');

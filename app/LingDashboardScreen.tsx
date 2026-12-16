@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { DateInput } from '@/components/kit/DateTimeInput';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -808,8 +809,8 @@ function RuleForm({ kind, task, rules, unit, onClose, onSave }: { kind: 'excepti
             </View>
             {tab === 'periode' ? <Text style={styles.muted}>{kind === 'exception' ? 'Change la valeur attendue pendant une période. La plus récente est prioritaire.' : 'Retire cette période du suivi : aucun attendu, aucun retard.'}</Text> : null}
             {tab === 'periode' ? <><View style={styles.formRow}>
-              <View style={{ flex: 1 }}><Text style={styles.label}>Début</Text><TextInput accessibilityLabel="Date de début" value={start} onChangeText={setStart} placeholder="AAAA-MM-JJ" placeholderTextColor={p.textMuted} style={styles.input} /></View>
-              <View style={{ flex: 1 }}><Text style={styles.label}>Fin</Text><TextInput accessibilityLabel="Date de fin" value={end} onChangeText={setEnd} placeholder="AAAA-MM-JJ" placeholderTextColor={p.textMuted} style={styles.input} /></View>
+              <View style={{ flex: 1 }}><Text style={styles.label}>Début</Text><DateInput accessibilityLabel="Date de début" value={start} onChangeText={setStart} placeholderTextColor={p.textMuted} style={styles.input} /></View>
+              <View style={{ flex: 1 }}><Text style={styles.label}>Fin</Text><DateInput accessibilityLabel="Date de fin" value={end} onChangeText={setEnd} placeholderTextColor={p.textMuted} style={styles.input} /></View>
             </View>
             <View><Text style={styles.label}>Jours concernés (aucun = tous)</Text>
               <View style={styles.formRow}>{DAYS.map((d, i) => { const idx = DAY_IDX[i]; const on = days.includes(idx);

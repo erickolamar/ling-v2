@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { DateInput, TimeInput } from '@/components/kit/DateTimeInput';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { LingGlyph } from '@/components/kit/LingGlyph';
@@ -67,7 +68,9 @@ export function TextBox({ label, value, onChangeText, unit, keyboardType, placeh
   return (
     <Field label={label}>
       <View style={s.box}>
-        <TextInput accessibilityLabel={label} keyboardType={keyboardType} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={p.textMuted} style={s.boxInput} value={value} />
+        {placeholder === 'AAAA-MM-JJ' ? <DateInput accessibilityLabel={label} onChangeText={onChangeText} style={s.boxInput} value={value} />
+          : placeholder === 'HH:MM' || placeholder?.startsWith('HH:MM ') ? <TimeInput accessibilityLabel={label} onChangeText={onChangeText} style={s.boxInput} value={value} />
+          : <TextInput accessibilityLabel={label} keyboardType={keyboardType} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={p.textMuted} style={s.boxInput} value={value} />}
         {unit ? <Text style={s.unit}>{unit}</Text> : null}{mark}
       </View>
     </Field>
@@ -90,7 +93,8 @@ export function LinkedPair({ a, b }: {
       <View style={[s.fl, { flex: 1 }]}>
         <Text style={s.flLabel}>{side_.label.toUpperCase()}</Text>
         <View style={[s.box, mine ? s.boxSrc : src ? s.boxCalc : null]}>
-          <TextInput
+          {side_.placeholder === 'AAAA-MM-JJ' ? <DateInput accessibilityLabel={side_.label} onChangeText={(t) => { setSrc(side); setText(t); side_.onEdit(t); }}
+            style={s.boxInput} value={mine ? text : side_.display} /> : <TextInput
             accessibilityLabel={side_.label}
             autoCapitalize="none"
             keyboardType={side_.keyboardType ?? 'decimal-pad'}
@@ -100,7 +104,7 @@ export function LinkedPair({ a, b }: {
             placeholderTextColor={p.textMuted}
             style={s.boxInput}
             value={mine ? text : side_.display}
-          />
+          />}
           {side_.unit ? <Text style={s.unit}>{side_.unit}</Text> : null}
           {src && !mine ? <Text style={s.calc}>calculé</Text> : null}
         </View>

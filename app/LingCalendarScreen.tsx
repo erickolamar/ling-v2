@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { DateInput, TimeInput } from '@/components/kit/DateTimeInput';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -165,9 +166,9 @@ export default function LingCalendarScreen() {
       </View>
       <Text style={styles.detail}>Nouvelle date et heure</Text>
       <View style={styles.row}>
-        <TextInput accessibilityLabel="Nouvelle date" style={styles.input} value={move.date} placeholder="AAAA-MM-JJ" placeholderTextColor={p.textMuted}
+        <DateInput accessibilityLabel="Nouvelle date" style={styles.input} value={move.date} placeholderTextColor={p.textMuted}
           onChangeText={(date)=>{setMove({...move,date});setConfirmed(false);}} />
-        <TextInput accessibilityLabel="Nouvelle heure" style={styles.input} value={move.time} placeholder="HH:MM" placeholderTextColor={p.textMuted}
+        <TimeInput accessibilityLabel="Nouvelle heure" style={styles.input} value={move.time} placeholderTextColor={p.textMuted}
           onChangeText={(time)=>{setMove({...move,time});setConfirmed(false);}} />
       </View>
       <Text style={styles.detail}>{move.row.schedule==='fixed'?'Horaire fixe · expliquez le changement.':'Le changement porte sur cette occurrence.'}</Text>

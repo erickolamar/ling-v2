@@ -1,4 +1,5 @@
 import { FocusButton, FocusGrid } from '@/components/FocusLayout';
+import { DateInput } from '@/components/kit/DateTimeInput';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
@@ -888,10 +889,9 @@ export default function RechuteScreen() {
             </Pressable>
 
             <Text style={styles.fieldLabel}>Date du point</Text>
-            <TextInput
+            <DateInput
               value={pointDate}
               onChangeText={setPointDate}
-              placeholder="AAAA-MM-JJ"
               placeholderTextColor={activePalette.textMuted}
               style={styles.input}
             />

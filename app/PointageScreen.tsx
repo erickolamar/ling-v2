@@ -1,4 +1,5 @@
 import { FocusButton, FocusDetails } from '@/components/FocusLayout';
+import { TimeInput } from '@/components/kit/DateTimeInput';
 import { useExecutionParams } from '@/utils/embeddedExecution';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -467,7 +468,7 @@ export default function PointageScreen() {
             {([['Aujourd’hui', 0], ['Hier', -1], ['Avant-hier', -2]] as const).map(([label, off]) => <Pressable key={label} accessibilityRole="button" style={styles.optionButton}
               onPress={() => setItemDates((d) => ({ ...d, [sheetItem]: editItemStamp(d[sheetItem], { dayOffset: off }) }))}><Text style={styles.optionLabel}>{label}</Text></Pressable>)}
           </View>
-          <TextInput accessibilityLabel="Heure" value={timeDraft} onChangeText={(v) => { setTimeDraft(v); if (/^\d{1,2}[:h]\d{2}$/.test(v.trim())) setItemDates((d) => ({ ...d, [sheetItem]: editItemStamp(d[sheetItem], { time: v }) })); }}
+          <TimeInput accessibilityLabel="Heure" value={timeDraft} onChangeText={(v) => { setTimeDraft(v); if (/^\d{1,2}[:h]\d{2}$/.test(v.trim())) setItemDates((d) => ({ ...d, [sheetItem]: editItemStamp(d[sheetItem], { time: v }) })); }}
             placeholder="Heure, ex. 06:40" placeholderTextColor={colors.subtleText} style={styles.justificationInput} />
           {responseMode === 'three' ? <TextInput accessibilityLabel="Observation" multiline value={lineComments[sheetItem] ?? ''} onChangeText={(v) => setLineComments((c) => ({ ...c, [sheetItem]: v }))}
             placeholder="Observation (facultative)" placeholderTextColor={colors.subtleText} style={styles.justificationInput} /> : null}

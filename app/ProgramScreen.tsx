@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { DateInput } from '@/components/kit/DateTimeInput';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -244,7 +245,7 @@ export default function ProgramScreen() {
             <Text style={styles.sheetTitle}>Nouvelle édition</Text>
             <Text style={styles.sheetText}>Le programme sera relancé avec les mêmes paramètres. Les dates changent, l’historique est conservé.</Text>
             <Text style={styles.inputLabel}>Date de début</Text>
-            <TextInput value={startDate} onChangeText={setStartDate} placeholder="AAAA-MM-JJ" placeholderTextColor={p.textMuted} style={styles.input} />
+            <DateInput value={startDate} onChangeText={setStartDate} placeholderTextColor={p.textMuted} style={styles.input} />
             <View style={styles.sheetActions}>
               <Pressable onPress={() => setEditionVisible(false)} style={styles.cancel}><Text style={styles.cancelText}>Annuler</Text></Pressable>
               <Pressable onPress={() => void startEdition()} disabled={starting} style={styles.primary}>

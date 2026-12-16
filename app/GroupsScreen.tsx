@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { DateInput } from '@/components/kit/DateTimeInput';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -212,11 +213,11 @@ export default function GroupsScreen() {
             <View style={styles.dateRow}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.fieldLabel}>Début</Text>
-                <TextInput value={startDate} onChangeText={setStartDate} placeholder="AAAA-MM-JJ" placeholderTextColor={activePalette.textMuted} style={styles.input} />
+                <DateInput value={startDate} onChangeText={setStartDate} placeholderTextColor={activePalette.textMuted} style={styles.input} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.fieldLabel}>Fin</Text>
-                <TextInput value={endDate} onChangeText={setEndDate} placeholder="AAAA-MM-JJ" placeholderTextColor={activePalette.textMuted} style={styles.input} />
+                <DateInput value={endDate} onChangeText={setEndDate} placeholderTextColor={activePalette.textMuted} style={styles.input} />
               </View>
             </View>
             <Pressable onPress={create} disabled={saving || !name.trim()} style={[styles.primaryButton, (saving || !name.trim()) && { opacity: 0.5 }]}>

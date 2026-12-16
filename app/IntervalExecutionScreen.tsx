@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { TimeInput } from '@/components/kit/DateTimeInput';
 import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
 import { subscribeFusion } from '@/utils/fusionClock';
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -209,11 +210,11 @@ export default function IntervalExecutionScreen() {
               <View style={styles.pair}>
                 <View style={[styles.field, { flex: 1 }]}>
                   <Text style={styles.kpiLabel}>Début</Text>
-                  <TextInput accessibilityLabel="Heure de début" value={startText} onChangeText={setStartText} placeholder="14:02" placeholderTextColor={p.textMuted} style={styles.fieldInput} />
+                  <TimeInput accessibilityLabel="Heure de début" value={startText} onChangeText={setStartText} style={styles.fieldInput} />
                 </View>
                 <View style={[styles.field, { flex: 1 }]}>
                   <Text style={styles.kpiLabel}>Fin</Text>
-                  <TextInput accessibilityLabel="Heure de fin" value={endText} onChangeText={setEndText} placeholder="14:14" placeholderTextColor={p.textMuted} style={styles.fieldInput} />
+                  <TimeInput accessibilityLabel="Heure de fin" value={endText} onChangeText={setEndText} style={styles.fieldInput} />
                 </View>
               </View>
               <View style={styles.kpis}>
@@ -252,7 +253,7 @@ export default function IntervalExecutionScreen() {
               </View>
               <View style={styles.field}>
                 <Text style={styles.kpiLabel}>Ou une heure précise</Text>
-                <TextInput accessibilityLabel="Heure de début passée" value={earlyText} onChangeText={setEarlyText} placeholder="14:02" placeholderTextColor={p.textMuted} style={styles.fieldInput} />
+                <TimeInput accessibilityLabel="Heure de début passée" value={earlyText} onChangeText={setEarlyText} style={styles.fieldInput} />
               </View>
               <Text style={styles.label}>L’horloge démarre avec cette heure de début.</Text>
               <Pressable accessibilityRole="button" onPress={() => startEarlier(clockOnDay(earlyText, Date.now()))} style={styles.primary}>

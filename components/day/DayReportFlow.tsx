@@ -1,4 +1,6 @@
 import { useRouter } from 'expo-router';
+import { TimeInput } from '@/components/kit/DateTimeInput';
+import { DateInput } from '@/components/kit/DateTimeInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -407,8 +409,8 @@ export function DayReportFlow({ tasks, executions, date, onDate }: {
         <FocusButton label="Ce mois" onPress={() => { const from = date.slice(0, 7) + '-01'; setRangeStart(from); setRangeEnd(date); setActiveRange([from, date]); }} />
       </View>
       <View style={styles.actions}>
-        <TextInput accessibilityLabel="Début de la période" style={styles.input} value={rangeStart} onChangeText={setRangeStart} placeholder="AAAA-MM-JJ" />
-        <TextInput accessibilityLabel="Fin de la période" style={styles.input} value={rangeEnd} onChangeText={setRangeEnd} placeholder="AAAA-MM-JJ" />
+        <DateInput accessibilityLabel="Début de la période" style={styles.input} value={rangeStart} onChangeText={setRangeStart} />
+        <DateInput accessibilityLabel="Fin de la période" style={styles.input} value={rangeEnd} onChangeText={setRangeEnd} />
       </View>
       <FocusButton label="Voir la période" onPress={() => {
         if (dayScoreRange(rangeStart, rangeEnd).length && rangeEnd <= todayKey()) { setActiveRange([rangeStart, rangeEnd]); setMessage(''); }
@@ -432,7 +434,7 @@ export function DayReportFlow({ tasks, executions, date, onDate }: {
     <FocusDetails visible={!!editSettings} title="Réglages de Ma journée" onClose={() => setEditSettings(undefined)}>
       {editSettings ? <>
         <Text style={styles.muted}>Heure de clôture · 24:00 pour la fin de journée</Text>
-        <TextInput accessibilityLabel="Heure de clôture" style={styles.input} value={editSettings.closingTime}
+        <TimeInput accessibilityLabel="Heure de clôture" style={styles.input} value={editSettings.closingTime}
           onChangeText={(closingTime) => setEditSettings({ ...editSettings, closingTime })} />
         <View style={styles.actions}>{['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'].map((label, i) =>
           <FocusButton label={label} key={label} primary={editSettings.restDays.includes(i)} onPress={() => setEditSettings({

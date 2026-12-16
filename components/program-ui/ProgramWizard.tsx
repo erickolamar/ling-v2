@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { TimeInput } from '@/components/kit/DateTimeInput';
 import {
   ActivityIndicator,
   Pressable,
@@ -798,25 +799,19 @@ export function ProgramWizard({ taskId, mode, onClose, onSaved, embedded = false
                       <Text style={styles.customDateText}>{numericDate(date).slice(0, 5)}</Text>
                       <ProgramIcon name="create-outline" size={12} color={gold} />
                     </Pressable>
-                    <TextInput
+                    <TimeInput
                       accessibilityLabel={`Heure de début ${titleFor(prefixValue, index)}`}
                       value={overrides[date]?.startTime ?? from}
                       onChangeText={(value) => setOverrideTime(date, 'startTime', value)}
-                      placeholder="HH:MM"
                       placeholderTextColor={p.textMuted}
-                      autoCapitalize="none"
-                      autoCorrect={false}
                       style={[styles.compactInput, styles.colTime]}
                     />
                     <Text style={styles.dash}>–</Text>
-                    <TextInput
+                    <TimeInput
                       accessibilityLabel={`Heure de fin ${titleFor(prefixValue, index)}`}
                       value={overrides[date]?.endTime ?? through}
                       onChangeText={(value) => setOverrideTime(date, 'endTime', value)}
-                      placeholder="HH:MM"
                       placeholderTextColor={p.textMuted}
-                      autoCapitalize="none"
-                      autoCorrect={false}
                       style={[styles.compactInput, styles.colTime]}
                     />
                   </View>

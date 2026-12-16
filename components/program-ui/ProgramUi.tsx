@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { DateInput, TimeInput } from '@/components/kit/DateTimeInput';
 import type { ComponentProps, ReactNode } from 'react';
 import {
   Modal,
@@ -305,7 +306,9 @@ export function ProgramField({ label, value, onChangeText, placeholder, hint, er
   return (
     <View style={styles.field}>
       {label ? <Text style={styles.fieldLabel}>{label}</Text> : null}
-      <TextInput
+      {placeholder === 'AAAA-MM-JJ' ? <DateInput accessibilityLabel={label || placeholder} value={value} onChangeText={onChangeText} style={styles.input} />
+        : placeholder === 'HH:MM' ? <TimeInput accessibilityLabel={label || placeholder} value={value} onChangeText={onChangeText} style={styles.input} />
+        : <TextInput
         accessibilityLabel={label || placeholder}
         value={value}
         onChangeText={onChangeText}
@@ -317,7 +320,7 @@ export function ProgramField({ label, value, onChangeText, placeholder, hint, er
         autoCapitalize={autoCapitalize}
         autoCorrect={false}
         maxLength={maxLength}
-      />
+      />}
       {hint ? <Text style={styles.fieldHint}>{hint}</Text> : null}
       {error ? <Text accessibilityRole="alert" style={styles.fieldError}>{error}</Text> : null}
     </View>

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { DateInput } from '@/components/kit/DateTimeInput';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -146,10 +147,9 @@ export default function ListBudgetRevisionsScreen() {
             style={styles.input}
           />
           <Text style={styles.label}>Date d’effet</Text>
-          <TextInput
+          <DateInput
             value={dateEffet}
             onChangeText={setDateEffet}
-            placeholder="AAAA-MM-JJ"
             placeholderTextColor={p.textMuted}
             style={styles.input}
           />

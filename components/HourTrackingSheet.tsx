@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { TimeInput } from '@/components/kit/DateTimeInput';
 import { Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { OptionsSheet } from '@/components/kit/OptionsSheet';
@@ -47,7 +48,7 @@ export function HourTrackingSheet({ task, visible, onClose, today }: { task: Tas
         <Switch value={value.enabled} onValueChange={(enabled) => patch({ enabled })} trackColor={{ true: p.success, false: p.border }} />
       </View>
       <Text style={s.label}>Heure prévue</Text>
-      <TextInput accessibilityLabel="Heure prévue" value={timeText} onChangeText={setTimeText} placeholder="06:00" placeholderTextColor={p.textMuted} style={s.input} />
+      <TimeInput accessibilityLabel="Heure prévue" value={timeText} onChangeText={setTimeText} style={s.input} />
       <Text style={s.label}>Tolérance de retard</Text>
       <View style={s.wrap}>
         {TOLERANCES.map((t) => (

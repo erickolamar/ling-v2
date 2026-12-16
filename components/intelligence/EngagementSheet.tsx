@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { DateInput } from '@/components/kit/DateTimeInput';
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ModalSheet } from '@/components/kit/ModalSheet';
@@ -248,7 +249,7 @@ function PeriodView({ draft, onChange, onBack, onClose }: { draft: EngagementDra
         <View style={[styles.fl, { flex: 1.25 }]}>
           <Text style={styles.flLabel}>FIN</Text>
           <View style={[styles.box, source === 'end' ? styles.boxSrc : styles.boxCalc]}>
-            <TextInput accessibilityLabel="Date de fin" autoCapitalize="none" onChangeText={onEndText} placeholder="AAAA-MM-JJ" placeholderTextColor={p.textMuted} style={styles.boxInput} value={endText} />
+            <DateInput accessibilityLabel="Date de fin" onChangeText={onEndText} placeholderTextColor={p.textMuted} style={styles.boxInput} value={endText} />
             {source === 'duration' ? <Text style={styles.calc}>calculée</Text> : null}
           </View>
         </View>

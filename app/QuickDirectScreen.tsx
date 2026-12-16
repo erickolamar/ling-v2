@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { DateInput, TimeInput } from '@/components/kit/DateTimeInput';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -132,7 +133,9 @@ export default function QuickDirectScreen() {
     setPanel('follow');
   }
   const field=(label:string,value:string,onChangeText:(value:string)=>void,placeholder?:string,multi=false)=>
-    <TextInput accessibilityLabel={label} style={[styles.input,multi&&styles.multiline]} value={value} onChangeText={onChangeText}
+    placeholder==='AAAA-MM-JJ' ? <DateInput accessibilityLabel={label} style={styles.input} value={value} onChangeText={onChangeText} />
+    : placeholder==='HH:MM' ? <TimeInput accessibilityLabel={label} style={styles.input} value={value} onChangeText={onChangeText} />
+    : <TextInput accessibilityLabel={label} style={[styles.input,multi&&styles.multiline]} value={value} onChangeText={onChangeText}
       placeholder={placeholder} placeholderTextColor={p.textMuted} multiline={multi} />;
   const follow=(key:keyof QuickDraft['follow'],value:string)=>change((old)=>({...old,follow:{...old.follow,[key]:value}}));
   const selected=quickTools[draft.tool];
