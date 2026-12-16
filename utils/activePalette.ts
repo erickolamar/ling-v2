@@ -1,4 +1,5 @@
 import { Appearance, Platform } from 'react-native';
+import { readPref } from '@/utils/syncPrefs';
 import { appPalettes, defaultPalette, type AppPalette, type AppPaletteName, type ThemeChoice } from '@/constants/palettes';
 
 function systemPalette(): AppPaletteName {
@@ -9,11 +10,12 @@ function systemPalette(): AppPaletteName {
 }
 
 function readStoredChoice(): ThemeChoice {
-  if (typeof window === 'undefined') return defaultPalette;
   try {
-    const fromUrl = new URLSearchParams(window.location.search).get('palette');
-    if (fromUrl && (fromUrl === 'auto' || fromUrl in appPalettes)) return fromUrl as ThemeChoice;
-    const stored = window.localStorage.getItem('@ling_palette_v2');
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const fromUrl = new URLSearchParams(window.location.search).get('palette');
+      if (fromUrl && (fromUrl === 'auto' || fromUrl in appPalettes)) return fromUrl as ThemeChoice;
+    }
+    const stored = readPref('@ling_palette_v2');
     if (stored && (stored === 'auto' || stored in appPalettes)) return stored as ThemeChoice;
   } catch { /* ignore */ }
   return defaultPalette;

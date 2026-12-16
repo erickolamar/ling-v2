@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors, ColorScale, ThemeName } from '@/constants/theme';
 import { appPalettes, type AppPalette, type AppPaletteName, type ThemeChoice } from '@/constants/palettes';
 import { activePaletteName, activeThemeChoice } from '@/utils/activePalette';
+import { writePref } from '@/utils/syncPrefs';
 
 const THEME_STORAGE_KEY = '@ling_theme';
 const PALETTE_STORAGE_KEY = '@ling_palette_v2';
@@ -64,9 +65,10 @@ export function ThemeProvider({ children }: PropsWithChildren) {
   const pendingWrite = useRef(Promise.resolve());
   useEffect(() => {
     if (loaded && Platform.OS !== 'web' && typeof Appearance.setColorScheme === 'function') {
-      Appearance.setColorScheme(resolved);
+      // Automatique : on laisse le téléphone décider ; sinon on impose le mode de la palette.
+      Appearance.setColorScheme(themeChoice === 'auto' ? null : resolved);
     }
-  }, [resolved, loaded]);
+  }, [resolved, loaded, themeChoice]);
 
   useEffect(() => {
     if (loaded && Platform.OS !== 'web') {
@@ -98,9 +100,9 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       .then(() => AsyncStorage.setItem(PALETTE_STORAGE_KEY, next))
       .catch(() => {});
     await pendingWrite.current;
+    writePref(PALETTE_STORAGE_KEY, next);
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       try {
-        window.localStorage.setItem(PALETTE_STORAGE_KEY, next);
         window.location.reload();
       } catch {
         // ignore

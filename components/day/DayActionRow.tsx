@@ -1,4 +1,5 @@
 import { AnimatedFill } from '@/components/kit/AnimatedFill';
+import { cardLook, cardSkin } from '@/components/kit/elevation';
 import { Ionicons } from '@expo/vector-icons';
 import { useRef } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -55,8 +56,9 @@ export function DayActionRow({ data, layout, onPress, onDone, onLaunch, onMore }
     </View>
   );
   return (
+    <View style={styles.shell}>
     <View style={styles.wrap}>
-      <View style={styles.actions}>
+      <Animated.View pointerEvents="box-none" style={[styles.actions, { opacity: x.interpolate({ inputRange: [-12, 0], outputRange: [1, 0], extrapolate: 'clamp' }) }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Fait · ${data.title}`} onPress={run(onDone)} style={[styles.act, { backgroundColor: p.success }]}>
           <Ionicons name="checkmark" size={20} color="#fff" /><Text style={styles.actText}>Fait</Text>
         </Pressable>
@@ -66,7 +68,7 @@ export function DayActionRow({ data, layout, onPress, onDone, onLaunch, onMore }
         <Pressable accessibilityRole="button" accessibilityLabel={`Plus · ${data.title}`} onPress={run(onMore)} style={[styles.act, { backgroundColor: p.textSecondary }]}>
           <Ionicons name="ellipsis-horizontal" size={20} color="#fff" /><Text style={styles.actText}>Plus</Text>
         </Pressable>
-      </View>
+      </Animated.View>
       <Animated.View {...pan.panHandlers} style={[styles.front, layout === 'row' ? styles.frontRow : styles.frontCard, { transform: [{ translateX: x }] }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${data.title}, ${data.status}`} onPress={onPress} style={{ flexDirection: 'row' }}>
           {layout === 'row' ? <View style={[styles.stripe, { backgroundColor: data.accent }]} /> : null}
@@ -101,6 +103,7 @@ export function DayActionRow({ data, layout, onPress, onDone, onLaunch, onMore }
         </Pressable>
       </Animated.View>
     </View>
+    </View>
   );
 }
 
@@ -115,11 +118,12 @@ function Col({ label, value, sub, color }: { label: string; value: string; sub: 
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: 8, borderRadius: 14, overflow: 'hidden' },
+  shell: { marginTop: 8, borderRadius: 14, ...cardLook(1) },
+  wrap: { borderRadius: 14, overflow: 'hidden' },
   actions: { position: 'absolute', top: 0, bottom: 0, right: 0, width: ACTION_W * 3, flexDirection: 'row' },
   act: { width: ACTION_W, alignItems: 'center', justifyContent: 'center', gap: 2 },
   actText: { color: '#fff', fontSize: 11.5, fontWeight: '700' },
-  front: { backgroundColor: p.surface, borderColor: p.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, overflow: 'hidden' },
+  front: { backgroundColor: p.surface, ...cardSkin(), borderColor: p.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, overflow: 'hidden' },
   frontRow: {},
   frontCard: {},
   stripe: { width: 4 },

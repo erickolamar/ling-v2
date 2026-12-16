@@ -19,6 +19,8 @@ function SettingsScreen() {
   const { colors, themeChoice, setPalette } = useTheme();
   const { user } = useAuth();
   const effectsOff = useEffectsReduced();
+  const [chosenStyle, setChosenStyle] = useState(activeUiStyle);
+  const askRestart = () => { if (Platform.OS !== 'web') Alert.alert('Redémarrage nécessaire', 'Fermez complètement Ling puis rouvrez-la pour appliquer ce réglage.'); };
   const [query, setQuery] = useState('');
   const [helpVisible, setHelpVisible] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -120,7 +122,7 @@ function SettingsScreen() {
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
                 accessibilityLabel={`Thème ${option.label}`}
-                onPress={() => setPalette(key)}
+                onPress={() => { setPalette(key); askRestart(); }}
                 style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSecondary }]}
               >
                 <View style={[styles.iconTile, { backgroundColor: `${option.dot}22`, borderColor: `${option.dot}55`, borderWidth: 1 }]}>
@@ -142,6 +144,7 @@ function SettingsScreen() {
             accessibilityLabel="Effets réduits"
             onPress={() => {
               setEffectsReduced(!effectsOff);
+              askRestart();
               if (typeof window !== 'undefined' && Platform.OS === 'web') window.location.reload();
             }}
             style={({ pressed }) => [styles.row, { marginTop: 10, backgroundColor: colors.surface, borderRadius: 14 }, pressed && { backgroundColor: colors.surfaceSecondary }]}
@@ -157,13 +160,13 @@ function SettingsScreen() {
           <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: 16 }]}>STYLE DES CARTES</Text>
           <View style={[styles.group, { backgroundColor: colors.surface }]}>
             {uiStyleOrder.map((key, index) => {
-              const selected = activeUiStyle === key;
+              const selected = chosenStyle === key;
               return <Pressable
                 key={key}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
                 accessibilityLabel={`Style ${uiStyleLabels[key].label}`}
-                onPress={() => { if (!selected) setUiStyle(key); }}
+                onPress={() => { if (!selected) { setChosenStyle(key); setUiStyle(key); askRestart(); } }}
                 style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSecondary }]}
               >
                 <View style={[styles.rowBody, { flex: 1 }, index < uiStyleOrder.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }]}>

@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readPref, writePref } from '@/utils/syncPrefs';
 
 /** Style des cartes : Plat · Discret (défaut) · Relief · Transparent. */
 export type UiStyleName = 'plat' | 'discret' | 'relief' | 'transparent';
@@ -15,9 +15,9 @@ export const uiStyleLabels: Record<UiStyleName, { label: string; description: st
 const KEY = 'ling.uiStyle.v1';
 
 function read(): UiStyleName {
-  if (Platform.OS !== 'web' || typeof window === 'undefined') return defaultUiStyle;
   try {
-    const value = new URLSearchParams(window.location.search).get('uistyle') ?? window.localStorage.getItem(KEY);
+    const fromUrl = Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('uistyle') : null;
+    const value = fromUrl ?? readPref(KEY);
     if (value && (uiStyleOrder as string[]).includes(value)) return value as UiStyleName;
   } catch { /* ignore */ }
   return defaultUiStyle;
@@ -27,8 +27,6 @@ function read(): UiStyleName {
 export const activeUiStyle: UiStyleName = read();
 
 export function setUiStyle(next: UiStyleName) {
-  AsyncStorage.setItem(KEY, next).catch(() => {});
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    try { window.localStorage.setItem(KEY, next); window.location.reload(); } catch { /* ignore */ }
-  }
+  writePref(KEY, next);
+  if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.reload();
 }
