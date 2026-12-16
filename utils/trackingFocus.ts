@@ -383,7 +383,9 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
       unscored ? count(responseChanges.length, 'changements') : signed(delta ?? 0, 'réalisés'),
       responseChanges.map(({ item, before, after }, index) => node('response-change-' + index, item, optionLabel(before) + ' → ' + optionLabel(after))),
       unscored ? 'Une réponse par point. La répartition des réponses sert de synthèse.' : 'Réalisés après − réalisés avant.') :
-      last ? node('movement', 'Résultat enregistré', count(current, unit), pointDetails) : undefined;
+      last ? (task.valueConfig.pointageFollowMode === 'occurrence' && total
+        ? node('movement', 'Occurrence', n(Math.min(total, last.pointedCount ?? 0)) + ' / ' + n(total) + ((last.pointedCount ?? 0) >= total ? ' · Complète' : ' · Incomplète'), pointDetails, 'Objectif : tout coché dans cette occurrence.')
+        : node('movement', 'Ajouté dans cette exécution', signed(delta ?? 0, Math.abs(delta ?? 0) === 1 ? 'point' : 'points'), pointDetails, total ? 'Période : ' + n(Math.min(total, last.pointedCount ?? 0)) + ' / ' + n(total) + ' cochés.' : undefined)) : undefined;
     const periodRhythm = selected ? selected.pointageRhythm :
       last && !unscored && (task.valueConfig.pointageRhythmTarget || last.pointageDelta != null)
         ? calculatePointageRhythm(task, rows, asOf, 0) : undefined;

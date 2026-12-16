@@ -38,6 +38,9 @@ function valueLabel(execution: Execution) {
     if (execution.relapseEvent === 'near_miss') return 'Failli';
     return 'Continue';
   }
+  if (execution.trackingType === 'pointage' && execution.pointedTotal) {
+    return `${Math.min(execution.pointedTotal, execution.pointedCount ?? 0)}/${execution.pointedTotal}`;
+  }
   return `${Math.round(getExecutionEffectiveValue(execution) * 100) / 100}`;
 }
 
@@ -123,6 +126,7 @@ export default function LingReportsScreen() {
           <Text style={styles.heroValue}>{rows.length}</Text>
           <Text style={styles.heroLabel}>
             rapport{rows.length > 1 ? 's' : ''} envoyé{rows.length > 1 ? 's' : ''}
+            {task?.trackingType === 'pointage' && task.valueConfig.pointageFollowMode === 'occurrence' && rows.length > 0 ? <Text style={{ color: activePalette.success, fontWeight: '800' }}>{` · ${rows.filter((e) => e.pointedTotal && (e.pointedCount ?? 0) >= e.pointedTotal).length} complet${rows.filter((e) => e.pointedTotal && (e.pointedCount ?? 0) >= e.pointedTotal).length > 1 ? 's' : ''}`}</Text> : null}
             {isChrono && chronoObjective > 0 ? <Text style={{ color: activePalette.success, fontWeight: '800' }}>{` · ${reachedDays} objectif${reachedDays > 1 ? 's' : ''} atteint${reachedDays > 1 ? 's' : ''}`}</Text> : null}
           </Text>
           <Text style={styles.heroHint}>

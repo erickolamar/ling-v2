@@ -94,7 +94,7 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
           </ScrollView>
         ) : null}
         {page === 'dashboard' && tab !== 'self' && combos.some((c) => c.id === tab) ? <CombinationPanel combinationId={tab} /> : null}
-        {page === 'dashboard' && (tab === 'self' || !combos.some((c) => c.id === tab)) ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
+        {page === 'dashboard' && (tab === 'self' || !combos.some((c) => c.id === tab)) ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
         {page === 'history' ? <HistoryPage task={task} rows={rows} /> : null}
         {page === 'calendar' ? <CalendarPage task={task} rows={rows} /> : null}
         {page === 'reports' ? <ReportsPage task={task} rows={rows} /> : null}
@@ -250,6 +250,78 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
           <Tile label="Projection" value={projection == null ? '—' : fmt(projection)} sub={target > 0 ? `sur ${fmt(target)}` : 'sans objectif'} ok={projection != null && projection >= target} />
         </View>
       </> : null}
+    </>
+  );
+}
+
+/* ── Tableau de bord Check List : objectif selon le mode ── */
+function ChecklistDashboardPage({ task, rows, go }: { task: Task; rows: Execution[]; go: (p: LingPage) => void }) {
+  const router = useRouter();
+  const today = todayKey();
+  const items = (task.valueConfig.pointageItems ?? []).filter((l) => !l.startsWith('§ '));
+  const total = items.length;
+  const occurrence = task.valueConfig.pointageFollowMode === 'occurrence';
+  const done = rows.filter(isDone);
+  const sorted = useMemo(() => done.slice().sort((a, b) => `${b.date}${b.createdAt ?? ''}`.localeCompare(`${a.date}${a.createdAt ?? ''}`)), [done]);
+  const countOf = (e: Execution) => Math.min(total || Infinity, e.pointageCheckedItems?.length ?? e.pointedCount ?? 0);
+  const last = sorted[0];
+  const checkedNow = last ? countOf(last) : 0;
+  const checkedSet = new Set(last?.pointageCheckedItems ?? []);
+  const remaining = items.filter((i) => !checkedSet.has(i));
+  const startKey = task.startDate || today;
+  const day = (k: string) => Date.parse(`${k}T12:00:00Z`);
+  const totalDays = Math.max(1, Math.round((day(task.endDate || today) - day(startKey)) / 86400000) + 1);
+  const elapsed = Math.min(totalDays, Math.max(1, Math.round((day(today) - day(startKey)) / 86400000) + 1));
+  const daysLeft = task.endDate ? Math.max(0, totalDays - elapsed) : null;
+  const expected = task.endDate ? Math.round((total * elapsed) / totalDays) : 0;
+  const completeOcc = done.filter((e) => total > 0 && countOf(e) >= total).length;
+  const pct = occurrence ? (done.length ? Math.round((completeOcc / done.length) * 100) : 0) : total ? Math.round((checkedNow / total) * 100) : 0;
+  const advice = {
+    tone: (occurrence ? pct >= 100 : checkedNow >= expected) ? ('win' as const) : ('push' as const),
+    title: occurrence ? (last && countOf(last) >= total ? 'Dernière occurrence complète' : 'Terminez la liste de cette occurrence') : checkedNow >= expected ? 'Vous êtes dans le rythme' : `Encore ${expected - checkedNow} point${expected - checkedNow > 1 ? 's' : ''} pour revenir dans le rythme`,
+    body: occurrence ? 'Objectif : tout coché dans chaque occurrence.' : 'Objectif : tout coché avant la fin de l’engagement.',
+    actionLabel: actionLabel(task),
+    action: 'create' as never,
+  };
+  return (
+    <>
+      <Enter><View style={[styles.card, styles.hero]}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.k}>{occurrence ? 'Occurrences complètes' : 'Progression de la période'}</Text>
+          <Text style={styles.big}>{occurrence ? completeOcc : checkedNow}<Text style={styles.bigSub}> / {occurrence ? done.length : total}</Text></Text>
+          <Text style={styles.k}>{occurrence ? 'Objectif : tout coché à chaque occurrence' : daysLeft == null ? 'Sans échéance' : `Échéance ${formatHumanDate(task.endDate as string)} · ${daysLeft} j restants`}</Text>
+        </View>
+        <Ring value={pct} size={84} />
+      </View></Enter>
+      <Enter index={1}><View style={styles.tiles}>
+        {occurrence ? <>
+          <Tile label="Dernière occurrence" value={last ? `${countOf(last)}/${total}` : '—'} sub={last && countOf(last) >= total ? 'Complète' : 'Incomplète'} ok={!!last && countOf(last) >= total} />
+          <Tile label="Taux complet" value={`${pct} %`} sub={`${completeOcc} sur ${done.length}`} ok={pct >= 80} />
+          <Tile label="À traiter" value={String(Math.max(0, total - checkedNow))} sub="dans la liste" ok={checkedNow >= total} />
+        </> : <>
+          <Tile label="Attendu à ce jour" value={task.endDate ? `${expected}/${total}` : '—'} sub={task.endDate ? (checkedNow >= expected ? 'En avance' : `Retard ${expected - checkedNow}`) : 'Aucune échéance'} ok={checkedNow >= expected} />
+          <Tile label="Reste à cocher" value={String(Math.max(0, total - checkedNow))} sub="points" ok={checkedNow >= total} />
+          <Tile label="Rythme requis" value={daysLeft && total - checkedNow > 0 ? `1 pt / ${Math.max(1, Math.round(daysLeft / (total - checkedNow)))} j` : '—'} sub="pour finir à temps" ok />
+        </>}
+      </View></Enter>
+      <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
+      {!occurrence && remaining.length ? <>
+        <View style={styles.sec}><Text style={styles.h3}>Points restants</Text></View>
+        <View style={[styles.card, { paddingVertical: 4 }]}>
+          {remaining.slice(0, 6).map((i) => <View key={i} style={styles.line}><View style={{ flex: 1, minWidth: 0 }}><Text style={styles.strong} numberOfLines={1}>{i}</Text></View><Pill label="à cocher" tone="warn" /></View>)}
+        </View>
+      </> : null}
+      <View style={styles.sec}><Text style={styles.h3}>Dernières exécutions</Text>
+        {sorted.length > 5 ? <Press onPress={() => go('history')}><Text style={styles.link}>Voir tout ({sorted.length})</Text></Press> : null}</View>
+      <View style={[styles.card, { paddingVertical: 4 }]}>
+        {sorted.length === 0 ? <Text style={[styles.muted, { paddingVertical: 14 }]}>Aucune exécution pour le moment.</Text> : sorted.slice(0, 5).map((e) => (
+          <Press key={e.id} onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} style={styles.line}>
+            <View style={{ flex: 1, minWidth: 0 }}><Text style={styles.strong}>{formatHumanDate(e.date)}{e.createdAt ? ` · ${hhmm(e.createdAt)}` : ''}</Text></View>
+            <Text style={styles.strong}>{countOf(e)}/{total}</Text>
+            <Pill label={e.reportStatus === 'sent' ? 'Envoyé' : 'À envoyer'} tone={e.reportStatus === 'sent' ? 'ok' : 'warn'} />
+          </Press>
+        ))}
+      </View>
     </>
   );
 }
