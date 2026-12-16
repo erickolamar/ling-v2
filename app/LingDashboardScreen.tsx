@@ -13,11 +13,9 @@ import { Press } from '@/components/kit/Press';
 import { Ring } from '@/components/kit/Ring';
 import { ScreenBar } from '@/components/kit/ScreenBar';
 import { elevation, shape } from '@/components/kit/elevation';
-import { subscribeCombinationById, subscribeCombinations } from '@/services/combinationsService';
-import { combinationsOf, RELATION_LABEL, relationsOf, summarizeAll } from '@/utils/combinationModel';
-import { memberFigures } from '@/app/CombinationWindowScreen';
-import { dashboardRoute } from '@/utils/lingActions';
-import { subscribeAllExecutions, subscribeTasks, subscribeExecutionsForTask, subscribeTaskById, updateTaskScheduleRules } from '@/services/tasksService';
+import { subscribeCombinations } from '@/services/combinationsService';
+import { combinationsOf } from '@/utils/combinationModel';
+import { subscribeExecutionsForTask, subscribeTaskById, updateTaskScheduleRules } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { addDays, formatHumanDate, todayKey } from '@/utils/date';
 import { executionRoute } from '@/utils/executionNavigation';
@@ -73,7 +71,6 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState<LingPage>(initialPage);
   const [menu, setMenu] = useState(false);
-  const [tab, setTab] = useState<string>('self');
   const current = LING_PAGES.find((x) => x.id === page)!;
   const execute = () => router.push(executionRoute(task, { openExecution: true }) as never);
   return (
@@ -84,17 +81,7 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
           pill={current.short} onPill={() => setMenu(true)} onOptions={() => setMenu(true)} />
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
-        {page === 'dashboard' && combos.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-            {[{ id: 'self', name: task.title }, ...combos].map((c) => (
-              <Press key={c.id} accessibilityRole="tab" accessibilityState={{ selected: tab === c.id }} onPress={() => setTab(c.id)} style={[styles.tabChip, tab === c.id && styles.tabChipOn]}>
-                <Text style={[styles.tabChipText, tab === c.id && { color: p.primary }]} numberOfLines={1}>{c.id === 'self' ? `${c.name}` : `⛓ ${c.name}`}</Text>
-              </Press>
-            ))}
-          </ScrollView>
-        ) : null}
-        {page === 'dashboard' && tab !== 'self' && combos.some((c) => c.id === tab) ? <CombinationPanel combinationId={tab} /> : null}
-        {page === 'dashboard' && (tab === 'self' || !combos.some((c) => c.id === tab)) ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
+        {page === 'dashboard' ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
         {page === 'history' ? <HistoryPage task={task} rows={rows} /> : null}
         {page === 'calendar' ? <CalendarPage task={task} rows={rows} /> : null}
         {page === 'reports' ? <ReportsPage task={task} rows={rows} /> : null}
@@ -112,52 +99,10 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
         {LING_PAGES.map((x) => (
           <OptionLink key={x.id} icon={x.icon} label={x.label} hint={x.id === page ? 'Page affichée' : undefined} onPress={() => { setPage(x.id); setMenu(false); }} />
         ))}
-        <OptionLink icon="link-outline" label="Combiner avec d’autres Ling" hint={combos.length ? `${combos.length} combinaison${combos.length > 1 ? 's' : ''}` : 'Facultatif'} onPress={() => { setMenu(false); router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never); }} />
+        <OptionLink icon="link-outline" label="Combiner avec d’autres Ling" onPress={() => { setMenu(false); router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never); }} />
+        {combos.map((c) => <OptionLink key={c.id} icon="git-network-outline" label={c.name} hint={`Combinaison · ${c.count} Ling`} onPress={() => { setMenu(false); router.push({ pathname: '/CombinationWindowScreen', params: { combinationId: c.id } } as never); }} />)}
         <OptionLink icon="create-outline" label="Modifier le paramétrage" onPress={() => { setMenu(false); router.push(settingsRoute(task) as never); }} />
       </OptionsSheet>
-    </View>
-  );
-}
-
-/** Tableau de bord de la combinaison, selon ses liens (affiché après celui de la Ling). */
-function CombinationPanel({ combinationId }: { combinationId: string }) {
-  const router = useRouter();
-  const [combination, setCombination] = useState<Combination | null | undefined>(undefined);
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [execs, setExecs] = useState<Execution[]>([]);
-  useEffect(() => {
-    const a = subscribeCombinationById(combinationId, setCombination);
-    const b = subscribeTasks(setTasks, undefined, true, true);
-    const c = subscribeAllExecutions(setExecs);
-    return () => { a(); b(); c(); };
-  }, [combinationId]);
-  const members = useMemo(() => (combination ? combination.memberIds.map((id) => tasks.find((t) => t.id === id)).filter((t): t is Task => !!t) : []), [combination, tasks]);
-  const figures = useMemo(() => members.map((t) => memberFigures(t, execs)), [members, execs]);
-  const summaries = useMemo(() => (combination ? summarizeAll({ relations: relationsOf(combination), members: figures, primaryId: combination.primaryTaskId, today: todayKey(), formula: combination.formula }) : []), [combination, figures]);
-  if (!combination) return <View style={styles.card}><Text style={styles.muted}>{combination === undefined ? 'Chargement…' : 'Combinaison introuvable.'}</Text></View>;
-  return (
-    <View style={{ gap: 10 }}>
-      <View style={styles.card}>
-        <Text style={styles.strong}>{combination.name}</Text>
-        {summaries.map((x) => (
-          <View key={x.relation} style={{ gap: 2 }}>
-            {summaries.length > 1 ? <Text style={styles.muted}>{RELATION_LABEL[x.relation].title}</Text> : null}
-            <Text style={styles.strong}>{x.headline}</Text>
-            {x.detail ? <Text style={styles.muted}>{x.detail}</Text> : null}
-          </View>
-        ))}
-      </View>
-      <View style={[styles.card, { paddingVertical: 4 }]}>
-        {members.map((t, i) => (
-          <Press key={t.id} accessibilityRole="button" onPress={() => router.push(dashboardRoute(t) as never)} style={styles.line}>
-            <View style={{ flex: 1, minWidth: 0 }}><Text style={styles.strong} numberOfLines={1}>{t.title}</Text></View>
-            <Text style={styles.muted}>{figures[i]?.percent == null ? '—' : `${figures[i].percent} %`}</Text>
-            <Ionicons name="chevron-forward" size={16} color={p.textMuted} />
-          </Press>
-        ))}
-      </View>
-      <Press accessibilityRole="button" onPress={() => router.push({ pathname: '/CombinationWindowScreen', params: { combinationId } } as never)}><Text style={styles.link}>Ouvrir la combinaison ›</Text></Press>
-      <Press accessibilityRole="button" onPress={() => router.push({ pathname: '/CombinationHistoryScreen', params: { combinationId } } as never)}><Text style={styles.link}>Historique par Ling ›</Text></Press>
     </View>
   );
 }
