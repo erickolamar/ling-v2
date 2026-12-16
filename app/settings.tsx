@@ -12,6 +12,7 @@ import { appPalettes, themeChoiceOrder } from '@/constants/palettes';
 import { activeUiStyle, setUiStyle, uiStyleLabels, uiStyleOrder } from '@/utils/uiStyle';
 
 import { activePalette } from '@/utils/activePalette';
+import { TRACKING_LEVELS, useTrackingLevel } from '@/utils/trackingLevel';
 import { setEffectsReduced, useEffectsReduced } from '@/utils/effects';
 type IconName = ComponentProps<typeof Ionicons>['name'];
 function SettingsScreen() {
@@ -19,6 +20,7 @@ function SettingsScreen() {
   const { colors, themeChoice, setPalette } = useTheme();
   const { user } = useAuth();
   const effectsOff = useEffectsReduced();
+  const { level: displayLevel, setLevel: setDisplayLevel } = useTrackingLevel();
   const [chosenStyle, setChosenStyle] = useState(activeUiStyle);
   const askRestart = () => { if (Platform.OS !== 'web') Alert.alert('Redémarrage nécessaire', 'Fermez complètement Ling puis rouvrez-la pour appliquer ce réglage.'); };
   const [query, setQuery] = useState('');
@@ -179,6 +181,29 @@ function SettingsScreen() {
               </Pressable>;
             })}
           </View>
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: 16 }]}>AFFICHAGE DU SUIVI</Text>
+          <View style={[styles.group, { backgroundColor: colors.surface }]}>
+            {TRACKING_LEVELS.map((lvl, index) => {
+              const selected = displayLevel === lvl.id;
+              return <Pressable
+                key={lvl.id}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={`Affichage ${lvl.label}`}
+                onPress={() => setDisplayLevel(lvl.id)}
+                style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSecondary }]}
+              >
+                <View style={[styles.rowBody, { flex: 1 }, index < TRACKING_LEVELS.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }]}>
+                  <View style={styles.rowCopy}>
+                    <Text style={[styles.rowLabel, { color: colors.text }]}>{lvl.label}</Text>
+                    <Text style={[styles.caption, { color: colors.textSecondary }]}>{lvl.hint}</Text>
+                  </View>
+                  <Ionicons name={selected ? 'checkmark' : 'ellipse-outline'} size={22} color={selected ? colors.primary : colors.border} />
+                </View>
+              </Pressable>;
+            })}
+          </View>
+          <Text style={[styles.footnote, { color: colors.textSecondary }]}>Pour l’instant, « Simple » s’applique à Ma journée. Les chiffres restent enregistrés.</Text>
           <Text style={[styles.footnote, { color: colors.textSecondary }]}>Clarté et le style Discret sont par défaut. Votre choix est conservé sur cet appareil.</Text>
         </View>}
 

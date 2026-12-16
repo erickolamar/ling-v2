@@ -1,5 +1,7 @@
 import { useIsFocused } from '@react-navigation/native';
 import { isRuleFrequency, ruleLabel, ruleSpec } from "@/utils/frequencyRules";
+import { SimpleDay } from "@/components/day/SimpleDay";
+import { useTrackingLevel } from "@/utils/trackingLevel";
 import { DayCompactHeader } from "@/components/day/DayCompactHeader";
 import { DayActionRow, type DayActionData } from "@/components/day/DayActionRow";
 import { PinButton } from "@/components/PinButton";
@@ -159,6 +161,7 @@ function formatNextActionCountdown(diffMs: number) {
 }
 
 export default function JourneeScreen() {
+  const { level: displayLevel } = useTrackingLevel();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -877,6 +880,19 @@ export default function JourneeScreen() {
           <FocusButton label="Voir mes Ling" onPress={() => router.push('/(tabs)/mesling')} />
           <FocusButton label="Voir les bilans" onPress={openTodayReport} />
         </View>
+      );
+    }
+
+    if (displayLevel === 'simple') {
+      const byId = new Map(timelineItems.map((item) => [item.task.id, item]));
+      return (
+        <>
+          <SimpleDay
+            items={timelineItems.map((item) => ({ id: item.task.id, title: item.title, timeLabel: item.timeLabel, kind: item.statusKind as 'done' | 'late' | 'progress' | 'upcoming' }))}
+            onOpen={(id) => { const item = byId.get(id); if (item) openLingMetric(item); }}
+            onToggle={(id) => { const item = byId.get(id); if (item) openTaskDetail(item.task, undefined, true); }}
+          />
+        </>
       );
     }
 
