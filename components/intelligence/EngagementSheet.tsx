@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ModalSheet } from '@/components/kit/ModalSheet';
 import { LingGlyph, glyphForText } from '@/components/kit/LingGlyph';
@@ -108,6 +108,17 @@ export function EngagementSheet({ visible, parse, onClose, reparse, onCreated, o
             <TextInput
               accessibilityLabel="Votre engagement"
               multiline
+              returnKeyType="done"
+              submitBehavior="submit"
+              onSubmitEditing={() => { if (!missing.length && !busy) void start(); }}
+              onKeyPress={(e) => {
+                // Web : Entrée valide (Maj+Entrée = nouvelle ligne), sans toucher à la fenêtre.
+                const ev = e as unknown as { nativeEvent: { key?: string; shiftKey?: boolean }; preventDefault?: () => void };
+                if (Platform.OS === 'web' && ev.nativeEvent.key === 'Enter' && !ev.nativeEvent.shiftKey) {
+                  ev.preventDefault?.();
+                  if (!missing.length && !busy) void start();
+                }
+              }}
               onChangeText={rephrase}
               placeholder="Décrivez simplement votre engagement…"
               placeholderTextColor={p.textMuted}
