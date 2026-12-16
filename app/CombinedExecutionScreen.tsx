@@ -254,12 +254,14 @@ export default function CombinedExecutionScreen() {
 
 type ReportRow = { task: Task; unsent: Execution[]; added: number };
 
-/** Un rapport par Ling, envoyés en une seule fois. Rien à envoyer : on passe directement à la suite. */
+/** Fin de séance : résumé, puis processus de rapports pas à pas (1/3, 2/3…). Rien à envoyer : on passe à la suite. */
 function ReportsSheet({ tasks, onDone, onClose }: { tasks: Task[]; onDone: () => void; onClose: () => void }) {
   const [byTask, setByTask] = useState<Record<string, Execution[]>>({});
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [step, setStep] = useState<number | null>(null); // null = résumé ; nombre = rapport en cours ; -1 = terminé
+  const [sent, setSent] = useState<Record<string, boolean>>({});
   const [comment, setComment] = useState('');
   const [stars, setStars] = useState(0);
   const [lateReason, setLateReason] = useState('');
@@ -270,30 +272,107 @@ function ReportsSheet({ tasks, onDone, onClose }: { tasks: Task[]; onDone: () =>
     return () => { stops.forEach((stop) => stop()); clearTimeout(timer); };
   }, [tasks]);
 
-  const rows: ReportRow[] = tasks.map((task) => {
+  const rowsRef = useRef<ReportRow[] | null>(null);
+  const live: ReportRow[] = tasks.map((task) => {
     const unsent = (byTask[task.id] ?? []).filter((e) => e.status === 'done' && e.reportStatus !== 'sent');
     return { task, unsent, added: unsent.reduce((n, e) => n + getExecutionEffectiveValue(e), 0) };
   }).filter((row) => row.unsent.length > 0);
+  if (ready && !rowsRef.current) rowsRef.current = live;
+  const rows = rowsRef.current ?? live;
 
   const finished = useRef(false);
   useEffect(() => { if (ready && rows.length === 0 && !finished.current) { finished.current = true; onDone(); } }, [ready, rows.length, onDone]);
   if (!ready || rows.length === 0) return null;
 
-  const send = async () => {
+  const total = rows.length;
+  const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+  const resetFields = () => { setComment(''); setStars(0); setLateReason(''); };
+  const next = (from: number) => { resetFields(); setStep(from + 1 >= total ? -1 : from + 1); };
+
+  const sendRow = async (row: ReportRow) => {
     setBusy(true); setError(null);
     try {
-      for (const row of rows) {
-        for (const e of row.unsent) await updateExecution(row.task.id, e.id, { reportStatus: 'sent' });
-        const last = row.unsent[row.unsent.length - 1];
-        if (last && (comment.trim() || stars > 0)) await updateExecution(row.task.id, last.id, {
-          ...(comment.trim() ? { note: [last.note, comment.trim()].filter(Boolean).join('\n') } : {}),
-          ...(stars > 0 ? { extraReportValues: { ...(last.extraReportValues ?? {}), appreciation: String(stars) } } : {}),
-        });
-        if (last && lateReason.trim()) await updateExecutionJustification(row.task.id, last.id, lateReason);
-      }
-      onDone();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Envoi impossible.'); } finally { setBusy(false); }
+      for (const e of row.unsent) await updateExecution(row.task.id, e.id, { reportStatus: 'sent' });
+      const last = row.unsent[row.unsent.length - 1];
+      if (last && (comment.trim() || stars > 0)) await updateExecution(row.task.id, last.id, {
+        ...(comment.trim() ? { note: [last.note, comment.trim()].filter(Boolean).join('\n') } : {}),
+        ...(stars > 0 ? { extraReportValues: { ...(last.extraReportValues ?? {}), appreciation: String(stars) } } : {}),
+      });
+      if (last && lateReason.trim()) await updateExecutionJustification(row.task.id, last.id, lateReason);
+      setSent((prev) => ({ ...prev, [row.task.id]: true }));
+      return true;
+    } catch (e) { setError(e instanceof Error ? e.message : 'Envoi impossible.'); return false; } finally { setBusy(false); }
   };
+
+  const sentCount = Object.values(sent).filter(Boolean).length;
+  const bar = (current: number) => (
+    <View style={s.stepper}>{rows.map((r, i) => <View key={r.task.id} style={[s.stepSeg, (sent[r.task.id] || (current === -1)) && { backgroundColor: p.success }, i === current && !sent[r.task.id] && { backgroundColor: p.primary }]} />)}</View>
+  );
+
+  const body = (() => {
+    if (step === null) {
+      return (
+        <>
+          <Text style={s.title}>Séance terminée</Text>
+          <Text style={s.sub}>Voici ce qui a été fait.</Text>
+          <ScrollView style={{ maxHeight: 280 }} contentContainerStyle={{ gap: 8 }}>
+            {rows.map((row) => (
+              <View key={row.task.id} style={s.row}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text numberOfLines={1} style={s.rowT}>{row.task.title}</Text>
+                  <Text style={s.sub}>{row.unsent.length} exécution{row.unsent.length > 1 ? 's' : ''} à envoyer</Text>
+                </View>
+                <Text style={s.rowT}>+{fmt(row.added)}</Text>
+              </View>
+            ))}
+          </ScrollView>
+          <View style={s.row}><Text style={[s.sub, { flex: 1 }]}>Rapports à envoyer</Text><Text style={s.rowT}>{sentCount} / {total} envoyés</Text></View>
+          <Pressable accessibilityRole="button" onPress={() => setStep(0)} style={s.cta}><Text style={s.ctaText}>Commencer les rapports</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={onDone} style={s.ghost}><Text style={s.ghostText}>Plus tard</Text></Pressable>
+        </>
+      );
+    }
+    if (step === -1) {
+      return (
+        <>
+          {bar(-1)}
+          <Text style={[s.title, { textAlign: 'center', marginTop: 8 }]}>{sentCount === total ? 'Tous les rapports sont envoyés' : 'Rapports terminés'}</Text>
+          <Text style={[s.sub, { textAlign: 'center' }]}>{sentCount} / {total} envoyé{sentCount > 1 ? 's' : ''}{sentCount < total ? ' · les autres restent à envoyer' : ''}</Text>
+          <Pressable accessibilityRole="button" onPress={onDone} style={s.cta}><Text style={s.ctaText}>Fermer</Text></Pressable>
+        </>
+      );
+    }
+    const row = rows[step];
+    const last = step === total - 1;
+    return (
+      <>
+        <Text style={s.title}>Rapport {step + 1}/{total}</Text>
+        {bar(step)}
+        <View style={s.row}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={s.rowT}>{row.task.title}</Text>
+            <Text style={s.sub}>{row.unsent.length} exécution{row.unsent.length > 1 ? 's' : ''} · cumul {fmt((byTask[row.task.id] ?? []).filter((e) => e.status === 'done').reduce((n, e) => n + getExecutionEffectiveValue(e), 0))}</Text>
+          </View>
+          <Text style={s.rowT}>+{fmt(row.added)}</Text>
+        </View>
+        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
+          <Text style={s.sub}>Appréciation</Text>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} étoile${n > 1 ? 's' : ''}`} onPress={() => setStars(stars === n ? 0 : n)} hitSlop={6}>
+              <Text style={{ color: n <= stars ? p.primary : p.border, fontSize: 24 }}>★</Text>
+            </Pressable>
+          ))}
+        </View>
+        <TextInput accessibilityLabel="Justification du retard" value={lateReason} onChangeText={setLateReason} placeholder="Justification d’un retard (facultatif)" placeholderTextColor={p.textMuted} style={s.input} />
+        <TextInput accessibilityLabel="Commentaire" value={comment} onChangeText={setComment} placeholder="Commentaire (facultatif)" placeholderTextColor={p.textMuted} multiline style={[s.input, { minHeight: 64, paddingTop: 10 }]} />
+        {error ? <Text style={s.error}>{error}</Text> : null}
+        <Pressable accessibilityRole="button" disabled={busy} onPress={() => void sendRow(row).then((ok) => { if (ok) next(step); })} style={[s.cta, busy && { opacity: 0.5 }]}>
+          {busy ? <ActivityIndicator color={p.primaryText} /> : <Text style={s.ctaText}>{last ? 'Envoyer et terminer' : 'Envoyer et passer au suivant'}</Text>}
+        </Pressable>
+        <Pressable accessibilityRole="button" disabled={busy} onPress={() => next(step)} style={s.ghost}><Text style={s.ghostText}>Passer ce rapport</Text></Pressable>
+      </>
+    );
+  })();
 
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
@@ -301,35 +380,7 @@ function ReportsSheet({ tasks, onDone, onClose }: { tasks: Task[]; onDone: () =>
         <Pressable style={s.backdrop} onPress={onClose} />
         <View style={s.sheet}>
           <View style={s.handle} />
-          <Text style={s.title}>Rapports</Text>
-          <Text style={s.sub}>Un rapport par Ling, envoyés en une fois.</Text>
-          <ScrollView style={{ maxHeight: 300 }} contentContainerStyle={{ gap: 8 }}>
-            {rows.map((row) => (
-              <View key={row.task.id} style={s.row}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} style={s.rowT}>{row.task.title}</Text>
-                  <Text style={s.sub}>{row.unsent.length} exécution{row.unsent.length > 1 ? 's' : ''} depuis le dernier envoi</Text>
-                  <Text style={s.sub}>Cumul : {String(Math.round((byTask[row.task.id] ?? []).filter((e) => e.status === 'done').reduce((n, e) => n + getExecutionEffectiveValue(e), 0) * 10) / 10).replace('.', ',')}{row.task.valueConfig.valueUnit ? ` ${row.task.valueConfig.valueUnit}` : ''}{(() => { const sec = row.unsent.reduce((n, e) => n + (e.durationSeconds ?? 0), 0); return sec > 0 ? ` · Durée : ${formatDuration(sec)}` : ''; })()}</Text>
-                </View>
-                <Text style={s.rowT}>+{String(Math.round(row.added * 10) / 10).replace('.', ',')}</Text>
-              </View>
-            ))}
-          </ScrollView>
-          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
-            <Text style={s.sub}>Appréciation</Text>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} étoile${n > 1 ? 's' : ''}`} onPress={() => setStars(stars === n ? 0 : n)} hitSlop={6}>
-                <Text style={{ color: n <= stars ? p.primary : p.border, fontSize: 24 }}>★</Text>
-              </Pressable>
-            ))}
-          </View>
-          <TextInput accessibilityLabel="Justification du retard" value={lateReason} onChangeText={setLateReason} placeholder="Justification d’un retard (facultatif)" placeholderTextColor={p.textMuted} style={{ borderColor: p.border, borderRadius: 12, borderWidth: 1, color: p.text, padding: 10 }} />
-          <TextInput accessibilityLabel="Commentaire" value={comment} onChangeText={setComment} placeholder="Commentaire pour toute la séance (facultatif)" placeholderTextColor={p.textMuted} multiline style={{ borderColor: p.border, borderRadius: 12, borderWidth: 1, color: p.text, minHeight: 44, padding: 10 }} />
-          {error ? <Text style={s.error}>{error}</Text> : null}
-          <Pressable accessibilityRole="button" disabled={busy} onPress={() => void send()} style={[s.cta, busy && { opacity: 0.5 }]}>
-            {busy ? <ActivityIndicator color={p.primaryText} /> : <Text style={s.ctaText}>Envoyer {rows.length > 1 ? `les ${rows.length} rapports` : 'le rapport'}</Text>}
-          </Pressable>
-          <Pressable accessibilityRole="button" disabled={busy} onPress={onDone} style={s.ghost}><Text style={s.ghostText}>Enregistrer sans envoyer</Text></Pressable>
+          {body}
         </View>
       </View>
     </Modal>
@@ -410,6 +461,8 @@ function SaveSheet({ sessionStartedAt, origin, additions, combination, existingC
 }
 
 const s = StyleSheet.create({
+  stepper: { flexDirection: 'row', gap: 5 },
+  stepSeg: { backgroundColor: p.surfaceSecondary, borderRadius: 4, flex: 1, height: 7 },
   band: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6, marginHorizontal: 12, backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 },
   bandT: { color: p.text, fontSize: 13.5, fontWeight: '800' },
   chips: { gap: 6, paddingBottom: 8, paddingHorizontal: 12 },
