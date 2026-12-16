@@ -5,7 +5,7 @@ import { StyleSheet, View, ViewStyle } from 'react-native';
 
 import { useTheme } from '@/providers/ThemeProvider';
 import { spacing } from '@/constants/design-tokens';
-import { elevation, shape } from '@/components/kit/elevation';
+import { cardLook, shape } from '@/components/kit/elevation';
 
 type CardProps = PropsWithChildren<{
   style?: ViewStyle;
@@ -25,7 +25,7 @@ export function Card({ children, style, padding = spacing.lg, variant = 'default
           backgroundColor: colors.surfaceElevated,
           borderWidth: StyleSheet.hairlineWidth,
           borderColor: colors.border,
-          ...elevation(2),
+          ...cardLook(2),
         };
       case 'outlined':
         return {
@@ -38,7 +38,7 @@ export function Card({ children, style, padding = spacing.lg, variant = 'default
           backgroundColor: colors.surface,
           borderWidth: StyleSheet.hairlineWidth,
           borderColor: colors.border,
-          ...elevation(1),
+          ...cardLook(1),
         };
     }
   };

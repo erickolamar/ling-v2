@@ -1,3 +1,4 @@
+import { cardLook } from '@/components/kit/elevation';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -119,7 +120,7 @@ function widgetValue(summary?: FocusSummary) {
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, minWidth: 0, backgroundColor: palette.surface, borderRadius: 15, borderWidth: 1, borderColor: palette.border },
+  card: { flex: 1, minWidth: 0, backgroundColor: palette.surface, borderRadius: 15, borderWidth: 1, borderColor: palette.border, ...cardLook(1) },
   content: { flex: 1, gap: 6, padding: 11, minWidth: 0 },
   pressed: { opacity: 0.7 },
   cardNew: { borderColor: palette.primary },

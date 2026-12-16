@@ -3,12 +3,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import { formatHumanDate } from '@/utils/date';
 import { colors, spacing } from '@/utils/theme';
 import { Press } from '@/components/kit/Press';
-import { elevation, shape } from '@/components/kit/elevation';
+import { cardLook, shape } from '@/components/kit/elevation';
 import { getTrackingTypeLabel, getValueConfigSummary, type Task } from '@/utils/types';
 
 export function TaskCard({ task, onPress }: { task: Task; onPress: () => void }) {
   return (
-    <Press accessibilityRole="button" onPress={onPress} style={[styles.card, elevation(1)]}>
+    <Press accessibilityRole="button" onPress={onPress} style={[styles.card, cardLook(1)]}>
       <View style={styles.header}>
         <View style={styles.titleBlock}>
           <Text style={styles.title}>{task.title}</Text>

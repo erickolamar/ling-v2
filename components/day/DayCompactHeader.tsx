@@ -1,3 +1,4 @@
+import { cardLook } from '@/components/kit/elevation';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Ring } from '@/components/kit/Ring';
@@ -54,7 +55,7 @@ export function DayCompactHeader({ dateLabel, done, total, percent, counts, peri
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: shape.card + 2, paddingHorizontal: 12, paddingVertical: 9, marginTop: 2, gap: 6 },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: shape.card + 2, paddingHorizontal: 12, paddingVertical: 9, marginTop: 2, gap: 6, ...cardLook(1) },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   date: { color: p.textMuted, fontSize: 12.5, fontWeight: '600' },
   big: { color: p.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.5, marginTop: 1 },

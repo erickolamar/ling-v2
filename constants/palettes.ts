@@ -104,3 +104,7 @@ export const appPalettes: Record<AppPaletteName, AppPalette> = {
 export const paletteOrder: AppPaletteName[] = ['clarte', 'premium'];
 
 export const defaultPalette: AppPaletteName = 'clarte';
+
+/** Choix de thème proposé à l'utilisateur : « auto » suit le mode clair/sombre du téléphone. */
+export type ThemeChoice = AppPaletteName | 'auto';
+export const themeChoiceOrder: ThemeChoice[] = ['clarte', 'premium', 'auto'];

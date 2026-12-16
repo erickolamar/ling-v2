@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { type ComponentProps } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { activePalette as p } from '@/utils/activePalette';
-import { elevation, shape } from './elevation';
+import { cardLook, shape } from './elevation';
 import { AnimatedFill } from './AnimatedFill';
 import { Enter } from './Enter';
 import { Pill, type PillTone } from './Pill';
@@ -35,7 +35,7 @@ export function LingCard({ index = 0, icon, title, meta, status, tone, percent, 
   const pct = Math.max(0, Math.min(100, Math.round(percent)));
   return (
     <Enter index={index}>
-      <View style={[styles.card, elevation(1)]}>
+      <View style={[styles.card, cardLook(1)]}>
         <Press accessibilityRole="button" accessibilityLabel={`${title}, ${status}, ${valueLabel}`} onPress={onPress} style={styles.main}>
           <View style={styles.icon}><Ionicons name={icon} size={20} color={p.primary} /></View>
           <View style={styles.body}>

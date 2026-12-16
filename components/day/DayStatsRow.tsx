@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { dayColors } from '@/utils/dayTheme';
-import { elevation, shape } from '@/components/kit/elevation';
+import { cardLook, shape } from '@/components/kit/elevation';
 import { Press } from '@/components/kit/Press';
 import { useCountUp } from '@/components/kit/motion';
 
@@ -25,7 +25,7 @@ export function DayStatsRow({ completed, inProgress, upcoming, late, onPress }: 
 }) {
   const values = { done: completed, progress: inProgress, upcoming, late };
   return (
-    <View style={[styles.row, elevation(1)]}>
+    <View style={[styles.row, cardLook(1)]}>
       {stats.map((stat, index) => (
         <View key={stat.key} style={styles.itemWrap}>
           {index > 0 ? <View style={styles.separator} /> : null}

@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { OptionGroup, OptionLink, OptionsSheet } from '@/components/kit/OptionsSheet';
 import { ScreenBar } from '@/components/kit/ScreenBar';
 import { Ring } from '@/components/kit/Ring';
-import { elevation, shape } from '@/components/kit/elevation';
+import { cardLook, shape } from '@/components/kit/elevation';
 
 import { activePalette } from '@/utils/activePalette';
 import type { DisciplineLevel } from '@/utils/engagementPlan';
@@ -87,7 +87,7 @@ export function GroupFollowDashboard({
     <ScrollView contentContainerStyle={styles.content} style={styles.root}>
       <ScreenBar title={title} subtitle={subtitle} onBack={onBack} pill={VIEWS.find((v) => v.id === view)?.label} onOptions={() => setMenu(true)} />
 
-      <View style={[styles.card, elevation(2)]}>
+      <View style={[styles.card, cardLook(2)]}>
         <View style={styles.heroRow}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.big}>{s.completionPct} %</Text>

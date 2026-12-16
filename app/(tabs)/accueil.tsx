@@ -1,3 +1,4 @@
+import { cardLook } from '@/components/kit/elevation';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -382,7 +383,7 @@ const styles = StyleSheet.create({
   round: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.30)', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -2, right: -2, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: BAD, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
   badgeT: { color: '#fff', fontSize: 10, fontWeight: '800' },
-  card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: 18, padding: 14, gap: 8 },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: 18, padding: 14, gap: 8, ...cardLook(1) },
   eyebrow: { color: p.textMuted, fontSize: 12, fontWeight: '700' },
   headRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   link: { color: p.primary, fontSize: 12.5, fontWeight: '700' },

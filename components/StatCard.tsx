@@ -1,13 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, spacing } from '@/utils/theme';
-import { elevation, shape } from '@/components/kit/elevation';
+import { cardLook, shape } from '@/components/kit/elevation';
 import { Enter } from '@/components/kit/Enter';
 
 export function StatCard({ label, value, accent }: { label: string; value: string; accent: string }) {
   return (
     <Enter style={styles.wrap}>
-      <View style={[styles.card, elevation(1)]}>
+      <View style={[styles.card, cardLook(1)]}>
         <View style={[styles.dot, { backgroundColor: accent }]} />
         <Text style={styles.label}>{label}</Text>
         <Text style={[styles.value, { color: colors.text }]}>{value}</Text>

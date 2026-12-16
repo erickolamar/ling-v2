@@ -8,14 +8,15 @@ import { ThemeProvider, useTheme } from '@/providers/ThemeProvider';
 import { useAuth } from '@/providers/AuthProvider';
 import { logoutCurrentUser } from '@/services/authService';
 import { logAppError } from '@/utils/logger';
-import { appPalettes, paletteOrder } from '@/constants/palettes';
+import { appPalettes, themeChoiceOrder } from '@/constants/palettes';
+import { activeUiStyle, setUiStyle, uiStyleLabels, uiStyleOrder } from '@/utils/uiStyle';
 
 import { activePalette } from '@/utils/activePalette';
 import { setEffectsReduced, useEffectsReduced } from '@/utils/effects';
 type IconName = ComponentProps<typeof Ionicons>['name'];
 function SettingsScreen() {
   const router = useRouter();
-  const { colors, paletteName, setPalette } = useTheme();
+  const { colors, themeChoice, setPalette } = useTheme();
   const { user } = useAuth();
   const effectsOff = useEffectsReduced();
   const [query, setQuery] = useState('');
@@ -109,9 +110,11 @@ function SettingsScreen() {
         {showAppearance && <View style={styles.section}>
           <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>APPARENCE</Text>
           <View style={[styles.group, { backgroundColor: colors.surface }]}>
-            {paletteOrder.map((key, index) => {
-              const option = appPalettes[key];
-              const selected = paletteName === key;
+            {themeChoiceOrder.map((key, index) => {
+              const option = key === 'auto'
+                ? { label: 'Automatique', description: 'Suit le mode sombre ou clair du téléphone', dot: '#6F7A90' }
+                : appPalettes[key];
+              const selected = themeChoice === key;
               return <Pressable
                 key={key}
                 accessibilityRole="radio"
@@ -123,7 +126,7 @@ function SettingsScreen() {
                 <View style={[styles.iconTile, { backgroundColor: `${option.dot}22`, borderColor: `${option.dot}55`, borderWidth: 1 }]}>
                   <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: option.dot }} />
                 </View>
-                <View style={[styles.rowBody, index < paletteOrder.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }]}>
+                <View style={[styles.rowBody, index < themeChoiceOrder.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }]}>
                   <View style={styles.rowCopy}>
                     <Text style={[styles.rowLabel, { color: colors.text }]}>{option.label}</Text>
                     <Text style={[styles.caption, { color: colors.textSecondary }]}>{option.description}</Text>
@@ -151,7 +154,29 @@ function SettingsScreen() {
               <Ionicons name={effectsOff ? 'toggle' : 'toggle-outline'} size={30} color={effectsOff ? colors.primary : colors.border} />
             </View>
           </Pressable>
-          <Text style={[styles.footnote, { color: colors.textSecondary }]}>Clarté est le thème par défaut. Nuit & Or reste disponible ; votre choix est conservé sur cet appareil.</Text>
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: 16 }]}>STYLE DES CARTES</Text>
+          <View style={[styles.group, { backgroundColor: colors.surface }]}>
+            {uiStyleOrder.map((key, index) => {
+              const selected = activeUiStyle === key;
+              return <Pressable
+                key={key}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={`Style ${uiStyleLabels[key].label}`}
+                onPress={() => { if (!selected) setUiStyle(key); }}
+                style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSecondary }]}
+              >
+                <View style={[styles.rowBody, { flex: 1 }, index < uiStyleOrder.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderLight }]}>
+                  <View style={styles.rowCopy}>
+                    <Text style={[styles.rowLabel, { color: colors.text }]}>{uiStyleLabels[key].label}</Text>
+                    <Text style={[styles.caption, { color: colors.textSecondary }]}>{uiStyleLabels[key].description}</Text>
+                  </View>
+                  <Ionicons name={selected ? 'checkmark' : 'ellipse-outline'} size={22} color={selected ? colors.primary : colors.border} />
+                </View>
+              </Pressable>;
+            })}
+          </View>
+          <Text style={[styles.footnote, { color: colors.textSecondary }]}>Clarté et le style Discret sont par défaut. Votre choix est conservé sur cet appareil.</Text>
         </View>}
 
         {showHelp && <View style={styles.section}>

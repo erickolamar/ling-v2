@@ -15,7 +15,7 @@ import {
 import { logAppError } from "@/utils/logger";
 import { activePalette } from "@/utils/activePalette";
 import { Press } from "@/components/kit/Press";
-import { elevation } from "@/components/kit/elevation";
+import { cardLook } from "@/components/kit/elevation";
 
 const colors = {
   background: activePalette.background,
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
     overflow: "visible",
     paddingHorizontal: 8,
     paddingTop: 6,
-    ...elevation(2),
+    ...cardLook(2),
   },
   tabButton: {
     alignItems: "center",

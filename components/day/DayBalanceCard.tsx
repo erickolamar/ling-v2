@@ -2,12 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { dayColors } from '@/utils/dayTheme';
-import { elevation, shape } from '@/components/kit/elevation';
+import { cardLook, shape } from '@/components/kit/elevation';
 import { Press } from '@/components/kit/Press';
 
 export function DayBalanceCard({ completed, total, percent, onPress }: { completed: number; total: number; percent: number; onPress: () => void }) {
   return (
-    <View style={[styles.card, elevation(1)]}>
+    <View style={[styles.card, cardLook(1)]}>
       <View style={styles.iconTile}><Ionicons name="stats-chart-outline" size={22} color={dayColors.green} /></View>
       <View style={styles.copy}>
         <Text style={styles.eyebrow}>Bilan provisoire du jour</Text>

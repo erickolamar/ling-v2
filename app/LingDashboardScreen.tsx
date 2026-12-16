@@ -12,7 +12,7 @@ import { Pill } from '@/components/kit/Pill';
 import { Press } from '@/components/kit/Press';
 import { Ring } from '@/components/kit/Ring';
 import { ScreenBar } from '@/components/kit/ScreenBar';
-import { elevation, shape } from '@/components/kit/elevation';
+import { cardLook, shape } from '@/components/kit/elevation';
 import { subscribeCombinations } from '@/services/combinationsService';
 import { combinationsOf } from '@/utils/combinationModel';
 import { subscribeExecutionsForTask, subscribeTaskById, updateTaskScheduleRules } from '@/services/tasksService';
@@ -761,7 +761,7 @@ const styles = StyleSheet.create({
   root: { backgroundColor: p.background, flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
   content: { gap: 10, paddingHorizontal: 14, paddingTop: 2 },
-  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: shape.card, borderWidth: 1, padding: 14, ...elevation(1) },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: shape.card, borderWidth: 1, padding: 14, ...cardLook(1) },
   hero: { alignItems: 'center', flexDirection: 'row', gap: 12 },
   k: { color: p.textMuted, fontSize: 12.5, fontWeight: '600' },
   muted: { color: p.textMuted, fontSize: 13 },

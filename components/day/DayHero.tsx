@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ring } from '@/components/kit/Ring';
 import { Press } from '@/components/kit/Press';
 import { activePalette as p } from '@/utils/activePalette';
-import { elevation, shape } from '@/components/kit/elevation';
+import { cardLook, shape } from '@/components/kit/elevation';
 
 /** Métrique héroïne de Ma journée : progression du jour + les deux rythmes. */
 export function DayHero({ dateLabel, completionPercent, completedCount, totalActions, dayRhythm, globalRhythm, onPress }: {
@@ -12,7 +12,7 @@ export function DayHero({ dateLabel, completionPercent, completedCount, totalAct
 }) {
   return (
     <Press accessibilityRole="button" accessibilityLabel={`Progression du jour ${completionPercent} %`} onPress={onPress} scale={0.985}
-      style={[styles.card, elevation(2)]}>
+      style={[styles.card, cardLook(2)]}>
       <View style={styles.row}>
         <View style={styles.copy}>
           <Text style={styles.eyebrow}>{dateLabel}</Text>

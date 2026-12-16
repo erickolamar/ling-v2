@@ -4,8 +4,8 @@ import * as SystemUI from 'expo-system-ui';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { Colors, ColorScale, ThemeName } from '@/constants/theme';
-import { appPalettes, type AppPalette, type AppPaletteName } from '@/constants/palettes';
-import { activePaletteName } from '@/utils/activePalette';
+import { appPalettes, type AppPalette, type AppPaletteName, type ThemeChoice } from '@/constants/palettes';
+import { activePaletteName, activeThemeChoice } from '@/utils/activePalette';
 
 const THEME_STORAGE_KEY = '@ling_theme';
 const PALETTE_STORAGE_KEY = '@ling_palette_v2';
@@ -17,7 +17,9 @@ type ThemeContextValue = {
   setTheme: (next: ThemeName) => void;
   palette: AppPalette;
   paletteName: AppPaletteName;
-  setPalette: (next: AppPaletteName) => void;
+  /** Choix de l'utilisateur : une palette ou « auto » (suit le mode du téléphone). */
+  themeChoice: ThemeChoice;
+  setPalette: (next: ThemeChoice) => void;
   colors: ColorScale;
 };
 
@@ -27,6 +29,8 @@ export function ThemeProvider({ children }: PropsWithChildren) {
   const systemScheme = useColorScheme();
   const [theme, setThemeState] = useState<ThemeName>('dark');
   const [paletteName, setPaletteName] = useState<AppPaletteName>(activePaletteName);
+  const [themeChoice, setThemeChoice] = useState<ThemeChoice>(activeThemeChoice);
+  const fromSystem = useCallback((): AppPaletteName => (Appearance.getColorScheme() === 'dark' ? 'premium' : 'clarte'), []);
   const resolved: 'light' | 'dark' = appPalettes[paletteName].scheme;
   const [loaded, setLoaded] = useState(false);
 
@@ -39,7 +43,11 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       if (stored === 'light' || stored === 'dark' || stored === 'system') {
         setThemeState(stored);
       }
-      if (storedPalette && storedPalette in appPalettes) {
+      if (storedPalette === 'auto') {
+        setThemeChoice('auto');
+        setPaletteName(Platform.OS === 'web' ? activePaletteName : fromSystem());
+      } else if (storedPalette && storedPalette in appPalettes) {
+        setThemeChoice(storedPalette as AppPaletteName);
         setPaletteName(storedPalette as AppPaletteName);
       }
     } catch {
@@ -47,7 +55,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     } finally {
       setLoaded(true);
     }
-  }, []);
+  }, [fromSystem]);
 
   useEffect(() => {
     loadTheme();
@@ -83,8 +91,9 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     if (meta) meta.setAttribute('content', background);
   }, [paletteName]);
 
-  const setPalette = useCallback(async (next: AppPaletteName) => {
-    setPaletteName(next);
+  const setPalette = useCallback(async (next: ThemeChoice) => {
+    setThemeChoice(next);
+    setPaletteName(next === 'auto' ? fromSystem() : next);
     pendingWrite.current = pendingWrite.current
       .then(() => AsyncStorage.setItem(PALETTE_STORAGE_KEY, next))
       .catch(() => {});
@@ -97,7 +106,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
         // ignore
       }
     }
-  }, []);
+  }, [fromSystem]);
 
   const palette = appPalettes[paletteName];
   const colors = useMemo(() => palette, [palette]);
@@ -110,10 +119,11 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       setTheme,
       palette,
       paletteName,
+      themeChoice,
       setPalette,
       colors,
     }),
-    [theme, systemScheme, resolved, setTheme, palette, paletteName, setPalette, colors]
+    [theme, systemScheme, resolved, setTheme, palette, paletteName, themeChoice, setPalette, colors]
   );
 
   if (!loaded) return null;
