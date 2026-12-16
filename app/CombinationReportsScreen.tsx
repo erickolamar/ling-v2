@@ -27,6 +27,7 @@ import {
   type Execution,
   type Task,
 } from '@/utils/types';
+import { PeriodTabs } from '@/components/kit/PeriodTabs';
 
 function unitForTask(task: Task) {
   if (task.trackingType === 'chronometer' || task.trackingType === 'chronocompta') return 'minutes';
@@ -168,8 +169,8 @@ export default function CombinationReportsScreen() {
               <Text style={styles.matrixTitle}>CONSOLIDATION PAR VALEUR</Text>
               <Text style={styles.matrixUnit}>{unitLabel}</Text>
             </View>
-            <View style={styles.filters}>{([{id:'day',label:'Jour'},{id:'week',label:'Semaine'},{id:'month',label:'Mois'},{id:'quarter',label:'Trimestre'},{id:'year',label:'Année'}] as const).map((item) =>
-              <FocusButton label={item.label} key={item.id} primary={groupBy === item.id} onPress={() => {setGroupBy(item.id); setMatrixPeriod(undefined);}} />)}</View>
+            <PeriodTabs value={groupBy} onChange={(id) => {setGroupBy(id); setMatrixPeriod(undefined);}}
+              items={[{id:'day',label:'Jour'},{id:'week',label:'Semaine'},{id:'month',label:'Mois'},{id:'quarter',label:'Trimestre'},{id:'year',label:'Année'}]} />
             <View style={styles.filters}><TextInput accessibilityLabel="Du" style={styles.dateInput} placeholder="Du · AAAA-MM-JJ" value={from} onChangeText={setFrom} />
             <TextInput accessibilityLabel="Au" style={styles.dateInput} placeholder="Au · AAAA-MM-JJ" value={through} onChangeText={setThrough} /></View>
             <FocusButton label="Appliquer la période" onPress={() => {

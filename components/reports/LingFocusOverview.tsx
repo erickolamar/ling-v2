@@ -18,6 +18,7 @@ import { selectPointageRevision } from '@/utils/pointageOccurrence';
 import { fmtMin, fmtSignedMin } from '@/utils/chronoStats';
 import { HourReportBlock } from '@/components/reports/HourBlocks';
 import { PointageCalcReport } from '@/components/reports/PointageCalcReport';
+import { PeriodTabs } from '@/components/kit/PeriodTabs';
 
 type Props = {
   task: Task;
@@ -119,11 +120,7 @@ export function LingFocusOverview({ task, executions, sessions, report, reportSe
           </View> : null}
           <View style={styles.highlights}>
             <Text style={styles.heading}>{data.historyTitle}</Text>
-            <View style={styles.pair}>{ranges.map((range) => (
-              <View key={range.value} style={styles.period}>
-                <FocusButton label={range.label} primary={period === range.value} onPress={() => setPeriod(range.value)} />
-              </View>
-            ))}</View>
+            <PeriodTabs value={period} onChange={setPeriod} items={ranges.map((range) => ({ id: range.value, label: range.label }))} />
             {period === 'all' ? <View style={styles.highlights}>
               <View style={styles.pair}>
                 <TextInput accessibilityLabel="Date de début" placeholder="Du · AAAA-MM-JJ" placeholderTextColor={p.textMuted} value={from} onChangeText={setFrom} style={styles.input} />

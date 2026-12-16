@@ -35,6 +35,7 @@ import {
   type ReportingSummary,
   type Task,
 } from '@/utils/types';
+import { PeriodTabs } from '@/components/kit/PeriodTabs';
 
 const palette = {
   background: activePalette.background,
@@ -512,31 +513,7 @@ export default function ReportingScreen() {
           </Pressable>
         </View>
 
-        <View style={styles.segmented}>
-          {[
-            { key: 'day', label: 'Jour' },
-            { key: 'week', label: 'Semaine' },
-            { key: 'month', label: 'Mois' },
-          ].map((item) => (
-            <Pressable
-              key={item.key}
-              onPress={() => setPeriod(item.key as Period)}
-              style={[
-                styles.segment,
-                period === item.key && styles.segmentActive,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.segmentText,
-                  period === item.key && styles.segmentTextActive,
-                ]}
-              >
-                {item.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <PeriodTabs value={period} onChange={setPeriod} items={[{ id: 'day', label: 'Jour' }, { id: 'week', label: 'Semaine' }, { id: 'month', label: 'Mois' }]} />
 
         {error ? (
           <ErrorState

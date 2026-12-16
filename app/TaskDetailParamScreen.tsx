@@ -132,6 +132,7 @@ import {
     type TaskFormValues,
     type TrackingType,
 } from "@/utils/types";
+import { PeriodTabs } from '@/components/kit/PeriodTabs';
 
 const screenColors = {
   background: activePalette.background,
@@ -12439,36 +12440,8 @@ function SimpleExecutionOverview({
 
   return (
     <View style={styles.simpleOverviewCard}>
-      <View style={styles.simpleSwitchRow}>
-        {(
-          [
-            ["day", "Jour"],
-            ["week", "Semaine"],
-            ["period", "Periode"],
-          ] as const
-        ).map(([mode, label]) => {
-          const selected = viewMode === mode;
-          return (
-            <Pressable
-              key={mode}
-              style={[
-                styles.simpleSwitchChip,
-                selected && styles.simpleSwitchChipActive,
-              ]}
-              onPress={() => onChangeViewMode(mode)}
-            >
-              <Text
-                style={[
-                  styles.simpleSwitchChipText,
-                  selected && styles.simpleSwitchChipTextActive,
-                ]}
-              >
-                {label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <PeriodTabs value={viewMode} onChange={onChangeViewMode}
+        items={[{ id: "day", label: "Jour" }, { id: "week", label: "Semaine" }, { id: "period", label: "Période" }]} />
 
       <Text style={styles.simpleOverviewEyebrow}>Suivi efficace</Text>
       <View style={styles.simpleOverviewHeader}>

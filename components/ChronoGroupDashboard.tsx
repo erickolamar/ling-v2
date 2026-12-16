@@ -6,6 +6,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { activePalette } from '@/utils/activePalette';
 import { formatHumanDate } from '@/utils/date';
 import type { Execution, Group, GroupMember, Task } from '@/utils/types';
+import { PeriodTabs } from '@/components/kit/PeriodTabs';
 
 type Filter = 'day' | 'week' | 'month' | 'period';
 
@@ -333,22 +334,8 @@ export function ChronoGroupDashboard({
         </View>
       </View>
 
-      <View style={styles.filters}>
-        {([
-          ['day', 'Jour'],
-          ['week', 'Semaine'],
-          ['month', 'Mois'],
-          ['period', 'Période'],
-        ] as const).map(([value, label]) => (
-          <Pressable
-            key={value}
-            onPress={() => setFilter(value)}
-            style={[styles.filterItem, filter === value && styles.filterActive]}
-          >
-            <Text style={[styles.filterText, filter === value && styles.filterTextActive]}>{label}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <PeriodTabs value={filter} onChange={setFilter}
+        items={[{ id: 'day', label: 'Jour' }, { id: 'week', label: 'Semaine' }, { id: 'month', label: 'Mois' }, { id: 'period', label: 'Période' }]} />
 
       <View style={styles.membersHeader}>
         <Text style={styles.membersTitle}>Membres</Text>

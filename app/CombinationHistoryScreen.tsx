@@ -10,6 +10,7 @@ import { activePalette as p } from '@/utils/activePalette';
 import { buildHistory, formatCell, withLegacy, type HistoryColumn } from '@/utils/combinationHistory';
 import { dashboardRoute } from '@/utils/lingActions';
 import type { Combination, Execution, Task } from '@/utils/types';
+import { PeriodTabs } from '@/components/kit/PeriodTabs';
 
 const PERIODS = [['day', 'Jour'], ['month', 'Mois'], ['year', 'Année']] as const;
 
@@ -53,12 +54,8 @@ export default function CombinationHistoryScreen() {
           <Text numberOfLines={1} style={s.sub}>{combination.name}</Text>
         </View>
       </View>
-      <View style={s.tabs}>
-        {PERIODS.map(([k, label]) => (
-          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: by === k }} onPress={() => setBy(k)} style={[s.tab, by === k && s.tabOn]}>
-            <Text style={[s.tabText, by === k && { color: p.primary }]}>{label}</Text>
-          </Pressable>
-        ))}
+      <View style={{ paddingHorizontal: 16, paddingBottom: 4 }}>
+        <PeriodTabs value={by} onChange={setBy} items={PERIODS.map(([id, label]) => ({ id, label }))} />
       </View>
       <ScrollView contentContainerStyle={s.content}>
         {!groups.length ? <Text style={s.sub}>Aucune exécution pour le moment.</Text> : null}

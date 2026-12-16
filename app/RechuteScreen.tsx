@@ -2,7 +2,7 @@ import { FocusButton, FocusGrid } from '@/components/FocusLayout';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -15,7 +15,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import {
   saveExecution,
@@ -26,6 +26,7 @@ import { dateKeyToDate, formatHumanDate, todayKey } from '@/utils/date';
 import { logAppError } from '@/utils/logger';
 import { activePalette } from '@/utils/activePalette';
 import { type Execution, type Task } from '@/utils/types';
+import { PeriodTabs } from '@/components/kit/PeriodTabs';
 
 type PointEvent = 'continue' | 'near_miss' | 'relapse';
 
@@ -71,6 +72,12 @@ function decimalFr(value: number, digits = 2) {
   return `${rounded}`.replace('.', ',');
 }
 
+/** Valeur courte pour les étiquettes du graphique : « 13 j », « 5 h ». */
+function shortDuration(ms: number) {
+  if (ms < dayMs) return `${decimalFr(ms / 3_600_000, 1)} h`;
+  return `${decimalFr(ms / dayMs, 1)} j`;
+}
+
 function formatDays(ms: number) {
   if (ms < 60_000) {
     const seconds = Math.max(1, Math.round(ms / 1000));
@@ -97,6 +104,59 @@ function formatMonths(from: Date, to: Date) {
   return `Il y a ${months} mois`;
 }
 
+
+/** Variante en diagramme : la valeur atteinte avant chaque rechute (et la période en cours). */
+function FallBars({ falls, currentMs }: { falls: { id: string; number: number; ms: number }[]; currentMs: number }) {
+  const shown = falls.slice(-11);
+  const bars = [
+    ...shown.map((fall) => ({ key: fall.id, label: `#${fall.number}`, ms: fall.ms, current: false })),
+    { key: 'current', label: 'En cours', ms: currentMs, current: true },
+  ];
+  const max = Math.max(1, ...bars.map((bar) => bar.ms));
+  const slot = 288 / bars.length;
+  const barWidth = Math.min(26, slot * 0.6);
+  return (
+    <>
+      <Svg width="100%" height={148} viewBox="0 0 300 140">
+        <Path d="M6 118 H296" stroke={activePalette.border} strokeWidth={0.8} fill="none" />
+        {bars.map((bar, index) => {
+          const height = Math.max(2, (bar.ms / max) * 86);
+          const x = 6 + index * slot + (slot - barWidth) / 2;
+          return (
+            <Rect
+              key={bar.key}
+              x={x}
+              y={118 - height}
+              width={barWidth}
+              height={height}
+              rx={3}
+              fill={bar.current ? activePalette.primaryContainer : activePalette.dangerContainer}
+              stroke={bar.current ? activePalette.primary : activePalette.danger}
+              strokeWidth={1.2}
+              strokeDasharray={bar.current ? '3 3' : undefined}
+            />
+          );
+        })}
+        {bars.map((bar, index) => {
+          const height = Math.max(2, (bar.ms / max) * 86);
+          const cx = 6 + index * slot + slot / 2;
+          return (
+            <SvgText key={`v-${bar.key}`} x={cx} y={118 - height - 5} fontSize={9} fontWeight="700" fill={bar.current ? activePalette.primary : activePalette.danger} textAnchor="middle">
+              {shortDuration(bar.ms)}
+            </SvgText>
+          );
+        })}
+        {bars.map((bar, index) => (
+          <SvgText key={`l-${bar.key}`} x={6 + index * slot + slot / 2} y={132} fontSize={8.5} fill={activePalette.textMuted} textAnchor="middle">
+            {bar.label}
+          </SvgText>
+        ))}
+      </Svg>
+      {falls.length === 0 ? <Text style={styles.axisLabel}>Aucune rechute : la période en cours est votre record.</Text> : null}
+    </>
+  );
+}
+
 export default function RechuteScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -113,6 +173,13 @@ export default function RechuteScreen() {
   const [pointNote, setPointNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [period, setPeriod] = useState<'day' | 'week' | 'month' | 'period' | 'year'>('month');
+  const [chartPage, setChartPage] = useState<'curve' | 'bars'>('curve');
+  const [chartWidth, setChartWidth] = useState(0);
+  const pagerRef = useRef<ScrollView>(null);
+  const goChartPage = (page: 'curve' | 'bars') => {
+    setChartPage(page);
+    pagerRef.current?.scrollTo({ x: page === 'bars' ? chartWidth : 0, animated: true });
+  };
   const [selectedPoint, setSelectedPoint] = useState<{
     date: Date;
     value: number;
@@ -288,7 +355,15 @@ export default function RechuteScreen() {
       .map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x},${point.y}`)
       .join(' ');
 
+    const falls = relapses.map((relapse, index) => ({
+      id: relapse.id,
+      number: index + 1,
+      at: relapse.at,
+      ms: Math.max(0, relapse.at.getTime() - (index > 0 ? relapses[index - 1].at.getTime() : startAt.getTime())),
+    }));
+
     return {
+      falls,
       events,
       relapses,
       currentMs,
@@ -478,88 +553,123 @@ export default function RechuteScreen() {
 
         <Text style={styles.sectionTitle}>Progression</Text>
         <View style={styles.chartCard}>
-          <FocusGrid items={([['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois'], ['period', 'Période'], ['year', 'Année']] as const)}
-            itemKey={([value]) => value} columns={3} label="Périodes du graphique"
-            renderItem={([value,label]) => <FocusButton label={label} primary={period === value} onPress={() => setPeriod(value)} />}
-          />
-          <Svg width="100%" height={148} viewBox="0 0 300 140">
-            {[0, 1, 2, 3].map((line) => (
-              <Path
-                key={line}
-                d={`M28 ${118 - line * 30} H296`}
-                stroke={activePalette.border}
-                strokeWidth={0.6}
-                strokeDasharray="3 4"
-                fill="none"
-              />
-            ))}
-            <Path
-              d={stats.path}
-              fill="none"
-              stroke={activePalette.primary}
-              strokeWidth={2.5}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-            {stats.markerPoints.map((point) => (
-              <Circle
-                key={point.id}
-                cx={point.x}
-                cy={point.y}
-                r={5}
-                fill={
-                  point.type === 'relapse'
-                    ? activePalette.dangerContainer
-                    : point.type === 'near_miss'
-                      ? activePalette.gold
-                      : activePalette.primary
-                }
-                stroke={
-                  point.type === 'relapse'
-                    ? activePalette.danger
-                    : point.type === 'near_miss'
-                      ? activePalette.gold
-                      : activePalette.primary
-                }
-                strokeWidth={2}
-                onPress={() =>
-                  setSelectedPoint({
-                    date: point.date,
-                    value: point.value,
-                    type: point.type,
-                    number: point.number,
-                    note: point.note,
-                  })
-                }
-              />
-            ))}
-            {stats.markerPoints.map((point) => (
-              <Circle
-                key={`hit-${point.id}`}
-                cx={point.x}
-                cy={point.y}
-                r={14}
-                fill="transparent"
-                onPress={() =>
-                  setSelectedPoint({
-                    date: point.date,
-                    value: point.value,
-                    type: point.type,
-                    number: point.number,
-                    note: point.note,
-                  })
-                }
-              />
-            ))}
-          </Svg>
-          <View style={styles.chartAxis}>
-            <Text style={styles.axisLabel}>
-              {formatHumanDate(
-                (stats.chartPoints[0]?.date ?? stats.startAt).toISOString().slice(0, 10),
-              )}
-            </Text>
-            <Text style={styles.axisLabel}>Aujourd’hui</Text>
+          <View style={{ alignItems: 'flex-end' }}>
+            <PeriodTabs label="Variante du graphique" value={chartPage} onChange={goChartPage}
+              items={[{ id: 'curve', label: 'Courbe' }, { id: 'bars', label: 'Barres' }]} />
           </View>
+          {chartPage === 'curve' ? (
+            <PeriodTabs label="Périodes du graphique" value={period} onChange={setPeriod}
+              items={[{ id: 'day', label: 'Jour' }, { id: 'week', label: 'Semaine' }, { id: 'month', label: 'Mois' }, { id: 'period', label: 'Période' }, { id: 'year', label: 'Année' }]} />
+          ) : <Text style={styles.axisLabel}>Valeur atteinte avant chaque rechute</Text>}
+          <ScrollView
+            ref={pagerRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onLayout={(event) => setChartWidth(event.nativeEvent.layout.width)}
+            onMomentumScrollEnd={(event) => {
+              const width = event.nativeEvent.layoutMeasurement.width || 1;
+              setChartPage(event.nativeEvent.contentOffset.x >= width / 2 ? 'bars' : 'curve');
+            }}
+            scrollEventThrottle={32}
+          >
+            <View style={{ width: chartWidth || '100%' }}>
+          <Svg width="100%" height={148} viewBox="0 0 300 140">
+              {[0, 1, 2, 3].map((line) => (
+                <Path
+                  key={line}
+                  d={`M28 ${118 - line * 30} H296`}
+                  stroke={activePalette.border}
+                  strokeWidth={0.6}
+                  strokeDasharray="3 4"
+                  fill="none"
+                />
+              ))}
+              <Path
+                d={stats.path}
+                fill="none"
+                stroke={activePalette.primary}
+                strokeWidth={2.5}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+              {stats.markerPoints.map((point) => (
+                <Circle
+                  key={point.id}
+                  cx={point.x}
+                  cy={point.y}
+                  r={5}
+                  fill={
+                    point.type === 'relapse'
+                      ? activePalette.dangerContainer
+                      : point.type === 'near_miss'
+                        ? activePalette.gold
+                        : activePalette.primary
+                  }
+                  stroke={
+                    point.type === 'relapse'
+                      ? activePalette.danger
+                      : point.type === 'near_miss'
+                        ? activePalette.gold
+                        : activePalette.primary
+                  }
+                  strokeWidth={2}
+                  onPress={() =>
+                    setSelectedPoint({
+                      date: point.date,
+                      value: point.value,
+                      type: point.type,
+                      number: point.number,
+                      note: point.note,
+                    })
+                  }
+                />
+              ))}
+              {stats.markerPoints.map((point) => (
+                <Circle
+                  key={`hit-${point.id}`}
+                  cx={point.x}
+                  cy={point.y}
+                  r={14}
+                  fill="transparent"
+                  onPress={() =>
+                    setSelectedPoint({
+                      date: point.date,
+                      value: point.value,
+                      type: point.type,
+                      number: point.number,
+                      note: point.note,
+                    })
+                  }
+                />
+              ))}
+              {stats.markerPoints.filter((point) => point.type === 'relapse').map((point) => (
+                <SvgText
+                  key={`lbl-${point.id}`}
+                  x={Math.min(284, Math.max(16, point.x))}
+                  y={Math.max(9, point.y - 9)}
+                  fontSize={9}
+                  fontWeight="700"
+                  fill={activePalette.danger}
+                  textAnchor="middle"
+                >
+                  {stats.isHourly ? `${decimalFr(point.value, 1)} h` : `${decimalFr(point.value, 1)} j`}
+                </SvgText>
+              ))}
+            </Svg>
+          <View style={styles.chartAxis}>
+              <Text style={styles.axisLabel}>
+                {formatHumanDate(
+                  (stats.chartPoints[0]?.date ?? stats.startAt).toISOString().slice(0, 10),
+                )}
+              </Text>
+              <Text style={styles.axisLabel}>Aujourd’hui</Text>
+            </View>
+              </View>
+            <View style={{ width: chartWidth || '100%' }}>
+              <FallBars falls={stats.falls} currentMs={stats.currentMs} />
+            </View>
+          </ScrollView>
         </View>
 
         <Text style={styles.sectionTitle}>Historique récent</Text>
