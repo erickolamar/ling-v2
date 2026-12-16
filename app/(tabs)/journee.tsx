@@ -1,6 +1,7 @@
 import { useIsFocused } from '@react-navigation/native';
 import { DayCompactHeader } from "@/components/day/DayCompactHeader";
 import { DayActionRow, type DayActionData } from "@/components/day/DayActionRow";
+import { PinButton } from "@/components/PinButton";
 import { QuickAddFab } from "@/components/QuickAddFab";
 import { Enter } from "@/components/kit/Enter";
 import { Logo } from "@/components/kit/Logo";
@@ -1033,6 +1034,7 @@ export default function JourneeScreen() {
         <View style={styles.compactHeader}>
           <Logo variant="side" scale={0.36} tagline={false} tone={activePalette.scheme === "light" ? "ink" : "gold"} />
           <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <PinButton title="Ma journée" />
             <Press accessibilityLabel="Calendrier" onPress={() => router.push('/LingCalendarScreen' as never)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
               <Ionicons name="calendar-outline" size={22} color={activePalette.text} />
             </Press>

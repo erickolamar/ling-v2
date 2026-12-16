@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
 
 import { createId } from '@/utils/date';
+import { notifyClockChange } from '@/utils/clockEvents';
 
 export type ClockSession = {
   id: string;
@@ -61,6 +62,7 @@ export function useLingClock(key: string | undefined) {
     const writeNext = queue.current.catch(() => undefined).then(() =>
       next ? AsyncStorage.setItem(key, JSON.stringify(next)) : AsyncStorage.removeItem(key));
     queue.current = writeNext;
+    void writeNext.then(notifyClockChange, () => undefined);
     void writeNext.catch(() => setError('La reprise locale est indisponible. Gardez cette fenêtre ouverte pour enregistrer.'));
     return writeNext;
   }

@@ -1,5 +1,6 @@
 import { NativeToolOptions } from '@/components/NativeToolOptions';
 import { AddLingOverlay } from '@/components/AddLingOverlay';
+import { FloatingChrono } from '@/components/FloatingChrono';
 import { DefaultTheme, ThemeProvider } from "@react-navigation/native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFonts } from "expo-font";
@@ -279,6 +280,7 @@ function RootNavigator() {
       <Stack.Screen name="reportDetail" options={{ headerShown: false }} />
     </Stack>
     <AddLingOverlay />
+    <FloatingChrono />
     {user && postLoginSplashVisible && !appReady && (pathname === "/" || pathname.includes("journee")) ? (
       <View style={{ ...StyleSheet.absoluteFillObject, zIndex: 9999 }}>
         <SplashScreen />

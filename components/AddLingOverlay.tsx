@@ -1,11 +1,13 @@
 import { usePathname, useGlobalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OptionLink, OptionsSheet } from '@/components/kit/OptionsSheet';
 import { activePalette as p } from '@/utils/activePalette';
+import { getTaskById } from '@/services/tasksService';
+import { iconForPath, pinWindow, recordWindow, unpinWindow, usePinnedWindows, windowKey } from '@/utils/pinnedWindows';
 
 /** Fenêtres d'exécution où le petit « + Ling » est proposé. */
 const EXECUTION_PATHS = ['/CounterExecutionScreen', '/ValeurSimpleScreen', '/ChronometerScreen', '/IntervalExecutionScreen', '/PointageScreen', '/CountingListScreen', '/ChronocomptaScreenV2'];
@@ -18,7 +20,24 @@ export function AddLingOverlay() {
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const taskId = typeof params.taskId === 'string' ? params.taskId : '';
-  if (!taskId || !EXECUTION_PATHS.includes(pathname)) return null;
+  const pins = usePinnedWindows();
+  const [title, setTitle] = useState('');
+  const isExec = !!taskId && EXECUTION_PATHS.includes(pathname);
+  useEffect(() => {
+    if (!isExec) return undefined;
+    let alive = true;
+    getTaskById(taskId).then((task) => { if (alive) setTitle(task?.title ?? ''); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [isExec, taskId]);
+  const winParams: Record<string, string> = { taskId };
+  const winKey = windowKey(pathname, winParams);
+  const kind = pathname === '/ChronometerScreen' ? 'Chronomètre' : pathname === '/CounterExecutionScreen' ? 'Compteur' : 'Exécution';
+  useEffect(() => {
+    if (isExec && title) recordWindow({ key: winKey, title, subtitle: kind, pathname, params: winParams, icon: iconForPath(pathname) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isExec, title, winKey]);
+  const pinned = pins.some((item) => item.key === winKey);
+  if (!isExec) return null;
   return (
     <>
       <Pressable
@@ -30,6 +49,8 @@ export function AddLingOverlay() {
         <Ionicons name="ellipsis-horizontal" size={20} color={p.textMuted} />
       </Pressable>
       <OptionsSheet visible={open} onClose={() => setOpen(false)} title="Options">
+        <OptionLink icon={pinned ? 'pin' : 'pin-outline'} label={pinned ? 'Retirer l’épingle' : 'Épingler cette fenêtre'} hint={`${title || 'Ling'} · ${kind}`}
+          onPress={() => { setOpen(false); if (pinned) unpinWindow(winKey); else pinWindow({ key: winKey, title: title || 'Ling', subtitle: kind, pathname, params: winParams, icon: iconForPath(pathname) }); }} />
         <OptionLink icon="grid-outline" label="Tableau de bord" onPress={() => { setOpen(false); router.push({ pathname: '/LingDashboardScreen', params: { taskId, page: 'dashboard' } } as never); }} />
         <OptionLink icon="link-outline" label="Combiner avec d’autres Ling" onPress={() => { setOpen(false); router.push({ pathname: '/CombinedExecutionScreen', params: { ids: taskId, add: '1' } } as never); }} />
       </OptionsSheet>

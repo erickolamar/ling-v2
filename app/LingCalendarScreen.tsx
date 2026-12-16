@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { PinButton } from '@/components/PinButton';
 import { DayCards, DayDetail, MonthGrid, WeekRows, periodLabel } from '@/components/calendar/CalendarViews';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FocusButton, FocusDetails } from '@/components/FocusLayout';
@@ -22,7 +23,7 @@ const stateCopy = { done:'Fait',not_done:'Non fait',pending:'À faire',cancelled
 
 export default function LingCalendarScreen() {
   const router = useRouter();
-  const {initialDate,taskId}=useLocalSearchParams<{initialDate?:string;taskId?:string}>();
+  const {initialDate,taskId,period:periodParam}=useLocalSearchParams<{initialDate?:string;taskId?:string;period?:string}>();
   const { user } = useAuth();
   const [tasks,setTasks]=useState<Task[]>([]);
   const [executions,setExecutions]=useState<Execution[]>([]);
@@ -34,7 +35,7 @@ export default function LingCalendarScreen() {
   const [confirmed,setConfirmed]=useState(false);
   const [saving,setSaving]=useState(false);
   const [feedback,setFeedback]=useState('');
-  const [period,setPeriod]=useState<CalendarRange>('day');
+  const [period,setPeriod]=useState<CalendarRange>(periodParam==='week'||periodParam==='month'||periodParam==='day'?periodParam:'day');
   const [compact,setCompact]=useState(true);
   const [selected,setSelected]=useState<CalendarOccurrence[]>();
   const [parent,setParent]=useState<{period:CalendarRange;date:string}>();
@@ -107,6 +108,7 @@ export default function LingCalendarScreen() {
     <View style={styles.header}>
       <FocusButton label="‹ Retour" onPress={()=>router.canGoBack()?router.back():router.replace('/(tabs)/journee' as never)} />
       <Text accessibilityRole="header" style={styles.title}>Mon calendrier</Text>
+      <PinButton title="Mon calendrier" subtitle={periodLabel(date,period,from,through).split(' · ')[0]} params={{period,date}} liveParams={{period}} />
     </View>
     <ScrollView contentContainerStyle={styles.content}>
       {parent?<Pressable accessibilityRole="button" onPress={()=>{setPeriod(parent.period);setDate(parent.date);setParent(undefined);}}>

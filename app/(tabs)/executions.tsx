@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import { PinButton } from '@/components/PinButton';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { LoadingState } from '@/components/LoadingState';
@@ -153,6 +154,7 @@ export default function ExecutionsScreen() {
           <View style={styles.subtitleRow}>
             <Ionicons name="mail-unread-outline" size={16} color={colors.primary} />
             <Text style={styles.subtitle}>{unreadCount} non lus</Text>
+            <View style={{ marginLeft: 'auto' }}><PinButton title="Rapports" /></View>
           </View>
         </View>
 

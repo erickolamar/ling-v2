@@ -1,6 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import type { ComponentProps } from 'react';
+
+import { unpinWindow, usePinnedWindows, windowTarget } from '@/utils/pinnedWindows';
 
 import { activePalette as p } from '@/utils/activePalette';
 
@@ -10,12 +14,60 @@ import { activePalette as p } from '@/utils/activePalette';
  */
 export function QuickAddFab({ children, onTools, bottom = 92 }: { children: ReactNode; onTools: () => void; bottom?: number }) {
   const [open, setOpen] = useState(false);
+  const [quick, setQuick] = useState(false);
+  const [edit, setEdit] = useState(false);
+  const router = useRouter();
+  const pins = usePinnedWindows();
+  const go = (fn: () => void) => { setQuick(false); setEdit(false); fn(); };
+  const actions: { icon: ComponentProps<typeof Ionicons>['name']; label: string; run: () => void }[] = [
+    { icon: 'add-circle-outline', label: 'Nouvelle Ling', run: () => router.push('/LingWizardScreen' as never) },
+    { icon: 'create-outline', label: 'Saisie rapide', run: () => setOpen(true) },
+    { icon: 'stopwatch-outline', label: 'Chrono', run: onTools },
+    { icon: 'checkmark-circle-outline', label: 'Réalisation', run: () => router.push('/(tabs)/journee' as never) },
+    { icon: 'construct-outline', label: 'Outils', run: onTools },
+  ];
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel="Ajouter" onPress={() => setOpen(true)}
+      <Pressable accessibilityRole="button" accessibilityLabel="Ajouter" onPress={() => setOpen(true)} onLongPress={() => setQuick(true)} delayLongPress={350}
         style={({ pressed }) => [styles.fab, { bottom }, pressed && { opacity: 0.85 }]}>
         <Ionicons name="add" size={30} color={p.background} />
       </Pressable>
+      <Modal visible={quick} transparent animationType="slide" onRequestClose={() => setQuick(false)}>
+        <View style={styles.overlay}>
+          <Pressable style={styles.backdrop} onPress={() => { setQuick(false); setEdit(false); }} />
+          <View style={styles.sheet}>
+            <View style={styles.head}>
+              <Text style={styles.title}>Accès rapide</Text>
+              <Pressable accessibilityRole="button" onPress={() => { setQuick(false); setEdit(false); }} hitSlop={8}><Text style={styles.close}>Fermer</Text></Pressable>
+            </View>
+            <View style={styles.grid}>
+              {actions.map((a) => (
+                <Pressable key={a.label} accessibilityRole="button" onPress={() => go(a.run)} style={styles.tile}>
+                  <View style={styles.tileIcon}><Ionicons name={a.icon} size={20} color={p.primary} /></View>
+                  <Text numberOfLines={1} style={styles.tileText}>{a.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {pins.length ? (
+              <>
+                <View style={styles.head}>
+                  <Text style={styles.section}>Épinglés</Text>
+                  <Pressable accessibilityRole="button" onPress={() => setEdit((v) => !v)} hitSlop={8}><Text style={styles.close}>{edit ? 'Terminé' : 'Modifier'}</Text></Pressable>
+                </View>
+                <View style={styles.grid}>
+                  {pins.slice(0, 6).map((w) => (
+                    <Pressable key={w.key} accessibilityRole="button" onPress={() => (edit ? unpinWindow(w.key) : go(() => router.push(windowTarget(w) as never)))} style={[styles.tile, styles.pinTile]}>
+                      <Ionicons name={(edit ? 'close-circle' : (w.icon as ComponentProps<typeof Ionicons>['name'])) ?? 'pin-outline'} size={18} color={edit ? '#C23B4E' : p.text} />
+                      <Text numberOfLines={1} style={styles.tileText}>{w.title}</Text>
+                      <Text numberOfLines={1} style={styles.tileSub}>{w.follow ? 'en cours' : w.subtitle ?? ' '}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            ) : <Text style={styles.empty}>Épinglez une fenêtre avec la punaise en haut : elle apparaîtra ici.</Text>}
+          </View>
+        </View>
+      </Modal>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.overlay}>
           <Pressable style={styles.backdrop} onPress={() => setOpen(false)} />
@@ -47,6 +99,14 @@ const styles = StyleSheet.create({
   title: { color: p.text, fontSize: 16, fontWeight: '800' },
   close: { color: p.textSecondary, fontSize: 13, fontWeight: '700' },
   tools: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: p.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11 },
+  section: { color: p.textMuted, fontSize: 11.5, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { width: '31.5%', backgroundColor: p.surfaceSecondary, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 8, alignItems: 'center', gap: 5 },
+  pinTile: { backgroundColor: p.surface, borderWidth: 1, borderColor: p.border },
+  tileIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: p.primaryContainer, alignItems: 'center', justifyContent: 'center' },
+  tileText: { color: p.text, fontSize: 11.5, fontWeight: '800', textAlign: 'center' },
+  tileSub: { color: p.textMuted, fontSize: 10, fontWeight: '600' },
+  empty: { color: p.textMuted, fontSize: 12 },
   toolsText: { color: p.text, fontWeight: '800', fontSize: 14 },
   toolsHint: { flex: 1, textAlign: 'right', color: p.textSecondary, fontSize: 11.5 },
 });

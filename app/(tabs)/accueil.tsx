@@ -21,6 +21,7 @@ import { classifyDailyTasks } from '@/utils/dailyProgress';
 import { addDays, formatHumanDate, todayKey } from '@/utils/date';
 import { calculateDayScore, defaultDayScoreSettings } from '@/utils/dayScore';
 import { executionRoute } from '@/utils/executionNavigation';
+import { unpinWindow, usePinnedWindows, useRecentWindows, windowTarget } from '@/utils/pinnedWindows';
 import { logAppError } from '@/utils/logger';
 import type { Execution, Task } from '@/utils/types';
 
@@ -47,6 +48,8 @@ export default function AccueilScreen() {
   const [cover, setCover] = useState<string | null>(null);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [coverMenu, setCoverMenu] = useState(false);
+  const recents = useRecentWindows();
+  const pins = usePinnedWindows();
   const [scrollY] = useState(() => new Animated.Value(0));
   const today = todayKey();
 
@@ -180,6 +183,35 @@ export default function AccueilScreen() {
                 <Ionicons name="play" size={14} color={p.primaryText} /><Text style={styles.launchText}>Lancer</Text>
               </Pressable>
             </View>
+          </View>
+        ) : null}
+
+        {recents.length ? (
+          <View style={styles.card}>
+            <Text style={styles.eyebrow}>Reprendre</Text>
+            {recents.map((w) => (
+              <Pressable key={w.key} accessibilityRole="button" onPress={() => router.push(windowTarget(w) as never)} style={styles.recent}>
+                <View style={styles.recentIcon}><Ionicons name={(w.icon as keyof typeof Ionicons.glyphMap) ?? 'albums-outline'} size={16} color={p.primary} /></View>
+                <Text numberOfLines={1} style={styles.recentTitle}>{w.title}{w.subtitle ? ` · ${w.subtitle}` : ''}</Text>
+                <Ionicons name="chevron-forward" size={15} color={p.textMuted} />
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
+        {pins.length ? (
+          <View style={styles.card}>
+            <Text style={styles.eyebrow}>Épinglés</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {pins.map((w) => (
+                <Pressable key={w.key} accessibilityRole="button" onPress={() => router.push(windowTarget(w) as never)} onLongPress={() => unpinWindow(w.key)} delayLongPress={500} style={styles.pinTile}>
+                  <View style={styles.recentIcon}><Ionicons name={(w.icon as keyof typeof Ionicons.glyphMap) ?? 'albums-outline'} size={16} color={p.primary} /></View>
+                  <Text numberOfLines={1} style={styles.pinTitle}>{w.title}</Text>
+                  <Text numberOfLines={1} style={styles.pinSub}>{w.follow ? 'période en cours' : w.subtitle ?? ' '}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <Text style={styles.pinHint}>Appui long sur une tuile pour retirer l’épingle.</Text>
           </View>
         ) : null}
 
@@ -359,6 +391,13 @@ const styles = StyleSheet.create({
   nextSub: { color: p.textSecondary, fontSize: 13, marginTop: 2, fontWeight: '600' },
   launch: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: p.primary, borderRadius: 999, paddingHorizontal: 14, height: 38 },
   launchText: { color: p.primaryText, fontWeight: '800', fontSize: 13 },
+  recent: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 38 },
+  recentIcon: { width: 28, height: 28, borderRadius: 9, backgroundColor: p.primaryContainer, alignItems: 'center', justifyContent: 'center' },
+  recentTitle: { flex: 1, color: p.text, fontWeight: '700', fontSize: 13.5 },
+  pinTile: { width: 128, backgroundColor: p.surfaceSecondary, borderRadius: 14, padding: 10, gap: 4 },
+  pinTitle: { color: p.text, fontWeight: '800', fontSize: 12.5 },
+  pinSub: { color: p.textMuted, fontSize: 10.5, fontWeight: '600' },
+  pinHint: { color: p.textMuted, fontSize: 10.5 },
   tick: { width: 92, gap: 2, alignItems: 'flex-start', backgroundColor: p.surfaceSecondary, borderRadius: 12, padding: 8 },
   dot: { width: 9, height: 9, borderRadius: 5 },
   tickTime: { color: p.textMuted, fontSize: 11, fontWeight: '700' },

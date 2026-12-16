@@ -45,6 +45,7 @@ import { InfoValue } from '@/components/values/InfoValue';
 import { taskValueInfo } from '@/utils/valueInfo';
 import { getLingIcon } from '@/utils/lingIcons';
 import { SmartInput } from '@/components/intelligence/SmartInput';
+import { PinButton } from '@/components/PinButton';
 import { QuickAddFab } from '@/components/QuickAddFab';
 import { AlertsSheet, type AlertItem } from '@/components/AlertsSheet';
 import { rhythmBadge, urgencyOf } from '@/components/LingWidget';
@@ -321,13 +322,11 @@ export default function MesLingScreen() {
   return (
     <View style={styles.root}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
-        <View style={styles.headerIcon}>
-          <Ionicons name="layers-outline" size={24} color={dayColors.gold} />
-        </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Mes Ling</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Alertes et rappels" onPress={() => setAlertsOpen(true)} style={styles.headerButton}>
+        <PinButton title="Mes Ling" />
+          <Pressable accessibilityRole="button" accessibilityLabel="Alertes et rappels" onPress={() => setAlertsOpen(true)} style={styles.headerButton}>
           <Ionicons name={alertItems.length ? 'notifications' : 'notifications-outline'} size={19} color={dayColors.gold} />
           {alertItems.length ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: '#C23B4E', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 }}><Text style={{ color: '#fff', fontSize: 9.5, fontWeight: '800' }}>{alertItems.length}</Text></View> : null}
         </Pressable>
