@@ -7,6 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FocusDetails } from '@/components/FocusLayout';
 import { ProgramActivityPanel } from '@/components/ProgramActivityPanel';
+import { FinalReportView, HistoryTable, InterTable, SessionReportView } from '@/components/program-ui/ProgramReports';
+import { PeriodTabs } from '@/components/kit/PeriodTabs';
+import { activityTotals, finalReport, historyRows, interReport, sessionReport } from '@/utils/programReports';
 import { AutoConfirmModal, LaunchProgramModal, LaunchSessionModal } from '@/components/ProgramLaunchModals';
 import {
   ProgramBadge,
@@ -162,7 +165,7 @@ export default function ProgramSessionsScreen() {
   const [editActivities, setEditActivities] = useState(false);
   const [linkedTasks, setLinkedTasks] = useState<Task[]>([]);
   const [linkedExecutions, setLinkedExecutions] = useState<Execution[]>([]);
-  const [groupBy, setGroupBy] = useState<'programme' | 'month' | 'cycle'>('programme');
+  const [bilanTab, setBilanTab] = useState<'programme' | 'seances' | 'inter' | 'month' | 'cycle'>('programme');
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const opened = useRef(false);
@@ -633,15 +636,7 @@ export default function ProgramSessionsScreen() {
             <Text style={styles.secondary}>{schedule(report)}</Text>
             <Text style={styles.secondary}>{report.objective || 'Objectif libre'}</Text>
           </ProgramCard>
-          <LingFocusOverview task={task} executions={[]} sessions={ordered} reportSession={report} />
-          {programActivityResults(report, ordered, linkedExecutions, now).filter((item) => item.phase !== 'between').map((item) => (
-            <ProgramCard key={item.id}>
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.secondary}>
-                {new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(item.value)} / {item.target} {item.unit}
-              </Text>
-            </ProgramCard>
-          ))}
+          <SessionReportView title={report.title} report={sessionReport(report, ordered, programActivityResults(report, ordered, linkedExecutions, now))} />
           {report.status === 'pending_review' ? <Text style={styles.warnText}>En attente de validation du responsable</Text> : null}
           {report.status === 'pending_review' && canApprove ? (
             <ProgramButton variant="primary" label="Valider la séance" disabled={busy} onPress={() => {
@@ -1227,14 +1222,20 @@ export default function ProgramSessionsScreen() {
       </ProgramModal>
 
       <FocusDetails title="Bilan du programme" visible={review} onClose={() => { setReview(false); setActionError(''); }}>
-        <LingFocusOverview task={task} executions={[]} sessions={ordered} />
-        <View style={styles.rowWrap}>
-          {([{ id: 'programme', label: 'Programme' }, { id: 'month', label: 'Mois' }, { id: 'cycle', label: 'Cycle' }] as const).map((choice) => (
-            <ProgramButton key={choice.id} label={choice.label} variant={groupBy === choice.id ? 'primary' : 'line'}
-              onPress={() => setGroupBy(choice.id)} />
-          ))}
-        </View>
-        {programGroupSummary(ordered, groupBy, linkedExecutions, now).map((group) => (
+        <PeriodTabs label="Vue du bilan" value={bilanTab} onChange={setBilanTab} items={[
+          { id: 'programme', label: 'Programme' }, { id: 'seances', label: 'Séances' }, { id: 'inter', label: 'Inter-séance' },
+          { id: 'month', label: 'Mois' }, { id: 'cycle', label: 'Cycle' }]} />
+        {bilanTab === 'programme' ? (included.length > 0 && completed.length === included.length
+          ? <FinalReportView name={task.title} report={finalReport(ordered, activityTotals(ordered, (item) => programActivityResults(item, ordered, linkedExecutions, now)))} />
+          : <LingFocusOverview task={task} executions={[]} sessions={ordered} />) : null}
+        {bilanTab === 'seances' ? <HistoryTable history={historyRows(ordered)} /> : null}
+        {bilanTab === 'inter' ? <InterTable rows={included.slice(0, -1).map((item, index) => {
+          const rows = programActivityResults(item, ordered, linkedExecutions, now).filter((entry) => entry.phase === 'between');
+          const perf = rows.filter((entry) => entry.target > 0);
+          return { label: `S${item.index} → S${included[index + 1].index}`, count: rows.length ? `${rows.filter((entry) => entry.complete).length}/${rows.length}` : '—',
+            perf: perf.length ? `${Math.round(perf.reduce((sum, entry) => sum + Math.max(0, Math.min(1, entry.value / entry.target)), 0) / perf.length * 1000) / 10} %`.replace('.', ',') : '—' };
+        })} /> : null}
+        {bilanTab === 'month' || bilanTab === 'cycle' ? programGroupSummary(ordered, bilanTab, linkedExecutions, now).map((group) => (
           <ProgramCard key={group.label}>
             <Text style={styles.cardTitle}>{group.label}</Text>
             <Text style={styles.secondary}>{group.count} séance(s) · {Math.round(group.actual)} / {group.expected} min</Text>
@@ -1244,8 +1245,7 @@ export default function ProgramSessionsScreen() {
                 Inter-séance · {group.between.filter((item) => item.complete).length} / {group.between.length} activités atteintes
               </Text>
             ) : null}
-          </ProgramCard>
-        ))}
+          </ProgramCard>)) : null}
         {included.length > 0 && completed.length === included.length && task.status !== 'completed' ? (
           <ProgramButton variant="primary" label="Clôturer le programme" disabled={busy} onPress={async () => {
             setBusy(true);
@@ -1271,6 +1271,7 @@ export default function ProgramSessionsScreen() {
             session={inActivities}
             computed={programActivityResults(inActivities, ordered, linkedExecutions, now)}
             tasks={linkedTasks}
+            nextSession={programSessionInterval(ordered, inActivities).next}
             editable={canWrite}
             canConfigure={canWrite && inActivities.status !== 'cancelled'}
             editConfig={editActivities}

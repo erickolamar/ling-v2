@@ -5,7 +5,9 @@ import { ModalSheet } from '@/components/kit/ModalSheet';
 import { PeriodTabs } from '@/components/kit/PeriodTabs';
 import { Press } from '@/components/kit/Press';
 import { activePalette as p } from '@/utils/activePalette';
+import { InterReportView } from '@/components/program-ui/ProgramReports';
 import { createId } from '@/utils/date';
+import { interReport } from '@/utils/programReports';
 import { programActivityPerformance, programPhases, type ProgramActivityResult } from '@/utils/programActivities';
 import type { ProgramActivity, ProgramSessionV2 } from '@/utils/reformV2';
 import type { Task } from '@/utils/types';
@@ -27,9 +29,9 @@ const kinds: { id: Kind; label: string; hint: string; duringOnly?: boolean }[] =
 const subtitle = (item: ProgramActivityResult, writable: boolean) => item.fusion ? item.fusion === 'attendance' ? 'Confirmée au lancement' : item.fusion === 'duration' ? 'Chronomètre de la séance' : 'Début et fin de la séance'
   : item.taskId ? 'Ling liée' : writable && (item.target > 1 || item.unit) ? 'Touchez pour indiquer le réalisé' : '';
 
-export function ProgramActivityPanel({ session, computed, tasks, editable, editConfig, canConfigure, onConfigure, onValue,
+export function ProgramActivityPanel({ session, computed, tasks, nextSession, editable, editConfig, canConfigure, onConfigure, onValue,
   onOpenTask, onEditConfig }: {
-  session: ProgramSessionV2; computed: ProgramActivityResult[]; tasks: readonly Task[]; editable: boolean;
+  session: ProgramSessionV2; computed: ProgramActivityResult[]; tasks: readonly Task[]; nextSession?: ProgramSessionV2; editable: boolean;
   canConfigure: boolean; editConfig: boolean;
   onConfigure: (items: ProgramActivity[], mode: 'close' | 'review') => Promise<void>;
   onValue: (id: string, value: number) => Promise<void>;
@@ -161,12 +163,15 @@ export function ProgramActivityPanel({ session, computed, tasks, editable, editC
       <View style={styles.bar}><View style={[styles.barFill, { width: `${ratio * 100}%` }]} /></View>
     </> : <Text style={styles.empty}>Aucune activité pour ce moment.</Text>}
     {phase === 'during' ? <>{group('MESURÉES PAR LA SÉANCE', measured)}{group('À RÉALISER', toDo)}</> : group(phaseGroup[phase], phaseRows)}
-    {phase === 'between' && actual != null ? <Press accessibilityRole="button" onPress={() => setShowScore((visible) => !visible)}>
-      <Text style={styles.link}>{showScore ? 'Masquer le rapport d’inter-séance' : 'Voir le rapport d’inter-séance ›'}</Text>
+    {phase === 'between' && actual != null ? <Press accessibilityRole="button" onPress={() => setShowScore(true)}>
+      <Text style={styles.link}>Voir le rapport d’inter-séance ›</Text>
     </Press> : null}
-    {phase === 'between' && showScore && actual != null ? <Text style={styles.note}>
-      {qty(actual)} % des cibles atteintes en moyenne · {phaseRows.filter((item) => !item.complete).length} activité(s) restante(s).
-    </Text> : null}
+    <ModalSheet visible={showScore} onClose={() => setShowScore(false)}>
+      <View style={styles.sheet}>
+        <InterReportView report={interReport(session, nextSession, computed)} />
+        <Press accessibilityRole="button" onPress={() => setShowScore(false)} style={styles.btn}><Text style={styles.btnText}>Fermer</Text></Press>
+      </View>
+    </ModalSheet>
     <View style={styles.actions}>
       {canAdd ? <Press accessibilityRole="button" onPress={openAdd}><Text style={styles.link}>+ Ajouter une activité</Text></Press> : null}
       {canConfigure && phaseRows.length && !lockedTemplate ? <Press accessibilityRole="button" onPress={() => onEditConfig(!editConfig)}>
