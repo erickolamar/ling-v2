@@ -5,6 +5,8 @@ import { useNavigation, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, Vibration, View, useWindowDimensions } from 'react-native';
+import { DEFAULT_HOUR_TRACKING, DelaySheet, HourTrackingSheet } from '@/components/HourTrackingSheet';
+import { delayMinutes, firstOfDay, hourLabel, hourStatus, hourTrackedOn, hourTrackingOf, isDurationTask, proposedHour } from '@/utils/hourTracking';
 import { MusicButton, useConcentrationMusic } from '@/components/ConcentrationMusic';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import Svg, { Circle } from 'react-native-svg';
@@ -16,7 +18,7 @@ import { LoadingState } from '@/components/LoadingState';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { useLingClock } from '@/hooks/useLingClock';
 import { useAuth } from '@/providers/AuthProvider';
-import { saveExecution, subscribeExecutionsForTask, subscribeTaskById, updateExecution } from '@/services/tasksService';
+import { saveExecution, subscribeExecutionsForTask, subscribeTaskById, updateExecution, updateExecutionJustification, updateTaskFields } from '@/services/tasksService';
 import { activePalette, activePalette as p } from '@/utils/activePalette';
 import { chronoDayStat, signedMinutes } from '@/utils/chronoDay';
 import { COUNTDOWN_PRESETS_MIN, countdownView, parseMinutes } from '@/utils/countdown';
@@ -65,6 +67,9 @@ export default function ChronometerScreen() {
   const [reportOpen, setReportOpen] = useState(false);
   const [sentAt, setSentAt] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [hourOpen, setHourOpen] = useState(false);
+  const [delayFor, setDelayFor] = useState<{ id: string; delay: number; planned: string; started: string; tolerance: number } | null>(null);
+  const reportAfterDelay = useRef(false);
   const savingRef = useRef(false);
   const [now, setNow] = useState(() => new Date());
 
@@ -129,6 +134,23 @@ export default function ChronometerScreen() {
     loop.start();
     return () => loop.stop();
   }, [goalReached, halo]);
+  // Ling avec heure : bandeau « prévue / lancée / écart ».
+  const ht = task ? hourTrackingOf(task) : undefined;
+  const hourTracked = !!(task && ht && hourTrackedOn(task, today));
+  const startIso = firstOfDay(executions, today)?.actualStartAt ?? (clock.session ? new Date(clock.session.startedAt).toISOString() : undefined);
+  const hourBand = (() => {
+    if (!ht || !hourTracked) return null;
+    const planned = hourLabel(ht.time);
+    if (startIso) {
+      const delay = delayMinutes(today, ht.time, startIso);
+      const st = hourStatus(delay, ht.tolerance);
+      const at = formatClockTime(startIso).slice(0, 5).replace(':', ' h ');
+      return { tone: st === 'late' ? 'warn' : 'ok', left: `Lancée ${at}`, right: delay <= 0 ? 'à l’heure' : st === 'late' ? `+${delay} min · hors tolérance (${ht.tolerance})` : `+${delay} min · dans la tolérance` } as const;
+    }
+    const diff = Math.round((Date.parse(`${today}T${ht.time}:00`) - now.getTime()) / 60000);
+    return { tone: diff < 0 ? 'warn' : 'plain', left: `Prévue ${planned}`, right: diff >= 0 ? `dans ${diff} min` : `depuis ${-diff} min` } as const;
+  })();
+  const proposal = !!(task && isDurationTask(task) && !task.hourTracking && proposedHour(task));
   const stateLabel = running ? 'En cours' : hasSession ? 'En pause' : stat.reached ? 'Objectif atteint' : 'Prêt';
 
   /** Enregistre la session en cours (sans quitter l'écran). Retourne l'exécution enregistrée. */
@@ -141,9 +163,14 @@ export default function ChronometerScreen() {
       if (!session || session.finishedAt == null) return null;
       const active = Math.round(session.accumulatedMs / 1000);
       const pause = Math.max(0, Math.round((session.finishedAt - session.startedAt) / 1000) - active);
+      const startedIso = new Date(session.startedAt).toISOString();
+      const firstToday = !todays.some((e) => e.actualStartAt);
+      const trackedNow = ht && hourTracked && firstToday;
+      const delay = trackedNow ? delayMinutes(dateToKey(new Date(session.startedAt)), ht.time, startedIso) : undefined;
       const saved = await saveExecution(
         task.id,
         {
+          ...(trackedNow && ht ? { plannedTime: ht.time, executionDelayMinutes: delay } : {}),
           date: dateToKey(new Date(session.finishedAt)),
           durationSeconds: active,
           value: active,
@@ -157,6 +184,10 @@ export default function ChronometerScreen() {
         { executionId: session.id },
       );
       await clock.clear().catch(() => undefined);
+      if (ht && delay != null && delay > ht.tolerance && ht.askJustification) {
+        setDelayFor({ id: saved.id, delay, planned: hourLabel(ht.time), started: formatClockTime(startedIso).slice(0, 5).replace(':', ' h '), tolerance: ht.tolerance });
+        reportAfterDelay.current = false;
+      }
       return saved;
     } catch (e) {
       logAppError('ChronometerScreen.save', e);
@@ -175,7 +206,7 @@ export default function ChronometerScreen() {
     if (!hasSession) return;
     Alert.alert('Arrêter la session ?', 'Elle sera enregistrée dans « Réalisé aujourd’hui ».', [
       { text: 'Annuler', style: 'cancel' },
-      { text: 'Arrêter', style: 'destructive', onPress: async () => { if (await saveCurrent()) setReportOpen(true); } },
+      { text: 'Arrêter', style: 'destructive', onPress: async () => { const saved = await saveCurrent(); if (saved) { if (saved.executionDelayMinutes != null && ht && saved.executionDelayMinutes > ht.tolerance && ht.askJustification) reportAfterDelay.current = true; else setReportOpen(true); } } },
     ]);
   };
   const embedded = useIsEmbeddedExecution();
@@ -238,6 +269,22 @@ export default function ChronometerScreen() {
 
       <ScrollView contentContainerStyle={[styles.content, focus && { flexGrow: 1, justifyContent: 'center' }]} keyboardShouldPersistTaps="handled" scrollEnabled={!focus} bounces={!focus}>
         <View style={styles.center}><Text style={[styles.pill, stat.reached && styles.pillOk]}>{stateLabel}</Text></View>
+        {hourBand ? (
+          <View style={[styles.hourBand, hourBand.tone === 'ok' && { backgroundColor: p.successContainer ?? '#E4F4EC', borderColor: p.success }, hourBand.tone === 'warn' && { backgroundColor: '#FFF1E4', borderColor: '#F4C99C' }]}>
+            <Text style={[styles.strong, hourBand.tone === 'ok' && { color: p.success }, hourBand.tone === 'warn' && { color: '#B45B10' }]}>{hourBand.left}</Text>
+            <Text style={[styles.muted, hourBand.tone === 'ok' && { color: p.success }, hourBand.tone === 'warn' && { color: '#B45B10' }]}>{hourBand.right}</Text>
+          </View>
+        ) : null}
+        {proposal && !focus && task ? (
+          <View style={styles.proposal}>
+            <Text style={styles.strong}>Suivre aussi l’exécution à l’heure ?</Text>
+            <Text style={styles.muted}>Cette Ling a une durée et une heure ({hourLabel(proposedHour(task)!)}). Ling note aussi si elle est faite à l’heure prévue, sans créer de combinaison.</Text>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+              <Pressable accessibilityRole="button" onPress={() => void updateTaskFields(task.id, { hourTracking: DEFAULT_HOUR_TRACKING(task) }).catch((e) => Alert.alert('Erreur', e instanceof Error ? e.message : 'Réessayez.'))} style={[styles.proposalBtn, { backgroundColor: p.primary, borderColor: p.primary }]}><Text style={{ color: p.primaryText, fontWeight: '800' }}>Oui, suivre</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => void updateTaskFields(task.id, { hourTracking: { ...DEFAULT_HOUR_TRACKING(task), enabled: false, declined: true } }).catch(() => undefined)} style={styles.proposalBtn}><Text style={{ color: p.text, fontWeight: '800' }}>Non merci</Text></Pressable>
+            </View>
+          </View>
+        ) : null}
 
         <View style={[styles.ringWrap, focus && { height: ringSize, width: ringSize }]}>
           {goalReached ? (
@@ -330,10 +377,15 @@ export default function ChronometerScreen() {
           ) : null}
         </OptionsSheet>
 
+        {task ? <HourTrackingSheet task={task} visible={hourOpen} onClose={() => setHourOpen(false)} today={today} /> : null}
+        <DelaySheet visible={!!delayFor} delay={delayFor?.delay ?? 0} planned={delayFor?.planned ?? ''} started={delayFor?.started ?? ''} tolerance={delayFor?.tolerance ?? 0}
+          onSave={(text) => { const d = delayFor; setDelayFor(null); if (d && task) void updateExecutionJustification(task.id, d.id, text).catch(() => undefined); if (reportAfterDelay.current) { reportAfterDelay.current = false; setReportOpen(true); } }}
+          onClose={() => { setDelayFor(null); if (reportAfterDelay.current) { reportAfterDelay.current = false; setReportOpen(true); } }} />
         {/* Anciens boutons utiles, repris sous la fenêtre */}
         <View style={styles.card}>
           <Text style={styles.h3}>Plus</Text>
           <MoreRow icon="refresh-outline" label="Réinitialiser la session en cours" disabled={!clock.ready || saving || !hasSession} onPress={() => Alert.alert('Réinitialiser ?', 'Le temps de la session en cours sera perdu.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Réinitialiser', style: 'destructive', onPress: () => void clock.clear().catch(() => undefined) }])} />
+          <MoreRow icon="alarm-outline" label="Exécution à l’heure" onPress={() => setHourOpen(true)} />
           <MoreRow icon="time-outline" label="Historique des exécutions" onPress={() => router.push({ pathname: '/LingReportsScreen', params: { taskId: task.id } })} />
           <MoreRow icon="stats-chart-outline" label="Tableau de bord détaillé" onPress={() => router.push({ pathname: '/TaskDetailParamScreen', params: { taskId: task.id, tab: 'graphs' } })} />
         </View>
@@ -435,6 +487,9 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   pill: { backgroundColor: p.primaryContainer, borderRadius: 99, color: p.gold, fontSize: 13, fontWeight: '800', overflow: 'hidden', paddingHorizontal: 14, paddingVertical: 5 },
   pillOk: { backgroundColor: activePalette.success, color: activePalette.success},
+  hourBand: { alignItems: 'center', alignSelf: 'stretch', backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 8, justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8 },
+  proposal: { backgroundColor: p.primaryContainer, borderColor: p.primary, borderRadius: 16, borderWidth: 1.5, gap: 4, padding: 14 },
+  proposalBtn: { alignItems: 'center', backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1.5, flex: 1, paddingVertical: 12 },
   ringWrap: { alignItems: 'center', alignSelf: 'center', gap: 4, height: 268, justifyContent: 'center', width: 268 },
   big: { color: p.text, fontSize: 38, fontWeight: '800', fontVariant: ['tabular-nums'] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

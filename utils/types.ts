@@ -172,6 +172,24 @@ export type LingFolder = {
   updatedAt: string;
 };
 
+/** Suivi de l'exécution à l'heure d'une Ling de durée (ex. « 30 min de sport à 6 h »), sans combinaison nommée. */
+export type HourTracking = {
+  enabled: boolean;
+  /** Heure prévue, HH:MM. */
+  time: string;
+  /** Tolérance de retard en minutes (0, 5, 10, 15, 30). */
+  tolerance: number;
+  /** Jours suivis : 0 = lundi … 6 = dimanche. Vide = tous. */
+  weekdays?: number[];
+  /** Rythme visé : nombre de jours par semaine à l'heure. */
+  weeklyTarget?: number;
+  askJustification: boolean;
+  /** Dates exclues (AAAA-MM-JJ). */
+  excludedDates?: string[];
+  /** La proposition a été refusée. */
+  declined?: boolean;
+};
+
 export type Task = {
   id: string;
   ownerId: string;
@@ -188,6 +206,7 @@ export type Task = {
   executionTime?: string;
   targetValue: number;
   reminders: string[];
+  hourTracking?: HourTracking;
   subGoals: string[];
   reporting: { frequency: string; notes: string; extraFields?: ReportExtraField[] };
   requireJustificationOnLate?: boolean;
