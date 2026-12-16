@@ -227,7 +227,6 @@ export function CountingListSequentialEntry({
 
   const isBoolean = column.type === 'boolean';
   const isSelect = column.type === 'select' && Boolean(column.options?.length);
-  const hasActions = safeStep > 0 || !column.required;
   const placeholder = columnPlaceholder(column);
 
   return (
@@ -246,16 +245,6 @@ export function CountingListSequentialEntry({
           </Svg>
         </View>
 
-        <View style={styles.header}>
-          <Ionicons name="flash" size={14} color={gold} />
-          <Text style={styles.eyebrow}>SAISIE SÉQUENTIELLE</Text>
-          <View style={styles.pill}>
-            <Text style={styles.pillText}>
-              Colonne {safeStep + 1}/{columns.length}
-            </Text>
-          </View>
-        </View>
-
         <View style={styles.fieldLabelRow}>
           <Text style={styles.fieldLabel} numberOfLines={1}>
             {column.label}
@@ -263,6 +252,19 @@ export function CountingListSequentialEntry({
           <Text style={styles.fieldKind}>
             {column.required ? 'obligatoire' : 'optionnel'}
           </Text>
+          <View style={styles.miniRight}>
+            {safeStep > 0 ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Revenir à la colonne précédente" hitSlop={8} onPress={handleBack}>
+                <Text style={styles.miniAction}>‹ Retour</Text>
+              </Pressable>
+            ) : null}
+            {!column.required ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={`Ignorer ${column.label} (optionnel)`} hitSlop={8} onPress={handleSkip}>
+                <Text style={styles.miniAction}>Ignorer</Text>
+              </Pressable>
+            ) : null}
+            <Text style={styles.miniStep}>{safeStep + 1}/{columns.length}</Text>
+          </View>
         </View>
 
         {isBoolean ? (
@@ -374,40 +376,8 @@ export function CountingListSequentialEntry({
           </Text>
         ) : null}
 
-        {hasActions ? (
-          <View style={styles.actions}>
-            {safeStep > 0 ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Revenir à la colonne précédente"
-                onPress={handleBack}
-                style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
-              >
-                <Ionicons name="arrow-back" size={14} color={p.textSecondary} />
-                <Text style={styles.actionText}>Retour</Text>
-              </Pressable>
-            ) : null}
-            {!column.required ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Ignorer ${column.label} (optionnel)`}
-                onPress={handleSkip}
-                style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
-              >
-                <Text style={styles.actionText}>Ignorer</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
       </View>
 
-      <View style={styles.hintRow}>
-        <Text style={styles.hintText}>Appuyez sur Entrée</Text>
-        <Ionicons name="return-down-back-outline" size={13} color={gold} />
-        <Text style={styles.hintText}>
-          {isLast ? 'pour ajouter la ligne' : 'pour passer à la colonne suivante'}
-        </Text>
-      </View>
       {previewText ? (
         <Text accessibilityLabel={`Aperçu de la ligne : ${previewText}`} numberOfLines={1} style={styles.previewText}>
           Aperçu · {previewText}
@@ -418,7 +388,10 @@ export function CountingListSequentialEntry({
 }
 
 const styles = StyleSheet.create({
-  previewText: { color: p.textMuted, fontSize: 11, marginBottom: 6, paddingHorizontal: 12 },
+  previewText: { color: p.textMuted, fontSize: 10, marginBottom: 4, marginTop: -2, opacity: 0.8, paddingHorizontal: 14 },
+  miniRight: { alignItems: 'baseline', flexDirection: 'row', gap: 10, marginLeft: 'auto' },
+  miniAction: { color: p.textMuted, fontSize: 11 },
+  miniStep: { color: p.textMuted, fontSize: 10.5, fontWeight: '600' },
   card: {
     backgroundColor: p.surface,
     borderColor: goldLine,
@@ -453,8 +426,9 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     flexDirection: 'row',
     gap: 6,
-    marginBottom: 5,
+    marginBottom: 3,
     paddingHorizontal: 12,
+    paddingTop: 8,
   },
   fieldLabel: { color: p.textSecondary, flexShrink: 1, fontSize: 12.5, fontWeight: '700' },
   fieldKind: { color: p.textMuted, fontSize: 11.5 },
@@ -466,8 +440,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: 'row',
     marginHorizontal: 12,
-    minHeight: 48,
-    paddingLeft: 14,
+    minHeight: 42,
+    paddingLeft: 12,
     paddingRight: 2,
   },
   inputWrapFocused: { borderColor: gold },
@@ -477,15 +451,15 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: '500',
-    minHeight: 46,
+    minHeight: 40,
     paddingVertical: 0,
   },
   enterButton: {
     alignItems: 'center',
     borderRadius: 10,
-    height: 44,
+    height: 38,
     justifyContent: 'center',
-    width: 44,
+    width: 38,
   },
   choiceRow: {
     alignItems: 'flex-start',
