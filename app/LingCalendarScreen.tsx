@@ -1,6 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { DayCards, DayDetail, MonthGrid, WeekRows, periodLabel } from '@/components/calendar/CalendarViews';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FocusButton, FocusDetails } from '@/components/FocusLayout';
 import { useAuth } from '@/providers/AuthProvider';
@@ -35,6 +37,7 @@ export default function LingCalendarScreen() {
   const [period,setPeriod]=useState<CalendarRange>('day');
   const [compact,setCompact]=useState(true);
   const [selected,setSelected]=useState<CalendarOccurrence[]>();
+  const [parent,setParent]=useState<{period:CalendarRange;date:string}>();
   const [from,through]=occurrencePeriod(date,period);
   const programIds=JSON.stringify(tasks.filter((task)=>task.trackingType==='program'&&!task.archived).map((task)=>task.id).sort());
   useEffect(()=>{
@@ -65,6 +68,9 @@ export default function LingCalendarScreen() {
   const counted=entries.filter((row)=>row.state!=='cancelled');
   const completed=counted.filter((row)=>row.state==='done').length;
 
+  function drill(day:string) {
+    setParent({period,date});setPeriod('day');setCompact(false);setDate(day);
+  }
   function change(direction:number) {
     if(period==='month'){
       const month=dateKeyToDate(date);month.setDate(1);month.setMonth(month.getMonth()+direction);setDate(dateToKey(month));
@@ -103,34 +109,36 @@ export default function LingCalendarScreen() {
       <Text accessibilityRole="header" style={styles.title}>Mon calendrier</Text>
     </View>
     <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.row}>{periods.map((entry)=><FocusButton key={entry.id} label={entry.label} primary={period===entry.id} onPress={()=>setPeriod(entry.id)} />)}</View>
-      <View style={styles.row}>
-        <FocusButton label="Période précédente" onPress={()=>change(-1)} />
-        <FocusButton label="Aujourd’hui" onPress={()=>setDate(todayKey())} />
-        <FocusButton label="Période suivante" onPress={()=>change(1)} />
+      {parent?<Pressable accessibilityRole="button" onPress={()=>{setPeriod(parent.period);setDate(parent.date);setParent(undefined);}}>
+        <Text style={styles.crumb}>‹ {periodLabel(parent.date,parent.period,...occurrencePeriod(parent.date,parent.period))}</Text></Pressable>:null}
+      <View style={styles.bar}>
+        <View style={styles.seg}>{periods.map((entry)=><Pressable key={entry.id} accessibilityRole="button" accessibilityState={{selected:period===entry.id}}
+          onPress={()=>{setPeriod(entry.id);setParent(undefined);}} style={[styles.segBtn,period===entry.id&&styles.segOn]}>
+          <Text style={[styles.segText,period===entry.id&&styles.segTextOn]}>{entry.label}</Text></Pressable>)}</View>
+        <View style={styles.nav}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Période précédente" onPress={()=>change(-1)} style={styles.ib}><Ionicons name="chevron-back" size={18} color={p.text} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Aujourd’hui" onPress={()=>{setDate(todayKey());setParent(undefined);}} style={[styles.ib,styles.todayBtn]}><Text style={styles.todayText}>Aujourd’hui</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Période suivante" onPress={()=>change(1)} style={styles.ib}><Ionicons name="chevron-forward" size={18} color={p.text} /></Pressable>
+        </View>
       </View>
-      <Text style={styles.detail}>{formatHumanDate(from)}{from===through?'':' au '+formatHumanDate(through)}</Text>
-      <View style={styles.hero}>
-        <View style={{flex:1}}><Text style={styles.metric}>{counted.length}</Text><Text style={styles.detail}>Prévues</Text></View>
-        <View style={{flex:1}}><Text style={styles.metric}>{completed}</Text><Text style={styles.detail}>Réalisées</Text></View>
-        <View style={{flex:1}}><Text style={styles.metric}>{counted.length-completed}</Text><Text style={styles.detail}>Restantes</Text></View>
+      <View>
+        <View style={styles.sumRow}>
+          <Text style={styles.sumTitle}>{periodLabel(date,period,from,through)}</Text>
+          <Text numberOfLines={1} style={styles.sumMeta}>· {counted.length} prévues · {completed} faites</Text>
+          {period==='day'?<View style={styles.vt}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Compact" onPress={()=>setCompact(true)} style={[styles.vtBtn,compact&&styles.segOn]}><Ionicons name="albums-outline" size={15} color={compact?p.primaryText:p.textMuted} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Détaillé" onPress={()=>setCompact(false)} style={[styles.vtBtn,!compact&&styles.segOn]}><Ionicons name="list-outline" size={15} color={!compact?p.primaryText:p.textMuted} /></Pressable>
+          </View>:null}
+        </View>
+        <View style={styles.track}><View style={[styles.fill,{width:`${counted.length?completed/counted.length*100:0}%`}]} /></View>
       </View>
-      <View style={styles.row}><FocusButton label="Compact" primary={compact} onPress={()=>setCompact(true)} />
-        <FocusButton label="Détaillé" primary={!compact} onPress={()=>setCompact(false)} /></View>
       {!move&&feedback?<Text accessibilityLiveRegion="polite" style={styles.detail}>{feedback}</Text>:null}
       {failure?<Text accessibilityRole="alert" style={styles.detail}>{failure}</Text>:null}
       {busy?<Text style={styles.detail}>Chargement…</Text>:null}
       {!busy&&!entries.length?<Text style={styles.detail}>Aucun engagement sur cette période.</Text>:null}
-      {compact ? groups.map((group)=><Pressable accessibilityRole="button" key={group.task.id} style={styles.card} onPress={()=>setSelected(group.occurrences)}>
-        <Text style={styles.heading}>{group.task.title}</Text>
-        <Text style={styles.detail}>×{group.occurrences.length} · {group.occurrences.filter((item)=>item.state==='done').length} réalisée(s)</Text>
-        {group.occurrences.length===1?<Text style={styles.detail}>{label(group.occurrences[0])}</Text>:null}
-      </Pressable>):entries.map((item,index)=><View key={item.id}>
-        {whenIndex(item,index)?<Text style={styles.heading}>{formatHumanDate(item.date)}</Text>:null}
-        <Pressable accessibilityRole="button" style={styles.card} onPress={()=>setSelected([item])}>
-          <Text style={styles.heading}>{item.time||'Sans heure'} · {item.task.title}</Text><Text style={styles.detail}>{stateCopy[item.state]}</Text>
-        </Pressable>
-      </View>)}
+      {period==='day'&&(compact?<DayCards groups={groups} onOpen={setSelected} />:<DayDetail rows={entries.filter((row)=>row.state!=='cancelled')} onOpen={setSelected} />)}
+      {period==='week'?<WeekRows from={from} rows={entries} onDay={drill} />:null}
+      {period==='month'?<MonthGrid from={from} through={through} rows={entries} onDay={drill} />:null}
     </ScrollView>
     <FocusDetails visible={!!selected} title={selected?.[0]?.task.title||'Occurrences'} onClose={()=>setSelected(undefined)}>
       {selected?.map((row)=><View key={row.id} style={styles.card}>
@@ -183,6 +191,22 @@ const styles=StyleSheet.create({
  input:{flexGrow:1,minWidth:120,minHeight:46,borderWidth:1,borderColor:p.border,color:p.text,borderRadius:10,padding:10,fontSize:16},
  row:{flexDirection:'row',flexWrap:'wrap',gap:7},
  card:{padding:11,borderRadius:12,backgroundColor:p.surface,borderColor:p.border,borderWidth:1,gap:5,marginTop:4},
- hero:{flexDirection:'row',gap:6,padding:12,borderColor:p.primary,borderWidth:1,borderRadius:12},
- metric:{color:p.primary,fontSize:26,fontWeight:'900'},
+ crumb:{color:p.primary,fontSize:13,fontWeight:'800'},
+ bar:{flexDirection:'row',alignItems:'center',gap:8},
+ seg:{flexDirection:'row',backgroundColor:p.surface,borderColor:p.border,borderWidth:1,borderRadius:12,padding:3,gap:2},
+ segBtn:{paddingVertical:6,paddingHorizontal:10,borderRadius:9},
+ segOn:{backgroundColor:p.primary},
+ segText:{color:p.textSecondary,fontSize:12.5,fontWeight:'700'},
+ segTextOn:{color:p.primaryText},
+ nav:{marginLeft:'auto',flexDirection:'row',gap:6,alignItems:'center'},
+ ib:{minWidth:32,height:32,borderRadius:10,backgroundColor:p.surface,borderColor:p.border,borderWidth:1,alignItems:'center',justifyContent:'center'},
+ todayBtn:{paddingHorizontal:10},
+ todayText:{color:p.primary,fontSize:12,fontWeight:'800'},
+ sumRow:{flexDirection:'row',alignItems:'center',gap:6},
+ sumTitle:{color:p.text,fontSize:14.5,fontWeight:'800'},
+ sumMeta:{color:p.textSecondary,fontSize:11.5,flex:1},
+ vt:{flexDirection:'row',gap:4},
+ vtBtn:{width:30,height:28,borderRadius:8,backgroundColor:p.surface,borderColor:p.border,borderWidth:1,alignItems:'center',justifyContent:'center'},
+ track:{height:5,borderRadius:5,backgroundColor:p.surfaceSecondary,marginTop:7,overflow:'hidden'},
+ fill:{height:5,backgroundColor:'#2E8B57'},
 });
