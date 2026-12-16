@@ -3,7 +3,7 @@ import { LingWidget, useLingWidgetSummary, WidgetProgress } from '@/components/L
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -14,6 +14,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -111,6 +112,10 @@ function compact(value: number) {
 export default function MesLingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width: winW } = useWindowDimensions();
+  const [pagerPage, setPagerPage] = useState(0);
+  const pagerRef = useRef<ScrollView | null>(null);
+  useEffect(() => { pagerRef.current?.scrollTo({ x: pagerPage * winW, animated: true }); }, [pagerPage, winW]);
   const { loading: authLoading, user } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [executions, setExecutions] = useState<Execution[]>([]);
@@ -241,6 +246,28 @@ export default function MesLingScreen() {
     });
     return rows;
   }, [categoryFilter, filter, search, sortMode, tasks]);
+
+  const renderCell = (task: Task) => {
+              const status = statusFor(task);
+              const ids = task.trackingType === 'combination' ? task.combinationMemberIds ?? [] : [];
+              const kids = ids.map((id) => tasks.find((item) => item.id === id)).filter((item): item is Task => !!item);
+              const hiddenKids = ids.length - kids.length;
+              return (
+                <View style={{ gap: 6 }}>
+                  <LingWidget task={task} isNew={isNewLing(task)} rows={executionsByTask.get(task.id) ?? []} status={status.label} onPress={() => openSummary(task)} onValuePress={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
+                  {ids.length ? (
+                    <View style={styles.comboKids}>
+                      {kids.map((kid) => (
+                        <Pressable key={kid.id} accessibilityRole="button" accessibilityLabel={`Ouvrir ${kid.title}`} onPress={() => openSummary(kid)} style={styles.comboKid}>
+                          <Text numberOfLines={1} style={styles.comboKidText}>{kid.title}</Text>
+                        </Pressable>
+                      ))}
+                      {hiddenKids > 0 ? <Text style={styles.comboHidden}>+ {hiddenKids} caché{hiddenKids > 1 ? 's' : ''}</Text> : null}
+                    </View>
+                  ) : null}
+                </View>
+              );
+            };
 
   const summaryStats = useMemo(() => {
     if (!summaryTask) return null;
@@ -385,8 +412,11 @@ export default function MesLingScreen() {
         /> : null}
       </View>
 
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ flex: 1 }}
+        scrollEventThrottle={16} onMomentumScrollEnd={(event) => setPagerPage(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, winW)))}
+        ref={(node) => { pagerRef.current = node; }}>
       <ScrollView
-        style={{ flex: 1 }}
+        style={{ width: winW }}
         contentContainerStyle={[styles.content, { paddingBottom: 130 }]}
         showsVerticalScrollIndicator={false}
       >
@@ -452,36 +482,24 @@ export default function MesLingScreen() {
               <LingWidget key={task.id} layout="row" isNew={isNewLing(task)} task={task} rows={executionsByTask.get(task.id) ?? []} status={statusFor(task).label} onPress={() => openSummary(task)} />
             ))}</View>
           ) : (
-          <FocusGrid key={filter + ':' + (categoryFilter ?? '') + ':' + visibleTasks.length}
-            items={visibleTasks} itemKey={(task) => task.id} label="Pages de mes Ling"
-            renderItem={(task) => {
-              const status = statusFor(task);
-              const ids = task.trackingType === 'combination' ? task.combinationMemberIds ?? [] : [];
-              const kids = ids.map((id) => tasks.find((item) => item.id === id)).filter((item): item is Task => !!item);
-              const hiddenKids = ids.length - kids.length;
-              return (
-                <View style={{ gap: 6 }}>
-                  <LingWidget task={task} isNew={isNewLing(task)} rows={executionsByTask.get(task.id) ?? []} status={status.label} onPress={() => openSummary(task)} onValuePress={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
-                  {ids.length ? (
-                    <View style={styles.comboKids}>
-                      {kids.map((kid) => (
-                        <Pressable key={kid.id} accessibilityRole="button" accessibilityLabel={`Ouvrir ${kid.title}`} onPress={() => openSummary(kid)} style={styles.comboKid}>
-                          <Text numberOfLines={1} style={styles.comboKidText}>{kid.title}</Text>
-                        </Pressable>
-                      ))}
-                      {hiddenKids > 0 ? <Text style={styles.comboHidden}>+ {hiddenKids} caché{hiddenKids > 1 ? 's' : ''}</Text> : null}
-                    </View>
-                  ) : null}
-                </View>
-              );
-            }}
-          />
+          <View style={{ gap: 10 }}>{Array.from({ length: Math.ceil(visibleTasks.length / 2) }, (_, rowIndex) => (
+            <View key={rowIndex} style={{ flexDirection: 'row', gap: 10 }}>
+              {visibleTasks.slice(rowIndex * 2, rowIndex * 2 + 2).map((task) => (
+                <View key={task.id} style={{ flex: 1, minWidth: 0 }}>{renderCell(task)}</View>
+              ))}
+              {visibleTasks.slice(rowIndex * 2, rowIndex * 2 + 2).length < 2 ? <View style={{ flex: 1 }} /> : null}
+            </View>
+          ))}</View>
           )
         )}
-        <FocusButton label="Dossiers, catégories et programmes" onPress={() => setOrganizeOpen(true)} />
+        <Pressable accessibilityRole="button" onPress={() => setPagerPage(1)} style={{ alignItems: 'center', paddingVertical: 10 }}>
+          <Text style={{ color: dayColors.textMuted, fontSize: 12 }}>‹ Balayez vers la gauche : Dossiers, catégories et programmes</Text>
+        </Pressable>
       </ScrollView>
-
-      <FocusDetails visible={organizeOpen} title="Organiser mes Ling" onClose={() => setOrganizeOpen(false)}>
+        <ScrollView style={{ width: winW }} contentContainerStyle={[styles.content, { paddingBottom: 130 }]} showsVerticalScrollIndicator={false}>
+          <Pressable accessibilityRole="button" onPress={() => setPagerPage(0)} style={{ paddingVertical: 6 }}>
+            <Text style={{ color: dayColors.textMuted, fontSize: 12 }}>Mes Ling ›</Text>
+          </Pressable>
         <View style={styles.sectionHeader}>
           <View style={styles.sectionTitleRow}>
             <Ionicons name="folder-outline" size={18} color={dayColors.gold} />
@@ -546,7 +564,9 @@ export default function MesLingScreen() {
           )}
         />
 
-      </FocusDetails>
+        </ScrollView>
+      </ScrollView>
+
 
       <QuickLingModal
         task={summaryTask}
