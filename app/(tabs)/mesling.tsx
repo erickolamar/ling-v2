@@ -1,7 +1,7 @@
 import { FocusButton, FocusDetails, FocusGrid } from '@/components/FocusLayout';
 import { LingWidget, useLingWidgetSummary, WidgetProgress } from '@/components/LingWidget';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -126,7 +126,9 @@ export default function MesLingScreen() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const { filter: filterParam } = useLocalSearchParams<{ filter?: string }>();
   const [filter, setFilter] = useState<LibraryFilter>('all');
+  useEffect(() => { if (filterParam === 'archived') setFilter('archived'); }, [filterParam]);
   const [sortMode, setSortMode] = useState<SortMode>('recent');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   useEffect(() => { AsyncStorage.getItem('ling.meslingView.v1').then((v) => { if (v === 'grid' || v === 'list') setViewMode(v); }).catch(() => undefined); }, []);

@@ -1,12 +1,11 @@
 import { useIsFocused } from '@react-navigation/native';
-import { DayHero } from "@/components/day/DayHero";
-import { CoachCard } from "@/components/kit/CoachCard";
+import { DayCompactHeader } from "@/components/day/DayCompactHeader";
+import { DayActionRow, type DayActionData } from "@/components/day/DayActionRow";
+import { QuickAddFab } from "@/components/QuickAddFab";
 import { Enter } from "@/components/kit/Enter";
-import { coachAdvice, type CoachAction } from "@/utils/coach";
 import { Logo } from "@/components/kit/Logo";
 import { OptionLink, OptionsSheet } from "@/components/kit/OptionsSheet";
 import { Press } from "@/components/kit/Press";
-import { LingCard } from "@/components/kit/LingCard";
 import type { PillTone } from "@/components/kit/Pill";
 import type { RhythmInfo } from "@/components/kit/LingCard";
 import { getTrackingIconName } from "@/utils/trackingIcons";
@@ -46,8 +45,6 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 import { EmptyState } from "@/components/EmptyState";
 import { DayBalanceCard } from "@/components/day/DayBalanceCard";
 import { DayHeroBanner } from "@/components/day/DayHeroBanner";
-import { DayPeriodSelector } from "@/components/day/DayPeriodSelector";
-import { DayStatsRow } from "@/components/day/DayStatsRow";
 import { SmartInput } from "@/components/intelligence/SmartInput";
 import { MetricSheet, type MetricNode, type MetricTarget } from "@/components/MetricSheet";
 import { ErrorState } from "@/components/ErrorState";
@@ -56,6 +53,8 @@ import { useAuth } from "@/providers/AuthProvider";
 import {
   subscribeAllExecutions,
   subscribeTasksForDate,
+  updateTaskEngagement,
+  updateTaskFields,
 } from "@/services/tasksService";
 import {
   dateToTimeValue,
@@ -161,7 +160,8 @@ export default function JourneeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const [showAllActions, setShowAllActions] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'cards'>('list');
+  const [moreTask, setMoreTask] = useState<Task | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const { user, loading: authLoading } = useAuth();
@@ -877,19 +877,8 @@ export default function JourneeScreen() {
     }
 
     const toneOf = (kind: string): PillTone => kind === 'done' ? 'ok' : kind === 'late' ? 'late' : kind === 'progress' ? 'run' : 'up';
-    const firstOf = (kind: string) => timelineItems.find((item) => item.statusKind === kind);
-    const lateFirst = firstOf('late'), runFirst = firstOf('progress'), nextFirst = firstOf('upcoming');
-    const advice = coachAdvice({
-      total: totalActions, done: completedCount, running: inProgressCount, late: overdueCount, upcoming: upcomingCount, hour: now.getHours(),
-      lateTitle: lateFirst?.title, runningTitle: runFirst?.title, nextTitle: nextFirst?.title, nextTime: nextFirst?.timeLabel,
-    });
-    const onCoach = (action: CoachAction) => {
-      const target = action === 'openLate' ? lateFirst : action === 'openRunning' ? runFirst : action === 'openNext' ? nextFirst : undefined;
-      if (action === 'create') router.push('/LingWizardScreen' as never);
-      else if (target) openLingMetric(target);
-      else openTodayReport();
-    };
-    const listItems = showAllActions ? visibleTimelineItems : visibleTimelineItems.slice(0, 5);
+    const lateFirst = timelineItems.find((item) => item.statusKind === 'late');
+    const listItems = visibleTimelineItems;
     const fmt = (value: number) => (Number.isInteger(value) ? String(value) : String(Math.round(value * 10) / 10).replace('.', ','));
     const rhythm = (realized: number, expected: number, avoid: boolean): RhythmInfo => {
       if (!(expected > 0)) return { value: `${fmt(realized)}/–`, gap: 'Pas encore attendu', tone: 'none' };
@@ -900,61 +889,73 @@ export default function JourneeScreen() {
     };
     return (
       <>
-        <Enter>
-          <DayHero
-            dateLabel={formatHumanDate(today)}
-            completionPercent={completionPercent}
-            completedCount={completedCount}
-            totalActions={totalActions}
-            dayRhythm={dailyRhythmLabel}
-            globalRhythm={globalRhythmLabel}
-            onPress={openTodayReport}
-          />
-        </Enter>
-        <CoachCard advice={advice} onAction={() => onCoach(advice.action)} />
-        {yesterdayDraft ? <FocusButton label="Reprendre le bilan d’hier" onPress={() =>
-          router.push({ pathname: '/reportDetail', params: { date: yesterday } })} /> : null}
-
-        <Enter index={1}>
-          <DayStatsRow completed={completedCount} inProgress={inProgressCount} upcoming={upcomingCount} late={overdueCount} onPress={openStatusMetric} />
-        </Enter>
-
-        <DayPeriodSelector
+        <DayCompactHeader
+          dateLabel={formatHumanDate(today)}
+          done={completedCount}
+          total={totalActions}
+          percent={completionPercent}
+          counts={{ done: completedCount, progress: inProgressCount, upcoming: upcomingCount, late: overdueCount }}
           periods={periodSummaries}
           selected={selectedPeriod}
           onSelect={(next) => {
             LayoutAnimation.configureNext({ duration: 200, update: { type: LayoutAnimation.Types.easeInEaseOut } });
             setSelectedPeriod(next);
           }}
+          onCounter={openStatusMetric}
+          onPress={openTodayReport}
         />
+        {yesterdayDraft ? <FocusButton label="Reprendre le bilan d’hier" onPress={() =>
+          router.push({ pathname: '/reportDetail', params: { date: yesterday } })} /> : null}
+        {overdueCount > 0 && lateFirst ? (
+          <Pressable accessibilityRole="button" onPress={() => openStatusMetric('late')} style={styles.latePill}>
+            <Ionicons name="flash-outline" size={14} color={palette.red} />
+            <Text style={styles.latePillText}>{overdueCount} en retard</Text>
+            <Ionicons name="chevron-down" size={14} color={palette.red} />
+          </Pressable>
+        ) : null}
 
         <View style={styles.listHeader}>
-          <Text accessibilityRole="header" style={styles.listTitle}>Actions de la journée</Text>
-          {visibleTimelineItems.length > 5 ? (
-            <Pressable accessibilityRole="button" onPress={() => setShowAllActions((open) => !open)} hitSlop={10}>
-              <Text style={styles.rhythmLink}>{showAllActions ? 'Réduire' : `Voir tout (${visibleTimelineItems.length})`} ›</Text>
-            </Pressable>
-          ) : null}
+          <Text accessibilityRole="header" style={styles.listTitle}>Actions de la journée ({visibleTimelineItems.length})</Text>
+          <View style={styles.viewToggle}>
+            {(['list', 'cards'] as const).map((mode) => (
+              <Pressable key={mode} accessibilityRole="button" accessibilityLabel={mode === 'list' ? 'Liste' : 'Cartes'} accessibilityState={{ selected: viewMode === mode }}
+                onPress={() => setViewMode(mode)} style={[styles.viewBtn, viewMode === mode && styles.viewBtnOn]}>
+                <Ionicons name={mode === 'list' ? 'list-outline' : 'grid-outline'} size={16} color={viewMode === mode ? activePalette.primaryText : activePalette.textMuted} />
+              </Pressable>
+            ))}
+          </View>
         </View>
-        {listItems.map((item, index) => {
+        {listItems.map((item) => {
           const action = actionsByTask.get(item.task.id);
+          const r = rhythm(item.totalDone, item.dayExpected, item.avoid);
+          const diffMin = Math.round((item.scheduleDate.getTime() - now.getTime()) / 60000);
+          const span = (min: number) => (min < 60 ? `${Math.max(1, min)} min` : `${Math.round(min / 60)} h`);
+          const status = item.statusKind === 'done' ? 'Réalisé'
+            : item.statusKind === 'progress' ? 'En cours'
+            : item.statusKind === 'late' ? `Retard ${span(Math.abs(diffMin))}`
+            : diffMin < 60 ? `dans ${span(diffMin)}` : item.timeLabel;
+          const data: DayActionData = {
+            icon: getTrackingIconName(item.task.trackingType),
+            title: item.title,
+            timeLabel: item.timeLabel,
+            percent: item.progressPercent,
+            expectedPercent: item.dayFractionNow * 100,
+            progressLabel: `${fmt(item.totalDone)}/${fmt(item.dailyTarget)}`,
+            rhythm: `rythme ${r.value}`,
+            rhythmTone: r.tone,
+            status,
+            tone: toneOf(item.statusKind),
+            accent: item.statusKind === 'late' ? palette.red : item.statusKind === 'done' ? palette.green : item.statusKind === 'progress' ? palette.greenStrong : activePalette.border,
+          };
           return (
-            <LingCard
+            <DayActionRow
               key={item.task.id}
-              index={index}
-              icon={getTrackingIconName(item.task.trackingType)}
-              title={item.title}
-              meta={item.metaLabel}
-              status={item.statusLabel}
-              tone={toneOf(item.statusKind)}
-              percent={item.progressPercent}
-              valueLabel={`${fmt(item.totalDone)}/${fmt(item.dailyTarget)}`}
-              expectedPercent={item.dayFractionNow * 100}
-              rhythmDay={rhythm(item.totalDone, item.dayExpected, item.avoid)}
-              rhythmGlobal={rhythm(item.globalRealized, item.globalExpected, item.avoid)}
-              actionLabel={action?.label}
+              data={data}
+              layout={viewMode === 'list' ? 'row' : 'card'}
               onPress={() => openLingMetric(item)}
-              onAction={action ? () => openDayAction(action) : undefined}
+              onDone={() => openTaskDetail(item.task, undefined, true)}
+              onLaunch={() => (action ? openDayAction(action) : openTaskDetail(item.task, undefined, true))}
+              onMore={() => setMoreTask(item.task)}
             />
           );
         })}
@@ -1049,7 +1050,6 @@ export default function JourneeScreen() {
           </View>
         </View>
         <OptionsSheet visible={optionsOpen} onClose={() => setOptionsOpen(false)} title="Ma journée">
-          <OptionLink icon="add-circle-outline" label="Créer ou saisir" hint="Une Ling, une réalisation, une note" onPress={() => { setOptionsOpen(false); setAssistantOpen(true); }} />
           <OptionLink icon="construct-outline" label="Mes outils" hint="Compteurs, chronomètres, listes" onPress={() => { setOptionsOpen(false); router.push('/QuickToolsScreen' as never); }} />
           <OptionLink icon="calendar-outline" label="Calendrier" onPress={() => { setOptionsOpen(false); router.push('/LingCalendarScreen' as never); }} />
           <OptionLink icon="document-text-outline" label="Bilan du jour" hint="Rapport provisoire de la journée" onPress={() => { setOptionsOpen(false); openTodayReport(); }} />
@@ -1084,9 +1084,13 @@ export default function JourneeScreen() {
           ) : (
             renderDashboard()
           )}
-          <View style={{ paddingHorizontal: 16 }}>
-            <FocusButton label={assistantOpen ? "Fermer la saisie guidée" : "Créer ou saisir"} onPress={() => setAssistantOpen((open) => !open)} />
-            {assistantOpen ? <SmartInput
+        </Animated.ScrollView>
+      </View>
+
+      <QuickAddFab onTools={() => router.push('/QuickToolsScreen' as never)}>
+        <SmartInput
+              compact
+              autoFocus
               tasks={tasks}
               onOpenTask={(selection, mode) => {
                 if (mode === "detail") {
@@ -1131,10 +1135,18 @@ export default function JourneeScreen() {
                   smartDurationDays: draft.durationDays ? String(draft.durationDays) : "",
                 },
               } as never)}
-            /> : null}
-          </View>
-        </Animated.ScrollView>
-      </View>
+            />
+      </QuickAddFab>
+      <OptionsSheet visible={moreTask !== null} onClose={() => setMoreTask(null)} title={moreTask?.title ?? 'Actions'}>
+        <OptionLink icon="checkmark-circle-outline" label="Déclarer une réalisation" onPress={() => { const t = moreTask; setMoreTask(null); if (t) openTaskDetail(t, undefined, true); }} />
+        <OptionLink icon="eye-outline" label="Consulter" onPress={() => { const t = moreTask; setMoreTask(null); if (t) openTaskDetail(t); }} />
+        <OptionLink icon="document-text-outline" label="Rapports" onPress={() => { const t = moreTask; setMoreTask(null); if (t) router.push({ pathname: '/LingReportsScreen', params: { taskId: t.id } } as never); }} />
+        <OptionLink icon="create-outline" label="Modifier" onPress={() => { const t = moreTask; setMoreTask(null); if (t) router.push({ pathname: '/LingWizardScreen', params: { taskId: t.id } } as never); }} />
+        <OptionLink icon="pause-circle-outline" label={moreTask?.engagementState === 'suspended' ? 'Reprendre' : 'Suspendre'} onPress={async () => { const t = moreTask; setMoreTask(null); if (t) await updateTaskEngagement(t.id, { engagementState: t.engagementState === 'suspended' ? 'active' : 'suspended' }).catch(() => undefined); }} />
+        <OptionLink icon="pricetag-outline" label="Changer de catégorie" onPress={() => { setMoreTask(null); router.push('/(tabs)/mesling' as never); }} />
+        <OptionLink icon="archive-outline" label="Archiver" onPress={async () => { const t = moreTask; setMoreTask(null); if (t) await updateTaskFields(t.id, { archived: true }).catch(() => undefined); }} />
+        <OptionLink icon="albums-outline" label="Consulter les archives" onPress={() => { setMoreTask(null); router.push({ pathname: '/(tabs)/mesling', params: { filter: 'archived' } } as never); }} />
+      </OptionsSheet>
 
       <MetricSheet
         visible={metricRoot !== null}
@@ -1333,6 +1345,11 @@ function formatScheduleTime(date: Date) {
 }
 
 const styles = StyleSheet.create({
+  latePill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(194,59,78,0.10)' },
+  latePillText: { color: '#C23B4E', fontSize: 12, fontWeight: '700' },
+  viewToggle: { flexDirection: 'row', gap: 4 },
+  viewBtn: { width: 34, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: activePalette.surfaceSecondary },
+  viewBtnOn: { backgroundColor: activePalette.primary },
   listHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginTop: 22 },
   listTitle: { color: palette.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },
   safeArea: {
