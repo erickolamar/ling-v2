@@ -4,7 +4,8 @@ import { subscribeFusion } from '@/utils/fusionClock';
 import { useNavigation, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
+import { Alert, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, Vibration, View, useWindowDimensions } from 'react-native';
+import { MusicButton, useConcentrationMusic } from '@/components/ConcentrationMusic';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import Svg, { Circle } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -114,6 +115,20 @@ export default function ChronometerScreen() {
     activateKeepAwakeAsync('ling-chrono').catch(() => undefined);
     return () => { deactivateKeepAwake('ling-chrono').catch(() => undefined); };
   }, [running]);
+  const music = useConcentrationMusic(running);
+  const { width: winW, height: winH } = useWindowDimensions();
+  const ringSize = focus ? Math.round(Math.max(260, Math.min(winW - 32, winH * 0.5, 420))) : 268;
+  const goalReached = running && (cd ? cd.over : stat.reached);
+  const halo = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!goalReached) { halo.setValue(0); return undefined; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(halo, { toValue: 1, duration: 1400, useNativeDriver: true }),
+      Animated.timing(halo, { toValue: 0, duration: 1400, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [goalReached, halo]);
   const stateLabel = running ? 'En cours' : hasSession ? 'En pause' : stat.reached ? 'Objectif atteint' : 'Prêt';
 
   /** Enregistre la session en cours (sans quitter l'écran). Retourne l'exécution enregistrée. */
@@ -217,20 +232,26 @@ export default function ChronometerScreen() {
           <Text style={styles.title}>Exécuter le chronomètre</Text>
           <Text numberOfLines={1} style={styles.muted}>{task.title} · {formatHumanDate(today)}</Text>
         </View>
+        <MusicButton music={music} />
         <Pressable accessibilityLabel="Calendrier et historique" onPress={() => router.push({ pathname: '/LingCalendarScreen', params: { taskId: task.id } })} style={styles.iconBtn}><Ionicons name="calendar-outline" size={22} color={p.gold} /></Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.content, focus && { flexGrow: 1, justifyContent: 'center' }]} keyboardShouldPersistTaps="handled" scrollEnabled={!focus} bounces={!focus}>
         <View style={styles.center}><Text style={[styles.pill, stat.reached && styles.pillOk]}>{stateLabel}</Text></View>
 
-        <View style={[styles.ringWrap, focus && { height: 312, width: 312 }]}>
-          <Svg width={focus ? 312 : 268} height={focus ? 312 : 268} viewBox="0 0 268 268" style={StyleSheet.absoluteFill}>
+        <View style={[styles.ringWrap, focus && { height: ringSize, width: ringSize }]}>
+          {goalReached ? (
+            <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: ringSize / 2, borderWidth: 3, borderColor: p.success,
+              opacity: halo.interpolate({ inputRange: [0, 1], outputRange: [0.15, 0.7] }), transform: [{ scale: halo.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }] }} />
+          ) : null}
+          {goalReached ? <Text pointerEvents="none" style={{ position: 'absolute', top: ringSize * 0.1, right: ringSize * 0.14, fontSize: 18 }}>✨</Text> : null}
+          <Svg width={focus ? ringSize : 268} height={focus ? ringSize : 268} viewBox="0 0 268 268" style={StyleSheet.absoluteFill}>
             <Circle cx={134} cy={134} r={ring} stroke={p.surfaceSecondary} strokeWidth={12} fill="none" />
             <Circle cx={134} cy={134} r={ring} stroke={stat.late ? '#FFA45B' : p.gold} strokeWidth={12} fill="none" strokeLinecap="round"
               strokeDasharray={`${circ * (stat.pct / 100)} ${circ}`} transform="rotate(-90 134 134)" />
           </Svg>
           <Pressable accessibilityRole="button" accessibilityLabel={cd ? 'Compte à rebours, toucher pour changer' : 'Régler un compte à rebours'} onPress={() => { setCountdownText(''); setCountdownOpen(true); }}>
-            <Text style={[styles.big, focus && { fontSize: 52 }, cd?.over && { color: p.gold }]}>{cd ? `${cd.over ? '+ ' : ''}${formatDuration(cd.seconds)}` : formatDuration(Math.round(elapsed))}</Text>
+            <Text style={[styles.big, focus && { fontSize: Math.round(ringSize * 0.16) }, cd?.over && { color: p.gold }]}>{cd ? `${cd.over ? '+ ' : ''}${formatDuration(cd.seconds)}` : formatDuration(Math.round(elapsed))}</Text>
           </Pressable>
           <Text style={styles.muted}>{cd ? (cd.over ? (cd.seconds === 0 ? 'Temps atteint ✓' : 'Temps dépassé · le chrono continue') : `Reste · fait ${formatDuration(Math.round(elapsed))}`) : (hasSession ? 'Session en cours' : 'Aucune session')}</Text>
           <Pressable accessibilityRole="button" onPress={() => { setCountdownText(''); setCountdownOpen(true); }}><Text style={[styles.muted, { color: p.primary, fontWeight: '800' }]}>{cd ? 'Affichage : reste ▾' : 'Affichage : écoulé ▾'}</Text></Pressable>

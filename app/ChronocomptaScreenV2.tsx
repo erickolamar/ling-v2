@@ -17,6 +17,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MusicButton, useConcentrationMusic } from '@/components/ConcentrationMusic';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import Svg, { Circle, Line } from 'react-native-svg';
 
@@ -119,6 +120,7 @@ export default function ChronocomptaScreenV2() {
       void activation.then(() => deactivateKeepAwake('ling-chronocompta')).catch(() => {});
     };
   }, [running]);
+  const music = useConcentrationMusic(running);
   const [actionHistory, setActionHistory] = useState<ExecutionAction[]>([]);
   const [pauseNoteVisible, setPauseNoteVisible] = useState(false);
   const [pauseNoteDraft, setPauseNoteDraft] = useState('');
@@ -533,12 +535,14 @@ export default function ChronocomptaScreenV2() {
             Objectif {task.valueConfig.chronocomptaStartHours ?? 0} h → {task.targetValue} h
           </Text>
         </View>
+        <MusicButton music={music} />
         <Pressable onPress={openReport} hitSlop={12} style={styles.iconButton}>
           <Ionicons name="document-text-outline" size={22} color={palette.text} />
         </Pressable>
       </View>
 
       <ScrollView
+        scrollEnabled={!running}
         bounces={false}
         overScrollMode="never"
         contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 24) + 24 }]}
