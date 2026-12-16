@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { MultiDateField } from '@/components/kit/MultiDateField';
 import { TimeInput } from '@/components/kit/DateTimeInput';
 import {
   ActivityIndicator,
@@ -725,12 +726,13 @@ export function ProgramWizard({ taskId, mode, onClose, onSaved, embedded = false
                 </>
               ) : (
                 <>
-                  <ProgramField
-                    label="Dates des séances (AAAA-MM-JJ, …)"
+                  <MultiDateField
+                    label="Dates des séances"
                     value={datesText}
                     onChangeText={(value) => { setDatesText(value); resetError(); }}
-                    placeholder="AAAA-MM-JJ, AAAA-MM-JJ"
-                    hint="Période longue : listez les dates souhaitées, séparées par des virgules."
+                    min={first}
+                    max={last}
+                    hint="Période longue : touchez les jours souhaités dans le calendrier."
                   />
                   <Text style={styles.helperText}>
                     {manualSelected.length} occurrence{manualSelected.length > 1 ? 's' : ''} sélectionnée{manualSelected.length > 1 ? 's' : ''}.
@@ -1017,11 +1019,12 @@ export function ProgramWizard({ taskId, mode, onClose, onSaved, embedded = false
                   description="Fréquence avancée, en complément des quatre choix de l’étape 3."
                 />
               ) : canChecklist ? (
-                <ProgramField
-                  label="Dates libres à ajouter (AAAA-MM-JJ, …)"
+                <MultiDateField
+                  label="Dates libres à ajouter"
                   value={datesText}
                   onChangeText={(value) => { setDatesText(value); resetError(); }}
-                  placeholder="AAAA-MM-JJ, AAAA-MM-JJ"
+                  min={first}
+                  max={last}
                   hint="Ces dates s’ajoutent aux dates cochées à l’étape 3, dans la limite de la période."
                   error={freeDatesInvalid ? 'Utilisez le format AAAA-MM-JJ.' : freeDatesOutside ? 'Les dates doivent être comprises dans la période.' : undefined}
                 />

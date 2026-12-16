@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { MultiTimeField } from '@/components/kit/MultiDateField';
 import { useFocusEffect } from '@react-navigation/native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -954,8 +955,7 @@ export default function EngagementPlanScreen() {
                 ) : null}
                 {row.id === 'hours' ? (
                   <>
-                    <Text style={styles.label}>Heures d’exécution (virgules)</Text>
-                    <TextInput value={timesText} onChangeText={setTimesText} placeholder="12:00, 18:00" placeholderTextColor={p.textMuted} style={styles.input} accessibilityLabel="Heures d’exécution" />
+                    <MultiTimeField label="Heures d’exécution" value={timesText} onChangeText={setTimesText} />
                     <Text style={styles.helper}>Exemple : chaque jour à 12:00 et 18:00. Laissez vide pour un créneau libre.</Text>
                     <Pressable onPress={regenerate} style={styles.secondary}><Text style={styles.secondaryText}>Régénérer les occurrences</Text></Pressable>
                   </>
