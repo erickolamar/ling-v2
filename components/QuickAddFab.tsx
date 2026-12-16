@@ -6,6 +6,7 @@ import type { ComponentProps } from 'react';
 
 import { unpinWindow, usePinnedWindows, windowTarget } from '@/utils/pinnedWindows';
 
+import { elevation } from '@/components/kit/elevation';
 import { activePalette as p } from '@/utils/activePalette';
 
 /**
@@ -91,7 +92,7 @@ export function QuickAddFab({ children, onTools, bottom = 92 }: { children: Reac
 }
 
 const styles = StyleSheet.create({
-  fab: { position: 'absolute', right: 16, width: 56, height: 56, borderRadius: 28, backgroundColor: p.primary, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, zIndex: 20 },
+  fab: { position: 'absolute', right: 16, width: 56, height: 56, borderRadius: 28, backgroundColor: p.primary, alignItems: 'center', justifyContent: 'center', ...elevation(2), zIndex: 20 },
   overlay: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,33,61,0.5)' },
   sheet: { backgroundColor: p.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 14, gap: 10 },

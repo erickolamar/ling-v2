@@ -3,6 +3,7 @@ import { type ComponentProps } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { activePalette as p } from '@/utils/activePalette';
 import { elevation, shape } from './elevation';
+import { AnimatedFill } from './AnimatedFill';
 import { Enter } from './Enter';
 import { Pill, type PillTone } from './Pill';
 import { Press } from './Press';
@@ -45,7 +46,7 @@ export function LingCard({ index = 0, icon, title, meta, status, tone, percent, 
         </Press>
         <View style={styles.metrics}>
           <View style={styles.track}>
-            <View style={[styles.fill, { width: `${pct}%` }]} />
+            <AnimatedFill percent={pct} style={styles.fill} />
             {expectedPercent != null ? <View style={[styles.tick, { left: `${Math.max(0, Math.min(100, expectedPercent))}%` }]} /> : null}
           </View>
           <View style={styles.cols}>

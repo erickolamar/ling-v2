@@ -324,15 +324,15 @@ function getTabBadge(
 const styles = StyleSheet.create({
   tabBarContainer: {
     backgroundColor: "transparent",
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingTop: 0,
   },
   tabBarShell: {
     alignItems: "center",
     borderColor: activePalette.border,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderRadius: 24,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: 4,
     backgroundColor: activePalette.surface,
     flexDirection: "row",
     justifyContent: "space-between",

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { effectsReduced } from '@/utils/effects';
 
 /** Durées et courbes uniques pour toute l'application (150–320 ms). */
 export const motion = {
-  press: 110,
-  quick: 160,
-  base: 240,
+  press: 100,
+  quick: 140,
+  base: 220,
   slow: 420,
   ring: 900,
   easeOut: Easing.out(Easing.cubic),
@@ -18,7 +19,7 @@ let reduced = false;
 if (Platform.OS !== 'web') {
   AccessibilityInfo.isReduceMotionEnabled().then((value) => { reduced = value; }).catch(() => {});
 }
-export const prefersReducedMotion = () => reduced ||
+export const prefersReducedMotion = () => reduced || effectsReduced() ||
   (Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 export type HapticKind = 'tap' | 'select' | 'success' | 'warning';

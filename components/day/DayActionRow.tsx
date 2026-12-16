@@ -1,3 +1,4 @@
+import { AnimatedFill } from '@/components/kit/AnimatedFill';
 import { Ionicons } from '@expo/vector-icons';
 import { useRef } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -48,7 +49,7 @@ export function DayActionRow({ data, layout, onPress, onDone, onLaunch, onMore }
   const rColor = data.rhythmTone === 'ok' ? p.success : data.rhythmTone === 'late' ? p.danger : p.textMuted;
   const bar = (
     <View style={styles.track}>
-      <View style={[styles.fill, { width: `${pct}%` }]} />
+      <AnimatedFill percent={pct} style={styles.fill} />
       {layout === 'card' && data.expectedPercent != null
         ? <View style={[styles.tick, { left: `${Math.max(0, Math.min(100, data.expectedPercent))}%` }]} /> : null}
     </View>

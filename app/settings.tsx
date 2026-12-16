@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -11,11 +11,13 @@ import { logAppError } from '@/utils/logger';
 import { appPalettes, paletteOrder } from '@/constants/palettes';
 
 import { activePalette } from '@/utils/activePalette';
+import { setEffectsReduced, useEffectsReduced } from '@/utils/effects';
 type IconName = ComponentProps<typeof Ionicons>['name'];
 function SettingsScreen() {
   const router = useRouter();
   const { colors, paletteName, setPalette } = useTheme();
   const { user } = useAuth();
+  const effectsOff = useEffectsReduced();
   const [query, setQuery] = useState('');
   const [helpVisible, setHelpVisible] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -131,6 +133,24 @@ function SettingsScreen() {
               </Pressable>;
             })}
           </View>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: effectsOff }}
+            accessibilityLabel="Effets réduits"
+            onPress={() => {
+              setEffectsReduced(!effectsOff);
+              if (typeof window !== 'undefined' && Platform.OS === 'web') window.location.reload();
+            }}
+            style={({ pressed }) => [styles.row, { marginTop: 10, backgroundColor: colors.surface, borderRadius: 14 }, pressed && { backgroundColor: colors.surfaceSecondary }]}
+          >
+            <View style={[styles.rowBody, { flex: 1 }]}>
+              <View style={styles.rowCopy}>
+                <Text style={[styles.rowLabel, { color: colors.text }]}>Effets réduits</Text>
+                <Text style={[styles.caption, { color: colors.textSecondary }]}>Sans ombres ni animations, pour un affichage plus léger.</Text>
+              </View>
+              <Ionicons name={effectsOff ? 'toggle' : 'toggle-outline'} size={30} color={effectsOff ? colors.primary : colors.border} />
+            </View>
+          </Pressable>
           <Text style={[styles.footnote, { color: colors.textSecondary }]}>Clarté est le thème par défaut. Nuit & Or reste disponible ; votre choix est conservé sur cet appareil.</Text>
         </View>}
 
