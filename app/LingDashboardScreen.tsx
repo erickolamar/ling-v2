@@ -27,6 +27,7 @@ import {
 } from '@/utils/scheduleRules';
 import { HourDashboardBlock } from '@/components/reports/HourBlocks';
 import { hourStatus, hourTrackedOn, hourTrackingOf, delayMinutes, firstOfDay, hourLabel } from '@/utils/hourTracking';
+import { getCashierExecutionTotal } from '@/utils/cashier';
 import { chronoStats, fmtMin, fmtSignedMin } from '@/utils/chronoStats';
 import { getElapsedRhythmTarget, getExecutionEffectiveValue, getTrackingTypeLabel, type Combination, type Execution, type Task } from '@/utils/types';
 
@@ -83,7 +84,7 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
           pill={current.short} onPill={() => setMenu(true)} onOptions={() => setMenu(true)} />
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
-        {page === 'dashboard' ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
+        {page === 'dashboard' ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage_calculation' ? <PointageCalcDashboardPage task={task} rows={rows} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
         {page === 'history' ? <HistoryPage task={task} rows={rows} /> : null}
         {page === 'calendar' ? <CalendarPage task={task} rows={rows} /> : null}
         {page === 'reports' ? <ReportsPage task={task} rows={rows} /> : null}
@@ -349,6 +350,91 @@ function ChronoDashboardPage({ task, rows, go, combos }: { task: Task; rows: Exe
   );
 }
 
+/* ── Pointage calculé : score, états, écart, courbe, régularité par critère ── */
+type PcStat = { id: string; date: string; planned: number; value: number; done: number; partial: number; pending: number; doneVal: number; partialVal: number; partialPlanned: number; pendingVal: number; negative: number; positive: number; names: { name: string; state: 'done' | 'partial' | 'pending' }[]; sent: boolean };
+function pcStat(e: Execution): PcStat {
+  const items = e.cashierItems ?? [];
+  const o: PcStat = { id: e.id, date: e.date, planned: 0, value: 0, done: 0, partial: 0, pending: 0, doneVal: 0, partialVal: 0, partialPlanned: 0, pendingVal: 0, negative: 0, positive: 0, names: [], sent: e.reportStatus === 'sent' };
+  for (const it of items) {
+    const planned = it.originalTotal ?? it.total;
+    const actual = getCashierExecutionTotal(it);
+    o.planned += planned;
+    if (it.priceValidated === true) { o.done += 1; o.doneVal += planned; o.value += planned; o.positive += Math.max(0, actual - planned); o.names.push({ name: it.product, state: 'done' }); }
+    else if (it.priceValidated === false) { const v = Math.min(planned, actual); o.partial += 1; o.partialVal += v; o.partialPlanned += planned; o.value += v; o.negative += Math.max(0, planned - v); o.names.push({ name: it.product, state: 'partial' }); }
+    else { o.pending += 1; o.pendingVal += planned; o.names.push({ name: it.product, state: 'pending' }); }
+  }
+  return o;
+}
+function PointageCalcDashboardPage({ task, rows }: { task: Task; rows: Execution[] }) {
+  const router = useRouter();
+  const unit = 'points';
+  const stats = useMemo(() => {
+    const byDay = new Map<string, Execution>();
+    rows.filter((e) => e.trackingType === 'pointage_calculation' && (e.cashierItems?.length ?? 0) > 0).sort((a, b) => `${a.date}${a.createdAt ?? ''}`.localeCompare(`${b.date}${b.createdAt ?? ''}`)).forEach((e) => byDay.set(e.date, e));
+    return [...byDay.values()].map(pcStat);
+  }, [rows]);
+  if (!stats.length) return <Card title="Aucune exécution"><Text style={styles.muted}>Le tableau de bord apparaît après le premier pointage.</Text></Card>;
+  const last = stats[stats.length - 1];
+  const pct = last.planned ? Math.round((last.value / last.planned) * 100) : 0;
+  const recent = stats.slice(-12);
+  const crit = new Map<string, { done: number; total: number }>();
+  recent.forEach((st) => st.names.forEach((n) => { const c = crit.get(n.name) ?? { done: 0, total: 0 }; c.total += 1; if (n.state === 'done') c.done += 1; crit.set(n.name, c); }));
+  const critRows = [...crit.entries()].map(([name, c]) => ({ name, ...c, ratio: c.total ? c.done / c.total : 0 })).sort((a, b) => b.ratio - a.ratio);
+  const worst = critRows.length > 1 ? critRows[critRows.length - 1].name : '';
+  const k = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (
+    <>
+      <Enter><View style={[styles.card, styles.hero]}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.k}>{last.date === todayKey() ? 'Aujourd’hui' : formatHumanDate(last.date)}</Text>
+          <Text style={styles.big}>{k(last.value)}<Text style={styles.bigSub}> / {k(last.planned)} {unit}</Text></Text>
+          <Text style={styles.k}>{last.done} terminée{last.done > 1 ? 's' : ''} · {last.partial} partielle{last.partial > 1 ? 's' : ''} · {last.pending} en attente</Text>
+        </View>
+        <Ring value={pct} size={84} />
+      </View></Enter>
+      <Enter index={1}><View style={styles.tiles}>
+        <Tile label="✓ Terminé" value={String(last.done)} sub={`${k(last.doneVal)} pts`} ok />
+        <Tile label="! Partiel" value={String(last.partial)} sub={last.partial ? `${k(last.partialVal)} sur ${k(last.partialPlanned)}` : '—'} ok={last.partial === 0} />
+        <Tile label="○ En attente" value={String(last.pending)} sub={`${k(last.pendingVal)} pts`} ok={last.pending === 0} />
+      </View></Enter>
+      <Card title="Écart avec le prévu">
+        <View style={styles.tiles}>
+          <Tile label="Positif" value={`+${k(last.positive)}`} sub="au-dessus du prévu" ok />
+          <Tile label="Négatif" value={`−${k(last.negative)}`} sub="reste à compléter" ok={last.negative === 0} />
+          <Tile label="Solde net" value={`${last.positive - last.negative >= 0 ? '+' : '−'}${k(Math.abs(last.positive - last.negative))}`} sub="positif − négatif" ok={last.positive - last.negative >= 0} />
+        </View>
+      </Card>
+      <Card title={`Score par exécution · ${recent.length} derniers jours`}>
+        <View style={[styles.bars, { height: 92 }]}>
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 4, borderTopColor: p.warning, borderTopWidth: 2, borderStyle: 'dashed', opacity: 0.6 }} />
+          {recent.map((st, i) => { const r = st.planned ? st.value / st.planned : 0; return <View key={st.id} style={[styles.bar, { height: Math.max(3, r * 88), backgroundColor: r >= 0.7 ? p.success : p.warning, opacity: i === recent.length - 1 ? 1 : 0.8 }]} />; })}
+        </View>
+        <View style={styles.sec}><Text style={styles.muted}>{formatHumanDate(recent[0].date)}</Text><Text style={styles.muted}>objectif {k(last.planned)}</Text></View>
+      </Card>
+      <Card title={`Critères · régularité sur ${recent.length} jours`}>
+        {critRows.map((c) => (
+          <View key={c.name} style={{ alignItems: 'center', flexDirection: 'row', gap: 8, paddingVertical: 4 }}>
+            <Text style={[styles.strong, { width: 70 }]} numberOfLines={1}>{c.name}</Text>
+            <View style={{ backgroundColor: p.surfaceSecondary, borderRadius: 4, flex: 1, height: 6, overflow: 'hidden' }}><View style={{ backgroundColor: c.name === worst && c.ratio < 1 ? p.warning : p.success, height: 6, width: `${Math.round(c.ratio * 100)}%` }} /></View>
+            <Text style={[styles.strong, { width: 48, textAlign: 'right' }]}>{c.done}/{c.total}</Text>
+          </View>
+        ))}
+        {worst ? <Text style={styles.muted}>Le critère le moins pointé est en orange.</Text> : null}
+      </Card>
+      <View style={styles.sec}><Text style={styles.h3}>Dernières exécutions</Text></View>
+      <View style={[styles.card, { paddingVertical: 4 }]}>
+        {stats.slice(-5).reverse().map((st) => (
+          <Press key={st.id} onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: st.id } } as never)} style={styles.line}>
+            <View style={{ flex: 1, minWidth: 0 }}><Text style={styles.strong}>{formatHumanDate(st.date)}</Text></View>
+            <Text style={styles.strong}>{k(st.value)} / {k(st.planned)}</Text>
+            <Pill label={st.sent ? 'Envoyé' : 'À envoyer'} tone={st.sent ? 'ok' : 'warn'} />
+          </Press>
+        ))}
+      </View>
+    </>
+  );
+}
+
 function Tile({ label, value, sub, ok }: { label: string; value: string; sub: string; ok?: boolean }) {
   return <View style={styles.tile}><Text style={styles.k}>{label}</Text><Text style={styles.tileValue}>{value}</Text><Text style={[styles.tileSub, { color: ok ? p.success : p.warning }]}>{sub}</Text></View>;
 }
@@ -427,6 +513,12 @@ function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
     rows.filter(isDone).forEach((e) => map.set(e.date, (map.get(e.date) ?? 0) + valueOf(task, e)));
     return map;
   }, [rows, task]);
+  const pcByDay = useMemo(() => {
+    const m = new Map<string, PcStat>();
+    if (task.trackingType !== 'pointage_calculation') return m;
+    rows.filter((e) => e.trackingType === 'pointage_calculation' && (e.cashierItems?.length ?? 0) > 0).sort((a, b) => `${a.date}${a.createdAt ?? ''}`.localeCompare(`${b.date}${b.createdAt ?? ''}`)).forEach((e) => m.set(e.date, pcStat(e)));
+    return m;
+  }, [rows, task.trackingType]);
   const totalDays = Math.max(1, Math.round((Date.parse(`${task.endDate}T12:00:00Z`) - Date.parse(`${task.startDate}T12:00:00Z`)) / 86400000) + 1);
   const main = (task.targetValue || 0) / totalDays;
   const first = `${month}-01`;
@@ -438,6 +530,12 @@ function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
     if (d < task.startDate || d > task.endDate) return 'out';
     const r = resolveDay(task.scheduleRules, d, main);
     if (r.source === 'exclusion') return 'excluded';
+    if (task.trackingType === 'pointage_calculation') {
+      const pc = pcByDay.get(d);
+      if (d > today) return 'upcoming';
+      if (!pc) return d === today ? 'today' : 'missed';
+      return pc.planned > 0 && pc.value >= pc.planned ? 'done' : pc.value > 0 ? 'partial' : d === today ? 'today' : 'missed';
+    }
     const v = dayTotals.get(d) ?? 0;
     if (d > today) return 'upcoming';
     if (d === today) return v >= r.value && r.value > 0 ? 'done' : 'today';
@@ -473,6 +571,17 @@ function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
               </View> : null}</Press>;
           })}</View>
       </View>
+      {task.trackingType === 'pointage_calculation' ? (() => {
+        const d = sel ?? today;
+        const pc = pcByDay.get(d);
+        if (!pc) return null;
+        const kk = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return <View style={styles.card}>
+          <Text style={styles.h3}>{formatHumanDate(d)}</Text>
+          <View style={styles.line}><Text style={styles.muted}>Score</Text><Text style={styles.strong}>{kk(pc.value)} / {kk(pc.planned)}</Text></View>
+          {pc.names.map((n) => <View key={n.name} style={styles.line}><Text style={styles.muted}>{n.name}</Text><Text style={[styles.strong, { color: n.state === 'done' ? p.success : n.state === 'partial' ? p.warning : p.textMuted }]}>{n.state === 'done' ? 'pointé' : n.state === 'partial' ? 'partiel' : 'non pointé'}</Text></View>)}
+        </View>;
+      })() : null}
       {(() => {
         const ht = hourTrackingOf(task);
         if (!ht) return null;
