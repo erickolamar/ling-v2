@@ -25,6 +25,8 @@ import {
   addRule, describeRule, findOverlaps, moveRule, resolveDay, validateRule,
   type RuleLogEntry, type ScheduleRule,
 } from '@/utils/scheduleRules';
+import { HourDashboardBlock } from '@/components/reports/HourBlocks';
+import { hourStatus, hourTrackedOn, hourTrackingOf, delayMinutes, firstOfDay, hourLabel } from '@/utils/hourTracking';
 import { chronoStats, fmtMin, fmtSignedMin } from '@/utils/chronoStats';
 import { getElapsedRhythmTarget, getExecutionEffectiveValue, getTrackingTypeLabel, type Combination, type Execution, type Task } from '@/utils/types';
 
@@ -155,6 +157,7 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
         </View>
         {target > 0 ? <Ring value={percent} size={84} /> : null}
       </View></Enter>
+      <HourDashboardBlock task={task} rows={rows} today={today} />
       <Enter index={1}><View style={styles.tiles}>
         <Tile label="Rythme du jour" value={rhythmDay == null ? '—' : `${fmt(doneToday)}/${fmt(expectedDay)}`} sub={rhythmDay == null ? 'Aucun attendu' : rhythmDay >= 100 ? 'Au rythme' : `Retard ${fmt(expectedDay - doneToday)}`} ok={rhythmDay != null && rhythmDay >= 100} />
         <Tile label="Rythme global" value={rhythmGlobal == null ? '—' : `${rhythmGlobal} %`} sub={rhythmGlobal == null ? 'Aucun attendu' : gap >= 0 ? `Avance ${fmt(gap)}` : `Retard ${fmt(Math.abs(gap))}`} ok={rhythmGlobal != null && gap >= 0} />
@@ -300,6 +303,7 @@ function ChronoDashboardPage({ task, rows, go, combos }: { task: Task; rows: Exe
         </View>
         {hasObj ? <Ring value={pct} size={84} /> : null}
       </View></Enter>
+      <HourDashboardBlock task={task} rows={rows} today={today} />
       <Enter index={1}><View style={styles.tiles}>
         <Tile label="Rythme du jour" value={hasObj ? fmtSignedMin(st.gapDayMin) : '—'} sub={!hasObj ? 'Aucun objectif' : late ? 'En retard' : 'Au rythme'} ok={!late} />
         <Tile label="Rythme global" value={st.rhythmGlobalPct == null ? '—' : `${st.rhythmGlobalPct} %`} sub={st.rhythmGlobalPct == null ? 'Aucun attendu' : `${fmtMin(st.totalMin)} sur ${fmtMin(st.expectedGlobalMin)}`} ok={st.gapGlobalMin >= 0} />
@@ -417,6 +421,7 @@ function HistoryPage({ task, rows }: { task: Task; rows: Execution[] }) {
 function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
   const today = todayKey();
   const [month, setMonth] = useState(today.slice(0, 7));
+  const [sel, setSel] = useState<string | null>(null);
   const dayTotals = useMemo(() => {
     const map = new Map<string, number>();
     rows.filter(isDone).forEach((e) => map.set(e.date, (map.get(e.date) ?? 0) + valueOf(task, e)));
@@ -456,10 +461,33 @@ function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
           {cells.map((d, i) => {
             if (!d) return <View key={i} style={styles.calCell} />;
             const st = stateOf(d); const [bg, fg] = tone[st];
-            return <View key={i} style={[styles.calCell, { backgroundColor: bg, borderColor: d === today ? p.primary : 'transparent', borderWidth: d === today ? 2 : 0 }]}>
-              <Text style={[styles.calNum, { color: fg, textDecorationLine: st === 'excluded' ? 'line-through' : 'none' }]}>{+d.slice(8)}</Text></View>;
+            const ht = hourTrackingOf(task);
+            const tracked = !!ht && hourTrackedOn(task, d) && d <= today && st !== 'out';
+            const first = tracked ? firstOfDay(rows, d) : undefined;
+            const onTime = !!(ht && first?.actualStartAt && hourStatus(delayMinutes(d, ht.time, first.actualStartAt), ht.tolerance) !== 'late');
+            return <Press key={i} onPress={() => setSel(d)} accessibilityLabel={`Jour ${+d.slice(8)}`} style={[styles.calCell, { backgroundColor: bg, borderColor: d === today || d === sel ? p.primary : 'transparent', borderWidth: d === today || d === sel ? 2 : 0 }]}>
+              <Text style={[styles.calNum, { color: fg, textDecorationLine: st === 'excluded' ? 'line-through' : 'none' }]}>{+d.slice(8)}</Text>
+              {tracked ? <View style={{ flexDirection: 'row', gap: 3, marginTop: 2 }}>
+                <View style={{ backgroundColor: (dayTotals.get(d) ?? 0) > 0 ? p.success : p.border, borderRadius: 3, height: 6, width: 6 }} />
+                <View style={{ backgroundColor: onTime ? p.success : p.border, borderRadius: 3, height: 6, width: 6 }} />
+              </View> : null}</Press>;
           })}</View>
       </View>
+      {(() => {
+        const ht = hourTrackingOf(task);
+        if (!ht) return null;
+        const d = sel ?? today;
+        if (!hourTrackedOn(task, d)) return null;
+        const first = firstOfDay(rows, d);
+        const delay = first?.actualStartAt ? delayMinutes(d, ht.time, first.actualStartAt) : null;
+        const hm = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+        return <View style={styles.card}>
+          <Text style={styles.h3}>{formatHumanDate(d)}</Text>
+          <View style={styles.line}><Text style={styles.muted}>Durée</Text><Text style={styles.strong}>{(dayTotals.get(d) ?? 0) > 0 ? `${fmtMin(dayTotals.get(d) ?? 0)} · faite` : 'pas faite'}</Text></View>
+          <View style={styles.line}><Text style={styles.muted}>Exécution</Text><Text style={[styles.strong, delay != null && hourStatus(delay, ht.tolerance) === 'late' ? { color: '#B45B10' } : null]}>{first?.actualStartAt && delay != null ? `${hm(first.actualStartAt)} · ${delay <= 0 ? 'à l’heure' : `+${delay} min`}` : `prévue ${hourLabel(ht.time)}`}</Text></View>
+          {first?.justification ? <View style={styles.line}><Text style={styles.muted}>Justification</Text><Text style={styles.strong}>{first.justification}</Text></View> : null}
+        </View>;
+      })()}
       <View style={styles.legend}>
         <Pill label="Atteint" tone="ok" /><Pill label="Partiel" tone="warn" /><Pill label="Manqué" tone="late" /><Pill label="À venir" tone="up" /><Pill label="Exclu" tone="neutral" />
       </View>

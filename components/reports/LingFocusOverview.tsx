@@ -16,6 +16,7 @@ import { buildFocusSummary, focusPeriodRange, type FocusPeriod, type FocusPoint,
 import type { Execution, Task } from '@/utils/types';
 import { selectPointageRevision } from '@/utils/pointageOccurrence';
 import { fmtMin, fmtSignedMin } from '@/utils/chronoStats';
+import { HourReportBlock } from '@/components/reports/HourBlocks';
 
 type Props = {
   task: Task;
@@ -296,6 +297,7 @@ export function LingFocusExecutionReport({ task, report: latestReport, execution
         {version ? <Text style={styles.secondary}>Validation du {new Date(version).toLocaleString('fr-FR')}</Text> :
           justSaved ? <Text accessibilityLiveRegion="polite" style={styles.saved}>✓ Saisie enregistrée</Text> : null}
         <LingFocusOverview task={task} executions={executions} report={report} />
+        <HourReportBlock task={task} report={report} />
         {report.quickSource ? <FocusButton label="Voir les données de la saisie" onPress={() => setSourceOpen(true)} /> : null}
         {isPointage && reportSent ? <Text accessibilityLiveRegion="polite" style={styles.saved}>✓ Rapport envoyé</Text> : null}
         {isPointage && canWrite && !reportSent ? <>
