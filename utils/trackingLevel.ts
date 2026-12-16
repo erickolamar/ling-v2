@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Task } from '@/utils/types';
 
 /**
- * Niveau de suivi : ce que l'utilisateur veut voir.
+ * Niveau d'affichage (Simple / Détaillé / Complet) : ce que l'utilisateur veut voir.
+ * À ne pas confondre avec le niveau de suivi du plan d'engagement (Libre / Vigilant / Rigoureux).
  * - simple : fait / pas fait (« ai-je fait ce que j'avais dit ? »)
  * - equilibre : progression et rythme (affichage historique)
  * - rigoureux : écarts, tolérance d'heure, justifications, preuves
@@ -14,8 +15,8 @@ export type TrackingLevel = 'simple' | 'equilibre' | 'rigoureux';
 
 export const TRACKING_LEVELS: { id: TrackingLevel; label: string; hint: string }[] = [
   { id: 'simple', label: 'Simple', hint: 'Fait ou pas fait' },
-  { id: 'equilibre', label: 'Équilibré', hint: 'Progression et rythme' },
-  { id: 'rigoureux', label: 'Rigoureux', hint: 'Écarts, heures, justifications' },
+  { id: 'equilibre', label: 'Détaillé', hint: 'Progression et rythme' },
+  { id: 'rigoureux', label: 'Complet', hint: 'Écarts, heures, justifications' },
 ];
 
 export const DEFAULT_TRACKING_LEVEL: TrackingLevel = 'equilibre';

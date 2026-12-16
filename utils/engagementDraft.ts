@@ -1,6 +1,7 @@
 import { parseRuleText, ruleFrequency, ruleLabel } from '@/utils/frequencyRules';
 import { saveEngagementPlanVersion } from '@/services/engagementPlanService';
-import { saveTask } from '@/services/tasksService';
+import { saveTask, updateTaskScheduleRules } from '@/services/tasksService';
+import { describeRule, type ScheduleRule } from '@/utils/scheduleRules';
 import { createPlanConfigFromTask, isEngagementPlanPilotType } from '@/utils/engagementPlanModel';
 import type { DisciplineLevel } from '@/utils/engagementPlan';
 import { addDays, dateKeyToDate, formatHumanDate, todayKey } from '@/utils/date';
@@ -52,6 +53,8 @@ export type EngagementDraft = {
   origins: { value: Origin; frequency: Origin; duration: Origin };
   /** « Aller plus loin » : enregistré dans le plan d'engagement de la Ling. */
   more: MoreSettings;
+  /** « Adapter mon programme » : pauses (exclusions) et exceptions de valeur, créées avec la Ling. */
+  adapt: ScheduleRule[];
 };
 
 export type MoreSettings = {
@@ -176,6 +179,7 @@ export function draftFromParse(parse: SmartParse): EngagementDraft {
     startDate,
     durationDays,
     more: { ...DEFAULT_MORE },
+    adapt: [],
     origins: {
       value: hasQuantity ? 'understood' : 'default',
       frequency: parse.frequency || rule ? 'understood' : 'default',
@@ -274,6 +278,14 @@ export function formFromDraft(d: EngagementDraft): TaskFormValues {
 /** Crée la Ling immédiatement (sans passer par l'assistant en six étapes). */
 export async function createEngagement(d: EngagementDraft): Promise<Task> {
   const task = await saveTask(formFromDraft(d));
+  if (d.adapt.length) {
+    try {
+      const now = new Date().toISOString();
+      await updateTaskScheduleRules(task.id, d.adapt, { at: now, action: 'create', ruleId: d.adapt[0].id, summary: d.adapt.map((r) => describeRule(r, d.unit ?? '')).join(' ; ').slice(0, 300) });
+    } catch {
+      // La Ling est créée ; les adaptations s'ajoutent depuis son tableau de bord.
+    }
+  }
   // Réglages « Aller plus loin » : écrits dans le plan d'engagement de la Ling (types pilotes).
   if (moreTouched(d.more) && isEngagementPlanPilotType(task.trackingType)) {
     try {
@@ -300,6 +312,9 @@ export async function createEngagement(d: EngagementDraft): Promise<Task> {
 }
 
 /** Étiquette du type, seulement quand elle aide : le type générique (valeur simple) reste implicite. */
+/** Les adaptations n'ont de sens que pour un suivi chiffré ou fait / pas fait, hors programme et rechute. */
+export const supportsAdapt = (type: TrackingType) => type !== 'program' && type !== 'rechute';
+
 export function typeLabelOf(d: Pick<EngagementDraft, 'type'>): string | null {
   if (d.type === 'valeur_simple') return null;
   return d.type === 'execution' ? 'Fait / pas fait' : getTrackingTypeLabel(d.type);

@@ -5,6 +5,7 @@ import { LingGlyph } from '@/components/kit/LingGlyph';
 import { Press } from '@/components/kit/Press';
 import { Box, Chips, Cta, Cta2, Field, Hint, LinkedPair, Row, SheetHeader, Seg, SwitchRow, TextBox } from '@/components/intelligence/engagementUi';
 import { activePalette as p } from '@/utils/activePalette';
+import { describeRule, type ScheduleRule } from '@/utils/scheduleRules';
 import { parseRuleText } from '@/utils/frequencyRules';
 import { addDays, formatHumanDate, todayKey } from '@/utils/date';
 import {
@@ -51,9 +52,9 @@ export const daysSummary = (d: EngagementDraft) => `${rhythmLabel(d)} · ${occur
 export const timeSummary = (d: EngagementDraft) => d.time ?? 'Aucun horaire';
 
 /** Modale 2 · Mon programme : une ligne par rubrique, chaque rubrique s'ouvre dans un demi-écran. */
-export function ProgramHome({ draft, onClose, onBack, onOpen, onStart, onMore, busy, missing }: {
+export function ProgramHome({ draft, onClose, onBack, onOpen, onStart, onMore, onAdapt, busy, missing }: {
   draft: EngagementDraft; onClose: () => void; onBack: () => void; onOpen: (v: 'objective' | 'days' | 'time' | 'sessions') => void;
-  onStart: () => void; onMore?: () => void; busy: boolean; missing: string[];
+  onStart: () => void; onMore?: () => void; onAdapt?: () => void; busy: boolean; missing: string[];
 }) {
   return (
     <>
@@ -64,6 +65,7 @@ export function ProgramHome({ draft, onClose, onBack, onOpen, onStart, onMore, b
         <Row glyph="days" title="Mes jours" value={daysSummary(draft)} onPress={() => onOpen('days')} />
         <Row glyph="time" title="Mes horaires" value={timeSummary(draft)} onPress={() => onOpen('time')} />
         {draft.type === 'execution' ? <Row glyph="loop" title="Mes séances" value={`${draft.sessions} par jour`} onPress={() => onOpen('sessions')} /> : null}
+        {onAdapt ? <Row glyph="adapt" title="Adapter mon programme" value={draft.adapt.length ? `${draft.adapt.length} adaptation${draft.adapt.length > 1 ? 's' : ''}` : 'Pauses, exceptions'} onPress={onAdapt} /> : null}
       </Box>
       {missing.length ? <Text style={styles.warn}>Il manque : {missing.join(', ')}</Text> : null}
       <Cta label="Créer et commencer" onPress={onStart} disabled={missing.length > 0} busy={busy} />
@@ -240,6 +242,55 @@ function AdvancedRule({ d, edit }: { d: EngagementDraft; edit: (patch: Partial<E
   );
 }
 
+/** Adapter mon programme : une pause (rien d'attendu) ou une exception (autre valeur) sur une période. */
+export function AdaptView({ draft, onChange, onClose, onBack }: Common) {
+  const d = draft;
+  const end = endDateOf(d.startDate, d.durationDays);
+  const numeric = d.type === 'valeur_simple' || d.type === 'counter';
+  const [kind, setKind] = useState<'exclusion' | 'exception'>('exclusion');
+  const [from, setFrom] = useState(addDays(d.startDate, 1));
+  const [to, setTo] = useState(addDays(d.startDate, 1));
+  const [value, setValue] = useState('');
+  const num = parseNum(value);
+  const error = !/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) ? 'Dates au format AAAA-MM-JJ.'
+    : to < from ? 'La fin est avant le début.'
+    : from < d.startDate || from > end ? `Choisissez une date entre le ${formatHumanDate(d.startDate)} et le ${formatHumanDate(end)}.`
+    : kind === 'exception' && !(num !== undefined && num >= 0) ? 'Indiquez la valeur attendue.' : '';
+  const add = () => {
+    if (error) return;
+    const rule: ScheduleRule = { id: `r_${Date.now().toString(36)}`, kind, startDate: from, endDate: to < end ? to : end, value: kind === 'exception' ? num : undefined, createdAt: new Date().toISOString() };
+    onChange({ ...d, adapt: [rule, ...d.adapt] });
+  };
+  return (
+    <>
+      <SheetHeader title="Adapter mon programme" onBack={onBack} onClose={onClose} />
+      <Text style={styles.sub}>Un déplacement, une pause, une semaine allégée : Ling en tient compte, sans retard.</Text>
+      <Seg value={kind} onChange={setKind} options={numeric ? [{ id: 'exclusion', label: 'Pause' }, { id: 'exception', label: 'Autre valeur' }] : [{ id: 'exclusion', label: 'Pause' }]} />
+      <View style={styles.two}>
+        <View style={{ flex: 1 }}><TextBox label="Du" value={from} onChangeText={setFrom} placeholder="AAAA-MM-JJ" /></View>
+        <View style={{ flex: 1 }}><TextBox label="Au" value={to} onChangeText={setTo} placeholder="AAAA-MM-JJ" /></View>
+      </View>
+      {kind === 'exception' ? <TextBox label="Valeur attendue par jour" value={value} onChangeText={setValue} keyboardType="decimal-pad" unit={d.unit} /> : null}
+      {error ? <Text style={styles.warn}>{error}</Text> : null}
+      <Cta2 label="Ajouter" onPress={add} />
+      {d.adapt.length ? (
+        <Box>
+          {d.adapt.map((r, i) => (
+            <View key={r.id} style={[styles.adaptRow, i > 0 && styles.adaptLine]}>
+              <LingGlyph name={r.kind === 'exclusion' ? 'down' : 'adapt'} size={18} color={p.text} />
+              <Text style={styles.adaptTxt}>{describeRule(r, d.unit ?? '', formatHumanDate)}</Text>
+              <Press accessibilityRole="button" accessibilityLabel="Retirer cette adaptation" onPress={() => onChange({ ...d, adapt: d.adapt.filter((x) => x.id !== r.id) })} hitSlop={8}>
+                <LingGlyph name="x" size={16} color={p.textSecondary} />
+              </Press>
+            </View>
+          ))}
+        </Box>
+      ) : null}
+      <Cta label="Valider" onPress={onBack} />
+    </>
+  );
+}
+
 /** Mes jours : rythme, jours choisis, nombre d'occurrences ⇄ fin de période. */
 export function DaysView({ draft, onChange, onClose, onBack }: Common) {
   const d = draft;
@@ -352,6 +403,9 @@ export function SessionsView({ draft, onChange, onClose, onBack }: Common) {
 }
 
 const styles = StyleSheet.create({
+  adaptRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12 },
+  adaptLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.border },
+  adaptTxt: { flex: 1, color: p.text, fontSize: 13, fontWeight: '700' },
   advLink: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   advLinkTxt: { color: p.text, fontSize: 13.5, fontWeight: '800' },
   advHint: { color: p.textMuted, fontSize: 12, fontWeight: '600' },

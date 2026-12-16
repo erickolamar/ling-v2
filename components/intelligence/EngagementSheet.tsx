@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View 
 
 import { ModalSheet } from '@/components/kit/ModalSheet';
 import { LingGlyph, glyphForText } from '@/components/kit/LingGlyph';
-import { DaysView, MoreView, ObjectiveView, ProgramHome, SessionsView, TimeView } from '@/components/intelligence/EngagementProgram';
+import { AdaptView, DaysView, MoreView, ObjectiveView, ProgramHome, SessionsView, TimeView } from '@/components/intelligence/EngagementProgram';
 import { Press } from '@/components/kit/Press';
 import { cardLook } from '@/components/kit/elevation';
 import { activePalette as p } from '@/utils/activePalette';
@@ -16,6 +16,7 @@ import {
   missingFor,
   periodLabel,
   rhythmLabel,
+  supportsAdapt,
   supportsMore,
   SPECIFIC_WINDOW,
   typeLabelOf,
@@ -52,7 +53,7 @@ export function EngagementSheet({ visible, parse, onClose, reparse, onCreated, o
   const [phrase, setPhrase] = useState('');
   const [current, setCurrent] = useState<SmartParse | null>(null);
   const [draft, setDraft] = useState<EngagementDraft | null>(null);
-  const [view, setView] = useState<'main' | 'period' | 'program' | 'objective' | 'days' | 'time' | 'sessions' | 'more'>('main');
+  const [view, setView] = useState<'main' | 'period' | 'program' | 'objective' | 'days' | 'time' | 'sessions' | 'more' | 'adapt'>('main');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -152,13 +153,15 @@ export function EngagementSheet({ visible, parse, onClose, reparse, onCreated, o
       ) : view === 'period' ? (
         <PeriodView draft={draft} onChange={setDraft} onBack={() => setView('main')} onClose={onClose} />
       ) : view === 'program' ? (
-        <ProgramHome draft={draft} onClose={onClose} onBack={() => setView('main')} onOpen={setView} onStart={start} onMore={supportsMore(draft.type) ? () => setView('more') : undefined} busy={busy} missing={missing} />
+        <ProgramHome draft={draft} onClose={onClose} onBack={() => setView('main')} onOpen={setView} onStart={start} onMore={supportsMore(draft.type) ? () => setView('more') : undefined} onAdapt={supportsAdapt(draft.type) ? () => setView('adapt') : undefined} busy={busy} missing={missing} />
       ) : view === 'objective' ? (
         <ObjectiveView draft={draft} onChange={setDraft} onClose={onClose} onBack={() => setView('program')} />
       ) : view === 'days' ? (
         <DaysView draft={draft} onChange={setDraft} onClose={onClose} onBack={() => setView('program')} />
       ) : view === 'time' ? (
         <TimeView draft={draft} onChange={setDraft} onClose={onClose} onBack={() => setView('program')} />
+      ) : view === 'adapt' ? (
+        <AdaptView draft={draft} onChange={setDraft} onClose={onClose} onBack={() => setView('program')} />
       ) : view === 'more' ? (
         <MoreView draft={draft} onChange={setDraft} onClose={onClose} onBack={() => setView('program')} onStart={start} busy={busy} missing={missing} />
       ) : (
