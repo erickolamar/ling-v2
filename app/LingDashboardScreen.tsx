@@ -33,6 +33,7 @@ import { getCashierExecutionTotal } from '@/utils/cashier';
 import { appearanceWithColor, LING_COLORS, lingAccent } from '@/utils/lingAccent';
 import { computePace, minutesLabel, splitCatchUp } from '@/utils/rhythmPace';
 import { RHYTHM_CHOICES } from '@/components/intelligence/EngagementProgram';
+import { LingInviteSheet } from '@/components/LingInviteSheet';
 import { chronoStats, fmtMin, fmtSignedMin } from '@/utils/chronoStats';
 import { getElapsedRhythmTarget, getExecutionEffectiveValue, getTrackingTypeLabel, type Combination, type Execution, type Task } from '@/utils/types';
 
@@ -80,6 +81,7 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
   const [page, setPage] = useState<LingPage>(initialPage);
   const [menu, setMenu] = useState(false);
   const [rhythmMenu, setRhythmMenu] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [colorMenu, setColorMenu] = useState(false);
   const current = LING_PAGES.find((x) => x.id === page)!;
   const execute = () => router.push(executionRoute(task, { openExecution: true }) as never);
@@ -106,9 +108,11 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
         </View>
       ) : null}
       <OptionsSheet visible={menu} onClose={() => setMenu(false)} title="Cette Ling">
-        {LING_PAGES.map((x) => (
-          <OptionLink key={x.id} icon={x.icon} label={x.label} hint={x.id === page ? 'Page affichée' : undefined} onPress={() => { setPage(x.id); setMenu(false); }} />
+        {/* La page affichée n'est pas reproposée : sa tuile laisse la place à « Inviter ». */}
+        {LING_PAGES.filter((x) => x.id !== page).map((x) => (
+          <OptionLink key={x.id} icon={x.icon} label={x.label} onPress={() => { setPage(x.id); setMenu(false); }} />
         ))}
+        <OptionLink icon="person-add-outline" label="Inviter" hint="Lien ou e-mail" onPress={() => { setMenu(false); setInviteOpen(true); }} />
         <OptionLink icon="link-outline" label="Combiner avec d’autres Ling" onPress={() => { setMenu(false); router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never); }} />
         {combos.map((c) => <OptionLink key={c.id} icon="git-network-outline" label={c.name} hint={`Combinaison · ${c.count} Ling`} onPress={() => { setMenu(false); router.push({ pathname: '/CombinationWindowScreen', params: { combinationId: c.id } } as never); }} />)}
         {task.trackingType === 'valeur_simple' || task.trackingType === 'counter' || task.trackingType === 'chronometer' ? (
@@ -117,6 +121,7 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
         <OptionLink icon="color-palette-outline" label="Couleur" hint={LING_COLORS.find((c) => c.hex === lingAccent(task))?.label ?? 'Automatique'} onPress={() => { setMenu(false); setColorMenu(true); }} />
         <OptionLink icon="create-outline" label="Modifier le paramétrage" onPress={() => { setMenu(false); router.push(settingsRoute(task) as never); }} />
       </OptionsSheet>
+      <LingInviteSheet task={task} visible={inviteOpen} onClose={() => setInviteOpen(false)} />
       <OptionsSheet visible={colorMenu} onClose={() => setColorMenu(false)} title="Couleur de cette Ling">
         <Text style={styles.muted}>Elle remplace la couleur automatique sur la carte, Ma journée et ce tableau de bord.</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingVertical: 12 }}>
