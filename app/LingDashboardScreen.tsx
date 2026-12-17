@@ -34,6 +34,9 @@ import { appearanceWithColor, LING_COLORS, lingAccent } from '@/utils/lingAccent
 import { computePace, minutesLabel, splitCatchUp } from '@/utils/rhythmPace';
 import { RHYTHM_CHOICES } from '@/components/intelligence/EngagementProgram';
 import { LingInviteSheet } from '@/components/LingInviteSheet';
+import { LingGroupPanel } from '@/components/LingGroupPanel';
+import { subscribeGroups } from '@/services/groupsService';
+import { useWindowDimensions } from 'react-native';
 import { chronoStats, fmtMin, fmtSignedMin } from '@/utils/chronoStats';
 import { getElapsedRhythmTarget, getExecutionEffectiveValue, getTrackingTypeLabel, type Combination, type Execution, type Task } from '@/utils/types';
 
@@ -83,6 +86,14 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
   const [rhythmMenu, setRhythmMenu] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [colorMenu, setColorMenu] = useState(false);
+  // Groupe lié : seconde page du tableau de bord, atteinte par balayage vers la gauche.
+  const { width: screenWidth } = useWindowDimensions();
+  const [group, setGroup] = useState<{ id: string; membersCount: number } | null>(null);
+  const [pager, setPager] = useState(0);
+  useEffect(() => subscribeGroups((groups) => {
+    const found = groups.find((item) => item.sharedTaskId === task.id || item.id === task.groupId);
+    setGroup(found ? { id: found.id, membersCount: found.membersCount } : null);
+  }), [task.id, task.groupId]);
   const current = LING_PAGES.find((x) => x.id === page)!;
   const execute = () => router.push(executionRoute(task, { openExecution: true }) as never);
   return (
@@ -92,14 +103,29 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
         <ScreenBar title={task.title} subtitle={getTrackingTypeLabel(task.trackingType)} onBack={onBack}
           pill={current.short} onPill={() => setMenu(true)} onOptions={() => setMenu(true)} />
       </View>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
+      {group && page === 'dashboard' ? (
+        <View style={styles.pagerDots}>
+          {['Ma Ling', 'Le groupe'].map((label, index) => (
+            <Text key={label} style={[styles.pagerDot, pager === index && styles.pagerDotOn]}>{label}</Text>
+          ))}
+          <Text style={styles.pagerHint}>balayez →</Text>
+        </View>
+      ) : null}
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEnabled={!!group && page === 'dashboard'}
+        onMomentumScrollEnd={(event) => setPager(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, screenWidth)))}
+        style={{ flex: 1 }}>
+      <ScrollView style={{ width: screenWidth }} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
         {page === 'dashboard' ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage_calculation' ? <PointageCalcDashboardPage task={task} rows={rows} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
         {page === 'history' ? <HistoryPage task={task} rows={rows} /> : null}
         {page === 'calendar' ? <CalendarPage task={task} rows={rows} /> : null}
         {page === 'reports' ? <ReportsPage task={task} rows={rows} /> : null}
         {page === 'settings' ? <SettingsPage task={task} /> : null}
       </ScrollView>
-      {page === 'dashboard' ? (
+      {group && page === 'dashboard' ? (
+        <View style={{ width: screenWidth }}><LingGroupPanel taskId={task.id} /></View>
+      ) : null}
+      </ScrollView>
+      {page === 'dashboard' && pager === 0 ? (
         <View style={[styles.cta, { paddingBottom: insets.bottom + 12 }]}>
           <Press accessibilityRole="button" accessibilityLabel={`${actionLabel(task)} · ${task.title}`} onPress={execute} style={styles.ctaBtn}>
             <Ionicons name="add" size={20} color={p.primaryText} />
@@ -113,6 +139,10 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
           <OptionLink key={x.id} icon={x.icon} label={x.label} onPress={() => { setPage(x.id); setMenu(false); }} />
         ))}
         <OptionLink icon="person-add-outline" label="Inviter" hint="Lien ou e-mail" onPress={() => { setMenu(false); setInviteOpen(true); }} />
+        {group ? (
+          <OptionLink icon="people-outline" label="Vue groupe" hint={`${group.membersCount} participant${group.membersCount > 1 ? 's' : ''}`}
+            onPress={() => { setMenu(false); router.push({ pathname: '/LingGroupScreen', params: { taskId: task.id } } as never); }} />
+        ) : null}
         <OptionLink icon="link-outline" label="Combiner avec d’autres Ling" onPress={() => { setMenu(false); router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never); }} />
         {combos.map((c) => <OptionLink key={c.id} icon="git-network-outline" label={c.name} hint={`Combinaison · ${c.count} Ling`} onPress={() => { setMenu(false); router.push({ pathname: '/CombinationWindowScreen', params: { combinationId: c.id } } as never); }} />)}
         {task.trackingType === 'valeur_simple' || task.trackingType === 'counter' || task.trackingType === 'chronometer' ? (
@@ -847,6 +877,10 @@ function RuleForm({ kind, task, rules, unit, onClose, onSave }: { kind: 'excepti
 
 const styles = StyleSheet.create({
   root: { backgroundColor: p.background, flex: 1 },
+  pagerDots: { alignItems: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 18, paddingBottom: 6 },
+  pagerDot: { color: p.textMuted, fontSize: 12, fontWeight: '700' },
+  pagerDotOn: { color: p.primary },
+  pagerHint: { color: p.textMuted, fontSize: 12, marginLeft: 'auto' },
   center: { alignItems: 'center', justifyContent: 'center' },
   content: { gap: 10, paddingHorizontal: 14, paddingTop: 2 },
   card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: shape.card, borderWidth: 1, padding: 14, ...cardLook(1) },
