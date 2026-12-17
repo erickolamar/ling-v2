@@ -2,7 +2,9 @@ import { AnimatedFill } from '@/components/kit/AnimatedFill';
 import { cardLook, cardSkin } from '@/components/kit/elevation';
 import { Ionicons } from '@expo/vector-icons';
 import { useRef } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, PanResponder, StyleSheet, Text, View } from 'react-native';
+
+import { AliveCheck, AlivePressable as Pressable } from '@/components/kit/Alive';
 import type { ComponentProps } from 'react';
 
 import { activePalette as p } from '@/utils/activePalette';
@@ -62,7 +64,7 @@ export function DayActionRow({ data, layout, onPress, onDone, onLaunch, onMore }
     <View style={styles.wrap}>
       <Animated.View pointerEvents="box-none" style={[styles.actions, { opacity: x.interpolate({ inputRange: [-12, 0], outputRange: [1, 0], extrapolate: 'clamp' }) }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Fait · ${data.title}`} onPress={run(onDone)} style={[styles.act, { backgroundColor: p.success }]}>
-          <Ionicons name="checkmark" size={20} color="#fff" /><Text style={styles.actText}>Fait</Text>
+          <AliveCheck size={20} color="#fff" /><Text style={styles.actText}>Fait</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`Lancer · ${data.title}`} onPress={run(onLaunch)} style={[styles.act, { backgroundColor: p.primary }]}>
           <Ionicons name="play" size={18} color={p.primaryText} /><Text style={[styles.actText, { color: p.primaryText }]}>Lancer</Text>

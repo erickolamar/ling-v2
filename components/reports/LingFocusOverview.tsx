@@ -2,7 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { DateInput } from '@/components/kit/DateTimeInput';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Alert, Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable, AliveValue } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Line, Path, Rect } from 'react-native-svg';
 
@@ -351,7 +355,7 @@ function ChronoReportBlock({ task, executions, day }: { task: Task; executions: 
   const gap = dayMin - objective;
   const hm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—');
   const Tile = ({ label, value, warn, ok }: { label: string; value: string; warn?: boolean; ok?: boolean }) => (
-    <View style={styles.tile}><Text style={styles.secondary}>{label}</Text><Text style={[styles.tileValue, warn && { color: p.warning }, ok && { color: p.success }]}>{value}</Text></View>
+    <View style={styles.tile}><Text style={styles.secondary}>{label}</Text><AliveValue value={value} style={[styles.tileValue, warn && { color: p.warning }, ok && { color: p.success }]} /></View>
   );
   return (
     <View style={styles.highlights}>

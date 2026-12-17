@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
 import { FocusButton, FocusDetails, FocusGrid } from '@/components/FocusLayout';
 import { LingFocusOverview } from '@/components/reports/LingFocusOverview';
 import { AnimatedResult } from '@/components/reports/AnimatedResult';

@@ -1,6 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
 
 import { activePalette } from "@/utils/activePalette";
 import { formatHumanDate } from "@/utils/date";

@@ -8,13 +8,15 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
+
+import { AliveCheck, AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { detachCombinationMember } from '@/services/combinationsService';
@@ -530,7 +532,7 @@ export default function CombinationDetailScreen() {
                     style={styles.taskRow}
                   >
                     <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-                      {checked ? <Ionicons name="checkmark" size={13} color={activePalette.primaryText} /> : null}
+                      {checked ? <AliveCheck size={13} color={activePalette.primaryText} /> : null}
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.taskTitle} numberOfLines={1}>{task.title}</Text>

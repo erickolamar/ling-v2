@@ -1,6 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Share, StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 
 import { ModalSheet } from '@/components/kit/ModalSheet';
 import { createLingShareLink, type ShareRight } from '@/services/lingShareService';
@@ -73,7 +77,7 @@ export function LingInviteSheet({ task, visible, onClose }: { task: Task; visibl
 
         <Text style={styles.label}>OU PAR ADRESSE E-MAIL</Text>
         <View style={styles.row}>
-          <TextInput accessibilityLabel="Adresse e-mail" value={email} onChangeText={setEmail} placeholder="adresse@exemple.com"
+          <TextInput effect="trait" accessibilityLabel="Adresse e-mail" value={email} onChangeText={setEmail} placeholder="adresse@exemple.com"
             placeholderTextColor={p.textMuted} autoCapitalize="none" keyboardType="email-address" style={styles.input} />
           <Pressable accessibilityRole="button" disabled={inviting || !email.trim()} onPress={invite}
             style={[styles.send, (inviting || !email.trim()) && { opacity: 0.5 }]}>

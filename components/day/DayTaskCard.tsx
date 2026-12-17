@@ -1,5 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
 
 import { dayColors } from '@/utils/dayTheme';
 import { getLingIcon } from '@/utils/lingIcons';

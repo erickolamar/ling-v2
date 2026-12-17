@@ -36,14 +36,16 @@ import {
   Image,
   LayoutAnimation,
   Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from "react-native";
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";

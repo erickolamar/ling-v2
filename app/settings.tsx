@@ -1,5 +1,9 @@
 import { useState, type ComponentProps } from 'react';
-import { Alert, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Platform, StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 

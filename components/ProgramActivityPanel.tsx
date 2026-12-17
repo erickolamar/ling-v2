@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { ModalSheet } from '@/components/kit/ModalSheet';
 import { PeriodTabs } from '@/components/kit/PeriodTabs';
 import { Press } from '@/components/kit/Press';

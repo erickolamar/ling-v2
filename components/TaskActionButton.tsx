@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
+import { StyleSheet, Text, ViewStyle } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
 
 import { activePalette } from '@/utils/activePalette';
 import { colors, radii, spacing } from '@/utils/theme';

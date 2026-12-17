@@ -5,13 +5,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { subscribeCombinationRelationsV2 } from '@/services/combinationsV2Service';

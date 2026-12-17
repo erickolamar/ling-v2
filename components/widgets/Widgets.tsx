@@ -4,6 +4,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 import Svg, { Circle, Polyline } from 'react-native-svg';
 
 import { Press } from '@/components/kit/Press';
+import { MOTION, useCountUp } from '@/utils/motion';
 import { cardLook } from '@/components/kit/elevation';
 import { activePalette as p } from '@/utils/activePalette';
 
@@ -22,6 +23,7 @@ export function WidgetRing({ value, size = 92, stroke = 9, color = p.primary, te
   value: number; size?: number; stroke?: number; color?: string; text?: string; caption?: string;
 }) {
   const safe = Math.max(0, Math.min(100, Math.round(value)));
+  const shown = useCountUp(safe, MOTION.fill);
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   return (
@@ -29,10 +31,10 @@ export function WidgetRing({ value, size = 92, stroke = 9, color = p.primary, te
       <Svg width={size} height={size}>
         <Circle cx={size / 2} cy={size / 2} r={radius} stroke={p.surfaceSecondary} strokeWidth={stroke} fill="none" />
         <Circle cx={size / 2} cy={size / 2} r={radius} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
-          strokeDasharray={`${(circumference * safe) / 100} ${circumference}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+          strokeDasharray={`${(circumference * shown) / 100} ${circumference}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </Svg>
       <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none">
-        <Text style={[styles.ringValue, { fontSize: Math.max(13, size / 4.2) }]}>{text ?? `${safe} %`}</Text>
+        <Text style={[styles.ringValue, { fontSize: Math.max(13, size / 4.2) }]}>{text ?? `${shown} %`}</Text>
         {caption ? <Text style={styles.ringCaption}>{caption}</Text> : null}
       </View>
     </View>
@@ -61,11 +63,12 @@ export function WidgetSpark({ points, color = p.primary, width = 130, height = 3
 
 /** Barres du jour (valeurs en %) : vert au-dessus de 60 %, orange au-dessus de 30 %, rouge en dessous. */
 export function WidgetBars({ values, labels, height = 56 }: { values: number[]; labels: string[]; height?: number }) {
+  const grow = useCountUp(100, MOTION.fill) / 100;
   return (
     <View>
       <View style={[styles.bars, { height }]}>
         {values.map((value, index) => {
-          const safe = Math.max(0, Math.min(100, value));
+          const safe = Math.max(0, Math.min(100, value)) * grow;
           const color = safe >= 60 ? p.success : safe >= 30 ? p.warning : safe > 0 ? p.danger : p.surfaceSecondary;
           return <View key={index} style={[styles.bar, { backgroundColor: color, height: `${Math.max(4, safe)}%` as `${number}%` }]} />;
         })}
@@ -84,7 +87,7 @@ export function WidgetTiles({ items }: {
     <View style={styles.tiles}>
       {items.map((item) => (
         <WidgetCard key={item.key} style={styles.tile} onPress={item.onPress} label={`${item.label} : ${item.value}`}>
-          <Text style={[styles.tileValue, item.color ? { color: item.color } : null]}>{item.value}</Text>
+          <TileValue value={item.value} color={item.color} />
           <Text numberOfLines={2} style={styles.tileLabel}>{item.label}</Text>
         </WidgetCard>
       ))}
@@ -93,6 +96,17 @@ export function WidgetTiles({ items }: {
 }
 
 /** Régularité : une case par jour (0 = manqué, 1 = partiel, 2 = tenu, null = hors période). */
+/** Une tuile dont la valeur est un nombre le fait monter en comptant. */
+function TileValue({ value, color }: { value: string; color?: string }) {
+  const numeric = /^-?\d+$/.test(value.trim()) ? Number(value.trim()) : null;
+  const shown = useCountUp(numeric ?? 0, MOTION.count);
+  return (
+    <Text style={[styles.tileValue, color ? { color } : null]}>
+      {numeric == null ? value : shown.toLocaleString('fr-FR')}
+    </Text>
+  );
+}
+
 export function WidgetHeat({ days, legend = ['manqué', 'partiel', 'tenu'] }: { days: (number | null)[]; legend?: [string, string, string] | string[] }) {
   const tone = (value: number | null) => (value == null ? p.surfaceSecondary : value >= 2 ? p.success : value >= 1 ? p.warning : p.dangerContainer);
   return (

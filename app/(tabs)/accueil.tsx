@@ -5,7 +5,9 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+
+import { AliveFlame, AlivePressable as Pressable } from '@/components/kit/Alive';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Line, Path, Rect, Stop } from 'react-native-svg';
 
@@ -227,7 +229,10 @@ export default function AccueilScreen() {
                 <WidgetSpark points={dayValues} />
               </WidgetCard>
               <WidgetCard label={`Série en cours : ${streak} jours`}>
-                <WidgetLabel>Série en cours</WidgetLabel>
+                <WidgetRow style={{ gap: 6 }}>
+                  <WidgetLabel>Série en cours</WidgetLabel>
+                  {streak > 0 ? <AliveFlame size={13} /> : null}
+                </WidgetRow>
                 <WidgetValue color={streak > 0 ? GOOD : undefined}>{streak} j</WidgetValue>
                 <WidgetHint>{streak > 0 ? `Objectif ${GOAL} % tenu` : `Sous l’objectif de ${GOAL} %`}</WidgetHint>
               </WidgetCard>

@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput, type LingTextInputRef } from '@/components/kit/LingTextInput';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import type { CountingDraft, CountingRow } from '@/utils/countingEntry';
@@ -66,7 +68,7 @@ export function CountingListSequentialEntry({
   const [error, setError] = useState('');
   const [focused, setFocused] = useState(false);
   const [focusTick, setFocusTick] = useState(0);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<LingTextInputRef>(null);
   // Les handlers lisent ces refs : une validation déclenchée juste après la
   // dernière frappe (ou un double appui sur ↵) voit toujours l'état le plus
   // récent, même avant le re-rendu React.

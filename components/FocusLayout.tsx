@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { activePalette as palette } from '@/utils/activePalette';

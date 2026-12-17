@@ -2,7 +2,11 @@ import { useRouter } from 'expo-router';
 import { DateInput, TimeInput } from '@/components/kit/DateTimeInput';
 import { useExecutionParams } from '@/utils/embeddedExecution';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FocusDetails } from '@/components/FocusLayout';

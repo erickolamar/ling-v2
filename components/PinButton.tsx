@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useGlobalSearchParams, usePathname } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
 
 import { OptionLink, OptionsSheet } from '@/components/kit/OptionsSheet';
 import { activePalette as p } from '@/utils/activePalette';

@@ -2,18 +2,20 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
-    Animated,
-    Easing,
-    Image,
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Animated,
+  Easing,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput, type LingTextInputRef } from '@/components/kit/LingTextInput';
 import {
     SafeAreaView,
     useSafeAreaInsets,
@@ -87,7 +89,7 @@ export default function LoginScreen() {
   const { beginPostLoginSplash, endPostLoginSplash, postLoginSplashVisible, user } =
     useAuth();
   const insets = useSafeAreaInsets();
-  const passwordInputRef = useRef<TextInput>(null);
+  const passwordInputRef = useRef<LingTextInputRef>(null);
   const splashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [email, setEmail] = useState("");

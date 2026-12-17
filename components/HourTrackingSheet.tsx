@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { TimeInput } from '@/components/kit/DateTimeInput';
-import { Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 
 import { OptionsSheet } from '@/components/kit/OptionsSheet';
 import { updateTaskFields } from '@/services/tasksService';
@@ -103,7 +107,7 @@ export function DelaySheet({ visible, delay, planned, started, tolerance, onSave
           <Pressable key={r} accessibilityRole="button" accessibilityState={{ selected: reason === r }} onPress={() => setReason(r)} style={[s.chip, reason === r && s.chipOn]}><Text style={[s.chipText, reason === r && { color: p.primary }]}>{r}</Text></Pressable>
         ))}
       </View>
-      <TextInput value={text} onChangeText={setText} multiline placeholder="Précisez si besoin…" placeholderTextColor={p.textMuted} style={[s.input, { minHeight: 56, marginTop: 10 }]} />
+      <TextInput effect="trait" value={text} onChangeText={setText} multiline placeholder="Précisez si besoin…" placeholderTextColor={p.textMuted} style={[s.input, { minHeight: 56, marginTop: 10 }]} />
       <Pressable accessibilityRole="button" onPress={() => onSave(text.trim() ? `${reason} — ${text.trim()}` : reason)} style={s.save}><Text style={s.saveText}>Enregistrer la justification</Text></Pressable>
       <Pressable accessibilityRole="button" onPress={onClose} style={s.later}><Text style={s.laterText}>Plus tard</Text></Pressable>
     </OptionsSheet>

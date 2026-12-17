@@ -1,7 +1,9 @@
 import {Ionicons} from '@expo/vector-icons';
 import {useRouter} from 'expo-router';
 import {useEffect,useState} from 'react';
-import {ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {FocusButton} from '@/components/FocusLayout';
 import {toolIcon} from '@/components/ToolIcon';

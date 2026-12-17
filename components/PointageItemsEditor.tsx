@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { FocusButton } from '@/components/FocusLayout';
 import { activePalette as p } from '@/utils/activePalette';
 import { recognizeChecklistPhoto } from '@/utils/checklistOcr';

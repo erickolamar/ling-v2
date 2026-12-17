@@ -1,4 +1,6 @@
-import { StyleProp, StyleSheet, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, Text, TextInputProps, TextStyle, View, ViewStyle } from 'react-native';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 
 import { DateInput, TimeInput } from '@/components/kit/DateTimeInput';
 import { colors, radii, spacing } from '@/utils/theme';

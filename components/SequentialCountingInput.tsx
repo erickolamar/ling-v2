@@ -1,5 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { activePalette } from '@/utils/activePalette';
 import type { CountingColumn } from '@/utils/types';
 import { validateCountingStep, type CountingRow, type CountingDraft } from '@/utils/countingEntry';

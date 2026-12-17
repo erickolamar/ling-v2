@@ -17,13 +17,15 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
+
+import { AliveCheck, AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -1451,7 +1453,7 @@ export default function CountingListScreen() {
               })}
               <View style={styles.guideOkBox}>
                 <View style={styles.guideOkIcon}>
-                  <Ionicons name="checkmark" size={20} color={p.background} />
+                  <AliveCheck size={20} color={p.background} />
                 </View>
                 <Text style={styles.guideOkTitle}>Élément ajouté</Text>
                 <Text style={styles.guideOkText}>
@@ -1493,7 +1495,7 @@ export default function CountingListScreen() {
               </View>
               <View style={[styles.guideQa, styles.guideQaLast]}>
                 <View style={styles.guideQaIcon}>
-                  <Ionicons name="checkmark" size={15} color={gold} />
+                  <AliveCheck size={15} color={gold} />
                 </View>
                 <View style={styles.guideQaBody}>
                   <Text style={styles.guideQaTitle}>Validation finale</Text>

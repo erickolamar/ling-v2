@@ -1,7 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { DateInput, TimeInput } from '@/components/kit/DateTimeInput';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FocusButton, FocusDetails } from '@/components/FocusLayout';
 import { useAuth } from '@/providers/AuthProvider';

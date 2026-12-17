@@ -2,7 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { dashboardRoute } from '@/utils/lingActions';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable, GoldSweep } from '@/components/kit/Alive';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryValueChart, type ChartPoint } from '@/components/reports/PrimaryValueChart';
@@ -122,6 +124,7 @@ export default function LingFinalReportScreen() {
           </View>
         ) : null}
         <View style={styles.hero}>
+          <GoldSweep play={!!outcome} />
           <Text style={styles.heroType}>{getTrackingTypeLabel(task.trackingType)}</Text>
           <InfoValue info={taskValueInfo(task, ordered, totalText, 'Résultat final', 'Cumul final de la Ling.', { formula: 'Somme des exécutions retenues.' })}>
             <Text style={styles.heroValue}>{totalText}</Text>
@@ -211,7 +214,7 @@ const styles = StyleSheet.create({
   outcomeText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   headerTitle: { color: p.text, fontSize: 19, fontWeight: '900', marginTop: 1 },
   content: { gap: 10, padding: 16, paddingBottom: 30 },
-  hero: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, padding: 13, ...cardLook(1) },
+  hero: { overflow: 'hidden', backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, padding: 13, ...cardLook(1) },
   heroType: { color: p.primary, fontSize: 12, fontWeight: '900', textTransform: 'uppercase' },
   heroValue: { color: p.text, fontSize: 28, fontWeight: '900', marginTop: 3 },
   heroHint: { color: p.textMuted, fontSize: 12, marginTop: 3 },

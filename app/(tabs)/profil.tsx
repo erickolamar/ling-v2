@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { TRACKING_LEVELS, useTrackingLevel } from '@/utils/trackingLevel';
 import { useRouter } from 'expo-router';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
 import { DisciplineCard } from '@/components/profile/DisciplineCard';
 import type { ComponentProps } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

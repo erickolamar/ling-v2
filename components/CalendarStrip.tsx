@@ -1,5 +1,7 @@
 import { FocusGrid } from '@/components/FocusLayout';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
 
 import { formatDayLabel, formatDayNumber, formatMonthLabel } from '@/utils/date';
 import { colors, radii, spacing } from '@/utils/theme';

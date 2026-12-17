@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { AliveCheck } from '@/components/kit/Alive';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { activePalette as p } from '@/utils/activePalette';
@@ -16,7 +17,7 @@ export function WeekMarks({ marks }: { marks: DayMark[] }) {
           <View key={i} style={styles.cell}>
             <Text style={styles.letter}>{letter}</Text>
             <View style={[styles.dot, mark === 'y' && styles.yes, mark === 'n' && styles.no, mark === 'o' && styles.mid, mark === 't' && styles.today]}>
-              {mark === 'y' ? <Ionicons name="checkmark" size={15} color="#fff" /> : mark === 'n' ? <Ionicons name="close" size={15} color={p.danger} /> : mark === 'o' ? <Ionicons name="remove" size={16} color="#B45F06" /> : null}
+              {mark === 'y' ? <AliveCheck size={15} color="#fff" /> : mark === 'n' ? <Ionicons name="close" size={15} color={p.danger} /> : mark === 'o' ? <Ionicons name="remove" size={16} color="#B45F06" /> : null}
             </View>
           </View>
         );

@@ -7,13 +7,15 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 
 import { getActiveEngagementPlan, saveEngagementPlanVersion } from '@/services/engagementPlanService';
 import { createProgramSessions } from '@/services/programSessionsService';

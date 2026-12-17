@@ -1,5 +1,7 @@
 import { createElement, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
 import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 
 import { ModalSheet } from '@/components/kit/ModalSheet';

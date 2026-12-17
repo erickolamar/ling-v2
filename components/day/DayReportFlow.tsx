@@ -2,7 +2,11 @@ import { useRouter } from 'expo-router';
 import { TimeInput } from '@/components/kit/DateTimeInput';
 import { DateInput } from '@/components/kit/DateTimeInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FocusButton, FocusDetails } from '@/components/FocusLayout';
 import { saveDayBaseline, saveDayDraft, saveDayScoreSettings, subscribeDayReportRange, subscribeDailyReport, subscribeDayScoreSettings,

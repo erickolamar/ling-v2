@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { AliveCheck } from '@/components/kit/Alive';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Press } from '@/components/kit/Press';
@@ -36,7 +37,7 @@ export function SimpleDay({ items, onToggle, onOpen }: { items: SimpleDayItem[];
             style={[styles.row, cardLook(1), kidMode && { paddingVertical: 18 }, late && styles.rowLate, isDone && styles.rowDone, item.accent ? { borderLeftColor: item.accent, borderLeftWidth: 5 } : null]}>
             <Press accessibilityRole="checkbox" accessibilityState={{ checked: isDone }} accessibilityLabel={`Déclarer ${item.title}`} onPress={() => onToggle(item.id)} hitSlop={10}
               style={[styles.circle, isDone && styles.circleOn, kidMode && { width: 40, height: 40, borderRadius: 20 }]}>
-              {isDone ? <Ionicons name="checkmark" size={20} color={p.background} /> : null}
+              {isDone ? <AliveCheck size={20} color={p.background} /> : null}
             </Press>
             <View style={styles.copy}>
               <Text numberOfLines={2} style={[styles.name, isDone && styles.nameDone]}>{item.title}</Text>

@@ -3,7 +3,9 @@ import { cardLook } from '@/components/kit/elevation';
 import { Pulse } from '@/components/kit/Pulse';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
 import { buildFocusSummary, type FocusSummary } from '@/utils/trackingFocus';
 import { todayKey } from '@/utils/date';
 import { activePalette as palette } from '@/utils/activePalette';

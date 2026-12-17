@@ -4,7 +4,11 @@ import { subscribeFusion } from '@/utils/fusionClock';
 import { useNavigation, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Alert, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, Vibration, View, useWindowDimensions } from 'react-native';
+import { Alert, Animated, Modal, ScrollView, StyleSheet, Text, Vibration, View, useWindowDimensions } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { DEFAULT_HOUR_TRACKING, DelaySheet, HourTrackingSheet } from '@/components/HourTrackingSheet';
 import { delayMinutes, firstOfDay, hourLabel, hourStatus, hourTrackedOn, hourTrackingOf, isDurationTask, proposedHour } from '@/utils/hourTracking';
 import { MusicButton, useConcentrationMusic } from '@/components/ConcentrationMusic';

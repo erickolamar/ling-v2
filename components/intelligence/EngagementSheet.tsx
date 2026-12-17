@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DateInput } from '@/components/kit/DateTimeInput';
-import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 
 import { ModalSheet } from '@/components/kit/ModalSheet';
 import { LingGlyph, glyphForText } from '@/components/kit/LingGlyph';
@@ -107,6 +111,7 @@ export function EngagementSheet({ visible, parse, onClose, reparse, onCreated, o
 
           <View style={styles.inputBox}>
             <TextInput
+              effect="trait"
               accessibilityLabel="Votre engagement"
               autoFocus
               multiline
@@ -241,7 +246,7 @@ function PeriodView({ draft, onChange, onBack, onClose }: { draft: EngagementDra
         <View style={[styles.fl, { flex: 1 }]}>
           <Text style={styles.flLabel}>DURÉE (JOURS)</Text>
           <View style={[styles.box, source === 'duration' ? styles.boxSrc : styles.boxCalc]}>
-            <TextInput accessibilityLabel="Durée en jours" keyboardType="number-pad" onChangeText={onDurationText} style={styles.boxInput} value={durationText} />
+            <TextInput effect="trait" accessibilityLabel="Durée en jours" keyboardType="number-pad" onChangeText={onDurationText} style={styles.boxInput} value={durationText} />
             {source === 'end' ? <Text style={styles.calc}>calculée</Text> : null}
           </View>
         </View>

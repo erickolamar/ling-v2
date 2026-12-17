@@ -4,15 +4,17 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
-    type StyleProp,
-    type ViewStyle,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput, type LingTextInputRef } from '@/components/kit/LingTextInput';
 
 import {
     buildCashierLineHistoryEntry,
@@ -109,7 +111,7 @@ export function CashierListInput({
   const [editInitialQuantity, setEditInitialQuantity] = useState<number | null>(
     null,
   );
-  const inputRef = useRef<TextInput | null>(null);
+  const inputRef = useRef<LingTextInputRef | null>(null);
   const parsedItem = useMemo(() => parseCashierPurchase(input), [input]);
   const bulkParsedItems = useMemo(() => parseCashierPurchases(bulkText), [bulkText]);
   const parsedEditedQuantity = useMemo(() => {

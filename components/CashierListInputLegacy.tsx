@@ -4,12 +4,14 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Text,
+  View,
 } from "react-native";
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput, type LingTextInputRef } from '@/components/kit/LingTextInput';
 
 import {
     buildCashierLineHistoryEntry,
@@ -56,7 +58,7 @@ export function CashierListInputLegacy({
   const [activeItemId, setActiveItemId] = useState<string | null>(null);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editInput, setEditInput] = useState("");
-  const inputRef = useRef<TextInput | null>(null);
+  const inputRef = useRef<LingTextInputRef | null>(null);
   const parsedItem = useMemo(() => parseCashierPurchase(input), [input]);
   const parsedEditedItem = useMemo(
     () => parseCashierPurchase(editInput),

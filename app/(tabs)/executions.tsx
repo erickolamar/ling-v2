@@ -3,7 +3,11 @@ import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SimpleBilan } from '@/components/day/SimpleBilan';
 import { useTrackingLevel } from '@/utils/trackingLevel';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 

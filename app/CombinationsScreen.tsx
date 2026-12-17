@@ -7,13 +7,15 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
+
+import { AliveCheck, AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -313,7 +315,7 @@ export default function CombinationsScreen() {
                   >
                     <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
                       {checked ? (
-                        <Ionicons name="checkmark" size={13} color={activePalette.primaryText} />
+                        <AliveCheck size={13} color={activePalette.primaryText} />
                       ) : null}
                     </View>
                     <View style={{ flex: 1 }}>

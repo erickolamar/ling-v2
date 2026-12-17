@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { AliveCheck } from '@/components/kit/Alive';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -43,7 +44,7 @@ export function ClosureCard() {
         <View key={d.date} style={styles.cell}>
           <Text style={styles.letter}>{LETTERS[new Date(`${d.date}T12:00:00`).getDay()]}</Text>
           <View style={[styles.dot, d.mark === 'ontime' && styles.on, d.mark === 'late' && styles.late, d.mark === 'missed' && styles.miss]}>
-            {d.mark === 'ontime' || d.mark === 'late' ? <Ionicons name="checkmark" size={15} color="#fff" /> : d.mark === 'missed' ? <Ionicons name="close" size={15} color={p.danger} /> : null}
+            {d.mark === 'ontime' || d.mark === 'late' ? <AliveCheck size={15} color="#fff" /> : d.mark === 'missed' ? <Ionicons name="close" size={15} color={p.danger} /> : null}
           </View>
         </View>
       ))}

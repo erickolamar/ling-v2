@@ -2,13 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import {
   Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
+
+import { AliveCheck, AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 
 import { activePalette } from '@/utils/activePalette';
 
@@ -49,6 +51,7 @@ export function ChoiceSheet({
           <Text style={styles.title}>{title}</Text>
           {options.length > 6 ? (
             <TextInput
+              effect="trait"
               value={search}
               onChangeText={setSearch}
               placeholder="Rechercher…"
@@ -72,7 +75,7 @@ export function ChoiceSheet({
                     <Text style={[styles.rowLabel, selected && styles.rowLabelSelected]}>{option.label}</Text>
                     {option.hint ? <Text style={styles.rowHint}>{option.hint}</Text> : null}
                   </View>
-                  {selected ? <Ionicons name="checkmark" size={18} color={activePalette.primary} /> : null}
+                  {selected ? <AliveCheck size={18} color={activePalette.primary} /> : null}
                 </Pressable>
               );
             })}

@@ -1,6 +1,8 @@
 import { FocusGrid } from '@/components/FocusLayout';
 import { Ionicons } from '@expo/vector-icons';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
 
 import { activePalette } from '@/utils/activePalette';
 import type { CollectiveDraft } from '@/utils/collectiveDraft';

@@ -7,14 +7,16 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import {
   Alert,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
   useWindowDimensions,
 } from "react-native";
+
+import { AliveCheck, AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, {
   Circle,
@@ -838,7 +840,7 @@ function ReportDetailScreenOriginal() {
             validating && styles.primaryButtonPressed,
           ]}
         >
-          <Ionicons name="checkmark" size={20} color={palette.white} />
+          <AliveCheck size={20} color={palette.white} />
           <Text style={styles.primaryButtonText}>
             {reportValidated ? "Journée validée" : "Valider la journée"}
           </Text>

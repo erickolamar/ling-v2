@@ -3,7 +3,11 @@ import { TimeInput } from '@/components/kit/DateTimeInput';
 import { useExecutionParams } from '@/utils/embeddedExecution';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { AliveCheck, AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { useNavigation, useRouter } from 'expo-router';
 
 import { pointageMetrics } from '@/utils/pointageExecution';
@@ -355,7 +359,7 @@ export default function PointageScreen() {
                 accessibilityState={{ checked: done, disabled: lockedOcc }} style={[styles.focusItem, lockedOcc && { opacity: 0.5 }]}
                 onPress={() => { if (lockedOcc) return; if (responseMode === 'three') { if (!itemDates[item]) setItemDates((d) => ({ ...d, [item]: new Date().toISOString() })); setTimeDraft(''); setSheetItem(item); } else toggleItem(item); }}>
                 <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
-                  <View style={[styles.circle, done && styles.circleOn]}>{done ? <Ionicons name="checkmark" size={17} color="#FFFFFF" /> : null}</View>
+                  <View style={[styles.circle, done && styles.circleOn]}>{done ? <AliveCheck size={17} color="#FFFFFF" /> : null}</View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[styles.checkItemLabel, done && { color: colors.subtleText, textDecorationLine: 'line-through' }]}>{item}</Text>
                     {done && stamp ? (

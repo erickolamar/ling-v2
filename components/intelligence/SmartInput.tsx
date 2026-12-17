@@ -8,13 +8,15 @@ import {
   Alert,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
+
+import { AliveCheck, AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 
 import { activePalette } from '@/utils/activePalette';
 import { saveExecution } from '@/services/tasksService';
@@ -312,6 +314,7 @@ export function SmartInput({
             <Ionicons name="sparkles-outline" size={16} color={activePalette.primary} />
           </View>
           <TextInput
+            effect="halo"
             autoFocus={autoFocus}
             value={query}
             onChangeText={setQuery}
@@ -371,7 +374,7 @@ export function SmartInput({
               <Ionicons name="remove" size={16} color={activePalette.text} />
             </Pressable>
             <Pressable onPress={saveTapBatch} style={styles.tapSave}>
-              <Ionicons name="checkmark" size={15} color={activePalette.background} />
+              <AliveCheck size={15} color={activePalette.background} />
               <Text style={styles.tapSaveText}>Enregistrer</Text>
             </Pressable>
           </View>

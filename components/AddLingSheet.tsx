@@ -1,5 +1,9 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 
 import { activePalette as p } from '@/utils/activePalette';
 import { QUICK_LING_TYPES, type QuickLingType } from '@/utils/quickLing';
@@ -48,7 +52,7 @@ export function AddLingSheet({ visible, candidates, onClose, onPickExisting, onC
           {tab === 'new' ? (
             <View style={{ gap: 8 }}>
               <Text style={s.label}>Nom</Text>
-              <TextInput accessibilityLabel="Nom du Ling" value={title} onChangeText={setTitle} placeholder="ex. Abdos" placeholderTextColor={p.textMuted} style={s.input} />
+              <TextInput effect="trait" accessibilityLabel="Nom du Ling" value={title} onChangeText={setTitle} placeholder="ex. Abdos" placeholderTextColor={p.textMuted} style={s.input} />
               <Text style={s.label}>Type d’action</Text>
               <View style={s.chips}>
                 {QUICK_LING_TYPES.map((item) => (
@@ -65,7 +69,7 @@ export function AddLingSheet({ visible, candidates, onClose, onPickExisting, onC
             </View>
           ) : (
             <View style={{ gap: 8 }}>
-              <TextInput accessibilityLabel="Rechercher un Ling" value={query} onChangeText={setQuery} placeholder="Rechercher" placeholderTextColor={p.textMuted} style={s.input} />
+              <TextInput effect="trait" accessibilityLabel="Rechercher un Ling" value={query} onChangeText={setQuery} placeholder="Rechercher" placeholderTextColor={p.textMuted} style={s.input} />
               <ScrollView style={{ maxHeight: 280 }} contentContainerStyle={{ gap: 6 }}>
                 {shown.length ? shown.map((t) => (
                   <Pressable key={t.id} accessibilityRole="button" onPress={() => onPickExisting(t)} style={s.row}>

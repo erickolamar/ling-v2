@@ -1,7 +1,11 @@
 import { FocusButton, FocusGrid } from '@/components/FocusLayout';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { AliveCheck, AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -269,6 +273,7 @@ export function CreateTaskBottomSheet({
                 color={activePalette.success}style={styles.titleIcon}
               />
               <TextInput
+              effect="trait"
                 placeholder="Ajoutez un titre à votre tâche..."
                 value={form.title}
                 onChangeText={(value) => updateField('title', value)}
@@ -327,6 +332,7 @@ export function CreateTaskBottomSheet({
             <View style={styles.descriptionCard}>
               <Text style={styles.descriptionLabel}>Description</Text>
               <TextInput
+              effect="trait"
                 multiline
                 placeholder="Donnez un contexte à votre tâche..."
                 placeholderTextColor={activePalette.textMuted}value={form.description}
@@ -379,7 +385,7 @@ export function CreateTaskBottomSheet({
                 loading && styles.primaryButtonDisabled,
               ]}
             >
-              <Ionicons name="checkmark" size={19} color={activePalette.text}/>
+              <AliveCheck size={19} color={activePalette.text} />
               <Text style={styles.primaryButtonText}>
                 {loading ? 'Enregistrement...' : 'Ajouter la tâche'}
               </Text>
@@ -597,6 +603,7 @@ export function CreateTaskBottomSheet({
 
               <View style={styles.repeatRow}>
                 <TextInput
+              effect="trait"
                   value={repeatEvery}
                   onChangeText={setRepeatEvery}
                   keyboardType="numeric"

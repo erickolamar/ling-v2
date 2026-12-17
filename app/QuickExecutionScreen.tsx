@@ -1,7 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { DateInput, TimeInput } from '@/components/kit/DateTimeInput';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CashierListInput } from '@/components/CashierListInput';
 import { SequentialCountingInput } from '@/components/SequentialCountingInput';

@@ -3,7 +3,11 @@ import { DateInput } from '@/components/kit/DateTimeInput';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+
+import { AlivePressable as Pressable, AliveValue } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -554,7 +558,7 @@ function PointageCalcDashboardPage({ task, rows }: { task: Task; rows: Execution
 }
 
 function Tile({ label, value, sub, ok }: { label: string; value: string; sub: string; ok?: boolean }) {
-  return <View style={styles.tile}><Text style={styles.k}>{label}</Text><Text style={styles.tileValue}>{value}</Text><Text style={[styles.tileSub, { color: ok ? p.success : p.warning }]}>{sub}</Text></View>;
+  return <View style={styles.tile}><Text style={styles.k}>{label}</Text><AliveValue value={value} style={styles.tileValue} /><Text style={[styles.tileSub, { color: ok ? p.success : p.warning }]}>{sub}</Text></View>;
 }
 function Card({ title, children }: { title?: string; children: React.ReactNode }) {
   return <View style={styles.card}>{title ? <Text style={[styles.k, { marginBottom: 6 }]}>{title}</Text> : null}{children}</View>;

@@ -4,12 +4,13 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+
+import { AliveCheck, AlivePressable as Pressable } from '@/components/kit/Alive';
 
 import { saveExecution } from '@/services/tasksService';
 import { activePalette } from '@/utils/activePalette';
@@ -181,7 +182,7 @@ export function MultiExecutionSheet({
                     }}
                     style={[styles.check, isSelected && styles.checkActive, !isQuick && { opacity: 0.35 }]}
                   >
-                    {isSelected ? <Ionicons name="checkmark" size={12} color={activePalette.background} /> : null}
+                    {isSelected ? <AliveCheck size={12} color={activePalette.background} /> : null}
                   </Pressable>
                   <View style={[styles.icon, { backgroundColor: icon?.background ?? 'rgba(255,255,255,0.06)' }]}>
                     <Ionicons name={icon?.icon ?? 'help-outline'} size={17} color={icon?.color ?? activePalette.textMuted} />

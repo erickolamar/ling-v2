@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { AliveTabIcon } from '@/components/kit/Alive';
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Tabs, useRouter } from "expo-router";
@@ -136,8 +137,8 @@ export default function TabLayout() {
         options={{
           headerShown: false,
           title: "Mes Ling",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="list" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <AliveTabIcon name="list" size={size} color={color} focused={focused} />
           ),
         }}
       />
@@ -146,8 +147,8 @@ export default function TabLayout() {
         options={{
           headerShown: false,
           title: "Accueil",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <AliveTabIcon name="home" size={size} color={color} focused={focused} />
           ),
         }}
       />
@@ -156,8 +157,8 @@ export default function TabLayout() {
         options={{
           headerShown: false,
           title: "Ma journée",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="today" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <AliveTabIcon name="today" size={size} color={color} focused={focused} />
           ),
         }}
       />
@@ -168,8 +169,8 @@ export default function TabLayout() {
           headerShown: false,
           title: "Rapports",
           tabBarBadge: reportsBadge,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="document-text" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <AliveTabIcon name="document-text" size={size} color={color} focused={focused} />
           ),
         }}
       />
@@ -177,8 +178,8 @@ export default function TabLayout() {
         name="index"
         options={{
           href: null,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="people-outline" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <AliveTabIcon name="people-outline" size={size} color={color} focused={focused} />
           ),
         }}
       />
@@ -187,8 +188,8 @@ export default function TabLayout() {
         options={{
           headerShown: false,
           title: "Statistiques",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="bar-chart" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <AliveTabIcon name="bar-chart" size={size} color={color} focused={focused} />
           ),
         }}
       />
@@ -197,8 +198,8 @@ export default function TabLayout() {
         options={{
           headerShown: false,
           title: "Profil",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <AliveTabIcon name="person-outline" size={size} color={color} focused={focused} />
           ),
         }}
       />

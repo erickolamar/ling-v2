@@ -5,13 +5,15 @@ import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
+
+import { AliveCheck, AlivePressable as Pressable } from '@/components/kit/Alive';
+
+import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -617,7 +619,7 @@ export default function CounterSettingsScreen() {
               saving && styles.disabled,
             ]}
           >
-            <Ionicons name="checkmark" size={17} color={onGold} />
+            <AliveCheck size={17} color={onGold} />
             <Text style={styles.primaryButtonText}>
               {saving ? 'Application…' : 'Appliquer'}
             </Text>
