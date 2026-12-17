@@ -4,6 +4,8 @@ import { SimpleDay } from "@/components/day/SimpleDay";
 import { lingAccent } from "@/utils/lingAccent";
 import { useTrackingLevel } from "@/utils/trackingLevel";
 import { DayCompactHeader } from "@/components/day/DayCompactHeader";
+import { WidgetAction, WidgetCard, WidgetHint, WidgetLabel, WidgetRing, WidgetRow } from "@/components/widgets/Widgets";
+import { showsWidgets } from "@/utils/homeLayout";
 import { DayActionRow, type DayActionData } from "@/components/day/DayActionRow";
 import { PinButton } from "@/components/PinButton";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
@@ -924,7 +926,38 @@ export default function JourneeScreen() {
     };
     return (
       <>
-        <DayCompactHeader
+        {showsWidgets ? (
+          <>
+            <WidgetRow style={{ alignItems: 'stretch' }}>
+              {[{ key: 'all', label: 'Global', percent: completionPercent, color: activePalette.primary },
+                ...periodSummaries.filter((period) => period.total > 0).slice(0, 2).map((period) => ({
+                  key: period.key, label: period.label, percent: period.percent,
+                  color: period.percent >= 80 ? activePalette.success : period.percent >= 40 ? activePalette.warning : activePalette.danger,
+                }))].map((item) => (
+                <WidgetCard key={item.key} style={{ alignItems: 'center' }} label={`${item.label} : ${item.percent} %`}
+                  onPress={() => setSelectedPeriod(item.key === 'all' ? 'all' : (item.key as 'morning' | 'noon' | 'evening'))}>
+                  <WidgetRing value={item.percent} size={64} stroke={7} color={item.color} />
+                  <WidgetLabel>{item.label}</WidgetLabel>
+                </WidgetCard>
+              ))}
+            </WidgetRow>
+            {(() => {
+              const current = timelineItems.find((item) => item.statusKind === 'progress')
+                ?? timelineItems.find((item) => item.statusKind === 'late')
+                ?? timelineItems.find((item) => item.statusKind === 'upcoming');
+              if (!current) return null;
+              return (
+                <WidgetCard style={{ borderColor: activePalette.primary, borderWidth: 1 }} label="Action du moment">
+                  <WidgetLabel>{current.statusKind === 'late' ? 'À RATTRAPER' : current.statusKind === 'progress' ? 'EN COURS' : 'PROCHAINE ACTION'}</WidgetLabel>
+                  <Text numberOfLines={1} style={{ color: activePalette.text, fontSize: 16, fontWeight: '800', marginTop: 2 }}>{current.title}</Text>
+                  <WidgetHint>{`${current.timeLabel} · ${formatCompactCount(current.totalDone)} / ${formatCompactCount(current.dailyTarget)}`}</WidgetHint>
+                  <WidgetAction icon="play" label={current.statusKind === 'progress' ? 'Continuer' : 'Lancer'} onPress={() => openTaskDetail(current.task, undefined, true)} />
+                </WidgetCard>
+              );
+            })()}
+          </>
+        ) : null}
+        {showsWidgets ? null : <DayCompactHeader
           dateLabel={formatHumanDate(today)}
           done={completedCount}
           total={totalActions}
@@ -938,7 +971,7 @@ export default function JourneeScreen() {
           }}
           onCounter={openStatusMetric}
           onPress={openTodayReport}
-        />
+        />}
         {yesterdayDraft ? <FocusButton label="Reprendre le bilan d’hier" onPress={() =>
           router.push({ pathname: '/reportDetail', params: { date: yesterday } })} /> : null}
 

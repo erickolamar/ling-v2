@@ -15,6 +15,8 @@ import { QuickSmartInput } from '@/components/intelligence/QuickSmartInput';
 import { ProfileMenu } from '@/components/ProfileMenu';
 import { OptionLink, OptionsSheet } from '@/components/kit/OptionsSheet';
 import { Ring } from '@/components/kit/Ring';
+import { WidgetAction, WidgetBars, WidgetCard, WidgetHint, WidgetLabel, WidgetRing, WidgetRow, WidgetSpark, WidgetTiles, WidgetValue } from '@/components/widgets/Widgets';
+import { showsWidgets } from '@/utils/homeLayout';
 import { SimpleHome } from '@/components/day/SimpleHome';
 import { useTrackingLevel } from '@/utils/trackingLevel';
 import { weekMarks } from '@/utils/simpleWeek';
@@ -168,6 +170,18 @@ export default function AccueilScreen() {
   const week = useMemo(() => (simple ? weekMarks(allTasks, executions, today, new Date(minute * 60000)) : []), [simple, allTasks, executions, today, minute]);
   const cap = (v: number | null) => (v == null ? '—' : `${v} %`);
 
+  // Affichage « Widgets » : série de jours tenus et barres des 7 derniers jours, calculées depuis les scores.
+  const dayValues = scores.map((item) => item.rhythm ?? item.progress ?? 0);
+  const streak = (() => {
+    let count = 0;
+    for (let index = dayValues.length - 1; index >= 0; index -= 1) {
+      if (dayValues[index] >= GOAL) count += 1; else break;
+    }
+    return count;
+  })();
+  const weekValues = dayValues.slice(-7);
+  const weekLabels = Array.from({ length: 7 }, (_, index) => ['D', 'L', 'M', 'M', 'J', 'V', 'S'][new Date(`${addDays(today, index - 6)}T12:00:00`).getDay()]);
+
   return (
     <View style={styles.screen}>
       <Animated.ScrollView
@@ -190,7 +204,49 @@ export default function AccueilScreen() {
             onAll={() => router.push('/(tabs)/journee' as never)}
           />
         ) : <>
-        {nextItem ? (
+        {showsWidgets ? (
+          <>
+            <WidgetCard label="Aujourd’hui">
+              <WidgetRow>
+                <WidgetRing value={headline ?? 0} size={96} stroke={10} text={headline == null ? '—' : `${headline} %`} caption="du jour" />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <WidgetLabel>{nextItem ? 'PROCHAINE ACTION' : 'JOURNÉE'}</WidgetLabel>
+                  <Text numberOfLines={2} style={styles.nextTitle}>{nextItem ? nextItem.task.title : 'Rien de prévu'}</Text>
+                  <WidgetHint color={nextItem?.statusKind === 'late' ? BAD : undefined}>
+                    {nextItem ? (nextItem.statusKind === 'late' ? `En retard de ${fmtDelay(-nextDiff)}` : `${clock(nextItem.scheduleDate)} · dans ${fmtDelay(nextDiff)}`) : `Objectif ${GOAL} %`}
+                  </WidgetHint>
+                  {nextItem ? <WidgetAction icon="play" label="Lancer" onPress={() => goTo(nextItem)} /> : null}
+                </View>
+              </WidgetRow>
+            </WidgetCard>
+
+            <WidgetRow style={{ alignItems: 'stretch' }}>
+              <WidgetCard label={`Rythme sur 14 jours : ${headline ?? 0} %`} onPress={() => router.push('/(tabs)/executions' as never)}>
+                <WidgetLabel>Rythme · 14 jours</WidgetLabel>
+                <WidgetValue>{headline == null ? '—' : `${headline} %`}</WidgetValue>
+                <WidgetSpark points={dayValues} />
+              </WidgetCard>
+              <WidgetCard label={`Série en cours : ${streak} jours`}>
+                <WidgetLabel>Série en cours</WidgetLabel>
+                <WidgetValue color={streak > 0 ? GOOD : undefined}>{streak} j</WidgetValue>
+                <WidgetHint>{streak > 0 ? `Objectif ${GOAL} % tenu` : `Sous l’objectif de ${GOAL} %`}</WidgetHint>
+              </WidgetCard>
+            </WidgetRow>
+
+            <WidgetTiles items={[
+              { key: 'done', value: String(counts.done), label: 'Tenus', color: GOOD, onPress: () => router.push('/(tabs)/journee' as never) },
+              { key: 'upcoming', value: String(counts.upcoming + counts.progress), label: 'À venir', onPress: () => router.push('/(tabs)/journee' as never) },
+              { key: 'late', value: String(counts.late), label: 'En retard', color: counts.late ? BAD : undefined, onPress: () => router.push('/(tabs)/journee' as never) },
+            ]} />
+
+            <WidgetCard label="Cette semaine">
+              <WidgetLabel>Cette semaine</WidgetLabel>
+              <WidgetBars values={weekValues} labels={weekLabels} />
+            </WidgetCard>
+          </>
+        ) : null}
+
+        {!showsWidgets && nextItem ? (
           <View style={styles.card}>
             <Text style={styles.eyebrow}>Prochaine action</Text>
             <View style={styles.nextRow}>
@@ -266,7 +322,7 @@ export default function AccueilScreen() {
           </View>
         ) : null}
 
-        <View style={styles.card}>
+        {showsWidgets ? null : <View style={styles.card}>
           <Text style={styles.eyebrow}>Rythme de respect de mes engagements</Text>
           <View style={styles.bigRow}>
             <Text style={styles.bigNum}>{cap(headline)}</Text>
@@ -278,7 +334,7 @@ export default function AccueilScreen() {
             {pts.map((pt, i) => (pt ? <Circle key={i} cx={pt.x} cy={pt.y} r={i === 13 ? 4 : 2} fill={p.primary} /> : null))}
           </Svg>
           <View style={styles.axis}><Text style={styles.axisT}>il y a 14 j</Text><Text style={styles.axisT}>aujourd'hui</Text></View>
-        </View>
+        </View>}
 
         <View style={styles.card}>
           <Text style={styles.eyebrow}>Avance ou retard sur mon rythme</Text>
@@ -294,19 +350,19 @@ export default function AccueilScreen() {
           )}
         </View>
 
-        <View style={styles.counters}>
+        {showsWidgets ? null : <View style={styles.counters}>
           {([['done', 'Réalisées', GOOD], ['progress', 'En cours', p.info], ['upcoming', 'À venir', p.primary], ['late', 'En retard', BAD]] as const).map(([k, l, c]) => (
             <Pressable key={k} accessibilityRole="button" onPress={() => router.push('/(tabs)/journee' as never)} style={styles.counter}>
               <Text style={[styles.cNum, { color: c }]}>{counts[k]}</Text><Text style={styles.cLbl}>{l}</Text>
             </Pressable>
           ))}
-        </View>
+        </View>}
 
-        <View style={styles.periods}>
+        {showsWidgets ? null : <View style={styles.periods}>
           {periods.map((d) => (
             <View key={d.label} style={styles.period}><Text style={styles.cLbl}>{d.label}</Text><Text style={styles.pVal}>{d.done}/{d.total}</Text></View>
           ))}
-        </View>
+        </View>}
 
         <View style={styles.card}>
           <Text style={styles.eyebrow}>14 derniers jours</Text>

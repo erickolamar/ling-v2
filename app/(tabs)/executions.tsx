@@ -24,6 +24,8 @@ import {
 import { addDays, dateKeyToDate, formatHumanDate, todayKey } from '@/utils/date';
 import { logAppError } from '@/utils/logger';
 import { activePalette } from '@/utils/activePalette';
+import { WidgetCard, WidgetHeat, WidgetLabel, WidgetSpark, WidgetTiles, WidgetValue } from '@/components/widgets/Widgets';
+import { showsWidgets } from '@/utils/homeLayout';
 import { radii, spacing } from '@/utils/theme';
 
 const colors = {
@@ -118,6 +120,21 @@ export default function ExecutionsScreen() {
       }));
     return needsAction.length ? [{ date: 'action', label: 'À compléter', items: needsAction }, ...dated] : dated;
   }, [visibleItems]);
+  // Affichage « Widgets » : volume de rapports sur 30 jours et activité des 5 dernières semaines.
+  const reportStats = useMemo(() => {
+    const today = todayKey();
+    const perDay = new Map<string, number>();
+    items.forEach((item) => { if (item.date) perDay.set(item.date, (perDay.get(item.date) ?? 0) + 1); });
+    const last = (count: number) => Array.from({ length: count }, (_, index) => perDay.get(addDays(today, index - (count - 1))) ?? 0);
+    const month = last(30);
+    return {
+      total: month.reduce((sum, value) => sum + value, 0),
+      spark: last(14),
+      heat: last(35).map((value) => (value >= 2 ? 2 : value === 1 ? 1 : 0)),
+      activeDays: month.filter((value) => value > 0).length,
+    };
+  }, [items]);
+
   const unreadCount = items.filter((item) => !isReportOpened(item.id)).length;
   const needsActionCount = items.filter((item) => item.actionLabel).length;
 
@@ -201,6 +218,27 @@ export default function ExecutionsScreen() {
 
         {displayLevel === 'simple' ? <SimpleBilan /> : null}
         {displayLevel === 'rigoureux' ? <ClosureCard /> : null}
+        {showsWidgets ? (
+          <View style={{ gap: 10, marginBottom: 12 }}>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <WidgetCard label={`Rapports sur 30 jours : ${reportStats.total}`}>
+                <WidgetLabel>Rapports · 30 jours</WidgetLabel>
+                <WidgetValue>{reportStats.total}</WidgetValue>
+                <WidgetSpark points={reportStats.spark} color={activePalette.info} />
+              </WidgetCard>
+              <WidgetCard label={`Jours avec un rapport : ${reportStats.activeDays} sur 30`}>
+                <WidgetLabel>Jours couverts</WidgetLabel>
+                <WidgetValue color={reportStats.activeDays >= 24 ? activePalette.success : undefined}>{reportStats.activeDays} / 30</WidgetValue>
+                <Text style={{ color: activePalette.textMuted, fontSize: 12 }}>{unreadCount} non lu{unreadCount > 1 ? 's' : ''}</Text>
+              </WidgetCard>
+            </View>
+            <WidgetCard label="Activité des rapports sur cinq semaines">
+              <WidgetLabel>Activité · 5 semaines</WidgetLabel>
+              <WidgetHeat days={reportStats.heat} legend={['aucun', '1 rapport', 'plusieurs']} />
+            </WidgetCard>
+          </View>
+        ) : null}
+
         <View style={styles.filterRow}>
           {([['all', 'Tout'], ['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois']] as const).map(([id, label]) => (
             <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: period === id }} onPress={() => setPeriod(id)}

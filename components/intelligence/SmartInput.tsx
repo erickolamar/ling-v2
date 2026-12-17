@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { FocusButton, FocusGrid } from '@/components/FocusLayout';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -91,6 +92,7 @@ export function SmartInput({
   compact?: boolean;
   autoFocus?: boolean;
 }) {
+  const toolsRouter = useRouter();
   const [query, setQuery] = useState('');
   const [sheetOpen, setSheetOpen] = useState(false);
   const [reviewParse, setReviewParse] = useState<SmartParse | null>(null);
@@ -327,13 +329,27 @@ export function SmartInput({
             <Ionicons name="arrow-up" size={17} color={activePalette.background} />
           </Pressable>
         </View>
-        {favorites.length ? (
-          <FocusGrid items={favorites} itemKey={(item) => item.id} label="Pages des raccourcis"
-            renderItem={(item) => <FocusButton label={item.label} primary={tapBatch?.favorite.id === item.id}
-              onPress={() => pressFavorite(item)} />}
-          />
-        ) : null}
-        <FocusButton label="Gérer les raccourcis" onPress={() => setFavoritesOpen(true)} />
+        {/* Suggestions discrètes : petites puces, sans concurrencer le champ ni le bouton Outils. */}
+        <View style={styles.suggestRow}>
+          {favorites.map((item) => (
+            <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label} hitSlop={4} onPress={() => pressFavorite(item)}
+              style={[styles.favorite, tapBatch?.favorite.id === item.id && styles.favoriteActive]}>
+              <Text style={styles.favoriteText}>{item.label}</Text>
+            </Pressable>
+          ))}
+          <Pressable accessibilityRole="button" accessibilityLabel="Gérer les raccourcis" hitSlop={8} onPress={() => setFavoritesOpen(true)} style={styles.suggestMore}>
+            <Text style={styles.suggestMoreText}>{favorites.length ? 'Gérer ›' : 'Ajouter des raccourcis ›'}</Text>
+          </Pressable>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Outils : chrono, compteur, liste, calcul, sans créer de Ling" onPress={() => toolsRouter.push('/QuickToolsScreen' as never)}
+          style={({ pressed }) => [styles.tools, pressed && { opacity: 0.8 }]}>
+          <View style={styles.toolsIcon}><Ionicons name="construct" size={20} color={activePalette.primaryText} /></View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.toolsTitle}>Outils</Text>
+            <Text numberOfLines={1} style={styles.toolsHint}>Chrono, compteur, liste, calcul… sans créer de Ling</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={activePalette.primary} />
+        </Pressable>
 
         {tapBatch ? (
           <View style={styles.tapBar}>
@@ -738,14 +754,21 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: 'row',
     gap: 8,
-    minHeight: 48,
+    minHeight: 54,
     paddingHorizontal: 9,
   },
-  inputCompact: { minHeight: 44 },
+  inputCompact: { minHeight: 50 },
   sparkle: { alignItems: 'center', backgroundColor: activePalette.primaryContainer, borderRadius: 999, height: 30, justifyContent: 'center', width: 30 },
-  textInput: { color: activePalette.text, flex: 1, fontSize: 12.5, paddingVertical: 0 },
+  textInput: { color: activePalette.text, flex: 1, minWidth: 0, fontSize: 17, lineHeight: 22, paddingVertical: 10 },
+  suggestRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  suggestMore: { paddingHorizontal: 4, paddingVertical: 5 },
+  suggestMoreText: { color: activePalette.textMuted, fontSize: 12, fontWeight: '600' },
+  tools: { alignItems: 'center', backgroundColor: activePalette.primaryContainer, borderColor: activePalette.primary, borderRadius: 16, borderWidth: 1.5, flexDirection: 'row', gap: 12, minHeight: 60, paddingHorizontal: 12, paddingVertical: 10 },
+  toolsIcon: { alignItems: 'center', backgroundColor: activePalette.primary, borderRadius: 12, height: 40, justifyContent: 'center', width: 40 },
+  toolsTitle: { color: activePalette.primary, fontSize: 16, fontWeight: '800' },
+  toolsHint: { color: activePalette.textSecondary, fontSize: 12, marginTop: 1 },
   mic: { alignItems: 'center', height: 30, justifyContent: 'center', width: 26 },
-  send: { alignItems: 'center', backgroundColor: activePalette.primary, borderRadius: 999, height: 30, justifyContent: 'center', width: 30 },
+  send: { alignItems: 'center', backgroundColor: activePalette.primary, borderRadius: 999, flexShrink: 0, height: 38, justifyContent: 'center', width: 38 },
   favorites: { gap: 6, paddingRight: 8 },
   favorite: { alignItems: 'center', backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 99, borderWidth: 1, flexDirection: 'row', gap: 4, paddingHorizontal: 9, paddingVertical: 5 },
   favoriteText: { color: activePalette.textSecondary, fontSize: 12, fontWeight: '600' },

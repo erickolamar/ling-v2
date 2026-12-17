@@ -1,6 +1,8 @@
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { FocusButton, FocusDetails, FocusGrid } from '@/components/FocusLayout';
 import { isLingClosed } from '@/utils/lingOutcome';
+import { WidgetTiles } from '@/components/widgets/Widgets';
+import { showsWidgets } from '@/utils/homeLayout';
 import { LingWidget, useLingWidgetSummary, WidgetProgress } from '@/components/LingWidget';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -261,6 +263,21 @@ export default function MesLingScreen() {
     return rows;
   }, [categoryFilter, filter, search, sortMode, tasks]);
 
+  // Synthèse des Ling actives pour l'affichage « Widgets » : combien tiennent leur rythme.
+  const rhythmCounts = useMemo(() => {
+    const today = todayKey();
+    let late = 0;
+    let onTrack = 0;
+    tasks.filter((task) => !task.archived && task.engagementState !== 'ended' && task.status !== 'completed').forEach((task) => {
+      try {
+        const summary = buildFocusSummary(task, executionsByTask.get(task.id) ?? [], today);
+        if (!summary) return;
+        if (rhythmBadge(summary.rhythm.value)?.tone === 'bad') late += 1; else onTrack += 1;
+      } catch { /* Ling ignorée */ }
+    });
+    return { late, onTrack };
+  }, [tasks, executionsByTask]);
+
   const alertItems: AlertItem[] = useMemo(() => {
     const today = todayKey();
     const out: (AlertItem & { rank: number })[] = [];
@@ -373,6 +390,16 @@ export default function MesLingScreen() {
         contentContainerStyle={[styles.content, { paddingBottom: 130 }]}
         showsVerticalScrollIndicator={false}
       >
+        {showsWidgets ? (
+          <View style={{ marginBottom: 10 }}>
+            <WidgetTiles items={[
+              { key: 'active', value: String(counts.active), label: 'Actives', onPress: () => setFilter('active') },
+              { key: 'ok', value: String(rhythmCounts.onTrack), label: 'Dans le rythme', color: dayColors.green, onPress: () => setFilter('active') },
+              { key: 'late', value: String(rhythmCounts.late), label: 'À rattraper', color: rhythmCounts.late ? dayColors.red : undefined, onPress: () => setAlertsOpen(true) },
+            ]} />
+          </View>
+        ) : null}
+
         <View style={styles.statusRow}>
           {([
             ['all', 'Toutes', counts.all],

@@ -11,6 +11,7 @@ import { logoutCurrentUser } from '@/services/authService';
 import { logAppError } from '@/utils/logger';
 import { appPalettes, themeChoiceOrder } from '@/constants/palettes';
 import { activeUiStyle, setUiStyle, uiStyleLabels, uiStyleOrder } from '@/utils/uiStyle';
+import { activeHomeLayout, homeLayoutLabels, homeLayoutOrder, setHomeLayout } from '@/utils/homeLayout';
 
 import { activePalette } from '@/utils/activePalette';
 import { TRACKING_LEVELS, useTrackingLevel } from '@/utils/trackingLevel';
@@ -42,12 +43,13 @@ function SettingsScreen() {
   const [limitOpen, setLimitOpen] = useState(false);
   const { level: displayLevel, setLevel: setDisplayLevel } = useTrackingLevel();
   const [chosenStyle, setChosenStyle] = useState(activeUiStyle);
+  const [chosenLayout, setChosenLayout] = useState(activeHomeLayout);
   const askRestart = () => { if (Platform.OS !== 'web') Alert.alert('Redémarrage nécessaire', 'Fermez complètement Ling puis rouvrez-la pour appliquer ce réglage.'); };
   const [query, setQuery] = useState('');
   const [helpVisible, setHelpVisible] = useState(false);
   const [open, setOpen] = useState<null | 'appearance' | 'tracking' | 'comfort' | 'account' | 'about'>(null);
   const rows: { id: 'appearance' | 'tracking' | 'comfort' | 'account' | 'about'; label: string; value: string; icon: IconName; keywords: string }[] = [
-    { id: 'appearance', label: 'Apparence', value: `${themeChoice === 'auto' ? 'Automatique' : appPalettes[themeChoice].label} · ${uiStyleLabels[chosenStyle].label}`, icon: 'color-palette-outline', keywords: 'Apparence thème clair sombre système style cartes effets' },
+    { id: 'appearance', label: 'Apparence', value: `${themeChoice === 'auto' ? 'Automatique' : appPalettes[themeChoice].label} · ${uiStyleLabels[chosenStyle].label} · ${homeLayoutLabels[chosenLayout].label}`, icon: 'color-palette-outline', keywords: 'Apparence thème clair sombre système style cartes effets' },
     { id: 'tracking', label: 'Affichage du suivi', value: TRACKING_LEVELS.find((l) => l.id === displayLevel)?.label ?? '', icon: 'options-outline', keywords: 'Affichage suivi simple détaillé complet niveau' },
     { id: 'comfort', label: 'Confort', value: [comfort.largeText && 'Grands caractères', comfort.kidMode && 'Mode enfant', !comfort.showNumbers && 'Sans chiffres'].filter(Boolean).join(' · ') || 'Aucune option', icon: 'accessibility-outline', keywords: 'Confort grands caractères mode enfant chiffres' },
     { id: 'account', label: 'Compte', value: user?.email || user?.displayName || 'Mon compte', icon: 'person-outline', keywords: `Compte profil déconnexion ${user?.displayName ?? ''} ${user?.email ?? ''}` },
@@ -157,6 +159,13 @@ function SettingsScreen() {
             const option = key === 'auto' ? { label: 'Automatique', dot: '#6F7A90' } : appPalettes[key];
             return <Tile key={key} selected={themeChoice === key} label={option.label} onPress={() => { setPalette(key); askRestart(); }} lead={<View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: option.dot }} />} />;
           })}
+        </View>
+        <Text style={[styles.sectionLabel, { color: colors.textSecondary, paddingHorizontal: 0 }]}>AFFICHAGE DES ONGLETS</Text>
+        <View style={styles.tiles}>
+          {homeLayoutOrder.map((key) => (
+            <Tile key={key} wide selected={chosenLayout === key} label={homeLayoutLabels[key].label} hint={homeLayoutLabels[key].description}
+              onPress={() => { if (chosenLayout !== key) { setChosenLayout(key); setHomeLayout(key); askRestart(); } }} />
+          ))}
         </View>
         <Text style={[styles.sectionLabel, { color: colors.textSecondary, paddingHorizontal: 0 }]}>STYLE DES CARTES</Text>
         <View style={styles.tiles}>
