@@ -29,7 +29,7 @@ const base = {
 };
 
 export const appPalettes: Record<AppPaletteName, AppPalette> = {
-  // B · Clarté — thème par défaut : ivoire, encre bleue, or discret.
+  // B · Clarté — thème clair : ivoire, encre bleue, or discret.
   clarte: {
     ...base,
     label: 'Clarté',
@@ -103,7 +103,7 @@ export const appPalettes: Record<AppPaletteName, AppPalette> = {
 
 export const paletteOrder: AppPaletteName[] = ['clarte', 'premium'];
 
-export const defaultPalette: AppPaletteName = 'clarte';
+export const defaultPalette: AppPaletteName = 'premium';
 
 /** Choix de thème proposé à l'utilisateur : « auto » suit le mode clair/sombre du téléphone. */
 export type ThemeChoice = AppPaletteName | 'auto';
