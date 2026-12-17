@@ -149,7 +149,9 @@ export function withType(d: EngagementDraft, type: TrackingType): EngagementDraf
 export function draftFromParse(parse: SmartParse): EngagementDraft {
   const freqText = (parse.frequency ?? '').toLowerCase();
   const rule = parseRuleText(parse.raw || '');
-  const rhythm: Rhythm = rule ? 'rule' : /semaine/.test(freqText) ? 'weekly' : /mois/.test(freqText) ? 'monthly' : 'daily';
+  const order: Weekday[] = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
+  const weekdays: Weekday[] = rule ? [] : WEEKDAYS.map((day) => day.id).filter((id) => (parse.weekdays ?? []).includes(order.indexOf(id)));
+  const rhythm: Rhythm = rule ? 'rule' : weekdays.length && weekdays.length < 7 ? 'weekdays' : /semaine/.test(freqText) ? 'weekly' : /mois/.test(freqText) ? 'monthly' : 'daily';
   let type = (parse.type ?? 'valeur_simple') as TrackingType;
   const hasValue = typeof parse.value === 'number' && parse.value > 0;
   // Sans quantité comprise : « fait / pas fait », jamais de quantité inventée.
@@ -160,23 +162,28 @@ export function draftFromParse(parse: SmartParse): EngagementDraft {
   const startDate = /\bdemain\b/.test(plain) ? addDays(todayKey(), 1) : todayKey();
   const durationDays = parse.durationDays && parse.durationDays > 0 ? parse.durationDays : 30;
   let value = hasQuantity ? parse.value : undefined;
+  let unit = parse.unit;
+  // Chrono : l'objectif se compte en minutes par occurrence (« 2 heures » = 120 min) ; Nb Chrono : en heures.
+  if (value && type === 'chronometer' && unit === 'heures') { value = value * 60; unit = 'minutes'; }
+  if (value && type === 'chronocompta' && unit === 'minutes') { value = round2(value / 60); unit = 'heures'; }
   // « Lire 300 pages pendant 30 jours » (sans rythme) : 300 est le total, pas la part de chaque jour.
   if (value && (type === 'valeur_simple' || type === 'counter') && !parse.frequency && parse.durationDays) {
-    value = round2(value / occurrencesIn({ rhythm, weekdays: [], rule, startDate, durationDays }));
+    value = round2(value / occurrencesIn({ rhythm, weekdays, rule, startDate, durationDays }));
   }
   return {
     title: (parse.draftTitle || parse.raw || 'Nouvelle Ling').trim(),
     type,
     value,
-    unit: parse.unit,
+    unit,
     startValue: 0,
     objectiveMode: 'achieve',
     stepMinutes: parse.stepMinutes,
     startHours: 0,
     chronoAuto: true,
     rhythm,
-    weekdays: [],
+    weekdays: rhythm === 'weekdays' ? weekdays : [],
     rule,
+    time: parse.time,
     sessions: 1,
     startDate,
     durationDays,
@@ -184,7 +191,7 @@ export function draftFromParse(parse: SmartParse): EngagementDraft {
     adapt: [],
     origins: {
       value: hasQuantity ? 'understood' : 'default',
-      frequency: parse.frequency || rule ? 'understood' : 'default',
+      frequency: parse.frequency || rule || weekdays.length ? 'understood' : 'default',
       duration: parse.durationDays ? 'understood' : 'default',
     },
   };

@@ -35,6 +35,10 @@ export type SmartParse = {
   durationMinutes?: number;
   frequency?: string;
   durationDays?: number;
+  /** Heure comprise (« à 6h », « à 18h30 ») au format HH:MM. */
+  time?: string;
+  /** Jours de la semaine compris (0 = dimanche … 6 = samedi). */
+  weekdays?: number[];
   draftTitle?: string;
   type?: string;
   stepMinutes?: number;
@@ -96,15 +100,67 @@ function normalize(value: string) {
     .trim();
 }
 
+
+const DAY_NAMES = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const MONTH_NAMES = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+const CLOCK = /\b(?:a|vers|avant|apres|des)\s+(\d{1,2})\s*h\s*(\d{2})?\b/;
+
+/** Heure d'exécution : « à 6h », « vers 18h30 ». « avant 22h » reste une consigne, pas une heure de rappel. */
+function extractTime(normalized: string) {
+  const match = normalized.match(/\b(?:a|vers|des)\s+(\d{1,2})\s*h\s*(\d{2})?\b/);
+  if (!match) return undefined;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2] ?? 0);
+  if (hours > 23 || minutes > 59) return undefined;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+/** Jours cités : « du lundi au vendredi », « le lundi, mercredi et vendredi », « chaque dimanche ». */
+function extractWeekdays(normalized: string) {
+  const range = normalized.match(new RegExp(`\\bdu (${DAY_NAMES.join('|')}) au (${DAY_NAMES.join('|')})\\b`));
+  if (range) {
+    const from = DAY_NAMES.indexOf(range[1]);
+    const to = DAY_NAMES.indexOf(range[2]);
+    const days: number[] = [];
+    for (let day = from; ; day = (day + 1) % 7) { days.push(day); if (day === to || days.length === 7) break; }
+    return days;
+  }
+  if (/\b(hier|dernier|derniere)\b|\bj ai\b/.test(normalized)) return undefined;
+  const found = DAY_NAMES.map((name, index) => (new RegExp(`\\b${name}s?\\b`).test(normalized) ? index : -1)).filter((index) => index >= 0);
+  return found.length ? found : undefined;
+}
+
+/** Phrase sans les mentions d'heure, de durée et de fréquence : ce qui reste porte la quantité. */
+function quantityText(normalized: string) {
+  return normalized
+    .replace(CLOCK, ' ')
+    .replace(/\bpendant\s+\d+\s*(jours?|semaines?|mois|ans?|annees?)\b/g, ' ')
+    .replace(/\bjusqu au\s+\d{1,2}(?:er)?\s+[a-z]+\b/g, ' ')
+    .replace(/\b\d+\s*fois par (jour|semaine|mois)\b/g, ' ')
+    .replace(/\bun jour sur \w+\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const NOT_A_UNIT = new Set(['fois', 'jour', 'jours', 'semaine', 'semaines', 'mois', 'an', 'ans', 'annee', 'annees', 'de', 'du', 'des', 'par', 'le', 'la', 'les', 'a', 'au', 'en', 'et', 'pendant', 'chaque', 'tous', 'toutes', 'demain', 'ce', 'cette']);
+
 function extractValue(raw: string, normalized: string) {
-  const numberMatch = normalized.match(/(\d[\d\s.,]*)/);
+  const text = quantityText(normalized);
+  const numberMatch = text.match(/(\d[\d\s.,]*)/);
   if (!numberMatch) return {};
   const numberText = numberMatch[1].trim().replace(/\s+/g, '').replace(',', '.');
   const value = Number(numberText);
-  const after = normalized.slice((numberMatch.index ?? 0) + numberMatch[0].length).trim();
+  const after = text.slice((numberMatch.index ?? 0) + numberMatch[0].length).trim();
   const unitWord = after.split(' ')[0]?.replace(/[^\p{L}€]/gu, '');
   const unit = unitWord ? UNIT_ALIASES[unitWord] : undefined;
-  return { value, unit: unit?.unit, unitLabel: unit?.label };
+  if (unit) return { value, unit: unit.unit, unitLabel: unit.label };
+  // Unité libre : le mot qui suit le nombre (« 10000 pas », « 500 mots », « 1 chapitre »), repris tel qu'écrit.
+  if (unitWord && unitWord.length > 1 && !NOT_A_UNIT.has(unitWord)) {
+    const typed = raw.match(/\d[\d\s.,]*\s*([\p{L}]+)/u)?.[1];
+    const word = typed && normalize(typed) === unitWord ? typed.toLowerCase() : unitWord;
+    return { value, unit: word, unitLabel: word };
+  }
+  return { value, unit: undefined, unitLabel: undefined };
 }
 
 function extractDuration(normalized: string) {
@@ -154,12 +210,28 @@ function extractFrequency(normalized: string) {
 }
 
 function extractDurationDays(normalized: string) {
-  const match = normalized.match(/pendant\s+(\d+)\s*(jours?|semaines?|mois)/);
-  if (!match) return undefined;
-  const value = Number(match[1]);
-  if (/semaine/.test(match[2])) return value * 7;
-  if (/mois/.test(match[2])) return value * 30;
-  return value;
+  const match = normalized.match(/pendant\s+(\d+|un|une)\s*(jours?|semaines?|mois|ans?|annees?)/);
+  if (match) {
+    const value = /^un/.test(match[1]) ? 1 : Number(match[1]);
+    if (/semaine/.test(match[2])) return value * 7;
+    if (/mois/.test(match[2])) return value * 30;
+    if (/an/.test(match[2])) return value * 365;
+    return value;
+  }
+  const today = new Date(`${todayKey()}T12:00:00`);
+  const until = normalized.match(new RegExp(`jusqu au\\s+(\\d{1,2})(?:er)?\\s+(${MONTH_NAMES.join('|')})`));
+  if (until) {
+    const month = MONTH_NAMES.indexOf(until[2]);
+    const end = new Date(today.getFullYear(), month, Number(until[1]), 12);
+    if (end.getTime() < today.getTime()) end.setFullYear(end.getFullYear() + 1);
+    return Math.round((end.getTime() - today.getTime()) / 86400000) + 1;
+  }
+  if (/\bce mois\b/.test(normalized)) {
+    const end = new Date(today.getFullYear(), today.getMonth() + 1, 0, 12);
+    return Math.round((end.getTime() - today.getTime()) / 86400000) + 1;
+  }
+  if (/\bcette semaine\b/.test(normalized)) return ((7 - today.getDay()) % 7) + 1;
+  return undefined;
 }
 
 function detectIntent(normalized: string, hasValue: boolean, hasDate: boolean): SmartIntent {
@@ -167,7 +239,8 @@ function detectIntent(normalized: string, hasValue: boolean, hasDate: boolean): 
   const hasFrequency = /chaque (jour|matin|soir|semaine|mois)|tous les (jours|matins|soirs|semaines|mois)|par (jour|semaine|mois)|quotidien|hebdomadaire|mensuel/.test(normalized);
   const hasCreationDomain = /jeune|cure|budget|depense|dette|epargne|objectif|liste|projet|suivi|routine|programme|habitude|arret|groupe|medicament|inventaire|prospect/.test(normalized);
   const hasProjectMarker = /\bpendant\s+\d+|\bobjectif\b|\bcommencer\b|\bmettre en place\b|\bje veux\b|\bj aimerais\b|\bje voudrais\b|\bcreer\b/.test(normalized);
-  const startsWithAction = /^(marcher|lire|boire|prier|courir|faire|dormir|mediter|etudier|apprendre|travailler|ecrire|ranger|arroser|visiter|appeler|contacter)\b/.test(normalized);
+  // Une phrase qui commence par un verbe à l'infinitif (« réviser… », « économiser… », « ne pas… ») décrit un engagement à créer.
+  const startsWithAction = /^(ne (pas|plus) )?[a-z]{2,}(er|ir|re)\b/.test(normalized);
 
   if (/groupe|membres?|equipe|collectif|supervis/.test(normalized)) return 'collaborate';
   if (/regroupe|regrouper|combine|combinaison|fusionne/.test(normalized)) return 'organize';
@@ -178,6 +251,8 @@ function detectIntent(normalized: string, hasValue: boolean, hasDate: boolean): 
   if (/rapport|ressenti|fatigue|commentaire|difficulte|en \d+ minutes/.test(normalized)) return 'report';
   if (hasValue && (hasDate || hasPastMarker)) return 'execute';
   if (hasValue) return 'execute';
+  // « J'ai prié », « déjà fait » : une déclaration, même sans quantité.
+  if (hasPastMarker) return 'execute';
   return 'create';
 }
 
@@ -211,12 +286,12 @@ function inferLingType(normalized: string, value?: number, unit?: string, durati
   if (/medicaments?|medicament/.test(normalized) && /matin|midi|soir/.test(normalized)) return 'medication_plan';
   if (/groupe|membres?|equipe|collectif/.test(normalized)) return 'group';
   if (/\bprogramme\b|\bjeune\b|\bcure\b/.test(normalized)) return 'program';
-  if (/arret|arreter|sans|sevrage|rechute/.test(normalized)) return 'rechute';
+  if (/arret|arreter|\bsans\b|sevrage|rechute|^ne (pas|plus)\b/.test(normalized)) return 'rechute';
   if (/depense|budget|facture|prix|cout|argent|achat/.test(normalized)) return 'list_calculated';
-  if (/cocher|checklist|controle|verifier|appeler\s+\d+\s+personnes/.test(normalized)) return 'pointage';
+  if (/cocher|check[- ]?list|controle|verifier|appeler\s+\d+\s+personnes/.test(normalized)) return 'pointage';
   if (/pompes?|repetitions?|tractions?|squats?/.test(normalized)) return 'counter';
   if (/par\s+\d+\s*(min|minutes?)|tranches?|paliers?|fractionn/.test(normalized)) return 'chronocompta';
-  if (durationMinutes || /minutes?|heures?/.test(normalized)) return 'chronometer';
+  if (durationMinutes || unit === 'minutes' || unit === 'heures') return 'chronometer';
   if (value !== undefined) return 'valeur_simple';
   return 'valeur_simple';
 }
@@ -238,7 +313,9 @@ function buildDraftTitle(raw: string, value?: number, unit?: string) {
   const cleaned = raw
     .replace(/^je\s+(veux|voudrais|aimerais)\s+/i, '')
     .replace(/^cr[ée]er\s+(une\s+)?ling\s+(pour\s+)?/i, '')
-    .replace(/\b(chaque|tous les|toutes les|pendant|par jour|par semaine|par mois|a partir de|à partir de)\b[\s\S]*$/i, '')
+    .replace(/\b(chaque|tous les|toutes les|pendant|par jour|par semaine|par mois|a partir de|à partir de|jusqu['’]au|un jour sur|du (?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) au|le (?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)|ce mois|cette semaine|\d+ fois par|par (?:paliers?|tranches?) de)\b[\s\S]*$/i, '')
+    .replace(/\s+(?:à|a|vers|dès)\s+\d{1,2}\s*h\s*(?:\d{2})?\b/i, '')
+    .replace(/\s+(demain|aujourd['’]hui)\b/i, '')
     .replace(/\s+/g, ' ')
     .trim();
   const cleanedKey = cleaned.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -248,10 +325,6 @@ function buildDraftTitle(raw: string, value?: number, unit?: string) {
   }
   if (/medicaments?|medicament/.test(cleanedKey)) return 'Médicaments';
   if (!cleaned) return 'Nouvelle Ling';
-  if (value !== undefined && unit === 'km') return `Marcher ${value} km`;
-  if (value !== undefined && unit === 'pages') return `Lire ${value} pages`;
-  if (value !== undefined && unit === 'minutes') return `Marcher ${value} minutes`;
-  if (value !== undefined && unit === 'heures') return `Prier ${value} heures`;
   const base = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
   return base.length > 80 ? `${base.slice(0, 77)}…` : base;
 }
@@ -264,7 +337,9 @@ export function parseSmartInput(raw: string, tasks: Task[], usage?: Record<strin
   let unitLabel = extracted.unitLabel;
   const durationMinutes = extractDuration(normalized);
   const date = extractDate(normalized);
-  const frequency = extractFrequency(normalized);
+  const time = extractTime(normalized);
+  const weekdays = extractWeekdays(normalized);
+  const frequency = extractFrequency(normalized) ?? (weekdays?.length ? 'Jours choisis' : /un jour sur/.test(normalized) ? undefined : undefined);
   const type = inferLingType(normalized, value, unit, durationMinutes);
   let durationDays = extractDurationDays(normalized);
   if (type === 'program' && !durationDays) {
@@ -392,6 +467,8 @@ export function parseSmartInput(raw: string, tasks: Task[], usage?: Record<strin
     durationMinutes,
     frequency,
     durationDays,
+    time,
+    weekdays,
     type,
     stepMinutes,
     targetMinutes,
