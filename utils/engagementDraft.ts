@@ -266,6 +266,8 @@ export function formFromDraft(d: EngagementDraft): TaskFormValues {
     form.chronocomptaMinutes = String(d.stepMinutes || 12);
     form.chronocomptaStartHours = String(d.startHours || 0);
     form.chronocomptaTargetMode = d.chronoAuto ? 'auto' : 'manual';
+    // Mode manuel : le nombre de paliers part de l'objectif en heures (sinon il restait à 1 par défaut).
+    form.pointageTarget = String(computeChronocomptaTargetCount(v || 1, d.startHours || 0, d.stepMinutes || 12) || 1);
   } else if (d.type === 'list_calculated') {
     form.targetValue = String(v || 1);
     form.listeReference = /budget/i.test(d.title) || v > 0 ? 'budget' : 'aucune';

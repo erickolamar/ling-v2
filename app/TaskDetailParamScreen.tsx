@@ -94,6 +94,7 @@ import {
     todayKey,
 } from "@/utils/date";
 import { CHRONOCOMPTA_SCOPES, chronocomptaScopeRange, type ChronocomptaScope } from "@/utils/chronocomptaScope";
+import { settingsRoute } from "@/utils/lingActions";
 import { logAppError } from "@/utils/logger";
 import { activePalette } from "@/utils/activePalette";
 import { getTrackingIconName } from "@/utils/trackingIcons";
@@ -13082,6 +13083,7 @@ function ChronocomptaDashboardOverview({
   const chartPeriodLabel = `Du ${formatChronocomptaChartLabel(
     task.startDate || todayDateKey,
   )} au ${formatChronocomptaChartLabel(task.endDate || todayDateKey)}`;
+  const router = useRouter();
   const [scope, setScope] = useState<ChronocomptaScope>("today");
   const scopeInfo = CHRONOCOMPTA_SCOPES.find((item) => item.id === scope) ?? CHRONOCOMPTA_SCOPES[0];
   const scopeRange = chronocomptaScopeRange(scope, todayDateKey, task.startDate, task.endDate);
@@ -13276,9 +13278,21 @@ function ChronocomptaDashboardOverview({
             <Text style={styles.chronocomptaHeroPercent}>
               {noTarget ? "—" : `${Math.round(scopePercent)}%`}
             </Text>
-            <Text style={styles.chronocomptaHeroObjective}>
-              {noTarget ? "Objectif à définir" : `${scopeInfo.objective} : ${formatChronocomptaDailyTarget(scopeTarget)}`}
-            </Text>
+            {noTarget ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Définir l'objectif"
+                onPress={() => router.push(settingsRoute(task) as never)}
+              >
+                <Text style={[styles.chronocomptaHeroObjective, { color: activePalette.primary, textDecorationLine: "underline" }]}>
+                  Définir l&apos;objectif ›
+                </Text>
+              </Pressable>
+            ) : (
+              <Text style={styles.chronocomptaHeroObjective}>
+                {`${scopeInfo.objective} : ${formatChronocomptaDailyTarget(scopeTarget)}`}
+              </Text>
+            )}
             <Text style={styles.chronocomptaHeroTotal}>
               {`Total : ${periodHits} / ${formatChronocomptaDashboardNumber(
                 totalTargetHits,
