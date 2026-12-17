@@ -22,6 +22,7 @@ import { activePalette as p } from '@/utils/activePalette';
 import { formatHumanDate, todayKey } from '@/utils/date';
 import { getExecutionEffectiveValue, getTrackingTypeLabel, type Execution, type Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 export default function ProgramScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -292,7 +293,7 @@ const styles = StyleSheet.create({
   sectionLabel: { color: p.primary, fontSize: 7.5, fontWeight: '900', letterSpacing: 0.8 },
   addEdition: { backgroundColor: p.surfaceSecondary, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 5 },
   addEditionText: { color: p.primary, fontSize: 8, fontWeight: '800' },
-  editionCard: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, gap: 5, padding: 10 },
+  editionCard: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, gap: 5, padding: 10, ...cardLook(1) },
   editionTop: { alignItems: 'center', flexDirection: 'row', gap: 7 },
   runBadge: { alignItems: 'center', backgroundColor: p.primaryContainer, borderRadius: 7, height: 28, justifyContent: 'center', width: 32 },
   runText: { color: p.primary, fontSize: 9, fontWeight: '900' },

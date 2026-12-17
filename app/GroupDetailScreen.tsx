@@ -39,6 +39,7 @@ import { MemberSheet } from '@/components/MemberSheet';
 import { getCurrentUser } from '@/services/authService';
 import { activePalette } from '@/utils/activePalette';
 import { formatHumanDate } from '@/utils/date';
+import { cardLook } from '@/components/kit/elevation';
 import {
   countPlannedOccurrences,
   getExecutionEffectiveValue,
@@ -769,7 +770,7 @@ const styles = StyleSheet.create({
   heroMeta: { color: activePalette.textSecondary, fontSize: 12, marginTop: 4 },
   heroDates: { color: activePalette.textMuted, fontSize: 10.5, marginTop: 8 },
   kpiRow: { flexDirection: 'row', gap: 7 },
-  kpi: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, flex: 1, gap: 2, padding: 10 },
+  kpi: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, flex: 1, gap: 2, padding: 10, ...cardLook(1) },
   kpiLabel: { color: activePalette.textMuted, fontSize: 9 },
   kpiValue: { color: activePalette.text, fontSize: 21, fontWeight: '900' },
   groupExecuteButton: { alignItems: "center", backgroundColor: activePalette.primary, borderRadius: 12, flexDirection: "row", gap: 7, height: 48, justifyContent: "center" },
@@ -795,7 +796,7 @@ const styles = StyleSheet.create({
   linkedTabActive: { backgroundColor: activePalette.primaryContainer, borderColor: activePalette.primary },
   linkedTabText: { color: activePalette.textSecondary, fontSize: 10 },
   linkedTabTextActive: { color: activePalette.primary, fontWeight: "800" },
-  disciplineCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, gap: 4, padding: 12 },
+  disciplineCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, gap: 4, padding: 12, ...cardLook(1) },
   disciplineRow: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", minHeight: 28 },
   disciplineLabel: { color: activePalette.textSecondary, fontSize: 10.5 },
   disciplineValue: { color: activePalette.text, fontSize: 11, fontWeight: "800" },

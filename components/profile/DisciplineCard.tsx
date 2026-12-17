@@ -11,6 +11,7 @@ import { calculateDayScore, defaultDayScoreSettings } from '@/utils/dayScore';
 import { DISCIPLINE_LEVELS, disciplineSummary } from '@/utils/discipline';
 import type { Execution, Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 const GOOD = '#2E8B57';
 const BAD = '#C23B4E';
 const DAYS = 30;
@@ -98,7 +99,7 @@ export function DisciplineCard({ width, simple = false }: { width: number; simpl
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: 1, borderRadius: 16, padding: 14, gap: 6 },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: 1, borderRadius: 16, padding: 14, gap: 6, ...cardLook(1) },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { color: p.text, fontSize: 16, fontWeight: '800' },
   badge: { backgroundColor: p.primaryContainer, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 4 },

@@ -134,6 +134,7 @@ import {
 } from "@/utils/types";
 import { PeriodTabs } from '@/components/kit/PeriodTabs';
 
+import { cardLook } from '@/components/kit/elevation';
 const screenColors = {
   background: activePalette.background,
   surface: activePalette.surface,
@@ -22052,7 +22053,7 @@ const styles = StyleSheet.create({
   countingEmpty: { color: activePalette.textMuted, fontSize: 8.5 },
   countingAddBig: { alignItems: 'center', backgroundColor: activePalette.primary, borderRadius: 10, flexDirection: 'row', gap: 5, height: 42, justifyContent: 'center', marginTop: 3 },
   countingAddBigText: { color: activePalette.background, fontSize: 10, fontWeight: '900' },
-  countingDashboardCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 16, borderWidth: 1, gap: 5, marginBottom: 10, padding: 12 },
+  countingDashboardCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 16, borderWidth: 1, gap: 5, marginBottom: 10, padding: 12, ...cardLook(1) },
   countingDashboardTop: { alignItems: 'center', flexDirection: 'row', gap: 8 },
   countingDashboardEyebrow: { color: activePalette.primary, fontSize: 8.5, fontWeight: '900', letterSpacing: 1 },
   countingDashboardTitle: { color: activePalette.text, fontSize: 16, fontWeight: '900' },
@@ -22073,7 +22074,7 @@ const styles = StyleSheet.create({
   countingDashboardRowName: { color: activePalette.text, flex: 1, fontSize: 9.5, fontWeight: '700' },
   countingDashboardRowMeta: { color: activePalette.textMuted, fontSize: 8, maxWidth: '45%' },
   countingDashboardMore: { color: activePalette.textMuted, fontSize: 8, marginLeft: 18 },
-  counterDashboardCard: { backgroundColor: activePalette.surface, borderColor: activePalette.primary, borderRadius: 16, borderWidth: 1, gap: 5, marginBottom: 10, padding: 12 },
+  counterDashboardCard: { backgroundColor: activePalette.surface, borderColor: activePalette.primary, borderRadius: 16, borderWidth: 1, gap: 5, marginBottom: 10, padding: 12, ...cardLook(1) },
   counterDashboardTop: { alignItems: 'center', flexDirection: 'row', gap: 8 },
   counterDashboardEyebrow: { color: activePalette.primary, fontSize: 8.5, fontWeight: '900', letterSpacing: 1 },
   counterDashboardTitle: { color: activePalette.text, fontSize: 16, fontWeight: '900' },

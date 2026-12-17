@@ -8,6 +8,7 @@ import { activePalette as p } from '@/utils/activePalette';
 import { JUSTIFICATION_REASONS, TOLERANCES, hourLabel, proposedHour } from '@/utils/hourTracking';
 import type { HourTracking, Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 const DAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const TARGETS = [0, 3, 4, 5, 6, 7];
 

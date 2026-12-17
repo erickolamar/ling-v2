@@ -18,6 +18,7 @@ import { dateToKey, formatDuration, formatHumanDate } from '@/utils/date';
 import { clockOnDay, correctInterval, formatClockMs } from '@/utils/intervalTimes';
 import type { Execution, Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 const AGO_MINUTES = [5, 10, 15, 30];
 
 export default function IntervalExecutionScreen() {
@@ -278,7 +279,7 @@ const styles = StyleSheet.create({
   value: { color: p.text, fontSize: 46, fontWeight: '800', fontVariant: ['tabular-nums'] },
   label: { color: p.textSecondary, fontSize: 14 },
   kpis: { flexDirection: 'row', gap: 8 },
-  kpi: { flex: 1, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
+  kpi: { flex: 1, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, ...cardLook(1) },
   kpiLabel: { color: p.textSecondary, fontSize: 11 },
   kpiValue: { color: p.text, fontSize: 16, fontWeight: '800' },
   linkWrap: { alignSelf: 'center', padding: 6 },

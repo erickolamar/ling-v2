@@ -6,6 +6,7 @@ import { activePalette as p } from '@/utils/activePalette';
 import { getTrackingTypeLabel } from '@/utils/types';
 import type { SmartParse } from '@/utils/smartInput';
 
+import { cardLook } from '@/components/kit/elevation';
 type Props = {
   visible: boolean;
   parse: SmartParse | null;
@@ -121,12 +122,12 @@ const styles = StyleSheet.create({
   title: { color: p.text, fontSize: 20, fontWeight: '900', marginTop: 1 },
   close: { alignItems: 'center', height: 34, justifyContent: 'center', width: 34 },
   content: { gap: 10, paddingTop: 12 },
-  summary: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 13, borderWidth: 1, gap: 7, padding: 12 },
+  summary: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 13, borderWidth: 1, gap: 7, padding: 12, ...cardLook(1) },
   summaryTitle: { color: p.text, fontSize: 16, fontWeight: '900' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   chip: { alignItems: 'center', backgroundColor: p.primaryContainer, borderRadius: 99, flexDirection: 'row', gap: 4, paddingHorizontal: 8, paddingVertical: 5 },
   chipText: { color: p.primary, fontSize: 8.5, fontWeight: '800' },
-  questionCard: { backgroundColor: p.surface, borderColor: p.primary, borderRadius: 13, borderWidth: 1, gap: 8, padding: 12 },
+  questionCard: { backgroundColor: p.surface, borderColor: p.primary, borderRadius: 13, borderWidth: 1, gap: 8, padding: 12, ...cardLook(1) },
   questionEyebrow: { color: p.primary, fontSize: 7.5, fontWeight: '900', letterSpacing: 0.8 },
   question: { color: p.text, fontSize: 14, fontWeight: '900', lineHeight: 19 },
   whyRow: { flexDirection: 'row', gap: 5 },

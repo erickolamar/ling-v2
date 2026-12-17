@@ -16,6 +16,7 @@ import { addDays, todayKey } from '@/utils/date';
 import { dashboardRoute } from '@/utils/lingActions';
 import { getElapsedRhythmTarget, getExecutionEffectiveValue, type Combination, type CombinationRelation, type Execution, type Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 type CPage = 'dashboard' | 'calendar' | 'relations' | 'lings' | 'params';
 const CPAGES: { id: CPage; label: string; short: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
   { id: 'dashboard', label: 'Tableau de bord', short: 'Tableau', icon: 'grid-outline' },
@@ -464,7 +465,7 @@ const s = StyleSheet.create({
   pill: { alignItems: 'center', backgroundColor: p.primaryContainer, borderRadius: 99, justifyContent: 'center', minHeight: 40, paddingHorizontal: 14 },
   pillText: { color: p.primary, fontSize: 13.5, fontWeight: '800' },
   content: { gap: 10, paddingBottom: 120, paddingHorizontal: 14, paddingTop: 4 },
-  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 22, borderWidth: 1, gap: 8, padding: 14 },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 22, borderWidth: 1, gap: 8, padding: 14, ...cardLook(1) },
   k: { color: p.textMuted, fontSize: 12.5, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   rel: { borderColor: p.border, borderRadius: 16, borderWidth: 1.5, flexBasis: '48%', flexGrow: 1, gap: 2, minHeight: 76, padding: 10 },

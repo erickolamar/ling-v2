@@ -11,6 +11,7 @@ import { logoutCurrentUser } from '@/services/authService';
 import { activePalette } from '@/utils/activePalette';
 import { colors } from '@/utils/theme';
 
+import { cardLook } from '@/components/kit/elevation';
 function Row({ icon, label, hint, onPress, last }: { icon: ComponentProps<typeof Ionicons>['name']; label: string; hint: string; onPress: () => void; last?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.row, last && styles.rowLast]}>
@@ -105,7 +106,7 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontSize: 20, fontWeight: '800', marginTop: 12 },
   email: { color: colors.subtleText, fontSize: 14, marginTop: 4 },
   section: { color: colors.subtleText, fontSize: 13, fontWeight: '700', letterSpacing: 0.4, marginBottom: 8, marginTop: 24, textTransform: 'uppercase' },
-  card: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
+  card: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 16, borderWidth: 1, overflow: 'hidden', ...cardLook(1) },
   row: { alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: 'row', gap: 12, minHeight: 64, paddingHorizontal: 14 },
   rowLast: { borderBottomWidth: 0 },
   rowIcon: { alignItems: 'center', backgroundColor: colors.muted, borderRadius: 10, height: 36, justifyContent: 'center', width: 36 },

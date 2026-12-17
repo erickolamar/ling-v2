@@ -12,6 +12,7 @@ import { dashboardRoute } from '@/utils/lingActions';
 import type { Combination, Execution, Task } from '@/utils/types';
 import { PeriodTabs } from '@/components/kit/PeriodTabs';
 
+import { cardLook } from '@/components/kit/elevation';
 const PERIODS = [['day', 'Jour'], ['month', 'Mois'], ['year', 'Année']] as const;
 
 /** Historique d'une combinaison : une colonne par Ling, valeurs indépendantes, tiret si absent, totaux par colonne. */
@@ -104,7 +105,7 @@ const s = StyleSheet.create({
   tabOn: { borderBottomColor: p.primary, borderBottomWidth: 3 },
   tabText: { color: p.textMuted, fontSize: 13, fontWeight: '700' },
   content: { gap: 10, padding: 12 },
-  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, gap: 6, padding: 12 },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, gap: 6, padding: 12, ...cardLook(1) },
   group: { color: p.primary, fontSize: 14, fontWeight: '800' },
   line: { alignItems: 'center', borderBottomColor: p.border, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', paddingVertical: 7 },
   total: { borderBottomWidth: 0 },

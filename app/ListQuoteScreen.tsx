@@ -21,6 +21,7 @@ import { formatCashierAmount } from '@/utils/cashier';
 import { todayKey } from '@/utils/date';
 import type { Execution, Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 const IDENTITY_KEY = '@ling/quote-identity-v1';
 
 type Identity = {
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
   headerEyebrow: { color: p.primary, fontSize: 8, fontWeight: '900', letterSpacing: 1 },
   headerTitle: { color: p.text, fontSize: 18, fontWeight: '900', marginTop: 1 },
   content: { gap: 8, padding: 16, paddingTop: 4, paddingBottom: 32 },
-  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, gap: 4, padding: 11 },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, gap: 4, padding: 11, ...cardLook(1) },
   cardTitle: { color: p.text, fontSize: 12, fontWeight: '900', marginBottom: 2 },
   field: { gap: 2 },
   label: { color: p.textMuted, fontSize: 8.5, fontWeight: '700' },

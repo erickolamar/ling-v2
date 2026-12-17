@@ -10,6 +10,7 @@ import { updateExecution } from '@/services/tasksService';
 import { formatHumanDate } from '@/utils/date';
 import { formatCashierAmount } from '@/utils/cashier';
 import { buildExecutionReport } from '@/utils/executionReport';
+import { cardLook } from '@/components/kit/elevation';
 import {
   getElapsedRhythmTarget,
   getExecutionEffectiveValue,
@@ -547,6 +548,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     padding: 12,
+    ...cardLook(1),
   },
   cardHeader: { alignItems: 'center', flexDirection: 'row', gap: 8, marginBottom: 8 },
   cardIndex: { color: activePalette.primary, fontSize: 11, fontWeight: '800' },

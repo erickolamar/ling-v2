@@ -69,7 +69,7 @@ export function SimpleHome({ done, total, next, todo, week, weekDone, weekTotal,
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: p.surface, borderRadius: 18, borderWidth: 1, borderColor: p.border, padding: 14, gap: 10 },
+  card: { backgroundColor: p.surface, borderRadius: 18, borderWidth: 1, borderColor: p.border, padding: 14, gap: 10, ...cardLook(1) },
   eyebrow: { color: p.textMuted, fontSize: 11.5, fontWeight: '800', letterSpacing: 0.6 },
   ringWrap: { width: 150, height: 150, alignItems: 'center', justifyContent: 'center' },
   ringCenter: { position: 'absolute', alignItems: 'center' },

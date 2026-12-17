@@ -5,6 +5,7 @@ import { activePalette as p } from '@/utils/activePalette';
 import { recognizeChecklistPhoto } from '@/utils/checklistOcr';
 import { parseChecklistImport, readPointageItems, writePointageItems } from '@/utils/pointageChecklist';
 
+import { cardLook } from '@/components/kit/elevation';
 type Props = {
   value: string;
   onChange: (value: string) => void | Promise<void>;
@@ -155,7 +156,7 @@ export function PointageItemsEditor({ value, onChange, onCountChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, gap: 9, padding: 10 },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, gap: 9, padding: 10, ...cardLook(1) },
   title: { color: p.primary, fontSize: 15, fontWeight: '800' },
   hint: { color: p.textSecondary, fontSize: 14, lineHeight: 19 },
   text: { color: p.text, fontSize: 15, lineHeight: 20 },

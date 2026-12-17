@@ -30,6 +30,7 @@ import {
 } from '@/utils/types';
 import { PeriodTabs } from '@/components/kit/PeriodTabs';
 
+import { cardLook } from '@/components/kit/elevation';
 function unitForTask(task: Task) {
   if (task.trackingType === 'chronometer' || task.trackingType === 'chronocompta') return 'minutes';
   if (task.trackingType === 'pointage') return 'points';
@@ -269,7 +270,7 @@ export default function CombinationReportsScreen() {
 const styles = StyleSheet.create({
   filters: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginVertical: 5 },
   dateInput: { flex: 1, minWidth: 110, height: 44, fontSize: 16, paddingHorizontal: 8, color: activePalette.text, backgroundColor: activePalette.surfaceSecondary },
-  matrixCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 12, borderWidth: 1, marginBottom: 10, padding: 9 },
+  matrixCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 12, borderWidth: 1, marginBottom: 10, padding: 9, ...cardLook(1) },
   matrixHeaderRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   matrixTitle: { color: activePalette.primary, fontSize: 7.5, fontWeight: '900', letterSpacing: 0.7 },
   matrixUnit: { color: activePalette.textMuted, fontSize: 7.5 },

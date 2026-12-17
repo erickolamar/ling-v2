@@ -81,6 +81,7 @@ import {
 import { logAppError } from "@/utils/logger";
 import { activePalette } from "@/utils/activePalette";
 import { shadow } from "@/utils/theme";
+import { cardLook } from '@/components/kit/elevation';
 import {
   getExecutionEffectiveValue,
   getTaskWindowFraction,

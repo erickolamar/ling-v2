@@ -26,6 +26,7 @@ import { dateToKey, formatClockTime, formatDuration, formatHumanDate, todayKey }
 import { logAppError } from '@/utils/logger';
 import { getExecutionEffectiveValue, type Execution, type Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 /**
  * Ling Chronomètre : fenêtre d'exécution + fenêtre « Rapport d'exécution » de la maquette.
  * Elles remplacent l'ancien cadran. Les anciens boutons utiles (observation, historique,
@@ -493,14 +494,14 @@ const styles = StyleSheet.create({
   ringWrap: { alignItems: 'center', alignSelf: 'center', gap: 4, height: 268, justifyContent: 'center', width: 268 },
   big: { color: p.text, fontSize: 38, fontWeight: '800', fontVariant: ['tabular-nums'] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  kpi: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, flexBasis: '47%', flexGrow: 1, gap: 2, padding: 12 },
+  kpi: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, flexBasis: '47%', flexGrow: 1, gap: 2, padding: 12, ...cardLook(1) },
   kpiValue: { color: p.text, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
   tri: { flexDirection: 'row', gap: 8 },
   btn: { alignItems: 'center', borderColor: p.border, borderRadius: 14, borderWidth: 1, flex: 1, flexDirection: 'row', gap: 6, justifyContent: 'center', minHeight: 48, paddingHorizontal: 6 },
   btnPrimary: { backgroundColor: p.gold, borderColor: p.gold },
   btnDanger: { borderColor: '#FF7A7A' },
   btnText: { color: p.text, fontSize: 14, fontWeight: '800' },
-  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 18, borderWidth: 1, gap: 8, padding: 14 },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 18, borderWidth: 1, gap: 8, padding: 14, ...cardLook(1) },
   input: { backgroundColor: p.surfaceSecondary, borderRadius: 12, color: p.text, fontSize: 15, minHeight: 52, padding: 10, textAlignVertical: 'top' },
   row: { alignItems: 'center', flexDirection: 'row', gap: 8, minHeight: 44 },
   more: { alignItems: 'center', borderTopColor: p.border, borderTopWidth: 1, flexDirection: 'row', gap: 10, minHeight: 48 },

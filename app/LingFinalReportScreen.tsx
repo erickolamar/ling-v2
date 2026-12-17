@@ -13,6 +13,7 @@ import { formatHumanDate, todayKey } from '@/utils/date';
 import { useLingOutcomeModel } from '@/components/useLingOutcome';
 import { lingOutcome } from '@/utils/lingOutcome';
 import { taskValueInfo } from '@/utils/valueInfo';
+import { cardLook } from '@/components/kit/elevation';
 import {
   getElapsedRhythmTarget,
   getExecutionEffectiveValue,
@@ -210,7 +211,7 @@ const styles = StyleSheet.create({
   outcomeText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   headerTitle: { color: p.text, fontSize: 19, fontWeight: '900', marginTop: 1 },
   content: { gap: 10, padding: 16, paddingBottom: 30 },
-  hero: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, padding: 13 },
+  hero: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, padding: 13, ...cardLook(1) },
   heroType: { color: p.primary, fontSize: 8, fontWeight: '900', textTransform: 'uppercase' },
   heroValue: { color: p.text, fontSize: 28, fontWeight: '900', marginTop: 3 },
   heroHint: { color: p.textMuted, fontSize: 8.5, marginTop: 3 },
@@ -221,7 +222,7 @@ const styles = StyleSheet.create({
   metric: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 10, borderWidth: 1, padding: 9 },
   metricValue: { color: p.text, fontSize: 14, fontWeight: '900' },
   metricLabel: { color: p.textMuted, fontSize: 7.5, marginTop: 2, textTransform: 'uppercase' },
-  chartCard: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, padding: 8 },
+  chartCard: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, padding: 8, ...cardLook(1) },
   sectionLabel: { color: p.primary, fontSize: 7.5, fontWeight: '900', letterSpacing: 0.8, marginBottom: 4 },
   chartHint: { color: p.textMuted, fontSize: 7.5, lineHeight: 11, paddingHorizontal: 4 },
   card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 10, borderWidth: 1, padding: 10 },

@@ -6,6 +6,7 @@ import { LingGlyph } from '@/components/kit/LingGlyph';
 import { Press } from '@/components/kit/Press';
 import { activePalette as p } from '@/utils/activePalette';
 
+import { cardLook } from '@/components/kit/elevation';
 /** Éléments communs des demi-écrans « Mon engagement ». */
 
 export function SheetHeader({ title, onBack, onClose, step }: { title: ReactNode; onBack?: () => void; onClose: () => void; step?: 1 | 2 | 3 }) {

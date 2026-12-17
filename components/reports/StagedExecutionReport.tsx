@@ -21,6 +21,7 @@ import { updateExecutionJustification } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { formatHumanDate } from '@/utils/date';
 import { taskValueInfo, type ValueInfo } from '@/utils/valueInfo';
+import { cardLook } from '@/components/kit/elevation';
 import {
   getElapsedRhythmTarget,
   getExecutionEffectiveValue,
@@ -575,7 +576,7 @@ function MetricCard({ label, value, hint, tone = 'normal', info }: MetricCardMod
 }
 
 const styles = StyleSheet.create({
-  pointageReport: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, gap: 3, marginTop: 8, padding: 10 },
+  pointageReport: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, gap: 3, marginTop: 8, padding: 10, ...cardLook(1) },
   pointageReportRow: { flex: 1, minWidth: 0, borderColor: p.border, borderWidth: 1, borderRadius: 10, gap: 5, padding: 9 },
   pointageReportLabel: { color: p.text, fontSize: 14, fontWeight: '700' },
   pointageReportComment: { color: p.textMuted, fontSize: 13, fontStyle: 'italic', marginTop: 2 },
@@ -592,7 +593,7 @@ const styles = StyleSheet.create({
   dot: { backgroundColor: p.border, borderRadius: 99, flex: 1, height: 3 },
   dotActive: { backgroundColor: p.primary },
   content: { gap: 10, padding: 16, paddingTop: 4, paddingBottom: 110 },
-  hero: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, padding: 14 },
+  hero: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, padding: 14, ...cardLook(1) },
   heroType: { color: p.primary, fontSize: 8, fontWeight: '900', letterSpacing: 0.8, textTransform: 'uppercase' },
   heroValue: { color: p.text, fontSize: 30, fontWeight: '900', marginTop: 3 },
   heroHint: { color: p.textMuted, fontSize: 9, marginTop: 1 },
@@ -611,7 +612,7 @@ const styles = StyleSheet.create({
   warningText: { color: p.textSecondary, fontSize: 8.5, lineHeight: 13, marginTop: 2 },
   justifyButton: { alignSelf: 'flex-start', backgroundColor: p.danger, borderRadius: 7, marginTop: 7, paddingHorizontal: 9, paddingVertical: 6 },
   justifyButtonText: { color: p.background, fontSize: 8.5, fontWeight: '900' },
-  chartCard: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, padding: 8 },
+  chartCard: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, padding: 8, ...cardLook(1) },
   rangeRow: { flexDirection: 'row', gap: 4, padding: 3 },
   rangeChip: { backgroundColor: p.surfaceSecondary, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 4 },
   rangeChipActive: { backgroundColor: p.primary },
@@ -626,7 +627,7 @@ const styles = StyleSheet.create({
   detailHint: { color: p.textMuted, fontSize: 8, marginTop: 2 },
   insightCard: { alignItems: 'flex-start', backgroundColor: p.primaryContainer, borderColor: p.primary, borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 7, padding: 11 },
   insightText: { color: p.text, flex: 1, fontSize: 10, fontWeight: '700', lineHeight: 15 },
-  historyPreview: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, gap: 6, padding: 10 },
+  historyPreview: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, gap: 6, padding: 10, ...cardLook(1) },
   historyPreviewHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   historyRow: { alignItems: 'center', borderTopColor: p.borderLight, borderTopWidth: 1, flexDirection: 'row', justifyContent: 'space-between', paddingTop: 6 },
   historyDate: { color: p.textSecondary, fontSize: 8.5 },

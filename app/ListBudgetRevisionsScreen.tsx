@@ -20,6 +20,7 @@ import { activePalette as p } from '@/utils/activePalette';
 import { todayKey } from '@/utils/date';
 import type { ListeRevision, Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 const formatMoney = (value: number, currency = 'FCFA') =>
   `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(value)} ${currency}`;
 
@@ -195,7 +196,7 @@ const styles = StyleSheet.create({
   heroSmallLabel: { color: p.textMuted, fontSize: 8.5 },
   heroSmallValue: { color: p.text, fontSize: 11, fontWeight: '800' },
   heroHint: { color: p.textMuted, fontSize: 8.5, lineHeight: 13, marginTop: 5 },
-  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 13, borderWidth: 1, gap: 5, padding: 12 },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 13, borderWidth: 1, gap: 5, padding: 12, ...cardLook(1) },
   cardTitle: { color: p.text, fontSize: 13, fontWeight: '900', marginBottom: 2 },
   label: { color: p.textMuted, fontSize: 8.5, fontWeight: '700', marginTop: 3 },
   input: { backgroundColor: 'rgba(0,0,0,0.14)', borderColor: p.border, borderRadius: 8, borderWidth: 1, color: p.text, fontSize: 11, height: 40, paddingHorizontal: 9 },

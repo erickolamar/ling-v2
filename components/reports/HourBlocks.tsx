@@ -4,6 +4,7 @@ import { activePalette as p } from '@/utils/activePalette';
 import { delayMinutes, hourLabel, hourStats, hourStatus, hourTrackingOf } from '@/utils/hourTracking';
 import type { Execution, Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 const at = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
 
 /** Rapport : heure prévue, lancée, retard, justification (Ling de durée avec heure). */
@@ -64,7 +65,7 @@ function Row({ k, v, color }: { k: string; v: string; color?: string }) {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, gap: 6, padding: 14 },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, gap: 6, padding: 14, ...cardLook(1) },
   title: { color: p.text, fontSize: 16, fontWeight: '800' },
   row: { alignItems: 'center', borderTopColor: p.border, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: 10, justifyContent: 'space-between', paddingTop: 6 },
   muted: { color: p.textMuted, fontSize: 13 },

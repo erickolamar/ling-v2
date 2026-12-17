@@ -4,6 +4,7 @@ import { activePalette as p } from '@/utils/activePalette';
 import { numericDate } from '@/components/program-ui/programUtils';
 import type { finalReport, historyRows, interReport, sessionReport } from '@/utils/programReports';
 
+import { cardLook } from '@/components/kit/elevation';
 /** Vues des rapports du Programme : séance, inter-séance, historique, rapport final. */
 const fr = (n: number) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(n);
 
@@ -77,7 +78,7 @@ const s = StyleSheet.create({
   heroEyebrow: { color: p.primary, fontSize: 12, fontWeight: '800' },
   heroBig: { color: p.primary, fontSize: 34, fontWeight: '800' },
   heroHint: { color: p.textSecondary, fontSize: 12 },
-  table: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
+  table: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, overflow: 'hidden', ...cardLook(1) },
   tr: { alignItems: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingVertical: 9 },
   trHead: { borderBottomColor: p.border, borderBottomWidth: 1, paddingVertical: 7 },
   trLine: { borderBottomColor: p.border, borderBottomWidth: StyleSheet.hairlineWidth },

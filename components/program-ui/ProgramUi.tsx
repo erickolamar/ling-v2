@@ -18,6 +18,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { activePalette, activePalette as p } from '@/utils/activePalette';
 
+import { cardLook } from '@/components/kit/elevation';
 export const gold = p.gold;
 export const onGold = p.primaryText;
 
@@ -396,6 +397,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: p.border,
     backgroundColor: p.surface,
+    ...cardLook(1),
   },
   cardHighlight: {
     borderColor: 'rgba(241,199,119,0.55)',

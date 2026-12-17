@@ -22,6 +22,7 @@ import { activePalette as p } from '@/utils/activePalette';
 import { validateRelationUnits, validateRelations, type CombinationMemberV2, type CombinationRelationV2, type CombinationSessionV2 } from '@/utils/reformV2';
 import { getTrackingTypeLabel, type Execution, type Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 const RELATION_LABEL: Record<string, string> = {
   independence: 'Indépendance',
   contribution: 'Contribution',
@@ -374,7 +375,7 @@ const styles = StyleSheet.create({
   eyebrow: { color: p.primary, fontSize: 7.5, fontWeight: '900', letterSpacing: 1 },
   title: { color: p.text, fontSize: 19, fontWeight: '900', marginTop: 1 },
   content: { gap: 9, padding: 16, paddingBottom: 30 },
-  hero: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, padding: 12 },
+  hero: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, padding: 12, ...cardLook(1) },
   heroValue: { color: p.text, fontSize: 28, fontWeight: '900' },
   heroLabel: { color: p.textSecondary, fontSize: 9, marginTop: 1 },
   heroHint: { color: p.textMuted, fontSize: 8, marginTop: 4 },

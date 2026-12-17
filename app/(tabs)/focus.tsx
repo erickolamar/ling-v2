@@ -24,6 +24,7 @@ import { logAppError } from '@/utils/logger';
 import { programScheduledStart, type ProgramSessionV2 } from '@/utils/reformV2';
 import { createEmptyTaskForm, getTrackingTypeLabel, isTaskActiveOnDate, type Execution, type Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 type AgendaAction = DayFocusAction & { date: string };
 
 export default function FocusScreen() {
@@ -291,7 +292,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 680, alignSelf: 'center', padding: 14, paddingBottom: 28, gap: 18 },
   section: { gap: 8 },
   sectionTitle: { color: palette.text, fontSize: 17, fontWeight: '800' },
-  card: { gap: 7, padding: 12, minWidth: 0, borderRadius: 14, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface },
+  card: { gap: 7, padding: 12, minWidth: 0, borderRadius: 14, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface, ...cardLook(1) },
   featured: { borderColor: palette.gold },
   name: { color: palette.text, fontSize: 17, lineHeight: 22, fontWeight: '800' },
   meta: { color: palette.textSecondary, fontSize: 14, lineHeight: 19 },

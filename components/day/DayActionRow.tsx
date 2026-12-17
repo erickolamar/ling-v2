@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   actions: { position: 'absolute', top: 0, bottom: 0, right: 0, width: ACTION_W * 3, flexDirection: 'row' },
   act: { width: ACTION_W, alignItems: 'center', justifyContent: 'center', gap: 2 },
   actText: { color: '#fff', fontSize: 11.5, fontWeight: '700' },
-  front: { backgroundColor: p.surface, ...cardSkin(), borderColor: p.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, overflow: 'hidden' },
+  front: { backgroundColor: p.surface, ...cardSkin(), borderColor: p.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, overflow: 'hidden', ...cardLook(1) },
   frontRow: {},
   frontCard: {},
   stripe: { width: 4 },

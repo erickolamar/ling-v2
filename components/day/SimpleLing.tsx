@@ -36,7 +36,7 @@ export function SimpleLing({ task, marks, onPress }: { task: Task; marks: DayMar
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: p.surface, borderRadius: 18, borderWidth: 1, borderColor: p.border, padding: 14, gap: 10 },
+  card: { backgroundColor: p.surface, borderRadius: 18, borderWidth: 1, borderColor: p.border, padding: 14, gap: 10, ...cardLook(1) },
   name: { color: p.text, fontSize: 16, fontWeight: '800' },
   sub: { color: p.textSecondary, fontSize: 12.5 },
 });

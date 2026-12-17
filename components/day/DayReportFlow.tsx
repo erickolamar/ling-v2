@@ -19,6 +19,7 @@ import { addDays, dateKeyToDate, dateToKey, formatHumanDate, todayKey } from '@/
 import type { ProgramSessionV2 } from '@/utils/reformV2';
 import type { Execution, Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 const labels = ['Bilan', 'Écarts et vérification', 'Commentaire', 'Confirmation', 'Rapport'];
 const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 const qty = (n: number) => number.format(n);
@@ -479,7 +480,7 @@ const styles = StyleSheet.create({
   muted: { color: p.textSecondary, fontSize: 14, lineHeight: 19 },
   text: { color: p.text, fontSize: 15, lineHeight: 21 },
   gap: { color: p.gold, fontSize: 14, fontWeight: '700' },
-  card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: 1, padding: 12, borderRadius: 12, gap: 5 },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: 1, padding: 12, borderRadius: 12, gap: 5, ...cardLook(1) },
   actions: { flexDirection: 'row', gap: 7, flexWrap: 'wrap' },
   metric: { gap: 4, flexGrow: 1, minWidth: 0, padding: 8, borderWidth: 1, borderColor: p.border, borderRadius: 9 },
   input: { flexGrow: 1, minWidth: 84, color: p.text, fontSize: 16, borderWidth: 1, borderColor: p.border, borderRadius: 8, padding: 9, minHeight: 44 },

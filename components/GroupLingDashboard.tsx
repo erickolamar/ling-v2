@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { activePalette } from '@/utils/activePalette';
 import { formatHumanDate } from '@/utils/date';
+import { cardLook } from '@/components/kit/elevation';
 import {
   getExecutionEffectiveValue,
   type Execution,
@@ -341,7 +342,7 @@ const styles = StyleSheet.create({
   fill: { backgroundColor: activePalette.primary, borderRadius: 99, height: '100%' },
   resultFooter: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 3 },
   resultSmall: { color: activePalette.textMuted, fontSize: 9 },
-  cadenceCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, gap: 7, padding: 12 },
+  cadenceCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, gap: 7, padding: 12, ...cardLook(1) },
   cadenceRow: { flexDirection: "row", gap: 12 },
   cadenceLabel: { color: activePalette.textMuted, fontSize: 9.5 },
   cadenceValue: { color: activePalette.text, fontSize: 16, fontWeight: "800", marginTop: 2 },

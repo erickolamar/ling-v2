@@ -4,7 +4,7 @@ import { readPref, writePref } from '@/utils/syncPrefs';
 /** Style des cartes : Plat · Discret (défaut) · Relief · Transparent. */
 export type UiStyleName = 'plat' | 'discret' | 'relief' | 'transparent';
 export const uiStyleOrder: UiStyleName[] = ['plat', 'discret', 'relief', 'transparent'];
-export const defaultUiStyle: UiStyleName = 'discret';
+export const defaultUiStyle: UiStyleName = 'relief';
 export const uiStyleLabels: Record<UiStyleName, { label: string; description: string }> = {
   plat: { label: 'Plat', description: 'Bordure seule, sans ombre' },
   discret: { label: 'Discret', description: 'Ombre fine (par défaut)' },

@@ -8,6 +8,7 @@ import { formatHumanDate } from '@/utils/date';
 import type { Execution, Group, GroupMember, Task } from '@/utils/types';
 import { PeriodTabs } from '@/components/kit/PeriodTabs';
 
+import { cardLook } from '@/components/kit/elevation';
 type Filter = 'day' | 'week' | 'month' | 'period';
 
 const GREEN = '#42D77D';
@@ -473,7 +474,7 @@ const styles = StyleSheet.create({
   progressTrack: { backgroundColor: activePalette.surface, borderRadius: 99, height: 7, marginTop: 7, overflow: 'hidden' },
   progressFill: { backgroundColor: ORANGE, borderRadius: 99, height: '100%' },
   kpiRow: { flexDirection: 'row', gap: 8 },
-  kpiCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 14, borderWidth: 1, flex: 1, gap: 2, padding: 11 },
+  kpiCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 14, borderWidth: 1, flex: 1, gap: 2, padding: 11, ...cardLook(1) },
   kpiHeader: { alignItems: 'center', flexDirection: 'row', gap: 6 },
   kpiLabel: { color: activePalette.textSecondary, fontSize: 11 },
   kpiValue: { color: activePalette.onAccent, fontSize: 21, fontWeight: '900', marginTop: 2 },
@@ -488,7 +489,7 @@ const styles = StyleSheet.create({
   membersTitle: { color: GREEN, fontSize: 20, fontWeight: '900' },
   membersCount: { color: activePalette.textSecondary, fontSize: 11 },
   periodHint: { color: activePalette.textSecondary, fontSize: 10, marginTop: -5 },
-  memberCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, gap: 7, padding: 9 },
+  memberCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, gap: 7, padding: 9, ...cardLook(1) },
   memberTop: { alignItems: 'center', flexDirection: 'row', gap: 5 },
   avatar: { alignItems: 'center', backgroundColor: activePalette.surface, borderRadius: 999, height: 34, justifyContent: 'center', width: 34 },
   avatarText: { color: activePalette.onAccent, fontSize: 10, fontWeight: '800' },

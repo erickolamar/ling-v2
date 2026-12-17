@@ -46,6 +46,7 @@ const colors = {
 import { LingClosureSheet } from '@/components/LingClosureSheet';
 import { logAppError } from '@/utils/logger';
 import { lingIconKeys, lingIcons, type LingIconKey } from '@/utils/lingIcons';
+import { cardLook } from '@/components/kit/elevation';
 import {
   chronocomptaTargetModes,
   computeChronocomptaTargetCount,
@@ -2117,6 +2118,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 10,
     padding: 14,
+    ...cardLook(1),
   },
   engagementHeader: {
     alignItems: "center",
@@ -2242,6 +2244,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 9,
     padding: 12,
+    ...cardLook(1),
   },
   appearancePreview: {
     borderRadius: 14,
@@ -2300,6 +2303,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 8,
     padding: 12,
+    ...cardLook(1),
   },
   advancedToggle: {
     alignItems: "center",

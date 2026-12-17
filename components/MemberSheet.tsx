@@ -9,6 +9,7 @@ import { lingAccess, type Viewer } from '@/utils/lingAccess';
 import { computeMemberContribution } from '@/utils/memberContribution';
 import { getExecutionEffectiveValue, type Execution, type Group, type GroupMember, type Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 type Tab = 'essentiel' | 'lings' | 'historique';
 const ROLE: Record<string, string> = { supervisor: 'Superviseur', member: 'Membre', observer: 'Observateur' };
 
@@ -165,7 +166,7 @@ const s = StyleSheet.create({
   track: { backgroundColor: p.border, borderRadius: 4, height: 7, marginTop: 4, overflow: 'hidden' },
   fill: { borderRadius: 4, height: '100%' },
   tiles: { flexDirection: 'row', gap: 8 },
-  tile: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, flex: 1, gap: 2, minWidth: 0, padding: 10 },
+  tile: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, flex: 1, gap: 2, minWidth: 0, padding: 10, ...cardLook(1) },
   tileV: { color: p.text, fontSize: 17, fontWeight: '800' },
   row: { alignItems: 'center', backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, flexDirection: 'row', gap: 8, minHeight: 56, padding: 11 },
   rowT: { color: p.text, fontSize: 14.5, fontWeight: '800' },

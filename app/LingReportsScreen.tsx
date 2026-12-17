@@ -19,6 +19,7 @@ import { subscribeTaskChangeLog, type TaskChange } from '@/services/taskChangeLo
 import { activePalette } from '@/utils/activePalette';
 import { formatHumanDate } from '@/utils/date';
 import { fmtMin, fmtSignedMin } from '@/utils/chronoStats';
+import { cardLook } from '@/components/kit/elevation';
 import {
   getExecutionEffectiveValue,
   getTrackingTypeLabel,
@@ -311,6 +312,7 @@ const styles = StyleSheet.create({
     minHeight: 60,
     paddingHorizontal: 10,
     paddingVertical: 7,
+    ...cardLook(1),
   },
   dateBox: { alignItems: 'center', width: 34 },
   dateDay: { color: activePalette.text, fontSize: 17, fontWeight: '800' },

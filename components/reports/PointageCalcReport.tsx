@@ -4,6 +4,7 @@ import { activePalette as p } from '@/utils/activePalette';
 import { getCashierExecutionTotal } from '@/utils/cashier';
 import type { Execution } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 const k = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const hm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '');
 
@@ -59,7 +60,7 @@ const s = StyleSheet.create({
   fill: { backgroundColor: p.success, borderRadius: 4, height: 7 },
   foot: { flexDirection: 'row', justifyContent: 'space-between' },
   small: { color: p.textSecondary, fontSize: 12, fontWeight: '600' },
-  list: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
+  list: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, overflow: 'hidden', ...cardLook(1) },
   row: { alignItems: 'center', borderTopColor: p.border, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingVertical: 10 },
   dot: { alignItems: 'center', borderColor: p.textSecondary, borderRadius: 13, borderWidth: 2, height: 26, justifyContent: 'center', width: 26 },
   dotText: { color: '#fff', fontSize: 12, fontWeight: '800' },

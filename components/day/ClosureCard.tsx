@@ -98,7 +98,7 @@ function Kpi({ value, label }: { value: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: 1, borderRadius: 18, padding: 14, gap: 10, marginBottom: 12 },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: 1, borderRadius: 18, padding: 14, gap: 10, marginBottom: 12, ...cardLook(1) },
   eyebrow: { color: p.textMuted, fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
   big: { color: p.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
   row: { flexDirection: 'row', gap: 6 },

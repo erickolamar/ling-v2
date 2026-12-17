@@ -11,6 +11,7 @@ import { useExecutionParams } from '@/utils/embeddedExecution';
 import { executionLateMinutes } from '@/utils/trackingFocus';
 import { getExecutionEffectiveValue, type CashierLineItem, type Execution, type Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 /**
  * Exécution légère pour deux types : « Exécution » (J'ai fait, avec heure prévue et retard)
  * et « Calcul List » (lignes désignation × quantité × prix, total). Utilisable seule ou dans l'exécution combinée.

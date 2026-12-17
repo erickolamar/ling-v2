@@ -19,6 +19,7 @@ import { activePalette } from '@/utils/activePalette';
 import { computeGroupDiscipline } from '@/utils/groupDiscipline';
 import type { Combination, Execution, Group, GroupMember, Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 const TEMPLATES = [
   ['essential', 'Essentiel'],
   ['individual', 'Individuel'],
@@ -225,7 +226,7 @@ const styles = StyleSheet.create({
   heroValue: { color: activePalette.text, fontSize: 34, fontWeight: '900', marginTop: 3 },
   heroLabel: { color: activePalette.textSecondary, fontSize: 11.5 },
   heroHint: { color: activePalette.textMuted, fontSize: 10, marginTop: 5 },
-  rubricCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, gap: 7, padding: 12 },
+  rubricCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, gap: 7, padding: 12, ...cardLook(1) },
   rubricIndex: { color: activePalette.primary, fontSize: 9, fontWeight: '800' },
   rubricTitle: { color: activePalette.text, fontSize: 14, fontWeight: '800' },
   text: { color: activePalette.textSecondary, fontSize: 10.5, lineHeight: 15 },

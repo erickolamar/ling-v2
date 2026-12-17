@@ -12,6 +12,7 @@ import { programActivityPerformance, programPhases, type ProgramActivityResult }
 import type { ProgramActivity, ProgramSessionV2 } from '@/utils/reformV2';
 import type { Task } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 const qty = (value: number) => number.format(value);
 const phaseTabs = programPhases.map((entry) => ({ id: entry.id, label: entry.label.replace(' la séance', '') }));
@@ -269,7 +270,7 @@ const styles = StyleSheet.create({
   empty: { color: p.textSecondary, fontSize: 14, paddingVertical: 8 },
   groupBox: { gap: 6 },
   group: { color: p.primary, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.9, paddingHorizontal: 2, paddingTop: 4 },
-  card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: 1, borderRadius: 14, overflow: 'hidden' },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: 1, borderRadius: 14, overflow: 'hidden', ...cardLook(1) },
   sep: { borderTopColor: p.border, borderTopWidth: StyleSheet.hairlineWidth },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 12, paddingVertical: 10 },
   ck: { alignItems: 'center', borderColor: p.border, borderRadius: 11, borderWidth: 1.5, height: 22, justifyContent: 'center', width: 22 },

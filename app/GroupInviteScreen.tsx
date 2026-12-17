@@ -26,6 +26,7 @@ import { formatHumanDate } from '@/utils/date';
 import { getReportingFrequencyLabel, getTrackingTypeLabel, type Task } from '@/utils/types';
 import type { Group, GroupRole } from '@/utils/types';
 
+import { cardLook } from '@/components/kit/elevation';
 const MODE_LABEL: Record<string, string> = {
   shared_ling: 'Ling partagée',
   collaborative: 'Collaboration',
@@ -221,7 +222,7 @@ const styles = StyleSheet.create({
   heroMeta: { color: activePalette.textSecondary, fontSize: 12, lineHeight: 17, marginTop: 5 },
   heroDates: { color: activePalette.textMuted, fontSize: 10.5, marginTop: 10 },
   heroHint: { color: activePalette.textSecondary, fontSize: 10, marginTop: 4 },
-  card: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 14, borderWidth: 1, gap: 7, padding: 14 },
+  card: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 14, borderWidth: 1, gap: 7, padding: 14, ...cardLook(1) },
   sectionTitle: { color: activePalette.text, fontSize: 15, fontWeight: '800' },
   text: { color: activePalette.textSecondary, fontSize: 11.5, lineHeight: 17 },
   warning: { color: activePalette.gold, fontSize: 11, marginTop: 4 },

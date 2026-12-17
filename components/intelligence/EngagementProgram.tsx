@@ -8,6 +8,7 @@ import { activePalette as p } from '@/utils/activePalette';
 import { describeRule, type ScheduleRule } from '@/utils/scheduleRules';
 import { parseRuleText } from '@/utils/frequencyRules';
 import { addDays, formatHumanDate, todayKey } from '@/utils/date';
+import { cardLook } from '@/components/kit/elevation';
 import {
   ENGAGEMENT_TYPES,
   WEEKDAYS,
