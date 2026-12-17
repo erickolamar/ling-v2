@@ -23,6 +23,6 @@ export function FormField({ label, multiline, style, containerStyle, labelStyle,
 const styles = StyleSheet.create({
   wrapper: { gap: 8 },
   label: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  input: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.md, borderWidth: 1, color: colors.text, minHeight: 48, paddingHorizontal: spacing.md, paddingVertical: 12 },
-  multiline: { minHeight: 96, textAlignVertical: 'top' },
+  input: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.md, borderWidth: 1, color: colors.text, minHeight: 54, paddingHorizontal: spacing.md, paddingVertical: 12, fontSize: 18, fontWeight: '600', },
+  multiline: { minHeight: 96, textAlignVertical: 'top', fontSize: 18, fontWeight: '600', },
 });

@@ -845,12 +845,11 @@ const styles = StyleSheet.create({
   titleInput: {
     color: activePalette.text,
     flex: 1,
-    fontSize: 15,
+    fontSize: 18,
     lineHeight: 18,
-    minHeight: 44,
+    minHeight: 54,
     paddingHorizontal: 0,
-    paddingVertical: 0,
-  },
+    paddingVertical: 0, fontWeight: '600', },
   titleDivider: {
     backgroundColor: activePalette.surface,
     height: 24,
@@ -951,12 +950,11 @@ const styles = StyleSheet.create({
   },
   descriptionInput: {
     color: activePalette.text,
-    fontSize: 15,
+    fontSize: 18,
     lineHeight: 21,
     minHeight: 72,
     padding: 0,
-    textAlignVertical: 'top',
-  },
+    textAlignVertical: 'top', fontWeight: '600', },
   toolsRow: {
     alignItems: 'stretch',
     flexDirection: 'row',
@@ -1269,8 +1267,7 @@ const styles = StyleSheet.create({
     minWidth: 26,
     paddingBottom: 2,
     paddingHorizontal: 0,
-    textAlign: 'center',
-  },
+    textAlign: 'center', fontWeight: '600', minHeight: 54, },
   repeatUnitButton: {
     alignItems: 'center',
     flexDirection: 'row',

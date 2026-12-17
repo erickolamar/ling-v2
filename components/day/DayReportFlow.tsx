@@ -483,6 +483,6 @@ const styles = StyleSheet.create({
   card: { backgroundColor: p.surface, borderColor: p.border, borderWidth: 1, padding: 12, borderRadius: 12, gap: 5, ...cardLook(1) },
   actions: { flexDirection: 'row', gap: 7, flexWrap: 'wrap' },
   metric: { gap: 4, flexGrow: 1, minWidth: 0, padding: 8, borderWidth: 1, borderColor: p.border, borderRadius: 9 },
-  input: { flexGrow: 1, minWidth: 84, color: p.text, fontSize: 16, borderWidth: 1, borderColor: p.border, borderRadius: 8, padding: 9, minHeight: 44 },
-  area: { minHeight: 80, textAlignVertical: 'top' },
+  input: { flexGrow: 1, minWidth: 84, color: p.text, fontSize: 18, borderWidth: 1, borderColor: p.border, borderRadius: 8, padding: 9, minHeight: 54, fontWeight: '600', },
+  area: { minHeight: 80, textAlignVertical: 'top', fontSize: 18, fontWeight: '600', },
 });

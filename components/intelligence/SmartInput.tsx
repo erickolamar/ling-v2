@@ -316,7 +316,7 @@ export function SmartInput({
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={open}
-            placeholder="Ex. 3 km hier, ou créer une Ling…"
+            placeholder="Ex. 3 km hier, ou une Ling…"
             placeholderTextColor={activePalette.textMuted}
             style={styles.textInput}
             autoCorrect={false}
@@ -759,7 +759,7 @@ const styles = StyleSheet.create({
   },
   inputCompact: { minHeight: 50 },
   sparkle: { alignItems: 'center', backgroundColor: activePalette.primaryContainer, borderRadius: 999, height: 30, justifyContent: 'center', width: 30 },
-  textInput: { color: activePalette.text, flex: 1, minWidth: 0, fontSize: 17, lineHeight: 22, paddingVertical: 10 },
+  textInput: { color: activePalette.text, flex: 1, minWidth: 0, fontSize: 18, lineHeight: 24, paddingVertical: 10, fontWeight: '600', minHeight: 54, },
   suggestRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   suggestMore: { paddingHorizontal: 4, paddingVertical: 5 },
   suggestMoreText: { color: activePalette.textMuted, fontSize: 12, fontWeight: '600' },
@@ -826,7 +826,7 @@ const styles = StyleSheet.create({
   managerHint: { color: activePalette.textMuted, fontSize: 12 },
   managerRow: { alignItems: 'center', borderBottomColor: activePalette.border, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: 7, minHeight: 38 },
   managerLabel: { color: activePalette.text, flex: 1, fontSize: 12 },
-  managerInput: { backgroundColor: 'rgba(0,0,0,0.14)', borderColor: activePalette.border, borderRadius: 9, borderWidth: 1, color: activePalette.text, fontSize: 12, height: 40, paddingHorizontal: 9 },
+  managerInput: { backgroundColor: 'rgba(0,0,0,0.14)', borderColor: activePalette.border, borderRadius: 9, borderWidth: 1, color: activePalette.text, fontSize: 18, height: 54, paddingHorizontal: 9, fontWeight: '600', },
   managerAdd: { alignItems: 'center', backgroundColor: activePalette.primary, borderRadius: 9, flexDirection: 'row', gap: 5, height: 40, justifyContent: 'center' },
   managerAddText: { color: activePalette.background, fontSize: 12, fontWeight: '900' },
   managerClose: { alignItems: 'center', borderColor: activePalette.border, borderRadius: 9, borderWidth: 1, height: 38, justifyContent: 'center' },

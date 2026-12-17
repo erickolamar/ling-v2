@@ -351,7 +351,7 @@ export default function CombinationStructureScreen() {
 const styles = StyleSheet.create({
   sessionValueRow: { alignItems: 'center', flexDirection: 'row', gap: 6, marginTop: 2 },
   sessionValueLabel: { color: p.textSecondary, flex: 1, fontSize: 12 },
-  sessionInput: { backgroundColor: p.surfaceSecondary, borderColor: p.border, borderRadius: 7, borderWidth: 1, color: p.text, fontSize: 12, height: 32, paddingHorizontal: 8, width: 92 },
+  sessionInput: { backgroundColor: p.surfaceSecondary, borderColor: p.border, borderRadius: 7, borderWidth: 1, color: p.text, fontSize: 18, height: 54, paddingHorizontal: 8, width: 92, fontWeight: '600', },
 
   sectionHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   addRelation: { paddingHorizontal: 4, paddingVertical: 2 },
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: p.primary, borderColor: p.primary },
   chipText: { color: p.textMuted, fontSize: 12, fontWeight: '700' },
   chipTextActive: { color: p.background },
-  input: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 8, borderWidth: 1, color: p.text, fontSize: 12, height: 40, paddingHorizontal: 9 },
+  input: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 8, borderWidth: 1, color: p.text, fontSize: 18, height: 54, paddingHorizontal: 9, fontWeight: '600', },
 
   root: { backgroundColor: p.background, flex: 1 },
   header: { alignItems: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingBottom: 8 },

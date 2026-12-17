@@ -1121,7 +1121,7 @@ const styles = StyleSheet.create({
   smartImpact: { alignItems: 'flex-start', backgroundColor: activePalette.primaryContainer, borderColor: activePalette.primary, borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 7, marginBottom: 10, padding: 10 },
   smartImpactText: { color: activePalette.textSecondary, flex: 1, fontSize: 12, lineHeight: 16 },
   content: { paddingHorizontal: 16, paddingTop: 14 },
-  extraInput: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, color: activePalette.text, minHeight: 38, paddingHorizontal: 8, paddingVertical: 6 },
+  extraInput: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, color: activePalette.text, minHeight: 54, paddingHorizontal: 8, paddingVertical: 6, fontSize: 18, fontWeight: '600', },
   addExtraButton: { alignItems: "center", backgroundColor: activePalette.primary, borderRadius: 9, flexDirection: "row", gap: 5, height: 40, justifyContent: "center", marginTop: 9 },
   addExtraText: { color: activePalette.primaryText, fontSize: 12, fontWeight: "800" },
   deleteWizardButton: { alignItems: "center", borderColor: activePalette.danger, borderRadius: 10, borderWidth: 1, flexDirection: "row", gap: 6, height: 42, justifyContent: "center", marginTop: 10 },

@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
   fill: { height: 9, backgroundColor: p.primary },
   highlights: { gap: 8, minWidth: 0 },
   period: { flexBasis: '46%', flexGrow: 1 },
-  input: { color: p.text, fontSize: 16, flexGrow: 1, flexBasis: '45%', minWidth: 0, minHeight: 46, borderWidth: 1, borderColor: p.border, borderRadius: 10, padding: 8 },
+  input: { color: p.text, fontSize: 18, flexGrow: 1, flexBasis: '45%', minWidth: 0, minHeight: 54, borderWidth: 1, borderColor: p.border, borderRadius: 10, padding: 8, fontWeight: '600', },
   note: { gap: 5, backgroundColor: p.surfaceSecondary, padding: 11, borderRadius: 12 },
   reportRoot: { flex: 1, backgroundColor: p.background },
   reportHeader: { flexDirection: 'row', paddingHorizontal: 14, paddingBottom: 8, gap: 10, alignItems: 'center' },

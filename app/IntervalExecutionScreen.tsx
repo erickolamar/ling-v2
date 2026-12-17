@@ -298,5 +298,5 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: p.border, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8 },
   chipText: { color: p.text, fontSize: 13, fontWeight: '700' },
-  input: { color: p.text, fontSize: 16, minHeight: 70, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: p.border },
+  input: { color: p.text, fontSize: 18, minHeight: 70, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: p.border, fontWeight: '600', },
 });

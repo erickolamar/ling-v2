@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   avatarText: { color: activePalette.primary, fontSize: 12, fontWeight: '800' },
   name: { color: activePalette.text, fontSize: 12, fontWeight: '700' },
   meta: { color: activePalette.textMuted, fontSize: 12, marginTop: 1 },
-  input: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 9, borderWidth: 1, color: activePalette.text, fontSize: 14, fontWeight: '800', height: 40, minWidth: 64, paddingHorizontal: 9, textAlign: 'center' },
+  input: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 9, borderWidth: 1, color: activePalette.text, fontSize: 18, fontWeight: '800', height: 54, minWidth: 64, paddingHorizontal: 9, textAlign: 'center' },
   saveButton: { alignItems: 'center', backgroundColor: activePalette.primary, borderRadius: 12, flexDirection: 'row', gap: 7, height: 50, justifyContent: 'center', marginTop: 8 },
   saveText: { color: activePalette.primaryText, fontSize: 12.5, fontWeight: '800' },
   hint: { color: activePalette.textMuted, fontSize: 12, lineHeight: 16, textAlign: 'center' },

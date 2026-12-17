@@ -991,7 +991,7 @@ export default function CountingListScreen() {
                   placeholderTextColor={p.textMuted}
                   multiline
                   textAlignVertical="top"
-                  style={{ backgroundColor: p.background, borderColor: p.border, borderRadius: 12, borderWidth: 1, color: p.text, fontSize: 16, minHeight: 60, paddingHorizontal: 12, paddingTop: 8 }}
+                  style={{ backgroundColor: p.background, borderColor: p.border, borderRadius: 12, borderWidth: 1, color: p.text, fontSize: 18, minHeight: 60, paddingHorizontal: 12, paddingTop: 8 }}
                 />
               </View>
               </View>
@@ -1956,12 +1956,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     color: p.text,
-    fontSize: 15,
+    fontSize: 18,
     minHeight: 84,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    textAlignVertical: 'top',
-  },
+    textAlignVertical: 'top', fontWeight: '600', },
   reportSendButton: { marginBottom: 4, marginTop: 10 },
 
   /* Guide */

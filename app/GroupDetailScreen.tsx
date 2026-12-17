@@ -813,7 +813,7 @@ const styles = StyleSheet.create({
   sheetHandle: { alignSelf: 'center', backgroundColor: activePalette.textMuted, borderRadius: 99, height: 4, marginBottom: 10, width: 38 },
   sheetTitle: { color: activePalette.text, fontSize: 20, fontWeight: '800' },
   fieldLabel: { color: activePalette.textSecondary, fontSize: 12, marginTop: 9, marginBottom: 4 },
-  input: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 10, borderWidth: 1, color: activePalette.text, minHeight: 40, paddingHorizontal: 10, paddingVertical: 7 },
+  input: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 10, borderWidth: 1, color: activePalette.text, minHeight: 54, paddingHorizontal: 10, paddingVertical: 7, fontSize: 18, fontWeight: '600', },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { borderColor: activePalette.border, borderRadius: 99, borderWidth: 1, paddingHorizontal: 9, paddingVertical: 5 },
   chipActive: { backgroundColor: activePalette.primaryContainer, borderColor: activePalette.primary },

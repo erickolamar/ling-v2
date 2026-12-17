@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 13, borderWidth: 1, gap: 5, padding: 12, ...cardLook(1) },
   cardTitle: { color: p.text, fontSize: 13, fontWeight: '900', marginBottom: 2 },
   label: { color: p.textMuted, fontSize: 12, fontWeight: '700', marginTop: 3 },
-  input: { backgroundColor: 'rgba(0,0,0,0.14)', borderColor: p.border, borderRadius: 8, borderWidth: 1, color: p.text, fontSize: 12, height: 40, paddingHorizontal: 9 },
+  input: { backgroundColor: 'rgba(0,0,0,0.14)', borderColor: p.border, borderRadius: 8, borderWidth: 1, color: p.text, fontSize: 18, height: 54, paddingHorizontal: 9, fontWeight: '600', },
   primaryButton: { alignItems: 'center', backgroundColor: p.primary, borderRadius: 9, flexDirection: 'row', gap: 5, height: 42, justifyContent: 'center', marginTop: 5 },
   primaryText: { color: p.background, fontSize: 12, fontWeight: '900' },
   sectionTitle: { color: p.text, fontSize: 14, fontWeight: '900', marginTop: 4 },

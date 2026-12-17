@@ -438,9 +438,8 @@ const styles = StyleSheet.create({
   searchInput: {
     color: activePalette.text,
     flex: 1,
-    fontSize: 15,
-    paddingVertical: 0,
-  },
+    fontSize: 18,
+    paddingVertical: 0, fontWeight: '600', minHeight: 54, },
   filterRow: {
     alignItems: 'center',
     flexDirection: 'row',

@@ -934,7 +934,7 @@ const styles = StyleSheet.create({
   sheetTitle: { color: p.text, fontSize: 19, fontWeight: '800' },
   formRow: { flexDirection: 'row', gap: 8 },
   label: { color: p.textSecondary, fontSize: 13, fontWeight: '700', marginBottom: 5 },
-  input: { backgroundColor: p.background, borderColor: p.border, borderRadius: 14, borderWidth: 1.5, color: p.text, fontSize: 16, fontWeight: '600', minHeight: 48, paddingHorizontal: 12 },
+  input: { backgroundColor: p.background, borderColor: p.border, borderRadius: 14, borderWidth: 1.5, color: p.text, fontSize: 18, fontWeight: '600', minHeight: 54, paddingHorizontal: 12 },
   dayChip: { alignItems: 'center', backgroundColor: p.surfaceSecondary, borderRadius: 14, flex: 1, justifyContent: 'center', minHeight: 44 },
   dayChipOn: { backgroundColor: p.primary },
   dayChipText: { color: p.textSecondary, fontSize: 14, fontWeight: '800' },

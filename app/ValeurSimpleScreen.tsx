@@ -654,7 +654,7 @@ const styles = StyleSheet.create({
   previewRow: { flexDirection: 'row', justifyContent: 'space-between' },
   previewLabel: { color: activePalette.textSecondary, fontSize: 12 },
   previewValue: { color: activePalette.text, fontSize: 12, fontWeight: '700' },
-  commentInput: { fontSize: 14, fontWeight: '400', minHeight: 60, textAlignVertical: 'top' },
+  commentInput: { fontSize: 18, fontWeight: '400', minHeight: 60, textAlignVertical: 'top' },
   sheetActions: { flexDirection: 'row', gap: 8, marginTop: 14 },
   cancelButton: { alignItems: 'center', borderColor: activePalette.border, borderRadius: 12, borderWidth: 1, flex: 1, height: 50, justifyContent: 'center' },
   cancelText: { color: activePalette.text, fontSize: 14, fontWeight: '700' },

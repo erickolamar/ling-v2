@@ -485,11 +485,10 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     borderWidth: 1,
     color: activePalette.text,
-    minHeight: 44,
+    minHeight: 54,
     paddingHorizontal: 11,
-    paddingVertical: 9,
-  },
-  descriptionInput: { minHeight: 56, textAlignVertical: 'top' },
+    paddingVertical: 9, fontSize: 18, fontWeight: '600', },
+  descriptionInput: { minHeight: 56, textAlignVertical: 'top', fontSize: 18, fontWeight: '600', },
   pickerHeader: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between' },
   selectionCount: { color: activePalette.primary, fontSize: 12, fontWeight: '700' },
   searchRow: {
@@ -504,7 +503,7 @@ const styles = StyleSheet.create({
     minHeight: 38,
     paddingHorizontal: 9,
   },
-  searchInput: { color: activePalette.text, flex: 1, fontSize: 12, paddingVertical: 0 },
+  searchInput: { color: activePalette.text, flex: 1, fontSize: 18, paddingVertical: 0, fontWeight: '600', minHeight: 54, },
   taskList: { maxHeight: 230 },
   taskRow: {
     alignItems: 'center',

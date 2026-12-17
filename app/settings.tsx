@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
   content: { gap: 28, paddingTop: 8, paddingBottom: 32 },
   title: { fontSize: 34, fontWeight: '700', letterSpacing: -0.8, marginBottom: -12 },
   search: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, paddingHorizontal: 12, gap: 8, minHeight: 46 },
-  searchInput: { flex: 1, fontSize: 17, minHeight: 46, paddingVertical: 10 },
+  searchInput: { flex: 1, fontSize: 18, minHeight: 54, paddingVertical: 10, fontWeight: '600', },
   account: { flexDirection: 'row', alignItems: 'center', borderRadius: 16, padding: 18, gap: 14 },
   avatar: { height: 58, width: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
   initial: { fontSize: 26, fontWeight: '600' },

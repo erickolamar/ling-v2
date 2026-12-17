@@ -649,7 +649,7 @@ const styles = StyleSheet.create({
   handle: { alignSelf: 'center', backgroundColor: p.border, borderRadius: 99, height: 4, marginBottom: 3, width: 36 },
   modalTitle: { color: p.text, fontSize: 17, fontWeight: '900' },
   modalText: { color: p.textSecondary, fontSize: 12, lineHeight: 16 },
-  modalInput: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 9, borderWidth: 1, color: p.text, fontSize: 12, minHeight: 100, padding: 10, textAlignVertical: 'top' },
+  modalInput: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 9, borderWidth: 1, color: p.text, fontSize: 18, minHeight: 100, padding: 10, textAlignVertical: 'top', fontWeight: '600', },
   advancedIntro: { color: p.text, fontSize: 17, fontWeight: '900' },
   historyCard: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 10, borderWidth: 1, gap: 4, padding: 10 },
   historyHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
