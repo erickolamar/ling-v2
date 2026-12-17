@@ -20,6 +20,7 @@ import type { ProgramSessionV2 } from '@/utils/reformV2';
 import type { Execution, Task } from '@/utils/types';
 
 import { cardLook } from '@/components/kit/elevation';
+import { renderDayReportImage, type ReportCardModel } from '@/utils/reportCard';
 const labels = ['Bilan', 'Écarts et vérification', 'Commentaire', 'Confirmation', 'Rapport'];
 const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 const qty = (n: number) => number.format(n);
@@ -35,35 +36,6 @@ function reportLines(score: DayScore, comment: string) {
   ...score.entries.map((entry) => entry.title + ' · ' + qty(entry.actual) + '/' + qty(entry.target) +
     (entry.unit ? ' ' + entry.unit : '') + (entry.impact ? ' · −' + qty(entry.impact) + ' pt' : '')),
     ...(comment ? [comment] : [])];
-}
-
-function renderReportImage(lines: string[]) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 720;
-  canvas.height = 1280;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('L’image du bilan ne peut pas être créée.');
-  ctx.fillStyle = '#081721';
-  ctx.fillRect(0, 0, 720, 1280);
-  let y = 84;
-  for (const [index, line] of lines.entries()) {
-    ctx.fillStyle = index === 1 ? '#84e7aa' : '#eef6f3';
-    ctx.font = index < 2 ? 'bold 36px sans-serif' : '23px sans-serif';
-    let row = '';
-    const text = line.split(/\s+/);
-    for (const word of text) {
-      if (ctx.measureText(row + word).width > 610 && row) {
-        if (y < 1180) ctx.fillText(row, 48, y, 618);
-        row = '';
-        y += 32;
-      }
-      row += word + ' ';
-    }
-    if (y >= 1180) { ctx.fillText('Suite dans le rapport Ling', 48, 1224); break; }
-    ctx.fillText(row, 48, y, 618);
-    y += index < 2 ? 60 : 42;
-  }
-  return new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(Error('Image indisponible.')), 'image/png'));
 }
 
 export function DayReportFlow({ tasks, executions, date, onDate }: {
@@ -203,13 +175,44 @@ export function DayReportFlow({ tasks, executions, date, onDate }: {
     finally { setBusy(false); lock.current = false; }
   }
 
+  /** Modèle de l'image du bilan : même contenu que le texte partagé, mis en page. */
+  function reportCard(): ReportCardModel {
+    const pct = (done: number, total: number) => (total ? done / total * 100 : null);
+    const tile = (label: string, done: number, total: number, hint: string) => ({
+      label, value: total ? `${qty(done)} / ${qty(total)}` : '—',
+      hint: total ? dayScorePercent(pct(done, total)) : hint,
+    });
+    const rows = score.entries.map((entry) => ({
+      title: entry.title,
+      value: `${qty(entry.actual)} / ${qty(entry.target)}${entry.unit ? ' ' + entry.unit : ''}`,
+      impact: entry.impact ? `−${qty(entry.impact)}` : '',
+      ok: !entry.impact,
+    }));
+    return {
+      date: formatHumanDate(score.date),
+      percentLabel: dayScorePercent(score.progress),
+      pointsLabel: `${qty(score.obtained)} / ${qty(score.possible)} points`,
+      ratio: score.progress ?? 0,
+      closed: score.closed,
+      tiles: [
+        tile('Exécution', stats.done, stats.planned, 'rien de prévu'),
+        tile('Rapports', stats.sent, stats.reports, 'aucun'),
+        tile('Ponctualité', stats.onTime, stats.fixed, 'sans horaire'),
+        tile('Collectif', stats.collectiveDone, stats.collective, 'aucun groupe'),
+      ],
+      done: rows.filter((row) => row.ok).map(({ title, value }) => ({ title, value })),
+      late: rows.filter((row) => !row.ok).map(({ title, value, impact }) => ({ title, value, impact })),
+      comment: snapshot ? last?.comment ?? '' : comment,
+    };
+  }
+
   async function shareReport(download: boolean) {
     const lines=reportLines(score,snapshot?last?.comment??'':comment);
     lines.splice(3,0,'Exécution · '+statsLine(stats.done,stats.planned),'Ponctualité · '+statsLine(stats.onTime,stats.fixed),
       'Rapports transmis · '+statsLine(stats.sent,stats.reports),'Collectif · '+statsLine(stats.collectiveDone,stats.collective));
     try {
       if (Platform.OS !== 'web') { await Share.share({ message: lines.join('\n') }); return; }
-      const image = await renderReportImage(lines);
+      const image = await renderDayReportImage(reportCard());
       const file = new File([image], 'ling-bilan-' + score.date + '.png', { type: 'image/png' });
       if (!download && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: lines[0] }); return; }
       const url = URL.createObjectURL(file);
