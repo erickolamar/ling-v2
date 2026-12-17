@@ -13038,8 +13038,11 @@ function ChronocomptaDashboardOverview({
         : "A jour";
   const rhythmStatusTone =
     rhythmDeltaHits < 0 ? "late" : rhythmDeltaHits > 0 ? "good" : "good";
-  const nextSessionShiftHours =
-    getChronocomptaNextSessionShiftHours(rhythmDeltaHits);
+  // Le report de la prochaine séance ne peut pas dépasser la fin de la période.
+  const nextSessionShiftHours = Math.min(
+    getChronocomptaNextSessionShiftHours(rhythmDeltaHits),
+    daysRemaining * 24,
+  );
   const nextSessionLabel = formatChronocomptaNextSessionCompactLabel(
     task.reminders?.[0],
     new Date(clockTick),
@@ -13240,10 +13243,7 @@ function ChronocomptaDashboardOverview({
               {Math.round(todayProgressPercent)}%
             </Text>
             <Text style={styles.chronocomptaHeroObjective}>
-              {`Objectif du jour : ${formatChronocomptaDashboardNumber(
-                dailyTargetValue,
-                1,
-              )}`}
+              {`Objectif du jour : ${formatChronocomptaDailyTarget(dailyTargetValue)}`}
             </Text>
             <Text style={styles.chronocomptaHeroTotal}>
               {`Total : ${periodHits} / ${formatChronocomptaDashboardNumber(
@@ -13257,7 +13257,7 @@ function ChronocomptaDashboardOverview({
                   styles.chronocomptaHeroFill,
                   {
                     width: `${Math.max(
-                      8,
+                      0,
                       Math.min(todayProgressPercent, 100),
                     )}%`,
                   },
@@ -14199,7 +14199,7 @@ function ChronocomptaLineChart({
       : null;
   const targetBadgeLabel =
     safeTargetValue > 0
-      ? `Cible ${formatChronocomptaDashboardNumber(safeTargetValue, 1)}`
+      ? `Cible ${formatChronocomptaDailyTarget(safeTargetValue)}`
       : "";
   const targetBadgeWidth = 94;
   const targetBadgeHeight = 18;
@@ -14747,6 +14747,13 @@ function formatShortClockTime(dateValue: string) {
   return formatClockTime(dateValue).slice(0, 5).replace(":", "h");
 }
 
+/** Objectif quotidien : décimales adaptées aux petites valeurs (0,02 et non 0). */
+function formatChronocomptaDailyTarget(value: number) {
+  const safeValue = Number.isFinite(value) ? value : 0;
+  const digits = safeValue === 0 || safeValue >= 10 ? 0 : safeValue >= 1 ? 1 : 2;
+  return safeValue.toLocaleString("fr-FR", { maximumFractionDigits: digits });
+}
+
 function formatChronocomptaDashboardNumber(value: number, fractionDigits = 2) {
   const safeValue = Number.isFinite(value) ? value : 0;
   return safeValue.toLocaleString("fr-FR", {
@@ -14760,7 +14767,7 @@ function formatSignedChronocomptaDashboardNumber(
 ) {
   const safeValue = Number.isFinite(value) ? value : 0;
   const sign = safeValue > 0 ? "+" : safeValue < 0 ? "-" : "";
-  return `${sign}${Math.abs(safeValue).toLocaleString("en-US", {
+  return `${sign}${Math.abs(safeValue).toLocaleString("fr-FR", {
     maximumFractionDigits: fractionDigits,
   })}`;
 }
