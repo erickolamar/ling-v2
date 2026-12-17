@@ -32,7 +32,7 @@ import type { Execution, Task } from '@/utils/types';
 
 const BANNER_KEY = '@ling_day_banner';
 const GOAL = 80;
-const COVER_H = 250;
+const COVER_H = 132;
 const GOOD = '#2E8B57';
 const BAD = '#C23B4E';
 
@@ -362,9 +362,6 @@ export default function AccueilScreen() {
               <Text style={styles.date}>{formatHumanDate(today)}</Text>
             </View>
           </Pressable>
-          <View pointerEvents="none">
-          <Text style={styles.heroPct}>{simple ? `${counts.done}/${classified.length}` : cap(headline)}<Text style={styles.heroLbl}>{simple ? '  engagements tenus' : '  de mes engagements respectés'}</Text></Text>
-          </View>
         </Animated.View>
         <Animated.View style={[styles.small, { top: insets.top + 8, opacity: smallOpacity }]} pointerEvents="box-none">
           <Pressable accessibilityRole="button" accessibilityLabel="Ouvrir mon menu" onPress={() => setProfileOpen(true)} style={styles.helloRow}>

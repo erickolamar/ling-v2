@@ -234,7 +234,8 @@ export default function JourneeScreen() {
       if(snooze.until<=Date.now()&&!closingOpen)setClosingOpen(true);
       return;
     }
-    if(closureShown.current!==id){closureShown.current=id;setClosingOpen(true);}
+    // Hors niveau Complet : pas de modale bloquante à l'entrée, un bandeau discret propose la clôture.
+    closureShown.current=id;
   },[isFocused,reportReady,loading,closingScore,user?.uid,strictClosure,snooze,scoreMinute]);
 
   useEffect(() => {
@@ -956,7 +957,7 @@ export default function JourneeScreen() {
           const action = actionsByTask.get(item.task.id);
           const r = rhythm(item.totalDone, item.dayExpected, item.avoid);
           const diffMin = Math.round((item.scheduleDate.getTime() - now.getTime()) / 60000);
-          const span = (min: number) => (min < 60 ? `${Math.max(1, min)} min` : `${Math.round(min / 60)} h`);
+          const span = (min: number) => (min < 60 ? `${Math.max(1, min)} min` : min < 2880 ? `${Math.round(min / 60)} h` : `${Math.round(min / 1440)} j`);
           const status = item.statusKind === 'done' ? 'Réalisé'
             : item.statusKind === 'progress' ? 'En cours'
             : item.statusKind === 'late' ? `Retard ${span(Math.abs(diffMin))}`
@@ -1113,15 +1114,15 @@ export default function JourneeScreen() {
             <LoadingState label="Chargement de la journée..." />
           ) : (
             <>
-              {strictClosure&&unclosed&&!closingOpen?(
-                <View accessibilityRole="alert" style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:activePalette.dangerContainer,borderRadius:14,borderWidth:1,borderColor:activePalette.danger,padding:12,marginBottom:12}}>
+              {unclosed&&!closingOpen?(
+                <View accessibilityRole="alert" style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:strictClosure?activePalette.dangerContainer:activePalette.primaryContainer,borderRadius:14,borderWidth:1,borderColor:strictClosure?activePalette.danger:activePalette.border,padding:12,marginBottom:12}}>
                   <View style={{flex:1}}>
-                    <Text style={{color:activePalette.danger,fontSize:12.5,fontWeight:'800'}}>{closingScore.date<today?'Hier n’est pas clôturé':'Journée à clôturer'}</Text>
+                    <Text style={{color:strictClosure?activePalette.danger:activePalette.primary,fontSize:12.5,fontWeight:'800'}}>{closingScore.date<today?'Hier n’est pas clôturé':'Journée à clôturer'}</Text>
                     <Text style={{color:activePalette.text,fontSize:14,fontWeight:'800'}}>{(()=>{const n=closingScore.entries.filter((entry)=>entry.status!=='done').length;return n?`Il reste ${n} engagement${n>1?'s':''} non tenu${n>1?'s':''}`:'Tout est fait : validez la journée';})()}</Text>
                   </View>
                   <Press accessibilityRole="button" accessibilityLabel="Clôturer la journée" onPress={()=>router.push({pathname:'/reportDetail',params:{date:closingScore.date}})}
-                    style={{backgroundColor:activePalette.danger,borderRadius:999,paddingHorizontal:14,paddingVertical:9}}>
-                    <Text style={{color:'#fff',fontWeight:'800',fontSize:13}}>Clôturer</Text>
+                    style={{backgroundColor:strictClosure?activePalette.danger:activePalette.primary,borderRadius:999,paddingHorizontal:14,paddingVertical:9}}>
+                    <Text style={{color:strictClosure?'#fff':activePalette.primaryText,fontWeight:'800',fontSize:13}}>Clôturer</Text>
                   </Press>
                 </View>
               ):null}

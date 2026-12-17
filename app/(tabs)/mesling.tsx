@@ -339,9 +339,6 @@ export default function MesLingScreen() {
           <Ionicons name={alertItems.length ? 'notifications' : 'notifications-outline'} size={19} color={dayColors.gold} />
           {alertItems.length ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: '#C23B4E', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 }}><Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>{alertItems.length}</Text></View> : null}
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Calendrier" onPress={() => router.push('/LingCalendarScreen' as never)} style={styles.headerButton}>
-          <Ionicons name="calendar-outline" size={20} color={dayColors.text} />
-        </Pressable>
         <ProfileAvatar />
       </View>
 
@@ -376,14 +373,6 @@ export default function MesLingScreen() {
         contentContainerStyle={[styles.content, { paddingBottom: 130 }]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.sectionHeader}>
-          <View style={styles.sectionTitleRow}>
-            <Ionicons name="list-outline" size={18} color={dayColors.gold} />
-            <Text style={styles.sectionTitle}>Toutes mes Ling</Text>
-            <Text style={styles.sectionCount}>({visibleTasks.length})</Text>
-          </View>
-        </View>
-
         <View style={styles.statusRow}>
           {([
             ['all', 'Toutes', counts.all],

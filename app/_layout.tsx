@@ -261,7 +261,7 @@ function RootNavigator() {
       <Stack.Screen name="IntervalExecutionScreen" options={{ headerShown: false }} />
       <Stack.Screen
         name="ChronometerScreen"
-        options={{ title: "Chronometre" }}
+        options={{ title: "Chronomètre", headerShown: false }}
       />
       <Stack.Screen
         name="ChronocomptaScreen"

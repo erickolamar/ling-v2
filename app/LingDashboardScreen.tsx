@@ -232,10 +232,11 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
       <RhythmCard task={task} doneByDay={dayTotals} scale={scale} unit={task.trackingType === 'chronometer' ? '' : unit} minutesUnit={task.trackingType === 'chronometer'} />
       <Enter index={1}><View style={styles.tiles}>
         <Tile label="Rythme du jour" value={rhythmDay == null ? '—' : `${fmt(doneToday)}/${fmt(expectedDay)}`} sub={rhythmDay == null ? 'Aucun attendu' : rhythmDay >= 100 ? 'Au rythme' : `Retard ${fmt(expectedDay - doneToday)}`} ok={rhythmDay != null && rhythmDay >= 100} />
-        <Tile label="Rythme global" value={rhythmGlobal == null ? '—' : `${rhythmGlobal} %`} sub={rhythmGlobal == null ? 'Aucun attendu' : gap >= 0 ? `Avance ${fmt(gap)}` : `Retard ${fmt(Math.abs(gap))}`} ok={rhythmGlobal != null && gap >= 0} />
+        {task.rhythmCarry !== undefined ? null : <Tile label="Rythme global" value={rhythmGlobal == null ? '—' : `${rhythmGlobal} %`} sub={rhythmGlobal == null ? 'Aucun attendu' : gap >= 0 ? `Avance ${fmt(gap)}` : `Retard ${fmt(Math.abs(gap))}`} ok={rhythmGlobal != null && gap >= 0} />}
         <Tile label="Aujourd’hui" value={fmt(doneToday)} sub={u.trim() || 'valeur'} ok />
       </View></Enter>
-      <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
+      {/* La carte « Mon rythme » dit déjà l'état : le conseil ne reste que s'il y a quelque chose à rattraper. */}
+      {task.rhythmCarry !== undefined && rhythmGlobal != null && gap >= 0 ? null : <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true }) as never)} />}
       <Card title="Évolution · réel et attendu"><Curve task={task} dayTotals={dayTotals} scale={scale} /></Card>
       <View style={styles.sec}><Text style={styles.h3}>Dernières exécutions</Text>
         {sorted.length > 5 ? <Press onPress={() => go('history')}><Text style={styles.link}>Voir tout ({sorted.length})</Text></Press> : null}</View>

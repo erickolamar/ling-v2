@@ -51,6 +51,7 @@ export default function ExecutionsScreen() {
   const [reportQuery, setReportQuery] = useState('');
   const [period, setPeriod] = useState<'all' | 'day' | 'week' | 'month'>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [typeOpen, setTypeOpen] = useState(false);
   const { width: winW } = useWindowDimensions();
   const pagerRef = useRef<ScrollView>(null);
   const [page, setPage] = useState(0);
@@ -212,7 +213,7 @@ export default function ExecutionsScreen() {
             <Text style={[styles.filterChipText, reportFilter === 'unread' && styles.filterChipTextActive]}>Non lus {unreadCount}</Text>
           </Pressable>
         </View>
-        {displayLevel === 'simple' ? null : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.typeRow} style={{ flexGrow: 0, marginBottom: 12 }}>
+        {displayLevel === 'simple' || !(typeOpen || typeFilter !== 'all' || reportFilter === 'action') ? null : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.typeRow} style={{ flexGrow: 0, marginBottom: 12 }}>
           {needsActionCount || reportFilter === 'action' ? (
             <Pressable accessibilityRole="button" onPress={() => setReportFilter(reportFilter === 'action' ? 'all' : 'action')}
               style={[styles.typeChip, reportFilter === 'action' && styles.filterChipActive]}>
@@ -229,12 +230,17 @@ export default function ExecutionsScreen() {
             <Pressable key={type} accessibilityRole="button" accessibilityLabel={getTrackingTypeLabel(type)} accessibilityState={{ selected: typeFilter === type }}
               onPress={() => setTypeFilter(typeFilter === type ? 'all' : type)} style={[styles.typeChip, typeFilter === type && styles.filterChipActive]}>
               <Ionicons name={getTrackingIconName(type as never)} size={15} color={typeFilter === type ? colors.primary : colors.subtleText} />
-              <Text style={[styles.filterChipText, typeFilter === type && styles.filterChipTextActive]}>{typeFilter === type ? `${getTrackingTypeLabel(type)} ${count}` : count}</Text>
+              <Text style={[styles.filterChipText, typeFilter === type && styles.filterChipTextActive]}>{`${getTrackingTypeLabel(type)} ${count}`}</Text>
             </Pressable>
           ))}
         </ScrollView>}
 
         <View style={styles.searchRow}>
+          {displayLevel === 'simple' ? null : (
+            <Pressable accessibilityRole="button" accessibilityLabel="Filtrer par type" accessibilityState={{ expanded: typeOpen }} hitSlop={10} onPress={() => setTypeOpen((v) => !v)}>
+              <Ionicons name="options-outline" size={19} color={typeOpen || typeFilter !== 'all' ? activePalette.primary : activePalette.textMuted} />
+            </Pressable>
+          )}
           <Ionicons name="search-outline" size={18} color={activePalette.textMuted}/>
           <TextInput
             accessibilityLabel="Rechercher dans les rapports"

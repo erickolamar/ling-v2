@@ -84,7 +84,7 @@ export function DayActionRow({ data, layout, onPress, onDone, onLaunch, onMore }
                 </View>
                 {bar}
                 <View style={styles.foot}>
-                  <Text numberOfLines={1} style={[styles.rhythm, { color: rColor }]}>{data.rhythm}</Text>
+                  <Text numberOfLines={1} style={[styles.rhythm, { color: rColor }]}>{data.rhythmTone === 'ok' ? 'Dans le rythme' : data.rhythmTone === 'late' ? 'À rattraper' : ''}</Text>
                   <Pill label={data.status} tone={data.tone} />
                 </View>
               </>

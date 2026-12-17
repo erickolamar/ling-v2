@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { cardLook } from '@/components/kit/elevation';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -20,6 +21,8 @@ export function DayCompactHeader({ dateLabel, done, total, percent, counts, peri
     { key: 'done', label: 'Réalisées', color: p.success }, { key: 'progress', label: 'En cours', color: p.info },
     { key: 'upcoming', label: 'À venir', color: p.primary }, { key: 'late', label: 'En retard', color: p.danger },
   ];
+  const [open, setOpen] = useState(false);
+  const detail = open || selected !== 'all';
   return (
     <View style={styles.card}>
       <Press accessibilityRole="button" accessibilityLabel={`Progression du jour ${percent} %`} onPress={onPress} style={styles.top}>
@@ -29,14 +32,17 @@ export function DayCompactHeader({ dateLabel, done, total, percent, counts, peri
         </View>
         <Ring value={percent} size={44} stroke={5} />
       </Press>
-      <View style={styles.counts}>
+      <Press accessibilityRole="button" accessibilityState={{ expanded: detail }} onPress={() => setOpen((v) => !v)} style={{ alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' }}>
+        <Text style={styles.date}>{detail ? 'Masquer le détail ▴' : 'Détail du jour ▾'}</Text>
+      </Press>
+      {detail ? <View style={styles.counts}>
         {items.map((i) => (
           <Press key={i.key} accessibilityRole="button" accessibilityLabel={`${i.label} : ${counts[i.key]}`} onPress={() => onCounter(i.key)} style={styles.count}>
             <Text style={styles.cl}><Text style={[styles.cv, { color: i.color }]}>{counts[i.key]}</Text> {i.label}</Text>
           </Press>
         ))}
-      </View>
-      <View style={styles.periods}>
+      </View> : null}
+      {detail ? <View style={styles.periods}>
         {periods.map((pr) => {
           const active = selected === pr.key;
           return (
@@ -49,7 +55,7 @@ export function DayCompactHeader({ dateLabel, done, total, percent, counts, peri
         <Press accessibilityRole="button" onPress={() => onSelect('all')} feedback="select" style={[styles.period, selected === 'all' && styles.periodOn]}>
           <Text style={[styles.pl, selected === 'all' && styles.plOn]}>Global <Text style={styles.pv}>{percent}%</Text></Text>
         </Press>
-      </View>
+      </View> : null}
     </View>
   );
 }

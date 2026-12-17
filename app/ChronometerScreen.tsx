@@ -261,8 +261,8 @@ export default function ChronometerScreen() {
       <View style={styles.header}>
         <Pressable accessibilityLabel="Retour" onPress={() => router.back()} style={styles.iconBtn}><Ionicons name="arrow-back" size={22} color={p.text} /></Pressable>
         <View style={styles.flex}>
-          <Text style={styles.title}>Exécuter le chronomètre</Text>
-          <Text numberOfLines={1} style={styles.muted}>{task.title} · {formatHumanDate(today)}</Text>
+          <Text numberOfLines={1} style={styles.title}>{task.title}</Text>
+          <Text numberOfLines={1} style={styles.muted}>{formatHumanDate(today)}</Text>
         </View>
         <MusicButton music={music} />
         <Pressable accessibilityLabel="Calendrier et historique" onPress={() => router.push({ pathname: '/LingCalendarScreen', params: { taskId: task.id } })} style={styles.iconBtn}><Ionicons name="calendar-outline" size={22} color={p.gold} /></Pressable>
@@ -337,8 +337,8 @@ export default function ChronometerScreen() {
 
         {focus ? null : <View style={styles.tri}>
           <Btn disabled={!clock.ready || saving} icon={running ? 'pause' : 'play'} label={hasSession ? (running ? 'Suspendre' : 'Continuer') : 'Démarrer'} onPress={onToggle} primary />
-          <Btn disabled={!clock.ready || saving} label="Nouveau chrono" onPress={onNew} />
-          <Btn danger disabled={!hasSession || saving} label="Arrêter" onPress={onStop} />
+          {hasSession ? <Btn disabled={!clock.ready || saving} label="Nouveau chrono" onPress={onNew} /> : null}
+          {hasSession ? <Btn danger disabled={saving} label="Arrêter" onPress={onStop} /> : null}
         </View>}
 
         {focus ? null : (

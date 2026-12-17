@@ -629,10 +629,7 @@ export default function ParametersScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <SectionHeader
-          title={windowOptions?'Options de la fenêtre':'Réglages du suivi'}
-          subtitle={windowOptions?'Réglages de saisie de cette Ling':'Objectif actuel · Réglez le rythme et les rappels selon votre usage.'}
-        />
+        {windowOptions ? <SectionHeader title="Options de la fenêtre" subtitle="Réglages de saisie de cette Ling" /> : null}
 
         {!windowOptions?frequencySettings:null}
           {form.trackingType === 'pointage' ? (
