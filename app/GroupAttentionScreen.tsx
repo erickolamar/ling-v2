@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   sheetHandle: { alignSelf: 'center', backgroundColor: activePalette.textMuted, borderRadius: 99, height: 4, marginBottom: 10, width: 38 },
   sheetTitle: { color: activePalette.text, fontSize: 20, fontWeight: '800' },
   sheetMeta: { color: activePalette.textSecondary, fontSize: 12, marginTop: 2 },
-  input: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 11, borderWidth: 1, color: activePalette.text, marginTop: 10, minHeight: 70, padding: 10, textAlignVertical: 'top', fontSize: 18, fontWeight: '600', },
+  input: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 11, borderWidth: 1, color: activePalette.text, marginTop: 10, minHeight: 70, padding: 10, textAlignVertical: 'top', fontSize: 20, fontWeight: '700', },
   sheetActions: { flexDirection: 'row', gap: 8, marginTop: 12 },
   secondaryButton: { alignItems: 'center', borderColor: activePalette.border, borderRadius: 11, borderWidth: 1, flex: 1, height: 45, justifyContent: 'center' },
   secondaryText: { color: activePalette.text, fontSize: 12, fontWeight: '700' },

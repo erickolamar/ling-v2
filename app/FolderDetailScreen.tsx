@@ -315,5 +315,5 @@ const styles = StyleSheet.create({
   primary: { alignItems: 'center', backgroundColor: p.primary, borderRadius: 9, height: 42, justifyContent: 'center', marginTop: 3 },
   disabled: { opacity: 0.5 },
   primaryText: { color: p.background, fontSize: 12, fontWeight: '900' },
-  input: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 9, borderWidth: 1, color: p.text, fontSize: 18, height: 54, paddingHorizontal: 10, fontWeight: '600', },
+  input: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 9, borderWidth: 1, color: p.text, fontSize: 20, height: 60, paddingHorizontal: 10, fontWeight: '700', },
 });

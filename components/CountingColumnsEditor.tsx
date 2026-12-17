@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   row: { alignItems: 'center', backgroundColor: p.surfaceSecondary, borderColor: p.border, borderRadius: 9, borderWidth: 1, flexDirection: 'row', gap: 5, padding: 6 },
   index: { alignItems: 'center', backgroundColor: p.primaryContainer, borderRadius: 99, height: 24, justifyContent: 'center', width: 24 },
   indexText: { color: p.primary, fontSize: 12, fontWeight: '900' },
-  input: { color: p.text, flex: 1, fontSize: 18, minWidth: 0, paddingVertical: 4, fontWeight: '600', minHeight: 54, },
+  input: { color: p.text, flex: 1, fontSize: 20, minWidth: 0, paddingVertical: 4, fontWeight: '700', minHeight: 60, },
   required: { borderColor: p.border, borderRadius: 99, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 4 },
   requiredActive: { backgroundColor: p.primary, borderColor: p.primary },
   requiredText: { color: p.textMuted, fontSize: 12, fontWeight: '700' },

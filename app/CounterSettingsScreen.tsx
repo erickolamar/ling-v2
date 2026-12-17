@@ -751,7 +751,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   input: {
-    minHeight: 54,
+    minHeight: 60,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: p.border,
@@ -759,11 +759,11 @@ const styles = StyleSheet.create({
     color: p.text,
     paddingHorizontal: 12,
     paddingVertical: 0,
-    fontSize: 18,
-    fontWeight: '500',
+    fontSize: 20,
+    fontWeight: '700',
   },
   goalRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  goalInput: { width: 112, flexGrow: 0, flexShrink: 0, fontSize: 18, fontWeight: '600', minHeight: 54, },
+  goalInput: { width: 112, flexGrow: 0, flexShrink: 0, fontSize: 20, fontWeight: '700', minHeight: 60, },
   goalSuffix: {
     flex: 1,
     color: p.textMuted,

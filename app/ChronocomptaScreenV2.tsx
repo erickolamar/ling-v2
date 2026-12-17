@@ -930,11 +930,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     color: palette.text,
-    fontSize: 18,
+    fontSize: 20,
     marginTop: 8,
     minHeight: 80,
     padding: 12,
-    textAlignVertical: 'top', fontWeight: '600', },
+    textAlignVertical: 'top', fontWeight: '700', },
   sheetActions: {
     flexDirection: 'row',
     gap: 10,

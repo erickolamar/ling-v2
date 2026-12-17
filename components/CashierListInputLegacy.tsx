@@ -451,9 +451,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     color: legacyPalette.text,
     flex: 1,
-    minHeight: 54,
+    minHeight: 60,
     paddingHorizontal: 14,
-    paddingVertical: 12, fontSize: 18, fontWeight: '600', },
+    paddingVertical: 12, fontSize: 20, fontWeight: '700', },
   addButton: {
     alignItems: "center",
     backgroundColor: legacyPalette.primary,
@@ -641,9 +641,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     borderWidth: 1,
     color: legacyPalette.text,
-    minHeight: 54,
+    minHeight: 60,
     paddingHorizontal: spacing.md,
-    paddingVertical: 12, fontSize: 18, fontWeight: '600', },
+    paddingVertical: 12, fontSize: 20, fontWeight: '700', },
   modalButtonRow: {
     flexDirection: "row",
     gap: spacing.sm,

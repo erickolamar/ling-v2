@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
   checkItemLabel: { color: colors.text, flex: 1, fontSize: 16, fontWeight: '600' },
   checkItemLabelSelected: { color: colors.primary },
   justificationCard: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.lg, borderWidth: 1, gap: 4, padding: 10 },
-  justificationInput: { color: colors.text, fontSize: 18, minHeight: 54, paddingVertical: 6, textAlignVertical: 'top', fontWeight: '600', },
+  justificationInput: { color: colors.text, fontSize: 20, minHeight: 60, paddingVertical: 6, textAlignVertical: 'top', fontWeight: '700', },
   actions: { flexDirection: 'row', gap: spacing.sm },
   statsRow: { flexDirection: 'row', gap: spacing.sm },
   statCard: { backgroundColor: colors.surface, borderRadius: radii.lg, flex: 1, gap: 2, paddingHorizontal: spacing.md, paddingVertical: 12, ...shadow.card },

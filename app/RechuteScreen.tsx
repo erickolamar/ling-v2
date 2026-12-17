@@ -1206,10 +1206,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     color: activePalette.text,
-    minHeight: 54,
+    minHeight: 60,
     paddingHorizontal: 12,
-    paddingVertical: 10, fontSize: 18, fontWeight: '600', },
-  noteInput: { minHeight: 64, textAlignVertical: 'top', fontSize: 18, fontWeight: '600', },
+    paddingVertical: 10, fontSize: 20, fontWeight: '700', },
+  noteInput: { minHeight: 64, textAlignVertical: 'top', fontSize: 20, fontWeight: '700', },
   reassurance: {
     color: activePalette.textMuted,
     fontSize: 12,

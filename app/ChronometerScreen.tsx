@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
   btnDanger: { borderColor: '#FF7A7A' },
   btnText: { color: p.text, fontSize: 14, fontWeight: '800' },
   card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 18, borderWidth: 1, gap: 8, padding: 14, ...cardLook(1) },
-  input: { backgroundColor: p.surfaceSecondary, borderRadius: 12, color: p.text, fontSize: 18, minHeight: 54, padding: 10, textAlignVertical: 'top', fontWeight: '600', },
+  input: { backgroundColor: p.surfaceSecondary, borderRadius: 12, color: p.text, fontSize: 20, minHeight: 60, padding: 10, textAlignVertical: 'top', fontWeight: '700', },
   row: { alignItems: 'center', flexDirection: 'row', gap: 8, minHeight: 44 },
   more: { alignItems: 'center', borderTopColor: p.border, borderTopWidth: 1, flexDirection: 'row', gap: 10, minHeight: 48 },
   focusBtn: { alignItems: 'center', backgroundColor: p.surface, borderRadius: 16, borderWidth: 1.5, flex: 1, flexDirection: 'row', gap: 8, justifyContent: 'center', minHeight: 64 },

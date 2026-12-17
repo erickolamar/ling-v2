@@ -99,6 +99,6 @@ const styles = StyleSheet.create({
   primary: { alignItems: 'center', backgroundColor: p.primary, borderRadius: 14, flexDirection: 'row', gap: 8, justifyContent: 'center', minHeight: 48 },
   primaryText: { color: p.primaryText, fontSize: 14, fontWeight: '800' },
   link: { color: p.textSecondary, fontSize: 12 },
-  input: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, color: p.text, flex: 1, fontSize: 18, minHeight: 54, minWidth: 0, paddingHorizontal: 12, fontWeight: '600', },
+  input: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, color: p.text, flex: 1, fontSize: 20, minHeight: 60, minWidth: 0, paddingHorizontal: 12, fontWeight: '700', },
   send: { alignItems: 'center', backgroundColor: p.primary, borderRadius: 12, justifyContent: 'center', minHeight: 46, paddingHorizontal: 14 },
 });

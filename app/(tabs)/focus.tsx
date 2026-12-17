@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   name: { color: palette.text, fontSize: 17, lineHeight: 22, fontWeight: '800' },
   meta: { color: palette.textSecondary, fontSize: 14, lineHeight: 19 },
   countdown: { color: palette.gold, fontSize: 23, lineHeight: 30, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  input: { minHeight: 54, paddingHorizontal: 12, fontSize: 18, color: palette.text,
-    backgroundColor: palette.surface, borderRadius: 10, borderColor: palette.border, borderWidth: 1, fontWeight: '600', },
+  input: { minHeight: 60, paddingHorizontal: 12, fontSize: 20, color: palette.text,
+    backgroundColor: palette.surface, borderRadius: 10, borderColor: palette.border, borderWidth: 1, fontWeight: '700', },
   error: { color: palette.danger, fontSize: 14 },
 });

@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   countingHint: { color: activePalette.textMuted, fontSize: 12, lineHeight: 16, marginTop: 3 },
   countingRowCard: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 12, borderWidth: 1, gap: 7, padding: 10 },
   countingFieldLabel: { color: activePalette.textMuted, fontSize: 13, fontWeight: '700' },
-  countingInput: { backgroundColor: 'rgba(0,0,0,0.14)', borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, color: activePalette.text, fontSize: 18, minHeight: 54, paddingHorizontal: 9, fontWeight: '600', },
+  countingInput: { backgroundColor: 'rgba(0,0,0,0.14)', borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, color: activePalette.text, fontSize: 20, minHeight: 60, paddingHorizontal: 9, fontWeight: '700', },
   countingOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   countingOption: { borderColor: activePalette.border, borderRadius: 99, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 5 },
   countingOptionActive: { backgroundColor: activePalette.primary, borderColor: activePalette.primary },

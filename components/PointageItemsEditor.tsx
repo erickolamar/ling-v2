@@ -163,6 +163,6 @@ const styles = StyleSheet.create({
   line: { minHeight: 44, justifyContent: 'center' },
   item: { backgroundColor: p.surfaceSecondary, borderRadius: 8, gap: 7, paddingHorizontal: 8, paddingVertical: 4 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  input: { minHeight: 54, paddingHorizontal: 10, color: p.text, backgroundColor: p.background, fontSize: 18, borderRadius: 8, fontWeight: '600', },
-  preview: { minHeight: 95, paddingVertical: 7, textAlignVertical: 'top', fontSize: 18, fontWeight: '600', },
+  input: { minHeight: 60, paddingHorizontal: 10, color: p.text, backgroundColor: p.background, fontSize: 20, borderRadius: 8, fontWeight: '700', },
+  preview: { minHeight: 95, paddingVertical: 7, textAlignVertical: 'top', fontSize: 20, fontWeight: '700', },
 });

@@ -1087,7 +1087,7 @@ const styles = StyleSheet.create({
   bulkHandle: { alignSelf: "center", backgroundColor: pointagePalette.subtle, borderRadius: 99, height: 4, marginBottom: 4, width: 36 },
   bulkTitle: { color: pointagePalette.text, fontSize: 17, fontWeight: "800" },
   bulkHint: { color: pointagePalette.subtle, fontSize: 12 },
-  bulkInput: { backgroundColor: pointagePalette.surfaceSoft, borderColor: pointagePalette.border, borderRadius: 10, borderWidth: 1, color: pointagePalette.text, fontSize: 18, minHeight: 110, padding: 9, textAlignVertical: "top", fontWeight: '600', },
+  bulkInput: { backgroundColor: pointagePalette.surfaceSoft, borderColor: pointagePalette.border, borderRadius: 10, borderWidth: 1, color: pointagePalette.text, fontSize: 20, minHeight: 110, padding: 9, textAlignVertical: "top", fontWeight: '700', },
   bulkPreview: { backgroundColor: pointagePalette.surfaceAlt, borderRadius: 9, gap: 4, padding: 8 },
   bulkPreviewTitle: { color: pointagePalette.successBright, fontSize: 12, fontWeight: "800" },
   bulkPreviewRow: { flexDirection: "row", justifyContent: "space-between" },
@@ -1128,10 +1128,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     color: pointagePalette.text,
     flex: 1,
-    fontSize: 18,
-    minHeight: 54,
+    fontSize: 20,
+    minHeight: 60,
     paddingHorizontal: 14,
-    paddingVertical: 12, fontWeight: '600', },
+    paddingVertical: 12, fontWeight: '700', },
   addButton: {
     alignItems: "center",
     backgroundColor: pointagePalette.success,
@@ -1443,9 +1443,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     color: pointagePalette.text,
-    minHeight: 54,
+    minHeight: 60,
     paddingHorizontal: 14,
-    paddingVertical: 12, fontSize: 18, fontWeight: '600', },
+    paddingVertical: 12, fontSize: 20, fontWeight: '700', },
   modalInputRow: {
     flexDirection: "row",
     gap: spacing.sm,
@@ -1464,7 +1464,7 @@ const styles = StyleSheet.create({
   modalInputThird: {
     flex: 1,
     minWidth: 0,
-    paddingHorizontal: 10, fontSize: 18, fontWeight: '600', minHeight: 54, },
+    paddingHorizontal: 10, fontSize: 20, fontWeight: '700', minHeight: 60, },
   modalButtonRow: {
     flexDirection: "row",
     gap: spacing.sm,

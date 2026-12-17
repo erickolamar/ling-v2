@@ -691,9 +691,9 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     borderWidth: 1,
     color: activePalette.text,
-    minHeight: 54,
+    minHeight: 60,
     paddingHorizontal: 11,
-    paddingVertical: 8, fontSize: 18, fontWeight: '600', },
+    paddingVertical: 8, fontSize: 20, fontWeight: '700', },
   taskRow: {
     alignItems: "center",
     borderBottomColor: activePalette.borderLight,

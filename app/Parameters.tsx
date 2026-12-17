@@ -2190,10 +2190,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     color: colors.text,
     flex: 1,
-    fontSize: 18,
-    height: 54,
+    fontSize: 20,
+    height: 60,
     paddingHorizontal: 10,
-    textAlign: "center", fontWeight: '600', },
+    textAlign: "center", fontWeight: '700', },
   windowArrow: { color: colors.subtleText, fontSize: 14 },
   windowDelete: { alignItems: "center", height: 36, justifyContent: "center", width: 30 },
   windowAdd: {

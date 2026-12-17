@@ -1167,7 +1167,7 @@ function QuickLingModal({ task, stats, executions, folder, latestExecution, onCl
 const styles = StyleSheet.create({
   inviteSheet: { backgroundColor: dayColors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, gap: 6, padding: 16, paddingBottom: 24 },
 
-  inviteInput: { backgroundColor: dayColors.surfaceSecondary, borderColor: dayColors.border, borderRadius: 9, borderWidth: 1, color: dayColors.text, fontSize: 18, height: 54, paddingHorizontal: 10, fontWeight: '600', },
+  inviteInput: { backgroundColor: dayColors.surfaceSecondary, borderColor: dayColors.border, borderRadius: 9, borderWidth: 1, color: dayColors.text, fontSize: 20, height: 60, paddingHorizontal: 10, fontWeight: '700', },
   inviteActions: { flexDirection: 'row', gap: 7, marginTop: 4 },
   inviteCancel: { alignItems: 'center', borderColor: dayColors.border, borderRadius: 9, borderWidth: 1, flex: 1, height: 40, justifyContent: 'center' },
   inviteCancelText: { color: dayColors.textSecondary, fontSize: 12, fontWeight: '700' },
@@ -1207,7 +1207,7 @@ const styles = StyleSheet.create({
   folderEmpty: { alignItems: 'center', backgroundColor: dayColors.surface, borderColor: dayColors.border, borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 8, padding: 11 },
   folderEmptyTitle: { color: dayColors.text, fontSize: 12, fontWeight: '900' },
   folderEmptyText: { color: dayColors.textMuted, fontSize: 12, marginTop: 2 },
-  folderInput: { backgroundColor: dayColors.surfaceSecondary, borderColor: dayColors.border, borderRadius: 9, borderWidth: 1, color: dayColors.text, fontSize: 18, height: 54, marginTop: 6, paddingHorizontal: 10, fontWeight: '600', },
+  folderInput: { backgroundColor: dayColors.surfaceSecondary, borderColor: dayColors.border, borderRadius: 9, borderWidth: 1, color: dayColors.text, fontSize: 20, height: 60, marginTop: 6, paddingHorizontal: 10, fontWeight: '700', },
   folderCreateButton: { alignItems: 'center', backgroundColor: dayColors.gold, borderRadius: 9, height: 44, justifyContent: 'center', marginTop: 4 },
   folderCreateText: { color: dayColors.background, fontSize: 12, fontWeight: '900' },
   sheetHint: { color: dayColors.textMuted, fontSize: 12, lineHeight: 16, marginBottom: 2 },
@@ -1221,7 +1221,7 @@ const styles = StyleSheet.create({
   addButton: { alignItems: 'center', backgroundColor: dayColors.gold, borderRadius: 12, height: 42, justifyContent: 'center', width: 42 },
   searchRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 6 },
   searchBox: { alignItems: 'center', backgroundColor: dayColors.card, borderColor: dayColors.border, borderRadius: 12, borderWidth: 1, flex: 1, flexDirection: 'row', gap: 7, height: 44, paddingHorizontal: 11 },
-  searchInput: { color: dayColors.text, flex: 1, fontSize: 18, paddingVertical: 0, fontWeight: '600', minHeight: 54, },
+  searchInput: { color: dayColors.text, flex: 1, fontSize: 20, paddingVertical: 0, fontWeight: '700', minHeight: 60, },
   filterButton: { alignItems: 'center', backgroundColor: dayColors.card, borderColor: dayColors.border, borderRadius: 12, borderWidth: 1, height: 44, justifyContent: 'center', width: 44 },
   content: { gap: 10, paddingHorizontal: 16, paddingTop: 12 },
   sectionHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },

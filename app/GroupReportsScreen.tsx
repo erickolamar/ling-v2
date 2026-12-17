@@ -245,7 +245,7 @@ export default function GroupReportsScreen() {
         {reviewItem ? <>
           <Text style={styles.memberName}>{tasks.find((item) => item.id === reviewItem.taskId)?.title ?? 'Ling'} · {formatHumanDate(reviewItem.date)}</Text>
           <TextInput accessibilityLabel="Commentaire du superviseur" value={reviewComment} onChangeText={setReviewComment}
-            style={{padding:10, color:activePalette.text, backgroundColor:activePalette.surface, fontSize:16, minHeight:50}} multiline />
+            style={{padding:10, color:activePalette.text, backgroundColor:activePalette.surface, fontSize: 20, minHeight:50}} multiline />
           <FocusButton primary label="Confirmer la validation du rapport" disabled={acting} onPress={async () => {
             if (!groupId) return;
             setActing(true);

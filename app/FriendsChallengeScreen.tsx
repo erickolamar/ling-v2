@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
   sheetSubtitle: { color: activePalette.textMuted, fontSize: 12, lineHeight: 16, marginTop: 2 },
   close: { alignItems: 'center', backgroundColor: activePalette.surfaceSecondary, borderRadius: 999, height: 30, justifyContent: 'center', width: 30 },
   inputRow: { alignItems: 'center', flexDirection: 'row', gap: 6 },
-  input: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 9, borderWidth: 1, color: activePalette.text, flex: 1, fontSize: 18, height: 54, paddingHorizontal: 10, fontWeight: '600', },
+  input: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 9, borderWidth: 1, color: activePalette.text, flex: 1, fontSize: 20, height: 60, paddingHorizontal: 10, fontWeight: '700', },
   addButton: { alignItems: 'center', backgroundColor: activePalette.primary, borderRadius: 9, height: 42, justifyContent: 'center', paddingHorizontal: 12 },
   addText: { color: activePalette.background, fontSize: 12, fontWeight: '900' },
   count: { color: activePalette.textMuted, fontSize: 12 },

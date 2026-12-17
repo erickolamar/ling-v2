@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
   boxSrc: { borderColor: p.primary },
   boxCalc: { backgroundColor: p.surfaceSecondary, borderStyle: 'dashed' },
   boxText: { color: p.text, fontSize: 13, fontWeight: '800' },
-  boxInput: { flex: 1, color: p.text, fontSize: 18, fontWeight: '800', padding: 0, minHeight: 54 },
+  boxInput: { flex: 1, color: p.text, fontSize: 20, fontWeight: '800', padding: 0, minHeight: 60 },
   calc: { color: p.textMuted, fontSize: 12, fontWeight: '700' },
   pair: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
   swap: { width: 22, height: 40, alignItems: 'center', justifyContent: 'center' },

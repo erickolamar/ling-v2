@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
   sheetHandle: { alignSelf: 'center', backgroundColor: activePalette.textMuted, borderRadius: 99, height: 4, marginBottom: 10, width: 38 },
   sheetTitle: { color: activePalette.text, fontSize: 21, fontWeight: '800', marginBottom: 4 },
   fieldLabel: { color: activePalette.textSecondary, fontSize: 12, marginBottom: 4, marginTop: 9 },
-  input: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 11, borderWidth: 1, color: activePalette.text, minHeight: 54, paddingHorizontal: 11, paddingVertical: 8, fontSize: 18, fontWeight: '600', },
+  input: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 11, borderWidth: 1, color: activePalette.text, minHeight: 60, paddingHorizontal: 11, paddingVertical: 8, fontSize: 20, fontWeight: '700', },
   modeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   modeCard: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 11, borderWidth: 1, gap: 2, padding: 9, width: '48%' },
   modeCardActive: { backgroundColor: activePalette.primaryContainer, borderColor: activePalette.primary },

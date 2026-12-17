@@ -1436,7 +1436,7 @@ const styles = StyleSheet.create({
   },
   commentLabel: { color: p.textMuted, fontSize: 12, lineHeight: 15 },
   commentInput: {
-    height: 54,
+    height: 60,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: p.border,
@@ -1444,7 +1444,7 @@ const styles = StyleSheet.create({
     color: p.text,
     paddingHorizontal: 12,
     paddingVertical: 0,
-    fontSize: 18, fontWeight: '600', },
+    fontSize: 20, fontWeight: '700', },
 
   actionsRow: { flexDirection: 'row', gap: 8 },
   actionButton: {
@@ -1600,7 +1600,7 @@ const styles = StyleSheet.create({
   moreDescription: { color: p.textMuted, fontSize: 12, lineHeight: 16, marginTop: 1 },
   fieldLabel: { color: p.text, fontSize: 12, fontWeight: '600', marginBottom: 4 },
   sheetInput: {
-    minHeight: 54,
+    minHeight: 60,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: p.border,
@@ -1608,8 +1608,8 @@ const styles = StyleSheet.create({
     color: p.text,
     paddingHorizontal: 12,
     paddingVertical: 0,
-    fontSize: 18, fontWeight: '600', },
-  inputError: { borderColor: p.danger, fontSize: 18, fontWeight: '600', minHeight: 54, },
+    fontSize: 20, fontWeight: '700', },
+  inputError: { borderColor: p.danger, fontSize: 20, fontWeight: '700', minHeight: 60, },
   errorText: { color: p.danger, fontSize: 12, lineHeight: 16 },
   hint: { color: p.textMuted, fontSize: 12, lineHeight: 16 },
   sheetActions: { flexDirection: 'row', gap: 8, marginTop: 4 },
