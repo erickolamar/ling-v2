@@ -39,7 +39,7 @@ import {
   View,
 } from "react-native";
 
-import { AlivePressable as Pressable } from '@/components/kit/Alive';
+import { AlivePressable as Pressable, AliveValue } from '@/components/kit/Alive';
 
 import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -283,6 +283,8 @@ function TaskDetailParamScreenOriginal() {
     useState(false);
   const [executionSaving, setExecutionSaving] = useState(false);
   const [pcOptionsOpen, setPcOptionsOpen] = useState(false);
+  const [lcOptionsOpen, setLcOptionsOpen] = useState(false);
+  const [lcBulkRequest, setLcBulkRequest] = useState(0);
   const [smartSavedExecutionId, setSmartSavedExecutionId] = useState<string | null>(null);
   const [
     pointageCalculationListSetupMode,
@@ -440,6 +442,8 @@ function TaskDetailParamScreenOriginal() {
   );
   /** Pointage calculé : fenêtre d'exécution compacte (date + heure + Options sur la ligne 1, preuve dans Options). */
   const pcCompact = normalizedTask?.trackingType === "pointage_calculation" && !pointageCalculationListSetupMode && !executionSaveSheetReadOnly;
+  /** Calcul List : fenêtre d'exécution compacte (nom de la Ling, date, preuve et collage sur une ligne, note et détails dans les Options). */
+  const lcCompact = normalizedTask?.trackingType === "list_calculated" && !executionSaveSheetReadOnly;
   useEffect(() => {
     if (!normalizedTask || !openExecutionRequested) return;
     if (!['chronocompta', 'chronometer', 'pointage', 'rechute'].includes(normalizedTask.trackingType)) return;
@@ -6270,15 +6274,23 @@ function TaskDetailParamScreenOriginal() {
                           styles.saveModalHeaderCentered,
                       ]}
                     >
-                      <Text style={[styles.saveModalTitle,{flexShrink:1}]}>
+                      <Text style={[styles.saveModalTitle, { flexShrink: 1 }, lcCompact && { color: activePalette.text, fontSize: 18, fontWeight: "800" }]} numberOfLines={1}>
                         {pointageCalculationListSetupMode
                           ? "Créer la liste"
                           : normalizedTask.trackingType === "pointage_calculation"
                             ? "Suivi en temps réel des montants"
                             : executionSaveSheetReadOnly
                               ? "Détail de la liste"
-                              : "Sauvegarder l'exécution"}
+                              : lcCompact
+                                ? normalizedTask.title
+                                : "Sauvegarder l'exécution"}
                       </Text>
+                      {lcCompact ? (
+                        <Pressable accessibilityRole="button" accessibilityLabel="Options de la liste" hitSlop={8}
+                          onPress={() => setLcOptionsOpen(true)} style={{ flexShrink: 0, padding: 6 }}>
+                          <Ionicons name="options-outline" size={20} color={activePalette.primary} />
+                        </Pressable>
+                      ) : null}
                       {normalizedTask.toolOnly?<Pressable accessibilityRole="button" accessibilityLabel="Options" style={{padding:8,flexShrink:0}} onPress={()=>{
                         closeExecutionSaveSheet();router.push({pathname:'/Parameters',params:{taskId:normalizedTask.id,toolMode:'window'}});
                       }}><Text style={{color:activePalette.primary,fontWeight:'700'}}>Options</Text></Pressable>:null}
@@ -6370,8 +6382,8 @@ function TaskDetailParamScreenOriginal() {
                       {
                         alignSelf: "flex-start",
                         alignItems: "center",
-                        backgroundColor: "rgba(43, 234, 133, 0.08)",
-                        borderColor: "rgba(43, 234, 133, 0.22)",
+                        backgroundColor: activePalette.primaryContainer,
+                        borderColor: activePalette.primary + "55",
                         borderRadius: 999,
                         borderWidth: 1,
                         flexDirection: "row",
@@ -6406,7 +6418,43 @@ function TaskDetailParamScreenOriginal() {
                     collapsed
                   />
                 ) : null}
+                {lcCompact ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Coller plusieurs lignes"
+                    onPress={() => setLcBulkRequest((n) => n + 1)}
+                    style={({ pressed }) => [
+                      {
+                        alignItems: "center",
+                        alignSelf: "flex-start",
+                        backgroundColor: activePalette.surface,
+                        borderColor: activePalette.border,
+                        borderRadius: 999,
+                        borderWidth: 1,
+                        flexDirection: "row",
+                        gap: 6,
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                      },
+                      pressed && { opacity: 0.82 },
+                    ]}
+                  >
+                    <Ionicons name="documents-outline" size={15} color={activePalette.primary} />
+                    <Text style={{ color: screenColors.text, fontSize: 13, fontWeight: "600" }}>Coller</Text>
+                  </Pressable>
+                ) : null}
                 </View>
+                {lcCompact ? (
+                  <OptionsSheet visible={lcOptionsOpen} onClose={() => setLcOptionsOpen(false)} title="Options">
+                    <OptionLink icon="create-outline" label="Note de l'exécution"
+                      hint={executionSaveNote.trim() ? executionSaveNote.trim() : "Aucune note"}
+                      onPress={() => { setLcOptionsOpen(false); setExecutionSaveNoteVisible(true); }} />
+                    <OptionLink icon="calendar-outline" label="Date de l'exécution" hint={formatHumanDate(executionSaveDate)}
+                      onPress={() => { setLcOptionsOpen(false); openExecutionSaveDatePicker(); }} />
+                    <OptionLink icon="settings-outline" label="Réglages de la Ling"
+                      onPress={() => { setLcOptionsOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window" } } as never); }} />
+                  </OptionsSheet>
+                ) : null}
                 {normalizedTask.trackingType === "execution" && !executionSaveSheetReadOnly && plannedExecutionTimesOnDate(normalizedTask,executionSaveDate).length > 0 ? (
                   <FocusGrid columns={2} items={plannedExecutionTimesOnDate(normalizedTask,executionSaveDate)} itemKey={(time) => time} label="Créneaux prévus"
                     renderItem={(time) => <FocusButton label={time} primary={time === plannedExecutionTime || plannedExecutionTimesOnDate(normalizedTask,executionSaveDate).length === 1}
@@ -6469,29 +6517,36 @@ function TaskDetailParamScreenOriginal() {
                   showsVerticalScrollIndicator={false}
                 >
                   <View style={styles.saveModalListBlock}>
-                    <View style={[styles.saveModalPointageSummaryCard, { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 }]}>
-                      <View style={styles.saveModalPointageSummaryHeader}>
-                        <Text style={styles.saveModalPointageSummaryLabel}>
-                          TOTAL LISTE
-                        </Text>
-                      </View>
-                      <Text
-                        style={[styles.saveModalPointageSummaryValuePrimary, { fontSize: 22, lineHeight: 28 }]}
-                        numberOfLines={1}
-                      >
-                        {(normalizedTask.valueConfig.listType ?? "single") ===
-                        "single"
-                          ? formatCashierAmount(
-                              sumCashierExecutionTotals(executionCashierItems),
-                            )
-                          : formatCompactNumber(
-                              executionPreviewValue ||
-                                sumCashierExecutionTotals(
-                                  executionCashierItems,
-                                ),
-                            )}
-                      </Text>
-                    </View>
+                    {(() => {
+                      /* Ligne de synthèse : total, objectif et barre fine, en haut, sans pousser la liste. */
+                      const listTotal = (normalizedTask.valueConfig.listType ?? "single") === "single"
+                        ? sumCashierExecutionTotals(executionCashierItems)
+                        : (executionPreviewValue || sumCashierExecutionTotals(executionCashierItems));
+                      const listTarget = Number(normalizedTask.targetValue) || 0;
+                      const listCurrency = normalizedTask.valueConfig.listeDevise || undefined;
+                      const listPercent = listTarget > 0 ? Math.min(100, Math.round((listTotal / listTarget) * 100)) : 0;
+                      return (
+                        <View style={[styles.saveModalPointageSummaryCard, { gap: 7, paddingHorizontal: 12, paddingVertical: 9 }]}>
+                          <View style={{ alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "space-between" }}>
+                            <AliveValue
+                              value={`${formatCashierAmount(listTotal)}${listCurrency ? ` ${listCurrency}` : ""}`}
+                              format={(n) => formatCashierAmount(n)}
+                              style={[styles.saveModalPointageSummaryValuePrimary, { fontSize: 21, lineHeight: 26 }]}
+                            />
+                            {listTarget > 0 ? (
+                              <Text numberOfLines={1} style={{ backgroundColor: activePalette.primaryContainer, borderRadius: 999, color: activePalette.primary, fontSize: 11.5, fontWeight: "800", overflow: "hidden", paddingHorizontal: 10, paddingVertical: 4 }}>
+                                {`Objectif ${formatCashierAmount(listTarget)}${listCurrency ? ` ${listCurrency}` : ""} · ${listPercent} %`}
+                              </Text>
+                            ) : null}
+                          </View>
+                          {listTarget > 0 ? (
+                            <View style={{ backgroundColor: activePalette.surfaceSecondary, borderRadius: 4, height: 6, overflow: "hidden" }}>
+                              <View style={{ backgroundColor: activePalette.primary, height: 6, width: `${listPercent}%` as `${number}%` }} />
+                            </View>
+                          ) : null}
+                        </View>
+                      );
+                    })()}
                     {(normalizedTask.valueConfig.listeOrganisation ?? (normalizedTask.valueConfig.listType === "multiple" ? "multiple" : "unique")) === "multiple" ? (
                       <View style={styles.listSelectorCard}>
                         <Text style={styles.listSelectorTitle}>Liste</Text>
@@ -6517,6 +6572,9 @@ function TaskDetailParamScreenOriginal() {
                       readOnly={executionSaveSheetReadOnly || !canEditTask}
                       showValidationActions={false}
                       showAddButton={!executionSaveSheetReadOnly}
+                      showBulkButton={!lcCompact}
+                      bulkRequest={lcBulkRequest}
+                      newestFirst={lcCompact}
                     />
                   </View>
                 </ScrollView>
@@ -21162,12 +21220,12 @@ const styles = StyleSheet.create({
     width: 40,
   },
   saveModalHeaderSaveButton: {
-    backgroundColor: "rgba(43, 234, 133, 0.10)",
-    borderColor: "rgba(43, 234, 133, 0.34)",
+    backgroundColor: activePalette.primaryContainer,
+    borderColor: activePalette.primary + "57",
   },
   saveModalPointageSummaryCard: {
-    backgroundColor: activePalette.background,
-    borderColor: activePalette.surfaceSecondary,
+    backgroundColor: activePalette.surface,
+    borderColor: activePalette.border,
     borderRadius: 16,
     borderWidth: 1,
     gap: 8,

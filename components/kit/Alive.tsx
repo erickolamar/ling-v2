@@ -55,12 +55,18 @@ export function AliveNumber({ value, style, suffix, prefix }: { value: number; s
  * Valeur d'une carte de tableau de bord : si elle commence par un nombre, il
  * monte en comptant et l'unité reste telle quelle (« 12 j », « 85 % »).
  */
-export function AliveValue({ value, style }: { value: string; style?: StyleProp<TextStyle> }) {
-  const match = /^(-?[\d  ]+)(\D.*)?$/.exec(value.trim());
+export function AliveValue({ value, style, format }: {
+  value: string; style?: StyleProp<TextStyle>; format?: (n: number) => string;
+}) {
+  const match = /^(-?\d(?:[\d.\u00a0\u202f ]*\d)?)(\s*)(\D.*)?$/.exec(value.trim());
   const numeric = match ? Number(match[1].replace(/[^\d-]/g, '')) : NaN;
   const shown = useCountUp(Number.isFinite(numeric) ? numeric : 0, MOTION.count);
   if (!match || !Number.isFinite(numeric)) return <Text style={style}>{value}</Text>;
-  return <Text style={style}>{shown.toLocaleString('fr-FR')}{match[2] ?? ''}</Text>;
+  return (
+    <Text style={style}>
+      {format ? format(shown) : shown.toLocaleString('fr-FR')}{match[2] ?? ''}{match[3] ?? ''}
+    </Text>
+  );
 }
 
 /** Message de confirmation qui glisse puis s'efface. */

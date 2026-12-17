@@ -43,6 +43,12 @@ type CashierListInputProps = {
   showAddButton?: boolean;
   scrollableList?: boolean;
   scrollListBottomPadding?: number;
+  /** Masque le bouton « Coller plusieurs lignes » : la pastille de l'en-tête le remplace. */
+  showBulkButton?: boolean;
+  /** Incrémenter ce compteur ouvre la feuille « Coller plusieurs lignes » depuis l'extérieur. */
+  bulkRequest?: number;
+  /** Affiche la dernière ligne saisie en premier, juste sous le champ. */
+  newestFirst?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -60,14 +66,14 @@ const pointagePalette = {
   borderSoft: activePalette.border,
   text: activePalette.text,
   subtle: activePalette.textMuted,
-  success: activePalette.success,
-  successBright: activePalette.success,
+  success: activePalette.primary,
+  successBright: activePalette.primary,
   warning: "#F5B24A",
   warningFill: "#D7CE53",
   trace: "#C48BFF",
   divider: activePalette.border,
   neutralAmount: activePalette.text,
-  darkIcon: activePalette.background,
+  darkIcon: activePalette.primaryText,
 } as const;
 
 export function CashierListInput({
@@ -81,6 +87,9 @@ export function CashierListInput({
   showAddButton = true,
   scrollableList = false,
   scrollListBottomPadding = 92,
+  showBulkButton = true,
+  bulkRequest,
+  newestFirst = false,
   style,
 }: CashierListInputProps) {
   const validationEnabled = showValidationActions;
@@ -93,6 +102,12 @@ export function CashierListInput({
   const setInput = onDraftInputChange ?? setLocalInput;
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
+  const bulkSeen = useRef(bulkRequest);
+  useEffect(() => {
+    if (bulkRequest === undefined || bulkRequest === bulkSeen.current) return;
+    bulkSeen.current = bulkRequest;
+    setBulkOpen(true);
+  }, [bulkRequest]);
   const [ambiguityOptions, setAmbiguityOptions] = useState<CashierLineItem[] | null>(null);
   const [activeItemId, setActiveItemId] = useState<string | null>(null);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
@@ -598,7 +613,7 @@ export function CashierListInput({
   };
 
   const renderLineItems = () =>
-    normalizedItems.map((item, index) => {
+    (newestFirst ? [...normalizedItems].reverse() : normalizedItems).map((item, index) => {
       const baselineTotal = getBaselineTotal(item);
       const titleLabel = buildLineTitleLabel(item);
       const traceLabel = buildLineSubtitleLabel(item);
@@ -720,10 +735,12 @@ export function CashierListInput({
               <Ionicons name="add" size={20} color={pointagePalette.darkIcon} />
             </Pressable>
           </View>
-          <Pressable onPress={() => setBulkOpen(true)} style={styles.bulkButton}>
-            <Ionicons name="documents-outline" size={14} color={pointagePalette.successBright} />
-            <Text style={styles.bulkButtonText}>Coller plusieurs lignes</Text>
-          </Pressable>
+          {showBulkButton ? (
+            <Pressable onPress={() => setBulkOpen(true)} style={styles.bulkButton}>
+              <Ionicons name="documents-outline" size={14} color={pointagePalette.successBright} />
+              <Text style={styles.bulkButtonText}>Coller plusieurs lignes</Text>
+            </Pressable>
+          ) : null}
 
           {parsedItem ? (
             <View style={styles.previewRow}>
