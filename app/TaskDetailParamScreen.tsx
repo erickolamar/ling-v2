@@ -93,8 +93,10 @@ import {
     timeValueToDate,
     todayKey,
 } from "@/utils/date";
+import { computePace } from "@/utils/rhythmPace";
 import { CHRONOCOMPTA_SCOPES, chronocomptaScopeRange, type ChronocomptaScope } from "@/utils/chronocomptaScope";
 import { settingsRoute } from "@/utils/lingActions";
+import { cardLook } from "@/components/kit/elevation";
 import { logAppError } from "@/utils/logger";
 import { activePalette } from "@/utils/activePalette";
 import { getTrackingIconName } from "@/utils/trackingIcons";
@@ -13174,6 +13176,21 @@ function ChronocomptaDashboardOverview({
       content: null,
     },
   ] as const;
+  // Rattrapages : nombre de passages « en retard », selon le réglage Rattrapage de la Ling
+  // (cumul : l'avance compense le retard ; sinon chaque jour compte seul).
+  const pace = useMemo(() => {
+    const doneByDay = new Map<string, number>();
+    chronocomptaExecutions.forEach((item) => {
+      doneByDay.set(item.date, (doneByDay.get(item.date) ?? 0) + (item.chronocomptaHits ?? item.value ?? 0));
+    });
+    return computePace({
+      expectedAt: (date) => getElapsedRhythmTarget(task, date),
+      doneByDay,
+      startKey: task.startDate || todayDateKey,
+      now: new Date(clockTick),
+      carry: task.rhythmCarry ?? true,
+    });
+  }, [chronocomptaExecutions, task, clockTick, todayDateKey]);
   const quickRows = [
     {
       key: "next",
@@ -13187,12 +13204,12 @@ function ChronocomptaDashboardOverview({
     },
     {
       key: "streak",
-      label: "Série sans rattrapage",
-      value: `${formatChronocomptaDashboardNumber(
-        streakStats.currentStreakDays,
-        0,
-      )} jour${streakStats.currentStreakDays > 1 ? "s" : ""}`,
-      icon: "trophy-outline" as const,
+      label: "Nombre de rattrapages",
+      value:
+        pace.lateCount === 0
+          ? "Aucun"
+          : `${formatChronocomptaDashboardNumber(pace.lateCount, 0)} fois`,
+      icon: "repeat-outline" as const,
       iconColor: activePalette.gold,
       iconBackground: "rgba(227, 182, 77, 0.12)",
       chevron: false,
@@ -13437,8 +13454,6 @@ function ChronocomptaDashboardOverview({
               <Text style={styles.chronocomptaQuickValue}>{item.value}</Text>
               {item.chevron ? (
                 <Ionicons name="chevron-forward" size={18} color={activePalette.textSecondary}/>
-              ) : item.key === "streak" ? (
-                <Ionicons name="trophy-outline" size={16} color={activePalette.gold}/>
               ) : null}
             </>
           );
@@ -19418,6 +19433,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 12,
     padding: 14,
+    ...cardLook(1),
   },
   chronocomptaHeroHeader: {
     alignItems: "flex-start",
@@ -19531,6 +19547,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 14,
     borderRadius: 24,
+    ...cardLook(1),
   },
   chronocomptaMetricCard: {
     backgroundColor: activePalette.surfaceSecondary,
@@ -19683,6 +19700,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 12,
     paddingVertical: 10,
+    ...cardLook(1),
   },
   chronocomptaQuickIcon: {
     alignItems: "center",
@@ -19712,6 +19730,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 12,
     padding: 14,
+    ...cardLook(1),
   },
   chronocomptaChartHeader: {
     alignItems: "center",
