@@ -60,7 +60,6 @@ import {
 } from '@/utils/reformV2';
 import type { Execution, Task } from '@/utils/types';
 
-import { cardLook } from '@/components/kit/elevation';
 const done = (session: ProgramSessionV2) => session.status === 'done' || session.status === 'reported';
 const planned = (session: ProgramSessionV2) =>
   !done(session) && session.status !== 'cancelled' && !session.actualStartAt;
@@ -1559,7 +1558,6 @@ const styles = StyleSheet.create({
     backgroundColor: p.surface,
     paddingVertical: 4,
     overflow: 'hidden',
-    ...cardLook(1),
   },
   sessionRow: {
     flexDirection: 'row',
@@ -1697,7 +1695,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 12,
     marginBottom: 8,
-    ...cardLook(1),
   },
   reportsRowTitle: { color: p.text, fontSize: 14.5, fontWeight: '600' },
   reportsRowMeta: { color: p.textMuted, fontSize: 12.5, lineHeight: 17 },

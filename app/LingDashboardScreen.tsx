@@ -850,7 +850,7 @@ const styles = StyleSheet.create({
   big: { color: p.text, fontSize: 30, fontWeight: '800', letterSpacing: -0.6 },
   bigSub: { color: p.textMuted, fontSize: 16, fontWeight: '700' },
   tiles: { flexDirection: 'row', gap: 8 },
-  tile: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 18, borderWidth: 1, flex: 1, gap: 2, minWidth: 0, padding: 10, ...cardLook(1) },
+  tile: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 18, borderWidth: 1, flex: 1, gap: 2, minWidth: 0, padding: 10 },
   tileValue: { color: p.text, fontSize: 19, fontWeight: '800' },
   tileSub: { fontSize: 11.5, fontWeight: '700' },
   sec: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },

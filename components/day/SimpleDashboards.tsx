@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   backText: { color: p.text, fontSize: 13, fontWeight: '800' },
   title: { color: p.text, fontSize: 21, fontWeight: '800' },
   sub: { color: p.textSecondary, fontSize: 12.5 },
-  card: { backgroundColor: p.surface, borderRadius: 18, borderWidth: 1, borderColor: p.border, padding: 14, gap: 8, ...cardLook(1) },
+  card: { backgroundColor: p.surface, borderRadius: 18, borderWidth: 1, borderColor: p.border, padding: 14, gap: 8 },
   eyebrow: { color: p.textMuted, fontSize: 11.5, fontWeight: '800', letterSpacing: 0.6 },
   ringWrap: { width: 150, height: 150, alignItems: 'center', justifyContent: 'center' },
   ringCenter: { position: 'absolute', alignItems: 'center' },

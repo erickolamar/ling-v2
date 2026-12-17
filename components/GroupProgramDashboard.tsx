@@ -5,7 +5,6 @@ import { ScreenBar } from '@/components/kit/ScreenBar';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { activePalette } from '@/utils/activePalette';
-import { cardLook } from '@/components/kit/elevation';
 import {
   computeProgramFollow,
   toMinutes,
@@ -220,7 +219,7 @@ const styles = StyleSheet.create({
   headerText: { alignItems: 'center', flex: 1 },
   title: { color: p.text, fontSize: 19, fontWeight: '800' },
   muted: { color: p.textMuted, fontSize: 13 },
-  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 18, borderWidth: 1, gap: 6, padding: 14, ...cardLook(1) },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 18, borderWidth: 1, gap: 6, padding: 14 },
   badge: { alignSelf: 'flex-start', borderColor: p.primary, borderRadius: 8, borderWidth: 1, color: p.primary, fontSize: 12, fontWeight: '800', paddingHorizontal: 10, paddingVertical: 2 },
   big: { color: p.text, fontSize: 24, fontWeight: '800' },
   remaining: { color: p.primary, fontSize: 28, fontWeight: '800' },
@@ -236,7 +235,7 @@ const styles = StyleSheet.create({
   stepOn: { backgroundColor: p.primaryContainer, borderColor: p.primary },
   stepTitle: { color: p.text, fontSize: 15, fontWeight: '800' },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  kpi: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, flexBasis: '47%', flexGrow: 1, gap: 2, padding: 12, ...cardLook(1) },
+  kpi: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, flexBasis: '47%', flexGrow: 1, gap: 2, padding: 12 },
   kpiValue: { color: p.text, fontSize: 28, fontWeight: '800' },
   kpiDetail: { color: p.textMuted, fontSize: 12.5 },
   section: { color: p.text, fontSize: 17, fontWeight: '800' },

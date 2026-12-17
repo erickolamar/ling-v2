@@ -9,7 +9,6 @@ import { dateKeyToDate, dateToKey, formatHumanDate } from '@/utils/date';
 import { buildFocusSummary, focusExecutionTimes } from '@/utils/trackingFocus';
 import type { Execution, Task } from '@/utils/types';
 
-import { cardLook } from '@/components/kit/elevation';
 const captions = { done: 'Fait', late: 'Fait en retard', missed: 'Non fait déclaré', pending: 'À déclarer', future: 'À venir', off: 'Jour non prévu' };
 const icons = { done: '✓', late: '◷', missed: '×', pending: '•', future: '', off: '' };
 const fill = { done: p.success, late: p.warning, missed: p.surface, pending: p.surface, future: p.surface, off: p.surfaceSecondary };
@@ -140,7 +139,7 @@ export function ExecutionFocusDashboard({ task, executions, onDeclare, onReport,
 
 const styles = StyleSheet.create({
   content: { gap: 12, minWidth: 0 },
-  card: { borderWidth: 1, borderColor: p.border, backgroundColor: p.surface, borderRadius: 16, gap: 8, padding: 13, minWidth: 0, ...cardLook(1) },
+  card: { borderWidth: 1, borderColor: p.border, backgroundColor: p.surface, borderRadius: 16, gap: 8, padding: 13, minWidth: 0 },
   hero: { borderColor: p.primary, backgroundColor: p.surfaceSecondary },
   accent: { fontSize: 13, fontWeight: '800', color: p.primary },
   title: { fontSize: 23, fontWeight: '800', color: p.text },
