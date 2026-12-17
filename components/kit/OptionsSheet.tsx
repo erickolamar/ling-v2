@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   tile: { alignItems: 'center', backgroundColor: p.surfaceSecondary, borderColor: p.border, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, flexBasis: '31%', flexGrow: 1, gap: 5, minHeight: 92, paddingHorizontal: 6, paddingVertical: 10 },
   tileIcon: { alignItems: 'center', backgroundColor: p.primaryContainer, borderRadius: 11, height: 36, justifyContent: 'center', width: 36 },
   tileText: { color: p.text, fontSize: 12, fontWeight: '800', lineHeight: 15, textAlign: 'center' },
-  tileHint: { color: p.textMuted, fontSize: 10.5, textAlign: 'center' },
+  tileHint: { color: p.textMuted, fontSize: 12, textAlign: 'center' },
   link: { alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 52 },
   linkIcon: { alignItems: 'center', backgroundColor: p.primaryContainer, borderRadius: 14, height: 38, justifyContent: 'center', width: 38 },
   linkText: { color: p.text, fontSize: 15.5, fontWeight: '700' },

@@ -271,7 +271,7 @@ function PageCoach({ th, active }: { th: Th; active: boolean }) {
       </Text>
       <View style={s.stageBox}>
         <View style={[s.coach, { backgroundColor: th.card, borderColor: th.line }]}>
-          <Text style={{ color: th.acc, fontSize: 9, fontWeight: '800', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 3 }}>Votre coach</Text>
+          <Text style={{ color: th.acc, fontSize: 12, fontWeight: '800', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 3 }}>Votre coach</Text>
           <Text style={{ color: th.text, fontSize: 13.5, lineHeight: 18, minHeight: 36 }}>{msg}<Text style={{ color: th.acc }}>▍</Text></Text>
         </View>
         {AVATARS.map((a, i) => (
@@ -292,7 +292,7 @@ function PageCoach({ th, active }: { th: Th; active: boolean }) {
           </Svg>
           <View style={s.ringCenter}>
             <Text style={{ color: th.text, fontFamily: SERIF, fontSize: 42, lineHeight: 44 }}>{value}</Text>
-            <Text style={{ color: th.muted, fontSize: 9, letterSpacing: 2, fontWeight: '700' }}>{`${value} / 300`}</Text>
+            <Text style={{ color: th.muted, fontSize: 12, letterSpacing: 2, fontWeight: '700' }}>{`${value} / 300`}</Text>
           </View>
         </View>
         <Animated.View style={[s.tapWrap, { transform: [{ scale: press }] }]}>
@@ -346,13 +346,13 @@ function PageChoice({ th }: { th: Th }) {
       <View style={[s.card, { backgroundColor: th.card, borderColor: th.line }]}>
         <View style={s.cardTop}>
           <Text style={{ color: th.text, fontFamily: SERIF, fontSize: 18 }}>Ma Ling</Text>
-          <Text style={{ color: th.acc, fontSize: 9.5, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase', borderColor: th.line, borderWidth: 1, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}>{LEVELS[level].n}</Text>
+          <Text style={{ color: th.acc, fontSize: 12, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase', borderColor: th.line, borderWidth: 1, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}>{LEVELS[level].n}</Text>
         </View>
         {RULES.map(([icon, label], i) => (
           <View key={label} style={[s.rule, { borderTopColor: th.line, opacity: LEVELS[level].on[i] ? 1 : 0.28 }]}>
             <View style={[s.ruleIcon, { backgroundColor: th.line }]}><Text style={{ color: th.text, fontSize: 12 }}>{icon}</Text></View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: th.muted, fontSize: 9, letterSpacing: 1.6, fontWeight: '700', textTransform: 'uppercase' }}>{label}</Text>
+              <Text style={{ color: th.muted, fontSize: 12, letterSpacing: 1.6, fontWeight: '700', textTransform: 'uppercase' }}>{label}</Text>
               <Text style={{ color: th.text, fontSize: 13.5, fontWeight: '600' }}>{LEVELS[level].q[i]}</Text>
             </View>
           </View>
@@ -466,7 +466,7 @@ export default function Bienvenue() {
         <View style={[s.themeSwitch, { backgroundColor: th.card, borderColor: th.line }]}>
           {(['nuit', 'clarte'] as const).map((key) => (
             <Pressable key={key} accessibilityRole="button" accessibilityLabel={key === 'nuit' ? 'Thème Nuit et Or' : 'Thème Clarté'} onPress={() => { haptic('select'); setVariant(key); setChosen(true); }} style={[s.themeBtn, variant === key && { backgroundColor: th.acc }]}>
-              <Text style={{ color: variant === key ? th.btnText : th.muted, fontSize: 11.5, fontWeight: '800' }}>{key === 'nuit' ? '☾ Nuit & Or' : '☀ Clarté'}</Text>
+              <Text style={{ color: variant === key ? th.btnText : th.muted, fontSize: 12, fontWeight: '800' }}>{key === 'nuit' ? '☾ Nuit & Or' : '☀ Clarté'}</Text>
             </Pressable>
           ))}
         </View>
@@ -502,10 +502,10 @@ export default function Bienvenue() {
           <Animated.View style={{ width: progress as unknown as number, height: 3, borderRadius: 2, backgroundColor: th.acc }} />
         </View>
         <View style={s.nextRow}>
-          <Text style={{ color: th.muted, fontSize: 11, fontWeight: '700', letterSpacing: 1.6, textTransform: 'uppercase' }}>{last ? 'Prêt ?' : `Étape ${page + 1} / 3`}</Text>
+          <Text style={{ color: th.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1.6, textTransform: 'uppercase' }}>{last ? 'Prêt ?' : `Étape ${page + 1} / 3`}</Text>
           {!last ? (
             <Pressable accessibilityRole="button" onPress={() => goTo(page + 1)} hitSlop={12}>
-              <Text style={{ color: th.acc, fontSize: 11, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase' }}>Suite →</Text>
+              <Text style={{ color: th.acc, fontSize: 12, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase' }}>Suite →</Text>
             </Pressable>
           ) : null}
         </View>
@@ -522,12 +522,12 @@ const s = StyleSheet.create({
   themeBtn: { borderRadius: 99, paddingHorizontal: 10, paddingVertical: 7 },
   skip: { minHeight: 44, minWidth: 56, alignItems: 'flex-end', justifyContent: 'center' },
   page: { flex: 1, paddingTop: 10, paddingBottom: 8, overflow: 'hidden' },
-  eyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 2.6, textTransform: 'uppercase' },
+  eyebrow: { fontSize: 12, fontWeight: '800', letterSpacing: 2.6, textTransform: 'uppercase' },
   h2: { fontSize: 34, lineHeight: 39, marginTop: 24, fontWeight: '300', letterSpacing: -0.6 },
   orbZone: { position: 'absolute', left: 0, right: 0, bottom: 14, alignItems: 'center', justifyContent: 'center', height: 150 },
   orb: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center' },
   orbCore: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#FFF3C9', shadowColor: '#FFDC82', shadowOpacity: 0.9, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
-  hint: { position: 'absolute', bottom: -4, fontSize: 11, letterSpacing: 2, textTransform: 'uppercase' },
+  hint: { position: 'absolute', bottom: -4, fontSize: 12, letterSpacing: 2, textTransform: 'uppercase' },
   stageBox: { flexGrow: 1, minHeight: 372, maxHeight: 460, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
   coach: { position: 'absolute', top: 0, maxWidth: 290, borderWidth: 1, borderRadius: 18, borderBottomLeftRadius: 4, paddingHorizontal: 14, paddingVertical: 11, zIndex: 5 },
   ring: { width: 176, height: 176, marginTop: 44, zIndex: 3 },
@@ -541,7 +541,7 @@ const s = StyleSheet.create({
   rule: { flexDirection: 'row', alignItems: 'center', gap: 11, borderTopWidth: 1, paddingVertical: 9 },
   ruleIcon: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   dialEnds: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
-  dialEnd: { fontSize: 9.5, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase' },
+  dialEnd: { fontSize: 12, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase' },
   dialHit: { height: 40, justifyContent: 'center', marginTop: 2 },
   track: { height: 8, borderRadius: 4 },
   thumb: { position: 'absolute', top: 5, width: 30, height: 30, borderRadius: 15, borderWidth: 3, borderColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 4 },

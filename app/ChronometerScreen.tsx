@@ -395,9 +395,9 @@ export default function ChronometerScreen() {
       </ScrollView>
 
       {focus ? null : <View style={[styles.sticky, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-        <Pressable accessibilityRole="button" onPress={() => setReportOpen(true)} style={styles.send}>
-          <Ionicons name="paper-plane-outline" size={18} color={p.primaryText} />
-          <Text style={styles.sendText}>{sentAt ? `Renvoyer le rapport · envoyé à ${sentAt}` : 'Envoyer le rapport'}</Text>
+        <Pressable accessibilityRole="button" onPress={() => setReportOpen(true)} style={[styles.send, !sessions.length && styles.sendQuiet]}>
+          <Ionicons name="paper-plane-outline" size={18} color={sessions.length ? p.primaryText : p.textSecondary} />
+          <Text style={[styles.sendText, !sessions.length && { color: p.textSecondary }]}>{sentAt ? `Renvoyer le rapport · envoyé à ${sentAt}` : 'Envoyer le rapport'}</Text>
         </Pressable>
       </View>}
 
@@ -452,7 +452,7 @@ function Kpi({ label, value, icon, hl, warn, sub }: { label: string; value: stri
       {icon ? <Ionicons name={icon} size={16} color={p.gold} /> : null}
       <Text style={styles.muted}>{label}</Text>
       <Text style={[styles.kpiValue, warn && { color: activePalette.warning}]}>{value}</Text>
-      {sub ? <Text style={[styles.muted, { fontSize: 11 }, warn && { color: activePalette.warning }]}>{sub}</Text> : null}
+      {sub ? <Text style={[styles.muted, { fontSize: 12 }, warn && { color: activePalette.warning }]}>{sub}</Text> : null}
     </View>
   );
 }
@@ -509,6 +509,8 @@ const styles = StyleSheet.create({
   focusText: { fontSize: 17, fontWeight: '800' },
   sticky: { backgroundColor: p.background, borderTopColor: p.border, borderTopWidth: 1, bottom: 0, left: 0, padding: 12, position: 'absolute', right: 0 },
   send: { alignItems: 'center', backgroundColor: p.gold, borderRadius: 16, flexDirection: 'row', gap: 8, justifyContent: 'center', minHeight: 52 },
+  // Tant qu'aucune séance n'est faite, « Démarrer » reste le seul bouton primaire.
+  sendQuiet: { backgroundColor: 'transparent', borderColor: p.border, borderWidth: 1 },
   sendText: { color: p.primaryText, fontSize: 16, fontWeight: '800' },
   overlay: { backgroundColor: 'rgba(0,0,0,0.6)', flex: 1, justifyContent: 'flex-end' },
   modal: { backgroundColor: p.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, gap: 10, maxHeight: '90%', padding: 14 },

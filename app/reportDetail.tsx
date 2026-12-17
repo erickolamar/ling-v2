@@ -1294,7 +1294,7 @@ const styles = StyleSheet.create({
   },
   scoreRingLabel: {
     color: palette.white,
-    fontSize: 10.5,
+    fontSize: 12,
     fontWeight: "600",
     opacity: 0.84,
   },
@@ -1352,9 +1352,9 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     color: palette.muted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "600",
-    lineHeight: 9.2,
+    lineHeight: 16,
     textAlign: "left",
   },
   chartCard: {
@@ -1399,9 +1399,9 @@ const styles = StyleSheet.create({
   },
   chartBadgeText: {
     color: palette.white,
-    fontSize: 8.5,
+    fontSize: 12,
     fontWeight: "900",
-    lineHeight: 10,
+    lineHeight: 16,
   },
   chartAxis: {
     height: 120,
@@ -1416,7 +1416,7 @@ const styles = StyleSheet.create({
   },
   chartAxisLabel: {
     color: "rgba(219, 227, 239, 0.52)",
-    fontSize: 7.8,
+    fontSize: 12,
     fontWeight: "600",
     textAlign: "left",
   },
@@ -1430,7 +1430,7 @@ const styles = StyleSheet.create({
   },
   chartLabel: {
     color: palette.muted2,
-    fontSize: 8,
+    fontSize: 12,
     fontWeight: "600",
     minWidth: 20,
     textAlign: "center",
@@ -1560,7 +1560,7 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.99 }],
   },
   secondaryButtonText: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: "700",
   },
   secondaryButtonTextGreen: {

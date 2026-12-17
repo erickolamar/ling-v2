@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
   tile: { flex: 1, backgroundColor: p.surface, borderRadius: 16, borderWidth: 2, borderColor: p.border, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center', gap: 3 },
   tileOn: { borderColor: p.primary, backgroundColor: p.primaryContainer },
   tileTitle: { color: p.text, fontSize: 15, fontWeight: '800' },
-  tileBody: { color: p.textSecondary, fontSize: 11.5, textAlign: 'center' },
+  tileBody: { color: p.textSecondary, fontSize: 12, textAlign: 'center' },
   sub: { color: p.text, fontSize: 13, textAlign: 'center' },
   foot: { color: p.textMuted, fontSize: 12, textAlign: 'center' },
   cta: { backgroundColor: p.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },

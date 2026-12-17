@@ -1032,7 +1032,7 @@ const styles = StyleSheet.create({
     backgroundColor: goldSoft,
     borderColor: withAlpha(gold, 0.55),
   },
-  requiredTagText: { color: p.textMuted, fontSize: 11, fontWeight: '600' },
+  requiredTagText: { color: p.textMuted, fontSize: 12, fontWeight: '600' },
   requiredTagTextOn: { color: gold, fontWeight: '700' },
   columnChevron: {
     alignItems: 'center',

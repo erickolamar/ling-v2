@@ -53,7 +53,7 @@ export function PointageCalcReport({ report }: { report: Execution }) {
 
 const s = StyleSheet.create({
   score: { backgroundColor: p.surfaceSecondary, borderRadius: 16, gap: 4, paddingHorizontal: 14, paddingVertical: 10 },
-  label: { color: p.textSecondary, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
+  label: { color: p.textSecondary, fontSize: 12, fontWeight: '800', letterSpacing: 0.5 },
   value: { color: p.text, fontSize: 28, fontWeight: '800' },
   of: { color: p.textSecondary, fontSize: 13, fontWeight: '600' },
   track: { backgroundColor: p.border, borderRadius: 4, height: 7, overflow: 'hidden' },

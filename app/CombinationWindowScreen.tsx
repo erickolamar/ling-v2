@@ -341,7 +341,7 @@ export default function CombinationWindowScreen() {
               </Pressable>
               <View style={{ alignItems: 'center' }}>
                 <Switch accessibilityLabel={`Masquer ${t.title}`} value={isHidden} onValueChange={() => toggleHidden(t.id)} trackColor={{ true: p.primary, false: p.border }} />
-                <Text style={[s.sub, { fontSize: 10 }]}>Masquer</Text>
+                <Text style={[s.sub, { fontSize: 12 }]}>Masquer</Text>
               </View>
               {members.length > 1 ? (
                 <Pressable accessibilityRole="button" accessibilityLabel={`Retirer ${t.title}`} hitSlop={8} onPress={() => Alert.alert('Retirer cette Ling ?', `${t.title} sort de la combinaison. Elle n’est pas supprimée.`, [{ text: 'Annuler', style: 'cancel' }, { text: 'Retirer', style: 'destructive', onPress: () => void detachCombinationMember(combination.id, t.id).catch((e) => setError(e instanceof Error ? e.message : 'Impossible.')) }])}>
@@ -441,7 +441,7 @@ const s = StyleSheet.create({
   legendItem: { alignItems: 'center', flexDirection: 'row', gap: 4 },
   dot: { borderRadius: 5, height: 9, width: 9 },
   mxRow: { alignItems: 'center', flexDirection: 'row', gap: 3 },
-  mxLabel: { color: p.textMuted, fontSize: 10.5, width: 62 },
+  mxLabel: { color: p.textMuted, fontSize: 12, width: 62 },
   mxCell: { backgroundColor: p.surfaceSecondary, borderRadius: 4, flex: 1, height: 14 },
   mxOn: { backgroundColor: p.success },
   mxAll: { borderColor: p.primary, borderWidth: 1.5 },

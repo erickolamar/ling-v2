@@ -337,14 +337,10 @@ export default function MesLingScreen() {
         <PinButton title="Mes Ling" />
           <Pressable accessibilityRole="button" accessibilityLabel="Alertes et rappels" onPress={() => setAlertsOpen(true)} style={styles.headerButton}>
           <Ionicons name={alertItems.length ? 'notifications' : 'notifications-outline'} size={19} color={dayColors.gold} />
-          {alertItems.length ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: '#C23B4E', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 }}><Text style={{ color: '#fff', fontSize: 9.5, fontWeight: '800' }}>{alertItems.length}</Text></View> : null}
+          {alertItems.length ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: '#C23B4E', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 }}><Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>{alertItems.length}</Text></View> : null}
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Calendrier" onPress={() => router.push('/LingCalendarScreen' as never)} style={styles.headerButton}>
           <Ionicons name="calendar-outline" size={20} color={dayColors.text} />
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Créer une Ling" onPress={() => router.push('/NouvelleLing' as never)}
-          style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.76 }]}>
-          <Ionicons name="add" size={24} color={activePalette.primaryText}/>
         </Pressable>
         <ProfileAvatar />
       </View>
@@ -1162,7 +1158,7 @@ const styles = StyleSheet.create({
   inviteConfirm: { alignItems: 'center', backgroundColor: dayColors.gold, borderRadius: 9, flex: 1, height: 40, justifyContent: 'center' },
   inviteConfirmText: { color: dayColors.background, fontSize: 12, fontWeight: '900' },
 
-  quickAccessEmail: { color: dayColors.textMuted, fontSize: 8.5, marginBottom: 3, marginLeft: 26 },
+  quickAccessEmail: { color: dayColors.textMuted, fontSize: 12, marginBottom: 3, marginLeft: 26 },
 
   comboKids: { borderLeftColor: dayColors.gold, borderLeftWidth: 3, flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginLeft: 18, paddingLeft: 10 },
   comboKid: { backgroundColor: activePalette.surfaceSecondary, borderColor: dayColors.border, borderRadius: 99, borderWidth: 1, justifyContent: 'center', maxWidth: 180, minHeight: 36, paddingHorizontal: 12 },
@@ -1173,14 +1169,14 @@ const styles = StyleSheet.create({
   quickTabActive: { backgroundColor: dayColors.card, borderColor: dayColors.border, borderWidth: 1 },
   quickTabText: { color: dayColors.textMuted, fontSize: 13.5, fontWeight: '800' },
   quickTabTextActive: { color: dayColors.gold },
-  quickAccessValue: { color: dayColors.textSecondary, fontSize: 8.5, marginLeft: 'auto' },
+  quickAccessValue: { color: dayColors.textSecondary, fontSize: 12, marginLeft: 'auto' },
 
   programCreate: { alignItems: 'center', backgroundColor: dayColors.surface, borderColor: dayColors.border, borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 8, marginBottom: 4, padding: 10 },
 
   rowProgressTrack: { backgroundColor: dayColors.surfaceSecondary, borderRadius: 99, height: 3, marginTop: 5, overflow: 'hidden' },
   rowProgressFill: { backgroundColor: dayColors.gold, borderRadius: 99, height: 3 },
-  rowResult: { color: dayColors.textMuted, fontSize: 7.5, marginTop: 3 },
-  rowPercent: { color: dayColors.gold, fontSize: 8.5, fontWeight: '900' },
+  rowResult: { color: dayColors.textMuted, fontSize: 12, marginTop: 3 },
+  rowPercent: { color: dayColors.gold, fontSize: 12, fontWeight: '900' },
 
   libraryTile: { flex: 1, minHeight: 98, minWidth: 0, borderRadius: 14, borderWidth: 1, borderColor: dayColors.border, backgroundColor: dayColors.surface, padding: 12, gap: 5 },
   libraryStatus: { fontSize: 14, fontWeight: '700' },
@@ -1188,17 +1184,17 @@ const styles = StyleSheet.create({
   folderCard: { backgroundColor: dayColors.surface, borderColor: dayColors.border, borderRadius: 12, borderWidth: 1, padding: 10, flex: 1, minHeight: 90, gap: 4 },
   folderIcon: { alignItems: 'center', backgroundColor: 'rgba(241,199,119,0.15)', borderRadius: 9, height: 34, justifyContent: 'center', width: 34 },
   folderName: { color: dayColors.text, fontSize: 12, fontWeight: '900', marginTop: 7 },
-  folderMeta: { color: dayColors.textMuted, fontSize: 7.5, marginTop: 2 },
+  folderMeta: { color: dayColors.textMuted, fontSize: 12, marginTop: 2 },
   folderTrack: { backgroundColor: dayColors.surfaceSecondary, borderRadius: 99, height: 4, marginTop: 7, overflow: 'hidden' },
   folderFill: { backgroundColor: dayColors.gold, borderRadius: 99, height: 4 },
-  folderPercent: { color: dayColors.gold, fontSize: 8, fontWeight: '800', marginTop: 4 },
+  folderPercent: { color: dayColors.gold, fontSize: 12, fontWeight: '800', marginTop: 4 },
   folderEmpty: { alignItems: 'center', backgroundColor: dayColors.surface, borderColor: dayColors.border, borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 8, padding: 11 },
   folderEmptyTitle: { color: dayColors.text, fontSize: 12, fontWeight: '900' },
-  folderEmptyText: { color: dayColors.textMuted, fontSize: 8, marginTop: 2 },
+  folderEmptyText: { color: dayColors.textMuted, fontSize: 12, marginTop: 2 },
   folderInput: { backgroundColor: dayColors.surfaceSecondary, borderColor: dayColors.border, borderRadius: 9, borderWidth: 1, color: dayColors.text, fontSize: 12, height: 44, marginTop: 6, paddingHorizontal: 10 },
   folderCreateButton: { alignItems: 'center', backgroundColor: dayColors.gold, borderRadius: 9, height: 44, justifyContent: 'center', marginTop: 4 },
   folderCreateText: { color: dayColors.background, fontSize: 12, fontWeight: '900' },
-  sheetHint: { color: dayColors.textMuted, fontSize: 8.5, lineHeight: 13, marginBottom: 2 },
+  sheetHint: { color: dayColors.textMuted, fontSize: 12, lineHeight: 16, marginBottom: 2 },
 
   root: { backgroundColor: dayColors.background, flex: 1 },
   center: { alignItems: 'center', backgroundColor: dayColors.background, flex: 1, justifyContent: 'center' },
@@ -1235,7 +1231,7 @@ const styles = StyleSheet.create({
   rowTitle: { color: dayColors.text, fontSize: 12.5, fontWeight: '700' },
   rowMeta: { color: dayColors.textMuted, fontSize: 12.5, marginTop: 2 },
   rowStatus: { alignItems: 'center', borderRadius: 99, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 4 },
-  rowStatusText: { fontSize: 8.5, fontWeight: '800' },
+  rowStatusText: { fontSize: 12, fontWeight: '800' },
   empty: { alignItems: 'center', backgroundColor: dayColors.card, borderColor: dayColors.border, borderRadius: 14, borderWidth: 1, gap: 6, padding: 22 },
   emptyTitle: { color: dayColors.text, fontSize: 14, fontWeight: '800' },
   emptyText: { color: dayColors.textMuted, fontSize: 12.5, textAlign: 'center' },
@@ -1302,6 +1298,6 @@ const styles = StyleSheet.create({
   quickMore: { alignItems: 'center', borderColor: dayColors.border, borderRadius: 11, borderWidth: 1, height: 48, justifyContent: 'center', width: 44 },
   planPilotBanner: { alignItems: 'center', backgroundColor: dayColors.gold, borderRadius: 12, flexDirection: 'row', gap: 8, marginTop: 8, paddingHorizontal: 12, paddingVertical: 9 },
   planPilotTitle: { color: dayColors.background, fontSize: 12, fontWeight: '900' },
-  planPilotHint: { color: 'rgba(3,17,31,0.72)', fontSize: 8, marginTop: 1 },
+  planPilotHint: { color: 'rgba(3,17,31,0.72)', fontSize: 12, marginTop: 1 },
 
 });

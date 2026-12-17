@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   rowSelected: { backgroundColor: activePalette.primaryContainer },
   rowLabel: { color: activePalette.text, fontSize: 13, fontWeight: '600' },
   rowLabelSelected: { color: activePalette.primary, fontWeight: '800' },
-  rowHint: { color: activePalette.textMuted, fontSize: 10, marginTop: 1 },
+  rowHint: { color: activePalette.textMuted, fontSize: 12, marginTop: 1 },
   close: { alignItems: 'center', borderColor: activePalette.border, borderRadius: 10, borderWidth: 1, height: 44, justifyContent: 'center', marginTop: 4 },
-  closeText: { color: activePalette.text, fontSize: 11.5, fontWeight: '700' },
+  closeText: { color: activePalette.text, fontSize: 12, fontWeight: '700' },
 });

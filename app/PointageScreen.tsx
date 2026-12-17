@@ -298,7 +298,7 @@ export default function PointageScreen() {
                 return (
                   <Pressable key={o.start} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Occurrence ${o.label}, ${sub}`} onPress={() => selectOcc(o.start)}
                     style={{ alignItems: 'center', backgroundColor: on ? activePalette.primaryContainer : 'transparent', borderColor: on ? activePalette.primary : activePalette.border, borderRadius: 10, borderStyle: o.status === 'excluded' ? 'dashed' : 'solid', borderWidth: on ? 1 : StyleSheet.hairlineWidth, minWidth: 50, opacity: o.status === 'excluded' || o.status === 'future' ? 0.55 : 1, paddingHorizontal: 8, paddingVertical: 4 }}>
-                    <Text style={{ color: colors.subtleText, fontSize: 10.5, fontWeight: '600' }}>{o.label}</Text>
+                    <Text style={{ color: colors.subtleText, fontSize: 12, fontWeight: '600' }}>{o.label}</Text>
                     <Text style={{ color: o.status === 'done' ? activePalette.success : o.status === 'late' ? activePalette.danger : colors.text, fontSize: 12, fontWeight: '700' }}>{sub}</Text>
                   </Pressable>
                 );
@@ -516,10 +516,10 @@ const styles = StyleSheet.create({
   lineCommentEditor: { alignItems: 'center', flexDirection: 'row', gap: 6, marginTop: 3 },
   lineCommentInput: { backgroundColor: colors.background, borderColor: colors.border, borderRadius: 8, borderWidth: 1, color: colors.text, flex: 1, fontSize: 12, minHeight: 34, paddingHorizontal: 8 },
   lineCommentOk: { alignItems: 'center', borderColor: colors.primary, borderRadius: 7, borderWidth: 1, height: 32, justifyContent: 'center', paddingHorizontal: 10 },
-  lineCommentOkText: { color: colors.primary, fontSize: 11, fontWeight: '800' },
+  lineCommentOkText: { color: colors.primary, fontSize: 12, fontWeight: '800' },
   checkToggle: { alignItems: 'center', borderColor: colors.border, borderRadius: 99, borderWidth: 1, flexDirection: 'row', gap: 4, paddingHorizontal: 8, paddingVertical: 5 },
   checkToggleSelected: { backgroundColor: colors.muted, borderColor: colors.primary },
-  checkToggleText: { color: colors.subtleText, fontSize: 11, fontWeight: '700' },
+  checkToggleText: { color: colors.subtleText, fontSize: 12, fontWeight: '700' },
   checkToggleTextSelected: { color: colors.primary },
   addItemCard: { backgroundColor: colors.surface, borderRadius: radii.xl, gap: 5, padding: spacing.lg, ...shadow.card },
   addItemRow: { alignItems: 'center', flexDirection: 'row', gap: 6, marginTop: 2 },

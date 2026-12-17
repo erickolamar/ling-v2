@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   iconTile: { alignItems: 'center', borderRadius: 999, height: 40, justifyContent: 'center', width: 40 },
   copy: { flex: 1, minWidth: 0 },
   title: { color: dayColors.text, fontSize: 14.5, fontWeight: '800' },
-  meta: { color: dayColors.textMuted, fontSize: 9.5, marginTop: 2 },
+  meta: { color: dayColors.textMuted, fontSize: 12, marginTop: 2 },
   status: {
     alignItems: 'center',
     borderRadius: 999,
@@ -84,9 +84,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 4,
   },
-  statusText: { fontSize: 8.5, fontWeight: '800' },
+  statusText: { fontSize: 12, fontWeight: '800' },
   progressRow: { alignItems: 'center', flexDirection: 'row', gap: 8, paddingLeft: 49 },
   track: { backgroundColor: activePalette.surfaceSecondary, borderRadius: 99, flex: 1, height: 5, overflow: 'hidden' },
   fill: { borderRadius: 99, height: '100%' },
-  value: { color: dayColors.textSoft, fontSize: 9.5, fontWeight: '700', minWidth: 62, textAlign: 'right' },
+  value: { color: dayColors.textSoft, fontSize: 12, fontWeight: '700', minWidth: 62, textAlign: 'right' },
 });

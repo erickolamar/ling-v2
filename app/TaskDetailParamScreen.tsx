@@ -6301,7 +6301,7 @@ function TaskDetailParamScreenOriginal() {
                     })() : null}
                     {normalizedTask.trackingType === "evolution" && !executionSaveSheetReadOnly ? (
                       <View style={{ backgroundColor: activePalette.surfaceSecondary, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, gap: 6 }}>
-                        <Text style={{ color: activePalette.textSecondary, fontSize: 11, fontWeight: "800", letterSpacing: 0.5 }}>
+                        <Text style={{ color: activePalette.textSecondary, fontSize: 12, fontWeight: "800", letterSpacing: 0.5 }}>
                           {`ÉTAPE COURANTE · ${executionSelectedEvolutionIndex + 1} / ${Math.max(evolutionStepOptions.length, 1)}`}
                         </Text>
                         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
@@ -6523,7 +6523,7 @@ function TaskDetailParamScreenOriginal() {
                   <View style={styles.saveModalPointageStickyHeader}>
                     <View style={[styles.saveModalPointageSummaryCard, { gap: 3, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14 }]}>
                       <View style={styles.saveModalPointageSummaryHeader}>
-                        <Text style={[styles.saveModalPointageSummaryLabel, { fontSize: 9, letterSpacing: 0.5, textTransform: "uppercase" }]}>
+                        <Text style={[styles.saveModalPointageSummaryLabel, { fontSize: 12, letterSpacing: 0.5, textTransform: "uppercase" }]}>
                           Score du contrôle
                         </Text>
                       </View>
@@ -6539,7 +6539,7 @@ function TaskDetailParamScreenOriginal() {
                           )}
                         </Text>
                         <Text
-                          style={[styles.saveModalPointageSummaryValueSecondary, { fontSize: 10 }]}
+                          style={[styles.saveModalPointageSummaryValueSecondary, { fontSize: 12 }]}
                         >
                           {` /${formatCashierAmount(
                             executionPointageCalculationTotals.total,
@@ -6561,10 +6561,10 @@ function TaskDetailParamScreenOriginal() {
                         />
                       </View>
                       <View style={styles.saveModalPointageSummaryFooter}>
-                        <Text style={[styles.saveModalPointageSummaryFooterText, { fontSize: 10 }]}>
+                        <Text style={[styles.saveModalPointageSummaryFooterText, { fontSize: 12 }]}>
                           {`${executionPointageCalculationSummary?.realizedPoints ?? 0} / ${executionPointageCalculationSummary?.totalPoints ?? 0} pointée${(executionPointageCalculationSummary?.realizedPoints ?? 0) > 1 ? "s" : ""}`}
                         </Text>
-                        <Text style={[styles.saveModalPointageSummaryFooterText, { fontSize: 10 }]}>
+                        <Text style={[styles.saveModalPointageSummaryFooterText, { fontSize: 12 }]}>
                           {`${Math.round(
                             executionPointageCalculationSummary?.completionPercent ??
                               0,
@@ -11946,7 +11946,7 @@ function ChronocomptaReportingPreview({
       ? "En retard"
       : progressState === "over"
         ? "En avance"
-        : "A jour";
+        : "À jour";
   const rhythmTargetValue = Math.round(Math.max(0, rhythmTarget) * 100) / 100;
   const rhythmDelta = totalCurrent - rhythmTargetValue;
   const rhythmState =
@@ -11956,7 +11956,7 @@ function ChronocomptaReportingPreview({
       ? "En retard"
       : rhythmState === "over"
         ? "En avance"
-        : "A jour";
+        : "À jour";
   const visiblePauseActions = recentActions
     .filter((action) => action.type === "pause" || action.type === "milestone")
     .slice(0, 4);
@@ -12700,7 +12700,7 @@ function ChronocomptaExecutionOverview({
     ? "Pause"
     : currentTotalHits > 0
       ? "Continuer"
-      : "Demarrer";
+      : "Démarrer";
   const progressLabel =
     progressDelta >= 0 ? `+${progressDelta}` : `${progressDelta}`;
 
@@ -13120,7 +13120,7 @@ function ChronocomptaDashboardOverview({
   })();
   const tileHits = scope === "today" || scope === "period" ? periodHits : scopeHits;
   const tileDelta = tileHits - scopeExpectedHits;
-  const rhythmStatusLabel = tileDelta < 0 ? "En retard" : tileDelta > 0 ? "En avance" : "A jour";
+  const rhythmStatusLabel = tileDelta < 0 ? "En retard" : tileDelta > 0 ? "En avance" : "À jour";
   const rhythmStatusTone = tileDelta < 0 ? "late" : "good";
   const chartMetricRows = [
     {
@@ -15570,7 +15570,7 @@ const styles = StyleSheet.create({
   },
   executionDashboardCountLabel: {
     color: activePalette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
   },
   executionDashboardProgressTrack: {
     backgroundColor: activePalette.surface,
@@ -15629,7 +15629,7 @@ const styles = StyleSheet.create({
   },
   executionDashboardStatusLabel: {
     color: activePalette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 2,
   },
   executionDashboardStatusIconWrap: {
@@ -15695,7 +15695,7 @@ const styles = StyleSheet.create({
   },
   executionDashboardStatusFooterText: {
     color: activePalette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
   },
   pointageDetailHeader: {
@@ -15992,7 +15992,7 @@ const styles = StyleSheet.create({
   },
   detailMenuLabel: {
     color: screenColors.subtle,
-    fontSize: 10.5,
+    fontSize: 12,
     fontWeight: "700",
   },
   detailMenuLabelActive: {
@@ -16005,11 +16005,11 @@ const styles = StyleSheet.create({
   extraReportBlock: { borderTopColor: screenColors.border, borderTopWidth: StyleSheet.hairlineWidth, gap: 8, marginTop: 12, paddingTop: 12 },
   extraReportTitle: { color: screenColors.text, fontSize: 13, fontWeight: "800" },
   extraReportField: { gap: 4 },
-  extraReportLabel: { color: screenColors.subtle, fontSize: 10.5, fontWeight: "700" },
+  extraReportLabel: { color: screenColors.subtle, fontSize: 12, fontWeight: "700" },
   extraReportOptions: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   extraReportOption: { borderColor: screenColors.border, borderRadius: 99, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6 },
   extraReportOptionSelected: { backgroundColor: activePalette.primaryContainer, borderColor: activePalette.primary },
-  extraReportOptionText: { color: screenColors.subtle, fontSize: 10 },
+  extraReportOptionText: { color: screenColors.subtle, fontSize: 12 },
   extraReportOptionTextSelected: { color: activePalette.primary, fontWeight: "800" },
   segmentedTabs: {
     backgroundColor: activePalette.surface,
@@ -16226,7 +16226,7 @@ const styles = StyleSheet.create({
   },
   chartDate: {
     color: activePalette.textMuted,
-    fontSize: 10,
+    fontSize: 12,
   },
   statsRow: {
     alignItems: "center",
@@ -16378,7 +16378,7 @@ const styles = StyleSheet.create({
   },
   chronoHelper: {
     color: chronoColors.subtle,
-    fontSize: 11,
+    fontSize: 12,
     textAlign: "center",
   },
   chronoDialWrap: {
@@ -16497,7 +16497,7 @@ const styles = StyleSheet.create({
   },
   chronoDialState: {
     color: chronoColors.subtle,
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 6,
   },
   chronoSideButton: {
@@ -16631,7 +16631,7 @@ const styles = StyleSheet.create({
   },
   chronoSummaryLabel: {
     color: chronoColors.subtle,
-    fontSize: 9,
+    fontSize: 12,
     letterSpacing: 0.4,
     textAlign: "center",
     textTransform: "uppercase",
@@ -16798,7 +16798,7 @@ const styles = StyleSheet.create({
   },
   historyGroupTotalLabel: {
     color: activePalette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 0.4,
     textTransform: "uppercase",
@@ -16925,7 +16925,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
-  historyReportPending: { color: activePalette.gold, fontSize: 9, fontWeight: '700', marginTop: 2 },
+  historyReportPending: { color: activePalette.gold, fontSize: 12, fontWeight: '700', marginTop: 2 },
   historyListMeta: {
     color: screenColors.subtle,
     fontSize: 13,
@@ -16946,7 +16946,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   historyListAuthorCompact: {
-    fontSize: 11,
+    fontSize: 12,
   },
   historyListRight: {
     alignItems: "flex-end",
@@ -17260,7 +17260,7 @@ const styles = StyleSheet.create({
   },
   summarySettingEyebrow: {
     color: activePalette.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 0.6,
     textTransform: "uppercase",
@@ -17903,7 +17903,7 @@ const styles = StyleSheet.create({
   },
   listCalculatedReportHeroEyebrow: {
     color: activePalette.primary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 0.4,
     textAlign: "center",
@@ -17965,7 +17965,7 @@ const styles = StyleSheet.create({
   },
   listCalculatedReportHeroDateText: {
     color: activePalette.text,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   listCalculatedReportMetricsRow: {
@@ -18016,12 +18016,12 @@ const styles = StyleSheet.create({
   listCalculatedReportMetricLabel: {
     alignSelf: "flex-start",
     color: activePalette.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.4,
   },
   listCalculatedReportMetricLabelCompact: {
-    fontSize: 9,
+    fontSize: 12,
     letterSpacing: 0.2,
   },
   listCalculatedReportMetricIconWrap: {
@@ -18048,7 +18048,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   listCalculatedReportMetricCurrencyCompact: {
-    fontSize: 8,
+    fontSize: 12,
   },
   listCalculatedReportRingWrap: {
     alignItems: "center",
@@ -18083,12 +18083,12 @@ const styles = StyleSheet.create({
   },
   listCalculatedReportRingFooter: {
     color: activePalette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     marginTop: 2,
   },
   listCalculatedReportRingFooterCompact: {
-    fontSize: 8,
+    fontSize: 12,
   },
   listCalculatedReportRhythmRow: {
     flexDirection: "row",
@@ -18113,7 +18113,7 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   listCalculatedReportRhythmTextCompact: {
-    fontSize: 11,
+    fontSize: 12,
   },
   listCalculatedReportDetailsCard: {
     backgroundColor: activePalette.surfaceSecondary,
@@ -18140,13 +18140,13 @@ const styles = StyleSheet.create({
   },
   listCalculatedReportDetailsHeaderLabel: {
     color: activePalette.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 0.3,
   },
   listCalculatedReportDetailsHeaderValue: {
     color: activePalette.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 0.3,
   },
@@ -18297,7 +18297,7 @@ const styles = StyleSheet.create({
   },
   executionSessionSummaryEyebrow: {
     color: activePalette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     textTransform: "uppercase",
   },
@@ -18471,7 +18471,7 @@ const styles = StyleSheet.create({
   },
   pointageReportTotalFooterText: {
     color: activePalette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   pointageReportActionsCard: {
@@ -18828,7 +18828,7 @@ const styles = StyleSheet.create({
   },
   valueDashboardTopActionBadgeText: {
     color: activePalette.text,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
   valueDashboardDatePill: {
@@ -18871,10 +18871,10 @@ const styles = StyleSheet.create({
   },
   valueDashboardMetricLabel: {
     color: activePalette.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.2,
-    lineHeight: 12,
+    lineHeight: 16,
     textTransform: "uppercase",
   },
   valueDashboardMetricLabelAccent: {
@@ -18888,7 +18888,7 @@ const styles = StyleSheet.create({
   },
   valueDashboardMetricCurrency: {
     color: activePalette.text,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   valueDashboardRhythmStrip: {
@@ -18932,9 +18932,9 @@ const styles = StyleSheet.create({
   },
   valueDashboardChartLabel: {
     color: activePalette.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    lineHeight: 12,
+    lineHeight: 16,
   },
   valueDashboardChartLabelActive: {
     color: activePalette.success,
@@ -18976,10 +18976,10 @@ const styles = StyleSheet.create({
   },
   valueDashboardHeroLabel: {
     color: activePalette.primary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.7,
-    lineHeight: 13,
+    lineHeight: 16,
   },
   valueDashboardHeroAmountRow: {
     alignItems: "baseline",
@@ -19028,10 +19028,10 @@ const styles = StyleSheet.create({
   },
   valueDashboardStatLabel: {
     color: activePalette.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.3,
-    lineHeight: 12,
+    lineHeight: 16,
     textTransform: "uppercase",
   },
   valueDashboardStatValue: {
@@ -19042,7 +19042,7 @@ const styles = StyleSheet.create({
   },
   valueDashboardStatCurrency: {
     color: activePalette.text,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   valueDashboardRhythmCard: {
@@ -19068,10 +19068,10 @@ const styles = StyleSheet.create({
   },
   valueDashboardRhythmLabel: {
     color: activePalette.success,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.3,
-    lineHeight: 12,
+    lineHeight: 16,
     textTransform: "uppercase",
   },
   valueDashboardRhythmLabelGood: {
@@ -19101,9 +19101,9 @@ const styles = StyleSheet.create({
   },
   valueDashboardRhythmNote: {
     color: activePalette.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "600",
-    lineHeight: 13,
+    lineHeight: 16,
   },
   valueDashboardChartCard: {
     backgroundColor: activePalette.surface,
@@ -19142,7 +19142,7 @@ const styles = StyleSheet.create({
   },
   valueDashboardChartModeText: {
     color: activePalette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   valueDashboardListCard: {
@@ -19250,7 +19250,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(245, 158, 11, 0.12)",
   },
   valueDashboardListStatusText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.4,
   },
@@ -19337,12 +19337,12 @@ const styles = StyleSheet.create({
   },
   valueDashboardLegendText: {
     color: activePalette.text,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   valueDashboardLegendUpdate: {
     color: activePalette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
   },
   valueDashboardPrimaryButton: {
@@ -19380,7 +19380,7 @@ const styles = StyleSheet.create({
   },
   valueDashboardRingLabel: {
     color: activePalette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     marginTop: 2,
   },
@@ -19469,7 +19469,7 @@ const styles = StyleSheet.create({
   },
   chronocomptaRemainingText: {
     color: activePalette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
     textAlign: "right",
   },
@@ -19582,9 +19582,9 @@ const styles = StyleSheet.create({
   },
   chronocomptaMetricLabel: {
     color: activePalette.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    lineHeight: 12,
+    lineHeight: 16,
   },
   chronocomptaMetricValue: {
     color: activePalette.text,
@@ -19796,9 +19796,9 @@ const styles = StyleSheet.create({
   },
   chronocomptaChartValue: {
     color: activePalette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
-    lineHeight: 14,
+    lineHeight: 16,
     textAlign: "center",
   },
   chronocomptaChartValueFuture: {
@@ -19809,9 +19809,9 @@ const styles = StyleSheet.create({
   },
   chronocomptaChartLabel: {
     color: activePalette.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    lineHeight: 12,
+    lineHeight: 16,
     textAlign: "center",
   },
   chronocomptaChartLabelFuture: {
@@ -19890,7 +19890,7 @@ const styles = StyleSheet.create({
   },
   chronocomptaDashboardRemainingText: {
     color: activePalette.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
     textAlign: "right",
   },
@@ -19922,7 +19922,7 @@ const styles = StyleSheet.create({
   },
   chronocomptaDashboardBadgeMeta: {
     color: activePalette.info,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "600",
     textAlign: "right",
   },
@@ -19982,15 +19982,15 @@ const styles = StyleSheet.create({
   },
   chronocomptaDashboardChartValue: {
     color: activePalette.text,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     minHeight: 15,
   },
   chronocomptaDashboardChartLabel: {
     color: activePalette.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    lineHeight: 12,
+    lineHeight: 16,
     textAlign: "center",
   },
   chronocomptaDashboardChartLabelActive: {
@@ -20135,7 +20135,7 @@ const styles = StyleSheet.create({
   },
   chronocomptaDashboardMiniBadgeText: {
     color: activePalette.success,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.1,
     textAlign: "center",
@@ -21279,12 +21279,12 @@ const styles = StyleSheet.create({
     paddingBottom: 92,
   },
   listSelectorCard: { gap: 5 },
-  listSelectorTitle: { color: activePalette.textSecondary, fontSize: 9, fontWeight: "800" },
+  listSelectorTitle: { color: activePalette.textSecondary, fontSize: 12, fontWeight: "800" },
   listSelectorChips: { flexDirection: "row", gap: 5, paddingRight: 4 },
   listSelectorChip: { alignItems: "center", borderColor: activePalette.border, borderRadius: 99, borderWidth: 1, flexDirection: "row", gap: 4, paddingHorizontal: 8, paddingVertical: 5 },
   listSelectorChipActive: { backgroundColor: activePalette.primaryContainer, borderColor: activePalette.primary },
   listSelectorChipDisabled: { opacity: 0.45 },
-  listSelectorChipText: { color: activePalette.textSecondary, fontSize: 8.5, fontWeight: "700" },
+  listSelectorChipText: { color: activePalette.textSecondary, fontSize: 12, fontWeight: "700" },
   listSelectorChipTextActive: { color: activePalette.primary, fontWeight: "900" },
   saveModalListBlock: {
     gap: 10,
@@ -21596,7 +21596,7 @@ const styles = StyleSheet.create({
   },
   evolutionSheetStepTag: {
     color: activePalette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 0.6,
   },
@@ -21843,7 +21843,7 @@ const styles = StyleSheet.create({
   },
   shareAccessModeMiniChipText: {
     color: activePalette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   shareAccessModeMiniChipTextSelected: {
@@ -22112,85 +22112,85 @@ const styles = StyleSheet.create({
   },
   countingRingRow: { alignItems: 'center', flexDirection: 'row', gap: 8, marginTop: 3 },
   countingRingSide: { flex: 1, gap: 6 },
-  countingRingLabel: { color: activePalette.textMuted, fontSize: 8 },
+  countingRingLabel: { color: activePalette.textMuted, fontSize: 12 },
   countingRingValue: { color: activePalette.text, fontSize: 15, fontWeight: '900' },
   countingRhythmRow: { alignItems: 'center', backgroundColor: activePalette.surfaceSecondary, borderRadius: 8, flexDirection: 'row', gap: 5, padding: 7 },
-  countingRhythmLabel: { color: activePalette.textMuted, fontSize: 7.5 },
-  countingRhythmValue: { color: activePalette.primary, fontSize: 10, fontWeight: '900' },
+  countingRhythmLabel: { color: activePalette.textMuted, fontSize: 12 },
+  countingRhythmValue: { color: activePalette.primary, fontSize: 12, fontWeight: '900' },
   countingDashboardLastHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   countingSeeAll: { borderColor: activePalette.primary, borderRadius: 99, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },
-  countingSeeAllText: { color: activePalette.primary, fontSize: 8, fontWeight: '800' },
+  countingSeeAllText: { color: activePalette.primary, fontSize: 12, fontWeight: '800' },
   countingPersonRow: { alignItems: 'center', borderTopColor: activePalette.border, borderTopWidth: 1, flexDirection: 'row', gap: 7, paddingTop: 6 },
   countingAvatar: { alignItems: 'center', backgroundColor: activePalette.primaryContainer, borderRadius: 99, height: 28, justifyContent: 'center', width: 28 },
-  countingAvatarText: { color: activePalette.primary, fontSize: 8, fontWeight: '900' },
-  countingPersonName: { color: activePalette.text, fontSize: 9.5, fontWeight: '800' },
-  countingPersonMeta: { color: activePalette.textMuted, fontSize: 8, marginTop: 1 },
-  countingEmpty: { color: activePalette.textMuted, fontSize: 8.5 },
+  countingAvatarText: { color: activePalette.primary, fontSize: 12, fontWeight: '900' },
+  countingPersonName: { color: activePalette.text, fontSize: 12, fontWeight: '800' },
+  countingPersonMeta: { color: activePalette.textMuted, fontSize: 12, marginTop: 1 },
+  countingEmpty: { color: activePalette.textMuted, fontSize: 12 },
   countingAddBig: { alignItems: 'center', backgroundColor: activePalette.primary, borderRadius: 10, flexDirection: 'row', gap: 5, height: 42, justifyContent: 'center', marginTop: 3 },
-  countingAddBigText: { color: activePalette.background, fontSize: 10, fontWeight: '900' },
+  countingAddBigText: { color: activePalette.background, fontSize: 12, fontWeight: '900' },
   countingDashboardCard: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 16, borderWidth: 1, gap: 5, marginBottom: 10, padding: 12 },
   countingDashboardTop: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  countingDashboardEyebrow: { color: activePalette.primary, fontSize: 8.5, fontWeight: '900', letterSpacing: 1 },
+  countingDashboardEyebrow: { color: activePalette.primary, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
   countingDashboardTitle: { color: activePalette.text, fontSize: 16, fontWeight: '900' },
   countingDashboardPercent: { color: activePalette.primary, fontSize: 20, fontWeight: '900' },
   countingDashboardTotal: { color: activePalette.text, fontSize: 34, fontWeight: '900' },
   countingDashboardUnit: { color: activePalette.textSecondary, fontSize: 14, fontWeight: '700' },
-  countingDashboardTarget: { color: activePalette.textMuted, fontSize: 10 },
+  countingDashboardTarget: { color: activePalette.textMuted, fontSize: 12 },
   countingDashboardTrack: { backgroundColor: activePalette.surfaceSecondary, borderRadius: 99, height: 7, marginTop: 3, overflow: 'hidden' },
   countingDashboardFill: { backgroundColor: activePalette.primary, borderRadius: 99, height: '100%' },
   countingDashboardStats: { flexDirection: 'row', gap: 6, marginTop: 7 },
   countingDashboardStat: { backgroundColor: activePalette.surfaceSecondary, borderRadius: 9, flex: 1, padding: 7 },
   countingDashboardStatValue: { color: activePalette.text, fontSize: 13, fontWeight: '900' },
-  countingDashboardStatLabel: { color: activePalette.textMuted, fontSize: 8, marginTop: 1 },
+  countingDashboardStatLabel: { color: activePalette.textMuted, fontSize: 12, marginTop: 1 },
   countingDashboardLast: { borderTopColor: activePalette.border, borderTopWidth: 1, gap: 4, marginTop: 4, paddingTop: 8 },
-  countingDashboardLastTitle: { color: activePalette.textSecondary, fontSize: 9, fontWeight: '800' },
+  countingDashboardLastTitle: { color: activePalette.textSecondary, fontSize: 12, fontWeight: '800' },
   countingDashboardRow: { alignItems: 'center', flexDirection: 'row', gap: 6 },
-  countingDashboardRowIndex: { color: activePalette.primary, fontSize: 9, fontWeight: '900', width: 12 },
-  countingDashboardRowName: { color: activePalette.text, flex: 1, fontSize: 9.5, fontWeight: '700' },
-  countingDashboardRowMeta: { color: activePalette.textMuted, fontSize: 8, maxWidth: '45%' },
-  countingDashboardMore: { color: activePalette.textMuted, fontSize: 8, marginLeft: 18 },
+  countingDashboardRowIndex: { color: activePalette.primary, fontSize: 12, fontWeight: '900', width: 12 },
+  countingDashboardRowName: { color: activePalette.text, flex: 1, fontSize: 12, fontWeight: '700' },
+  countingDashboardRowMeta: { color: activePalette.textMuted, fontSize: 12, maxWidth: '45%' },
+  countingDashboardMore: { color: activePalette.textMuted, fontSize: 12, marginLeft: 18 },
   counterDashboardCard: { backgroundColor: activePalette.surface, borderColor: activePalette.primary, borderRadius: 16, borderWidth: 1, gap: 5, marginBottom: 10, padding: 12 },
   counterDashboardTop: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  counterDashboardEyebrow: { color: activePalette.primary, fontSize: 8.5, fontWeight: '900', letterSpacing: 1 },
+  counterDashboardEyebrow: { color: activePalette.primary, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
   counterDashboardTitle: { color: activePalette.text, fontSize: 16, fontWeight: '900' },
   counterDashboardPercent: { color: activePalette.primary, fontSize: 20, fontWeight: '900' },
   counterDashboardTotal: { color: activePalette.text, fontSize: 34, fontWeight: '900' },
   counterDashboardUnit: { color: activePalette.textSecondary, fontSize: 15, fontWeight: '700' },
-  counterDashboardTarget: { color: activePalette.textMuted, fontSize: 10 },
+  counterDashboardTarget: { color: activePalette.textMuted, fontSize: 12 },
   counterDashboardTrack: { backgroundColor: activePalette.surfaceSecondary, borderRadius: 99, height: 7, marginTop: 3, overflow: 'hidden' },
   counterDashboardFill: { backgroundColor: activePalette.primary, borderRadius: 99, height: '100%' },
   counterDashboardStats: { flexDirection: 'row', gap: 6, marginTop: 7 },
   counterDashboardStat: { backgroundColor: activePalette.surfaceSecondary, borderRadius: 9, flex: 1, padding: 7 },
   counterDashboardStatValue: { color: activePalette.text, fontSize: 13, fontWeight: '900' },
-  counterDashboardStatLabel: { color: activePalette.textMuted, fontSize: 8, marginTop: 1 },
+  counterDashboardStatLabel: { color: activePalette.textMuted, fontSize: 12, marginTop: 1 },
   countingListHeader: { alignItems: 'center', backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 12, borderWidth: 1, flexDirection: 'row', padding: 10 },
-  countingListLabel: { color: activePalette.textMuted, fontSize: 9.5 },
+  countingListLabel: { color: activePalette.textMuted, fontSize: 12 },
   countingListCount: { color: activePalette.text, fontSize: 26, fontWeight: '900' },
   countingListBadge: { backgroundColor: activePalette.primaryContainer, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 5 },
-  countingListBadgeText: { color: activePalette.primary, fontSize: 8.5, fontWeight: '800' },
-  countingRowTitle: { color: activePalette.text, fontSize: 11, fontWeight: '900' },
+  countingListBadgeText: { color: activePalette.primary, fontSize: 12, fontWeight: '800' },
+  countingRowTitle: { color: activePalette.text, fontSize: 12, fontWeight: '900' },
   countingField: { gap: 3 },
   countingRowItem: { alignItems: 'center', backgroundColor: activePalette.surfaceSecondary, borderRadius: 9, flexDirection: 'row', gap: 7, minHeight: 46, padding: 7 },
   countingRowIndex: { alignItems: 'center', backgroundColor: activePalette.primaryContainer, borderRadius: 999, height: 24, justifyContent: 'center', width: 24 },
-  countingRowIndexText: { color: activePalette.primary, fontSize: 9, fontWeight: '900' },
-  countingRowName: { color: activePalette.text, fontSize: 10, fontWeight: '700' },
-  countingRowMeta: { color: activePalette.textMuted, fontSize: 8.5, marginTop: 1 },
+  countingRowIndexText: { color: activePalette.primary, fontSize: 12, fontWeight: '900' },
+  countingRowName: { color: activePalette.text, fontSize: 12, fontWeight: '700' },
+  countingRowMeta: { color: activePalette.textMuted, fontSize: 12, marginTop: 1 },
   countingRemove: { alignItems: 'center', height: 28, justifyContent: 'center', width: 26 },
   counterSheetTotal: { alignItems: "center", backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 14, borderWidth: 1, flexDirection: "row", gap: 8, padding: 12 },
-  counterSheetLabel: { color: activePalette.textMuted, fontSize: 10, fontWeight: "700", marginTop: 6 },
+  counterSheetLabel: { color: activePalette.textMuted, fontSize: 12, fontWeight: "700", marginTop: 6 },
   counterSheetTotalValue: { color: activePalette.text, fontSize: 23, fontWeight: "900", marginTop: 2 },
   counterSheetTarget: { alignItems: "center", backgroundColor: activePalette.primaryContainer, borderRadius: 99, flexDirection: "row", gap: 4, paddingHorizontal: 8, paddingVertical: 5 },
-  counterSheetTargetText: { color: activePalette.primary, fontSize: 9, fontWeight: "800" },
+  counterSheetTargetText: { color: activePalette.primary, fontSize: 12, fontWeight: "800" },
   counterModeRow: { flexDirection: "row", gap: 6 },
   counterModeButton: { alignItems: "center", borderColor: activePalette.border, borderRadius: 9, borderWidth: 1, flex: 1, flexDirection: "row", gap: 4, height: 38, justifyContent: "center", paddingHorizontal: 5 },
   counterModeButtonActive: { backgroundColor: activePalette.primary, borderColor: activePalette.primary },
-  counterModeText: { color: activePalette.textSecondary, fontSize: 8.5, fontWeight: "700" },
+  counterModeText: { color: activePalette.textSecondary, fontSize: 12, fontWeight: "700" },
   counterModeTextActive: { color: activePalette.background, fontWeight: "900" },
   counterChipRow: { flexDirection: "row", gap: 5, marginTop: 2 },
   counterChip: { alignItems: "center", backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 99, borderWidth: 1, flex: 1, height: 30, justifyContent: "center" },
-  counterChipText: { color: activePalette.text, fontSize: 10, fontWeight: "800" },
+  counterChipText: { color: activePalette.text, fontSize: 12, fontWeight: "800" },
   counterPreview: { alignItems: "flex-start", backgroundColor: activePalette.primaryContainer, borderRadius: 10, flexDirection: "row", gap: 6, padding: 8 },
-  counterPreviewText: { color: activePalette.textSecondary, flex: 1, fontSize: 9, lineHeight: 13 },
+  counterPreviewText: { color: activePalette.textSecondary, flex: 1, fontSize: 12, lineHeight: 16 },
   simpleMetricValue: {
     color: activePalette.text,
     fontSize: 26,

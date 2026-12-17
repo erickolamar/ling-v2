@@ -28,7 +28,7 @@ export function WeekMarks({ marks }: { marks: DayMark[] }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 6 },
   cell: { flex: 1, alignItems: 'center', gap: 4 },
-  letter: { color: p.textMuted, fontSize: 11, fontWeight: '700' },
+  letter: { color: p.textMuted, fontSize: 12, fontWeight: '700' },
   dot: { width: '100%', maxWidth: 38, aspectRatio: 1, borderRadius: 999, borderWidth: 2, borderColor: p.border, alignItems: 'center', justifyContent: 'center' },
   yes: { backgroundColor: p.success, borderColor: p.success },
   no: { backgroundColor: p.dangerContainer ?? '#FBE3E6', borderColor: p.dangerContainer ?? '#FBE3E6' },

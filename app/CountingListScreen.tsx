@@ -1923,7 +1923,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingVertical: 10,
   },
-  reportStatLabel: { color: p.textSecondary, fontSize: 11.5, textAlign: 'center' },
+  reportStatLabel: { color: p.textSecondary, fontSize: 12, textAlign: 'center' },
   reportStatValue: { color: p.text, fontSize: 23, fontWeight: '800' },
   reportGapRow: {
     flexDirection: 'row',
@@ -1977,7 +1977,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   guideHeaderTitle: { color: p.text, fontSize: 17, fontWeight: '800' },
-  guideHeaderSub: { color: p.textMuted, fontSize: 11.5, marginTop: 1 },
+  guideHeaderSub: { color: p.textMuted, fontSize: 12, marginTop: 1 },
   guideHeaderSpacer: { height: 44, width: 40 },
   guideContent: {
     alignSelf: 'center',
@@ -1989,7 +1989,7 @@ const styles = StyleSheet.create({
   },
   guideEyebrow: {
     color: gold,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
     letterSpacing: 1,
     marginBottom: 4,
@@ -2019,7 +2019,7 @@ const styles = StyleSheet.create({
   guideFieldGroup: { flexBasis: 130, flexGrow: 1, minWidth: 130 },
   guideFieldGroupTitle: {
     color: p.textSecondary,
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '800',
     marginBottom: 6,
   },
@@ -2039,7 +2039,7 @@ const styles = StyleSheet.create({
   guideStepNumText: { color: onGold, fontSize: 12, fontWeight: '800' },
   guideStepHeadText: { flex: 1, minWidth: 0 },
   guideStepTitle: { color: p.text, fontSize: 13, fontWeight: '700' },
-  guideStepSub: { color: p.textMuted, fontSize: 11, marginTop: 1 },
+  guideStepSub: { color: p.textMuted, fontSize: 12, marginTop: 1 },
   guideMini: {
     backgroundColor: p.background,
     borderColor: p.border,
@@ -2060,7 +2060,7 @@ const styles = StyleSheet.create({
   guideMiniAdd: { color: p.text, fontSize: 12, fontWeight: '600' },
   guideMiniCount: { color: gold, fontSize: 12, fontWeight: '800' },
   guideMiniField: { alignItems: 'center', flexDirection: 'row', gap: 5, marginBottom: 6 },
-  guideMiniFieldText: { color: gold, flexShrink: 1, fontSize: 11.5, fontWeight: '600' },
+  guideMiniFieldText: { color: gold, flexShrink: 1, fontSize: 12, fontWeight: '600' },
   guideMiniValue: {
     borderColor: gold,
     borderRadius: 10,
@@ -2077,7 +2077,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 9,
   },
-  guideMiniEnterText: { color: p.textMuted, fontSize: 11 },
+  guideMiniEnterText: { color: p.textMuted, fontSize: 12 },
   guideStepCaption: {
     color: p.textMuted,
     fontSize: 12.5,

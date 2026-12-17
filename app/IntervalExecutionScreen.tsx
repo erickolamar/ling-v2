@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   label: { color: p.textSecondary, fontSize: 14 },
   kpis: { flexDirection: 'row', gap: 8 },
   kpi: { flex: 1, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, ...cardLook(1) },
-  kpiLabel: { color: p.textSecondary, fontSize: 11 },
+  kpiLabel: { color: p.textSecondary, fontSize: 12 },
   kpiValue: { color: p.text, fontSize: 16, fontWeight: '800' },
   linkWrap: { alignSelf: 'center', padding: 6 },
   link: { color: p.primary, fontSize: 14, fontWeight: '800' },

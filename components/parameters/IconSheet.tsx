@@ -57,8 +57,8 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   choice: { alignItems: 'center', backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.border, borderRadius: 10, borderWidth: 1, gap: 3, paddingVertical: 8, width: '31.8%' },
   choiceActive: { backgroundColor: activePalette.primaryContainer, borderColor: activePalette.primary },
-  label: { color: activePalette.textSecondary, fontSize: 8.5 },
+  label: { color: activePalette.textSecondary, fontSize: 12 },
   labelActive: { color: activePalette.primary, fontWeight: '800' },
   close: { alignItems: 'center', borderColor: activePalette.border, borderRadius: 10, borderWidth: 1, height: 42, justifyContent: 'center', marginTop: 8 },
-  closeText: { color: activePalette.text, fontSize: 11, fontWeight: '700' },
+  closeText: { color: activePalette.text, fontSize: 12, fontWeight: '700' },
 });

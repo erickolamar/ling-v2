@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   section: { color: p.text, fontSize: 17, fontWeight: '800' },
   watchItem: { borderTopColor: p.border, borderTopWidth: 1, flexDirection: 'row', gap: 10, paddingTop: 10 },
   sev: { borderRadius: 3, width: 4 },
-  tag: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.5 },
+  tag: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5 },
   watchTitle: { color: p.text, fontSize: 15, fontWeight: '700' },
   actionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
   actionButton: { alignItems: 'center', borderColor: p.border, borderRadius: 12, borderWidth: 1, justifyContent: 'center', minHeight: 44, paddingHorizontal: 14 },

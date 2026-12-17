@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   },
   content: { paddingBottom: 10 },
   breadcrumb: {
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
     textAlign: 'center',
   },
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     marginVertical: 10,
     padding: 10,
   },
-  formulaLine: { fontSize: 11, lineHeight: 16 },
+  formulaLine: { fontSize: 12, lineHeight: 16 },
   list: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 6 },
   row: {
     alignItems: 'center',
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
   },
   rowCopy: { flex: 1, minWidth: 0 },
   rowLabel: { fontSize: 14, fontWeight: '600' },
-  rowHint: { fontSize: 10.5, marginTop: 2 },
+  rowHint: { fontSize: 12, marginTop: 2 },
   rowValue: { fontSize: 14, fontWeight: '700' },
   empty: { fontSize: 12, marginTop: 14 },
   primary: {

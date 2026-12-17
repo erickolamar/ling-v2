@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
   },
   previewSubLabel: {
     color: legacyPalette.subtle,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   previewAmount: {
@@ -543,8 +543,8 @@ const styles = StyleSheet.create({
   },
   lineSubLabel: {
     color: legacyPalette.subtle,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   lineAmount: {
     color: legacyPalette.primary,
@@ -559,9 +559,9 @@ const styles = StyleSheet.create({
   },
   lineTraceAmount: {
     color: legacyPalette.secondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
-    lineHeight: 14,
+    lineHeight: 16,
     textAlign: "right",
   },
   modalOverlay: {

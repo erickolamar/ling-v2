@@ -47,5 +47,5 @@ const styles = StyleSheet.create({
   item: { alignItems: 'center', flex: 1, gap: 4, justifyContent: 'center', minHeight: 44 },
   icon: { alignItems: 'center', borderRadius: 999, height: 30, justifyContent: 'center', width: 30 },
   value: { color: dayColors.text, fontSize: 22, fontWeight: '800', lineHeight: 26, letterSpacing: -0.5 },
-  label: { color: dayColors.textMuted, fontSize: 11.5, fontWeight: '600' },
+  label: { color: dayColors.textMuted, fontSize: 12, fontWeight: '600' },
 });

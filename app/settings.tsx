@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { flexGrow: 1, alignItems: 'center', gap: 6, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 6, paddingVertical: 12, minHeight: 74, justifyContent: 'center' },
   tileLabel: { fontSize: 13.5, fontWeight: '700', textAlign: 'center' },
-  tileHint: { fontSize: 11, lineHeight: 14, textAlign: 'center' },
+  tileHint: { fontSize: 12, lineHeight: 16, textAlign: 'center' },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
   exitRow: {
     alignItems: "flex-start",

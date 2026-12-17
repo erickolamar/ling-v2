@@ -136,7 +136,7 @@ const s = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 6, marginBottom: 8 },
   tab: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, backgroundColor: p.surfaceSecondary, maxWidth: 140 },
   tabOn: { backgroundColor: '#14213D' },
-  tabText: { color: p.textSecondary, fontSize: 11, fontWeight: '800' },
+  tabText: { color: p.textSecondary, fontSize: 12, fontWeight: '800' },
   name: { color: p.text, fontSize: 16, fontWeight: '800' },
   sub: { color: p.textMuted, fontSize: 12, marginTop: 2 },
   time: { color: p.text, fontSize: 50, fontWeight: '800', letterSpacing: -2, fontVariant: ['tabular-nums'], marginVertical: 6 },

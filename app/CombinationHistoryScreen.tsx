@@ -111,6 +111,6 @@ const s = StyleSheet.create({
   total: { borderBottomWidth: 0 },
   first: { width: 92 },
   col: { textAlign: 'center', width: 84 },
-  cellH: { color: p.textMuted, fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
+  cellH: { color: p.textMuted, fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
   cell: { color: p.text, fontSize: 13 },
 });

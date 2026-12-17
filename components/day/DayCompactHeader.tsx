@@ -62,11 +62,11 @@ const styles = StyleSheet.create({
   counts: { flexDirection: 'row' },
   count: { flex: 1, alignItems: 'center', minHeight: 24, justifyContent: 'center' },
   cv: { fontSize: 15, fontWeight: '800' },
-  cl: { color: p.textMuted, fontSize: 10.5, fontWeight: '600' },
+  cl: { color: p.textMuted, fontSize: 12, fontWeight: '600' },
   periods: { flexDirection: 'row', gap: 6 },
   period: { flex: 1, backgroundColor: p.surfaceSecondary, borderRadius: 10, paddingVertical: 5, alignItems: 'center' },
   periodOn: { backgroundColor: p.primary },
-  pl: { color: p.textSecondary, fontSize: 11.5, fontWeight: '700' },
+  pl: { color: p.textSecondary, fontSize: 12, fontWeight: '700' },
   pv: { fontWeight: '800' },
   plOn: { color: p.primaryText },
 });

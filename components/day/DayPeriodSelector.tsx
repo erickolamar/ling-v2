@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: dayColors.card, borderColor: dayColors.border, borderRadius: shape.control + 2, borderWidth: StyleSheet.hairlineWidth, flex: 1, gap: 4, paddingHorizontal: 11, paddingVertical: 11, minHeight: 64 },
   cardActive: { backgroundColor: dayColors.gold, borderColor: dayColors.gold },
   top: { alignItems: 'center', flexDirection: 'row', gap: 5 },
-  title: { color: dayColors.textSoft, fontSize: 11.5, fontWeight: '700' },
+  title: { color: dayColors.textSoft, fontSize: 12, fontWeight: '700' },
   titleActive: { color: activePalette.primaryText },
   percent: { color: dayColors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.4 },
   percentActive: { color: activePalette.primaryText },

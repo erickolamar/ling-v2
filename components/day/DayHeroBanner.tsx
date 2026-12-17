@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   },
   ringLabel: {
     color: 'rgba(255,255,255,0.78)',
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 1,
   },
   compact: {

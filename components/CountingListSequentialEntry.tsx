@@ -388,10 +388,10 @@ export function CountingListSequentialEntry({
 }
 
 const styles = StyleSheet.create({
-  previewText: { color: p.textMuted, fontSize: 10, marginBottom: 4, marginTop: -2, opacity: 0.8, paddingHorizontal: 14 },
+  previewText: { color: p.textMuted, fontSize: 12, marginBottom: 4, marginTop: -2, opacity: 0.8, paddingHorizontal: 14 },
   miniRight: { alignItems: 'baseline', flexDirection: 'row', gap: 10, marginLeft: 'auto' },
-  miniAction: { color: p.textMuted, fontSize: 11 },
-  miniStep: { color: p.textMuted, fontSize: 10.5, fontWeight: '600' },
+  miniAction: { color: p.textMuted, fontSize: 12 },
+  miniStep: { color: p.textMuted, fontSize: 12, fontWeight: '600' },
   card: {
     backgroundColor: p.surface,
     borderColor: goldLine,
@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   fieldLabel: { color: p.textSecondary, flexShrink: 1, fontSize: 12.5, fontWeight: '700' },
-  fieldKind: { color: p.textMuted, fontSize: 11.5 },
+  fieldKind: { color: p.textMuted, fontSize: 12 },
   inputWrap: {
     alignItems: 'center',
     backgroundColor: p.background,

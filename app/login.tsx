@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
   fieldFocus: { borderColor: p.primary },
   fieldError: { borderColor: p.danger },
   input: { color: p.text, flex: 1, minWidth: 0, fontSize: 16, paddingVertical: 12, ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null) },
-  showText: { color: p.primary, fontSize: 11.5, fontWeight: "800", letterSpacing: 1 },
+  showText: { color: p.primary, fontSize: 12, fontWeight: "800", letterSpacing: 1 },
   forgot: { alignSelf: "flex-end", paddingVertical: 2 },
   forgotText: { color: p.primary, fontSize: 13.5, fontWeight: "700" },
   primaryBtn: { alignItems: "center", backgroundColor: p.primary, borderRadius: 16, justifyContent: "center", minHeight: 54 },

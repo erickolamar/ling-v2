@@ -999,7 +999,7 @@ const styles = StyleSheet.create({
   },
   ringCopy: { alignItems: 'center', position: 'absolute' },
   ringValue: { color: activePalette.text, fontSize: 21, fontWeight: '800' },
-  ringLabel: { color: activePalette.textSecondary, fontSize: 10, marginTop: 1 },
+  ringLabel: { color: activePalette.textSecondary, fontSize: 12, marginTop: 1 },
   twoCols: { flexDirection: 'row', gap: 10, marginTop: 10 },
   smallCard: {
     alignItems: 'center',
@@ -1021,7 +1021,7 @@ const styles = StyleSheet.create({
     width: 42,
   },
   relapseIcon: { backgroundColor: activePalette.dangerContainer },
-  smallLabel: { color: activePalette.textSecondary, fontSize: 11 },
+  smallLabel: { color: activePalette.textSecondary, fontSize: 12 },
   smallValue: {
     color: activePalette.primary,
     fontSize: 24,
@@ -1030,8 +1030,8 @@ const styles = StyleSheet.create({
   },
   smallMeta: {
     color: activePalette.textMuted,
-    fontSize: 9,
-    lineHeight: 11,
+    fontSize: 12,
+    lineHeight: 16,
     marginTop: 2,
   },
   startCard: {
@@ -1084,14 +1084,14 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     marginBottom: 2,
   },
-  chartTab: { color: activePalette.textSecondary, fontSize: 11 },
-  chartDivider: { color: activePalette.border, fontSize: 11 },
+  chartTab: { color: activePalette.textSecondary, fontSize: 12 },
+  chartDivider: { color: activePalette.border, fontSize: 12 },
   chartAxis: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingHorizontal: 27,
   },
-  axisLabel: { color: activePalette.textMuted, fontSize: 9 },
+  axisLabel: { color: activePalette.textMuted, fontSize: 12 },
   history: { gap: 8 },
   historyRow: {
     alignItems: 'center',
@@ -1185,7 +1185,7 @@ const styles = StyleSheet.create({
     borderColor: activePalette.danger,
   },
   choiceTitle: { color: activePalette.text, fontSize: 14, fontWeight: '800' },
-  choiceHint: { color: activePalette.textSecondary, fontSize: 10 },
+  choiceHint: { color: activePalette.textSecondary, fontSize: 12 },
   nearMiss: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -1213,7 +1213,7 @@ const styles = StyleSheet.create({
   noteInput: { minHeight: 64, textAlignVertical: 'top' },
   reassurance: {
     color: activePalette.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 12,
     textAlign: 'center',
   },

@@ -170,5 +170,5 @@ const styles = StyleSheet.create({
   back: { alignItems: 'center', height: 42, justifyContent: 'center', width: 42 },
   headerTitle: { color: activePalette.text, flex: 1, fontSize: 18, fontWeight: '800' },
   emptyTitle: { color: activePalette.text, fontSize: 16, fontWeight: '800' },
-  emptyText: { color: activePalette.textMuted, fontSize: 11, lineHeight: 16, textAlign: 'center' },
+  emptyText: { color: activePalette.textMuted, fontSize: 12, lineHeight: 16, textAlign: 'center' },
 });

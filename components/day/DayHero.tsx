@@ -39,6 +39,6 @@ const styles = StyleSheet.create({
   sub: { color: p.textSecondary, fontSize: 13, marginTop: 2 },
   rhythms: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 14 },
   rv: { color: p.primary, fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
-  rl: { color: p.textMuted, fontSize: 11, marginTop: 1 },
+  rl: { color: p.textMuted, fontSize: 12, marginTop: 1 },
   sep: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: p.border },
 });

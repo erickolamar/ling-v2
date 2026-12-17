@@ -451,7 +451,7 @@ const styles = StyleSheet.create({
   dots: { position: 'absolute', alignSelf: 'center', bottom: 84, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: activePalette.surface, borderColor: activePalette.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 6 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: activePalette.border },
   dotOn: { backgroundColor: activePalette.primary, width: 18 },
-  dotsHint: { color: activePalette.textMuted, fontSize: 11, fontWeight: '600', marginLeft: 6 },
+  dotsHint: { color: activePalette.textMuted, fontSize: 12, fontWeight: '600', marginLeft: 6 },
   sectionTitle: {
     color: colors.text,
     fontSize: 18,

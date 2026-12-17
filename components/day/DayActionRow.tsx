@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   wrap: { borderRadius: 14, overflow: 'hidden' },
   actions: { position: 'absolute', top: 0, bottom: 0, right: 0, width: ACTION_W * 3, flexDirection: 'row' },
   act: { width: ACTION_W, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  actText: { color: '#fff', fontSize: 11.5, fontWeight: '700' },
+  actText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   front: { backgroundColor: p.surface, ...cardSkin(), borderColor: p.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, overflow: 'hidden', ...cardLook(1) },
   frontRow: {},
   frontCard: {},
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   rhythm: { fontSize: 12, fontWeight: '700', flex: 1 },
   cols: { flexDirection: 'row', gap: 8 },
   col: { flex: 1, minWidth: 0, backgroundColor: p.surfaceSecondary, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 7 },
-  cLabel: { color: p.textMuted, fontSize: 10.5, fontWeight: '600' },
+  cLabel: { color: p.textMuted, fontSize: 12, fontWeight: '600' },
   cValue: { color: p.text, fontSize: 13, fontWeight: '800' },
-  cSub: { color: p.textMuted, fontSize: 10.5, fontWeight: '600' },
+  cSub: { color: p.textMuted, fontSize: 12, fontWeight: '600' },
 });

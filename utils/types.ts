@@ -604,7 +604,7 @@ export function getReportingFrequencyLabel(type: ReportingFrequencyPreset | stri
   if (type === 'daily') return 'Quotidienne';
   if (type === 'weekly') return 'Hebdomadaire';
   if (type === 'monthly') return 'Mensuelle';
-  if (type === 'custom') return 'Personnalisee';
+  if (type === 'custom') return 'Personnalisée';
   return type;
 }
 

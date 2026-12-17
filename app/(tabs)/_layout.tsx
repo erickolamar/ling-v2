@@ -385,15 +385,15 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: activePalette.onAccent,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
-    lineHeight: 12,
+    lineHeight: 16,
   },
   tabLabel: {
     color: colors.subtleText,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
-    lineHeight: 14,
+    lineHeight: 16,
   },
   tabLabelActive: {
     color: colors.primary,

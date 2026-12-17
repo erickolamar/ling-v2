@@ -918,7 +918,7 @@ const styles = StyleSheet.create({
   },
   summaryChipSubtitle: {
     color: activePalette.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '500',
   },
   summaryChipSubtitleGreen: {
@@ -992,7 +992,7 @@ const styles = StyleSheet.create({
   },
   toolKicker: {
     color: activePalette.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     marginBottom: 4,
   },
@@ -1317,7 +1317,7 @@ const styles = StyleSheet.create({
   },
   repeatDayChipText: {
     color: activePalette.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
   },
   repeatDayChipTextSelected: {

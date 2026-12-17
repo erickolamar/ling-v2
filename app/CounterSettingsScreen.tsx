@@ -735,7 +735,7 @@ const styles = StyleSheet.create({
   },
   introHint: {
     color: p.textMuted,
-    fontSize: 11.5,
+    fontSize: 12,
     lineHeight: 17,
     marginBottom: 12,
   },
@@ -770,7 +770,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
   },
-  hint: { color: p.textMuted, fontSize: 11, lineHeight: 16, marginTop: 5 },
+  hint: { color: p.textMuted, fontSize: 12, lineHeight: 16, marginTop: 5 },
   hintBelowRow: { marginTop: 0, marginBottom: 12 },
 
   segmentRow: { flexDirection: 'row', gap: 8 },
@@ -793,8 +793,8 @@ const styles = StyleSheet.create({
   segmentTitleActive: { color: gold },
   segmentSub: {
     color: p.textMuted,
-    fontSize: 10.5,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
     marginTop: 1,
   },
 
@@ -824,8 +824,8 @@ const styles = StyleSheet.create({
   seriesTitle: { color: p.text, fontSize: 13, fontWeight: '600' },
   seriesHint: {
     color: p.textMuted,
-    fontSize: 10.5,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 16,
     marginTop: 1,
   },
   seriesBadge: {
@@ -836,7 +836,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 9,
   },
-  seriesBadgeText: { color: gold, fontSize: 11, fontWeight: '600' },
+  seriesBadgeText: { color: gold, fontSize: 12, fontWeight: '600' },
 
   previewCard: {
     borderRadius: 16,
@@ -849,7 +849,7 @@ const styles = StyleSheet.create({
   },
   previewLabel: {
     color: gold,
-    fontSize: 10.5,
+    fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.3,
     marginBottom: 6,
@@ -875,11 +875,11 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
     fontVariant: ['tabular-nums'],
   },
-  previewUnit: { color: p.textMuted, fontSize: 10.5, marginTop: 2 },
+  previewUnit: { color: p.textMuted, fontSize: 12, marginTop: 2 },
   previewMeta: { flex: 1, minWidth: 0, alignItems: 'flex-end', gap: 3 },
   previewMetaLine: {
     color: p.textSecondary,
-    fontSize: 11.5,
+    fontSize: 12,
     lineHeight: 16,
     textAlign: 'right',
   },
@@ -945,7 +945,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 6,
   },
-  cancelLinkText: { color: p.textMuted, fontSize: 11.5, fontWeight: '500' },
+  cancelLinkText: { color: p.textMuted, fontSize: 12, fontWeight: '500' },
 
   pressed: { opacity: 0.78 },
   disabled: { opacity: 0.5 },

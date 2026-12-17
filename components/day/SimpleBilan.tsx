@@ -40,7 +40,7 @@ export function SimpleBilan() {
 
 const styles = StyleSheet.create({
   card: { backgroundColor: p.surface, borderRadius: 18, borderWidth: 1, borderColor: p.border, padding: 14, gap: 8, marginBottom: 12, ...cardLook(1) },
-  eyebrow: { color: p.primary, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
+  eyebrow: { color: p.primary, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
   big: { color: p.text, fontSize: 17, fontWeight: '800' },
   sub: { color: p.textSecondary, fontSize: 12.5 },
 });

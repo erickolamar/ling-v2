@@ -23,7 +23,7 @@ const styles = StyleSheet.create({
   card: { alignItems: 'center', backgroundColor: dayColors.card, borderColor: dayColors.border, borderRadius: shape.card, borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: 12, marginTop: 12, padding: 14 },
   iconTile: { alignItems: 'center', backgroundColor: dayColors.greenSoft, borderRadius: 999, height: 46, justifyContent: 'center', width: 46 },
   copy: { flex: 1, gap: 2, minWidth: 0 },
-  eyebrow: { color: dayColors.gold, fontSize: 11.5, fontWeight: '800' },
+  eyebrow: { color: dayColors.gold, fontSize: 12, fontWeight: '800' },
   value: { color: dayColors.text, fontSize: 15, fontWeight: '800', letterSpacing: -0.2 },
   meta: { color: dayColors.textMuted, fontSize: 12 },
   button: { alignItems: 'center', borderColor: dayColors.gold, borderRadius: 999, borderWidth: 1.5, minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },

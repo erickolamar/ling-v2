@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   dot: { alignItems: 'center', borderRadius: 18, height: 36, justifyContent: 'center', width: 36 },
   resultTitle: { color: p.text, fontSize: 15, fontWeight: '800' },
   sub: { color: p.textMuted, fontSize: 12 },
-  label: { color: p.primary, fontSize: 10, fontWeight: '900', letterSpacing: 0.8, marginBottom: 4 },
+  label: { color: p.primary, fontSize: 12, fontWeight: '900', letterSpacing: 0.8, marginBottom: 4 },
   row: { alignItems: 'center', borderTopColor: p.border, borderTopWidth: 1, flexDirection: 'row', gap: 8, paddingVertical: 8 },
   rowTitle: { color: p.text, flex: 1, fontSize: 14, fontWeight: '700' },
   rowValue: { color: p.text, fontSize: 14, fontWeight: '800' },

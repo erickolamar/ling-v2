@@ -1293,7 +1293,7 @@ const styles = StyleSheet.create({
   actionGrid: { flexDirection: 'row', gap: 4, marginTop: 8, marginBottom: 2 },
   actionMini: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
   actionMiniIcon: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  actionMiniText: { color: p.textMuted, fontSize: 11, lineHeight: 14, textAlign: 'center' },
+  actionMiniText: { color: p.textMuted, fontSize: 12, lineHeight: 16, textAlign: 'center' },
   infoBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',

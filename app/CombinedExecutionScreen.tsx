@@ -481,7 +481,7 @@ const s = StyleSheet.create({
   homeRowOn: { backgroundColor: p.primaryContainer, borderColor: p.primary },
   radio: { borderColor: p.border, borderRadius: 10, borderWidth: 2, height: 20, width: 20 },
   radioOn: { backgroundColor: p.primary, borderColor: p.primary },
-  auto: { backgroundColor: p.surfaceSecondary, borderRadius: 99, color: p.success, fontSize: 11, fontWeight: '800', overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 3 },
+  auto: { backgroundColor: p.surfaceSecondary, borderRadius: 99, color: p.success, fontSize: 12, fontWeight: '800', overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 3 },
   homeCta: { gap: 8, paddingHorizontal: 14, paddingTop: 8 },
   root: { backgroundColor: p.background, flex: 1 },
   center: { alignItems: 'center', flex: 1, gap: 8, justifyContent: 'center', padding: 24 },

@@ -1215,7 +1215,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: -0.2,
   },
-  headerSubtitle: { color: p.textMuted, fontSize: 11.5, marginTop: 2 },
+  headerSubtitle: { color: p.textMuted, fontSize: 12, marginTop: 2 },
   content: {
     width: '100%',
     maxWidth: 520,
@@ -1389,7 +1389,7 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
     fontVariant: ['tabular-nums'],
   },
-  setsLabel: { color: p.textMuted, fontSize: 11.5, marginTop: 4 },
+  setsLabel: { color: p.textMuted, fontSize: 12, marginTop: 4 },
 
   statsCard: {
     flexDirection: 'row',
@@ -1404,7 +1404,7 @@ const styles = StyleSheet.create({
   stat: { flex: 1, paddingHorizontal: 8, minWidth: 0 },
   statBordered: { borderLeftWidth: 1, borderLeftColor: p.border },
   statHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  statKey: { color: p.textMuted, fontSize: 10.5, lineHeight: 13 },
+  statKey: { color: p.textMuted, fontSize: 12, lineHeight: 16 },
   statValue: {
     color: p.text,
     fontSize: 22,
@@ -1415,7 +1415,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   statValueSmall: { fontSize: 17 },
-  statSub: { color: p.textMuted, fontSize: 10.5, marginTop: 1 },
+  statSub: { color: p.textMuted, fontSize: 12, marginTop: 1 },
 
   commentCard: {
     backgroundColor: p.surface,
@@ -1598,7 +1598,7 @@ const styles = StyleSheet.create({
   },
   moreCopy: { flex: 1, minWidth: 0 },
   moreLabel: { color: p.text, fontSize: 14, fontWeight: '600' },
-  moreDescription: { color: p.textMuted, fontSize: 11.5, lineHeight: 16, marginTop: 1 },
+  moreDescription: { color: p.textMuted, fontSize: 12, lineHeight: 16, marginTop: 1 },
   fieldLabel: { color: p.text, fontSize: 12, fontWeight: '600', marginBottom: 4 },
   sheetInput: {
     minHeight: 44,
@@ -1612,8 +1612,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   inputError: { borderColor: p.danger },
-  errorText: { color: p.danger, fontSize: 11.5, lineHeight: 16 },
-  hint: { color: p.textMuted, fontSize: 11, lineHeight: 16 },
+  errorText: { color: p.danger, fontSize: 12, lineHeight: 16 },
+  hint: { color: p.textMuted, fontSize: 12, lineHeight: 16 },
   sheetActions: { flexDirection: 'row', gap: 8, marginTop: 4 },
   sheetCancel: {
     flex: 1,
