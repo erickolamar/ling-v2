@@ -22,7 +22,7 @@ import * as Print from "expo-print";
 import { plannedExecutionTimesOnDate } from '@/utils/dailyProgress';
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import * as Sharing from "expo-sharing";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -93,6 +93,7 @@ import {
     timeValueToDate,
     todayKey,
 } from "@/utils/date";
+import { CHRONOCOMPTA_SCOPES, chronocomptaScopeRange, type ChronocomptaScope } from "@/utils/chronocomptaScope";
 import { logAppError } from "@/utils/logger";
 import { activePalette } from "@/utils/activePalette";
 import { getTrackingIconName } from "@/utils/trackingIcons";
@@ -13030,14 +13031,6 @@ function ChronocomptaDashboardOverview({
     getElapsedRhythmTarget(task, new Date(clockTick)),
   );
   const rhythmDeltaHits = periodHits - rhythmTargetHits;
-  const rhythmStatusLabel =
-    rhythmDeltaHits < 0
-      ? "En retard"
-      : rhythmDeltaHits > 0
-        ? "En avance"
-        : "A jour";
-  const rhythmStatusTone =
-    rhythmDeltaHits < 0 ? "late" : rhythmDeltaHits > 0 ? "good" : "good";
   // Le report de la prochaine séance ne peut pas dépasser la fin de la période.
   const nextSessionShiftHours = Math.min(
     getChronocomptaNextSessionShiftHours(rhythmDeltaHits),
@@ -13089,6 +13082,42 @@ function ChronocomptaDashboardOverview({
   const chartPeriodLabel = `Du ${formatChronocomptaChartLabel(
     task.startDate || todayDateKey,
   )} au ${formatChronocomptaChartLabel(task.endDate || todayDateKey)}`;
+  const [scope, setScope] = useState<ChronocomptaScope>("today");
+  const scopeInfo = CHRONOCOMPTA_SCOPES.find((item) => item.id === scope) ?? CHRONOCOMPTA_SCOPES[0];
+  const scopeRange = chronocomptaScopeRange(scope, todayDateKey, task.startDate, task.endDate);
+  const scopeIncludesToday = scopeRange.from <= todayDateKey && todayDateKey <= scopeRange.to;
+  const scopeHits =
+    scope === "today"
+      ? todayHits
+      : scope === "period"
+        ? periodHits
+        : chronocomptaExecutions
+            .filter((item) => item.date >= scopeRange.from && item.date <= scopeRange.to)
+            .reduce((total, item) => total + (item.chronocomptaHits ?? item.value ?? 0), 0) +
+          (scopeIncludesToday ? liveSessionHits : 0);
+  const scopeTarget =
+    scope === "today"
+      ? dailyTargetValue
+      : scope === "period"
+        ? totalTargetHits
+        : dailyTargetValue * scopeRange.days;
+  const scopePercent = scopeTarget > 0 ? Math.min(100, (scopeHits / scopeTarget) * 100) : 0;
+  const noTarget = totalTargetHits <= 0;
+  // Rythme : « jour » et « période » gardent le calcul historique (cumul / attendu depuis le début) ;
+  // « semaine » et « mois » comparent le réalisé du filtre à l'attendu du même intervalle.
+  const scopeExpectedHits = (() => {
+    if (scope === "today" || scope === "period") return rhythmTargetHits;
+    const now = new Date(clockTick);
+    const endOfRange = dateKeyToDate(scopeRange.to);
+    endOfRange.setHours(23, 59, 59, 999);
+    const upTo = new Date(Math.min(now.getTime(), endOfRange.getTime()));
+    const before = dateKeyToDate(scopeRange.from);
+    return Math.max(0, getElapsedRhythmTarget(task, upTo) - getElapsedRhythmTarget(task, before));
+  })();
+  const tileHits = scope === "today" || scope === "period" ? periodHits : scopeHits;
+  const tileDelta = tileHits - scopeExpectedHits;
+  const rhythmStatusLabel = tileDelta < 0 ? "En retard" : tileDelta > 0 ? "En avance" : "A jour";
+  const rhythmStatusTone = tileDelta < 0 ? "late" : "good";
   const chartMetricRows = [
     {
       key: "rhythm",
@@ -13105,7 +13134,7 @@ function ChronocomptaDashboardOverview({
               minimumFontScale={0.6}
               numberOfLines={1}
             >
-              {formatChronocomptaDashboardNumber(periodHits, 0)}
+              {formatChronocomptaDashboardNumber(tileHits, 0)}
             </Text>
             <Text style={styles.chronocomptaMetricRatioSeparator}>/</Text>
             <Text
@@ -13114,7 +13143,7 @@ function ChronocomptaDashboardOverview({
               minimumFontScale={0.7}
               numberOfLines={1}
             >
-              {formatChronocomptaDashboardNumber(rhythmTargetHits, 1)}
+              {formatChronocomptaDashboardNumber(scopeExpectedHits, 1)}
             </Text>
           </View>
           <Text
@@ -13124,7 +13153,7 @@ function ChronocomptaDashboardOverview({
             numberOfLines={1}
           >
             {`Attendu : ${formatChronocomptaDashboardNumber(
-              rhythmTargetHits,
+              scopeExpectedHits,
               1,
             )}`}
           </Text>
@@ -13135,9 +13164,9 @@ function ChronocomptaDashboardOverview({
       key: "status",
       label: "Statut",
       icon: "speedometer-outline" as const,
-      iconColor: rhythmDeltaHits < 0 ? activePalette.danger : activePalette.primary,
+      iconColor: tileDelta < 0 ? activePalette.danger : activePalette.primary,
       iconBackground:
-        rhythmDeltaHits < 0
+        tileDelta < 0
           ? "rgba(255, 94, 87, 0.14)"
           : "rgba(54, 209, 109, 0.14)",
       content: null,
@@ -13196,30 +13225,34 @@ function ChronocomptaDashboardOverview({
   return (
     <View style={styles.chronocomptaDashboard}>
       <View style={styles.chronocomptaScopePill}>
-        <View
-          style={[
-            styles.chronocomptaScopeChip,
-            styles.chronocomptaScopeChipActive,
-          ]}
-        >
-          <Text
-            style={[
-              styles.chronocomptaScopeText,
-              styles.chronocomptaScopeTextActive,
-            ]}
-          >
-            Aujourd&apos;hui
-          </Text>
-        </View>
-        <Text style={styles.chronocomptaScopeDivider}>/</Text>
-        <View style={styles.chronocomptaScopeChip}>
-          <Text style={styles.chronocomptaScopeText}>Période</Text>
-        </View>
+        {CHRONOCOMPTA_SCOPES.map((item, index) => (
+          <Fragment key={item.id}>
+            {index > 0 ? <Text style={styles.chronocomptaScopeDivider}>/</Text> : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: scope === item.id }}
+              onPress={() => setScope(item.id)}
+              style={[
+                styles.chronocomptaScopeChip,
+                scope === item.id && styles.chronocomptaScopeChipActive,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.chronocomptaScopeText,
+                  scope === item.id && styles.chronocomptaScopeTextActive,
+                ]}
+              >
+                {item.label}
+              </Text>
+            </Pressable>
+          </Fragment>
+        ))}
       </View>
 
       <View style={styles.chronocomptaHeroCard}>
         <View style={styles.chronocomptaHeroHeader}>
-          <Text style={styles.chronocomptaHeroTitle}>Progression du jour</Text>
+          <Text style={styles.chronocomptaHeroTitle}>{scopeInfo.title}</Text>
           <View style={styles.chronocomptaHeroMeta}>
             <View style={styles.chronocomptaDayBadge}>
               <Text style={styles.chronocomptaDayBadgeText}>
@@ -13234,16 +13267,17 @@ function ChronocomptaDashboardOverview({
 
         <View style={styles.chronocomptaHeroBody}>
           <ChronocomptaProgressRing
-            value={todayHits}
-            percent={todayProgressPercent}
+            value={scopeHits}
+            percent={scopePercent}
+            label={scopeInfo.done}
           />
 
           <View style={styles.chronocomptaHeroAside}>
             <Text style={styles.chronocomptaHeroPercent}>
-              {Math.round(todayProgressPercent)}%
+              {noTarget ? "—" : `${Math.round(scopePercent)}%`}
             </Text>
             <Text style={styles.chronocomptaHeroObjective}>
-              {`Objectif du jour : ${formatChronocomptaDailyTarget(dailyTargetValue)}`}
+              {noTarget ? "Objectif à définir" : `${scopeInfo.objective} : ${formatChronocomptaDailyTarget(scopeTarget)}`}
             </Text>
             <Text style={styles.chronocomptaHeroTotal}>
               {`Total : ${periodHits} / ${formatChronocomptaDashboardNumber(
@@ -13258,7 +13292,7 @@ function ChronocomptaDashboardOverview({
                   {
                     width: `${Math.max(
                       0,
-                      Math.min(todayProgressPercent, 100),
+                      Math.min(scopePercent, 100),
                     )}%`,
                   },
                 ]}
@@ -13310,7 +13344,7 @@ function ChronocomptaDashboardOverview({
                       >
                         (
                         {formatSignedChronocomptaDashboardNumber(
-                          rhythmDeltaHits,
+                          tileDelta,
                           2,
                         )}
                         )
@@ -14090,9 +14124,11 @@ function BudgetDashboardLineChart({
 function ChronocomptaProgressRing({
   value,
   percent,
+  label = "Réalisé ce jour",
 }: {
   value: number;
   percent: number;
+  label?: string;
 }) {
   const size = 146;
   const strokeWidth = 11;
@@ -14129,7 +14165,7 @@ function ChronocomptaProgressRing({
         <Text style={styles.chronocomptaRingValue}>
           {formatChronocomptaDashboardNumber(value, 2)}
         </Text>
-        <Text style={styles.chronocomptaRingLabel}>Réalisé ce jour</Text>
+        <Text style={styles.chronocomptaRingLabel}>{label}</Text>
       </View>
     </View>
   );
@@ -19333,16 +19369,16 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     flexDirection: "row",
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
   },
   chronocomptaScopeChip: {
     alignItems: "center",
     borderRadius: 999,
     justifyContent: "center",
-    minWidth: 78,
-    paddingHorizontal: 10,
+    minWidth: 0,
+    paddingHorizontal: 8,
     paddingVertical: 6,
   },
   chronocomptaScopeChipActive: {

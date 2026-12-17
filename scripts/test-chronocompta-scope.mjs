@@ -1,0 +1,15 @@
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+const src = readFileSync(new URL('../utils/chronocomptaScope.ts', import.meta.url), 'utf8');
+const js = ts.transpileModule(src, { compilerOptions: { module: 'ES2022', target: 'ES2022' } }).outputText;
+const m = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
+let bad = 0; const eq = (a, b, n) => { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.error('KO', n, JSON.stringify(a)); } else console.log('ok', n); };
+const R = m.chronocomptaScopeRange;
+eq(R('today', '2026-12-17', '2026-12-01', '2027-01-31'), { from: '2026-12-17', to: '2026-12-17', days: 1 }, 'jour');
+eq(R('week', '2026-12-17', '2026-12-01', '2027-01-31'), { from: '2026-12-14', to: '2026-12-20', days: 7 }, 'semaine lun-dim');
+eq(R('week', '2026-12-17', '2026-12-16', '2026-12-18'), { from: '2026-12-16', to: '2026-12-18', days: 3 }, 'semaine bornée à la période');
+eq(R('month', '2026-12-17', '2026-11-20', '2027-01-31'), { from: '2026-12-01', to: '2026-12-31', days: 31 }, 'mois');
+eq(R('month', '2026-12-17', '2026-12-10', '2026-12-20'), { from: '2026-12-10', to: '2026-12-20', days: 11 }, 'mois borné');
+eq(R('period', '2026-12-17', '2026-12-01', '2027-01-31'), { from: '2026-12-01', to: '2027-01-31', days: 62 }, 'période');
+eq(R('today', '2026-12-17', '2026-12-17', '2026-12-17'), { from: '2026-12-17', to: '2026-12-17', days: 1 }, 'ling d\'un jour');
+process.exit(bad ? 1 : 0);
