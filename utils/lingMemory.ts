@@ -11,6 +11,8 @@ import { readPref, writePref } from '@/utils/syncPrefs';
 export type LingMemory = {
   /** Où se place le champ de saisie dans la fenêtre d'exécution. */
   entryPosition: 'top' | 'bottom';
+  /** Écriture des valeurs sur les lignes : 18.500 (complet) ou 18,5K / 2M (abrégé). */
+  amountStyle: 'full' | 'compact';
   /** Ce que montre la zone de synthèse : le total, le solde restant, ou les deux. */
   zoneShows: 'total' | 'solde' | 'both';
   /** Le papier des rapports en PDF. */
@@ -35,6 +37,7 @@ export type LingMemory = {
 const DEFAULTS: LingMemory = {
   entryPosition: 'top',
   zoneShows: 'total',
+  amountStyle: 'full',
   paper: 'clair',
   paperLogoUri: '',
   paperName: '',

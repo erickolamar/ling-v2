@@ -53,6 +53,19 @@ service cloud.firestore {
       return canReadTask(get(/databases/$(database)/documents/tasks/$(taskId)).data);
     }
 
+    /* Devis : le jeton du lien est le secret. Le destinataire lit CE devis (get, pas de liste)
+       et n'y dépose que sa réponse tant qu'il est « envoyé ». */
+    match /quotes/{token} {
+      allow get: if true;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if createsOwnDocument();
+      allow update: if ownsDocument() && request.resource.data.ownerId == resource.data.ownerId;
+      allow update: if resource.data.status == 'sent'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'response'])
+        && request.resource.data.status in ['validated', 'modified', 'refused'];
+      allow delete: if ownsDocument();
+    }
+
     match /tasks/{taskId} {
       allow read: if canReadTask(resource.data);
       allow create: if createsOwnDocument();

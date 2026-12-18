@@ -544,6 +544,20 @@ export function formatCashierAmount(value: number, currency = "") {
   return `${formatted}`.trim();
 }
 
+/** 2K, 18,5K, 3M : écriture abrégée d'un montant (au-dessus de mille). */
+export function formatCompactAmount(value: number) {
+  const abs = Math.abs(value);
+  const trim = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  if (abs >= 1_000_000) return `${trim(value / 1_000_000)}M`;
+  if (abs >= 1_000) return `${trim(value / 1_000)}K`;
+  return trim(value);
+}
+
+/** Montant affiché selon le choix de la personne : complet (18.500) ou abrégé (18,5K). */
+export function formatAmountStyle(value: number, style: "full" | "compact" = "full", currency = "") {
+  return style === "compact" ? formatCompactAmount(value) : formatCashierAmount(value, currency);
+}
+
 function normalizeCashierText(value: string) {
   return value
     .normalize("NFD")

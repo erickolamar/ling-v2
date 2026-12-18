@@ -20,6 +20,7 @@ import { LingTextInput as TextInput, type LingTextInputRef } from '@/components/
 import {
     buildCashierLineHistoryEntry,
     ensureUniqueCashierItemIds,
+    formatAmountStyle,
     formatCashierAmount,
     formatCashierLabel,
     formatCashierLabelWithoutPrice,
@@ -54,6 +55,8 @@ type CashierListInputProps = {
   entryAtBottom?: boolean;
   /** La disposition de la maquette Calcul list : champ avec « + » intégré, carte de ligne à pastille, feuille de détail compacte. */
   maquette?: boolean;
+  /** Écrire les valeurs en 2K, 3M. */
+  compactAmounts?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -97,6 +100,7 @@ export function CashierListInput({
   newestFirst = false,
   entryAtBottom = false,
   maquette = false,
+  compactAmounts = false,
   style,
 }: CashierListInputProps) {
   const validationEnabled = showValidationActions;
@@ -670,11 +674,13 @@ export function CashierListInput({
           <Pressable key={item.id} accessibilityLabel={`Ouvrir la ligne ${item.rawText}`} disabled={readOnly} onPress={() => handleStartEditForItem(item)}
             style={[styles.mqLine, index === 0 && { borderTopWidth: 0 }, isSub && styles.mqLineSub]}>
             {isSub ? <Text style={styles.mqSubMark}>└</Text> : <View style={styles.mqCircle}><Text style={styles.mqCircleText}>{order}</Text></View>}
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={[styles.mqName, isSub && { fontSize: 13.5, fontWeight: '700' }]}>{name || 'Produit'}</Text>
+            <View style={styles.mqText}>
+              <Text numberOfLines={2} style={[styles.mqName, isSub && { fontSize: 13.5, fontWeight: '700' }, (name || '').length > 22 && { fontSize: isSub ? 12.5 : 13, lineHeight: isSub ? 16 : 17 }]}>{name || 'Produit'}</Text>
               {!isSub && sub ? <Text numberOfLines={1} style={styles.mqSmall}>{sub}</Text> : null}
             </View>
-            <Text style={[styles.mqAmount, isSub && { fontSize: 13.5, fontWeight: '700' }]}>{formatCashierAmount(total, item.currency)}</Text>
+            <View style={styles.mqValue}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.mqAmount, isSub && { fontSize: 13.5, fontWeight: '700' }]}>{formatAmountStyle(total, compactAmounts ? 'compact' : 'full', item.currency)}</Text>
+            </View>
           </Pressable>
         );
       }
@@ -1386,8 +1392,10 @@ const styles = StyleSheet.create({
   mqInput: { backgroundColor: "transparent", borderWidth: 0, color: activePalette.text, flex: 1, fontSize: 20, fontWeight: "700", minHeight: 34, paddingHorizontal: 0, paddingVertical: 0 },
   mqPlus: { alignItems: "center", backgroundColor: activePalette.primary, borderRadius: 9, height: 28, justifyContent: "center", width: 28 },
   mqLines: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 14, borderWidth: 1, overflow: "hidden" },
-  mqLine: { alignItems: "center", borderTopColor: activePalette.border, borderTopWidth: 1, flexDirection: "row", gap: 10, paddingHorizontal: 12, paddingVertical: 10 },
-  mqLineSub: { backgroundColor: activePalette.surfaceSecondary, borderTopColor: "transparent", paddingLeft: 28, paddingVertical: 7 },
+  mqLine: { alignItems: "center", borderTopColor: activePalette.border, borderTopWidth: 1, flexDirection: "row", gap: 10, minHeight: 66, paddingHorizontal: 12, paddingVertical: 10 },
+  mqText: { flex: 1, maxWidth: "78%", minWidth: 0 },
+  mqValue: { alignItems: "flex-end", minWidth: "20%" },
+  mqLineSub: { backgroundColor: activePalette.surfaceSecondary, borderTopColor: "transparent", minHeight: 48, paddingLeft: 28, paddingVertical: 7 },
   mqCircle: { alignItems: "center", backgroundColor: activePalette.primaryContainer, borderColor: activePalette.primaryContainer, borderRadius: 13, borderWidth: 2, height: 26, justifyContent: "center", width: 26 },
   mqCircleText: { color: activePalette.primary, fontSize: 11, fontWeight: "800" },
   mqSubMark: { color: activePalette.textMuted, fontSize: 12, width: 14 },

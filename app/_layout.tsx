@@ -96,7 +96,7 @@ function RootNavigator() {
 
     const onAuthScreen = pathname === "/login" || pathname === "/register";
 
-    if (!user && !onAuthScreen && pathname!=="/GroupInviteScreen" && pathname!=="/GroupFollowDemo" && pathname!=="/DesignKit" && pathname!=="/LingDashboardDemo" && pathname!=="/Bienvenue") {
+    if (!user && !onAuthScreen && pathname!=="/GroupInviteScreen" && pathname!=="/DevisScreen" && pathname!=="/GroupFollowDemo" && pathname!=="/DesignKit" && pathname!=="/LingDashboardDemo" && pathname!=="/Bienvenue") {
       router.replace({pathname:'/login',params:{returnTo:requestedDestination}});
       return;
     }
@@ -127,7 +127,7 @@ function RootNavigator() {
 
   useEffect(() => {
     if (!user || onboarded !== false || postLoginSplashVisible) return;
-    if (pathname === "/Bienvenue" || pathname === "/login" || pathname === "/register" || pathname === "/GroupInviteScreen") return;
+    if (pathname === "/Bienvenue" || pathname === "/login" || pathname === "/register" || pathname === "/GroupInviteScreen" || pathname === "/DevisScreen") return;
     // L'écran Bienvenue écrit « done » dans le stockage sans prévenir cet état :
     // on relit le stockage avant de rediriger, sinon l'utilisateur reboucle sur Bienvenue.
     let alive = true;
@@ -216,6 +216,7 @@ function RootNavigator() {
       <Stack.Screen name="RechuteScreen" options={{ headerShown: false }} />
       <Stack.Screen name="LingCalendarScreen" options={{ headerShown: false }} />
       <Stack.Screen name="LingDashboardScreen" options={{ headerShown: false }} />
+      <Stack.Screen name="DevisScreen" options={{ headerShown: false }} />
       <Stack.Screen name="QuickDirectScreen" options={{ headerShown: false }} />
       <Stack.Screen name="QuickLegacyScreen" options={{ headerShown: false }} />
       <Stack.Screen name="QuickToolsScreen" options={{ headerShown: false }} />

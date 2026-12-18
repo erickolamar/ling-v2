@@ -6,11 +6,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openLingFiche } from '@/components/LingFicheSheet';
 import { Press } from '@/components/kit/Press';
+import { QuoteResponseCard } from '@/components/reports/QuoteResponseCard';
+import { ShareModeSheet } from '@/components/reports/ShareModeSheet';
+import { subscribeQuotesForTask } from '@/services/quotesService';
+import type { Quote } from '@/utils/quote';
 import { PaperSheet } from '@/components/reports/PaperSheet';
 import { currentPaper, shareListReport, type ListReportModel } from '@/utils/listReportPaper';
 import { subscribeExecutionsForTask, subscribeTaskById, updateExecution } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
-import { formatCashierAmount } from '@/utils/cashier';
+import { formatAmountStyle, formatCashierAmount } from '@/utils/cashier';
 import { remembered } from '@/utils/lingMemory';
 import { executionRoute } from '@/utils/executionNavigation';
 import { formatHumanDate, todayKey } from '@/utils/date';
@@ -50,6 +54,11 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
   const [paperOpen, setPaperOpen] = useState(false);
+  const [modeOpen, setModeOpen] = useState(false);
+  const [quotes, setQuotes] = useState<Quote[]>([]);
+  useEffect(() => {
+    try { return subscribeQuotesForTask(task.id, setQuotes); } catch { return undefined; }
+  }, [task.id]);
   const currency = task.valueConfig.listeDevise?.trim() ?? '';
   const u = currency ? ` ${currency}` : '';
 
@@ -176,7 +185,7 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
           <Text style={st.title} numberOfLines={1}>{title || task.title}</Text>
           <Text style={st.sub} numberOfLines={1}>Rapport d’exécution{title ? ` · ${task.title}` : ''}</Text>
         </Press>
-        <Press accessibilityLabel="Partager" onPress={share} style={st.ic}><Ionicons name="share-outline" size={18} color={p.text} /></Press>
+        <Press accessibilityLabel="Partager" onPress={() => setModeOpen(true)} style={st.ic}><Ionicons name="share-outline" size={18} color={p.text} /></Press>
         <Press accessibilityLabel="Aperçu de l’image" onPress={() => setPreview(true)} style={st.ic}><Ionicons name="image-outline" size={18} color={p.text} /></Press>
         <Press accessibilityLabel="Papier du rapport" onPress={() => setPaperOpen(true)} style={st.ic}><Ionicons name="document-text-outline" size={18} color={p.text} /></Press>
       </View>
@@ -242,16 +251,20 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
             return (
               <Press key={l.id} onPress={toLine} style={[st.ln, i > 0 ? st.lnSep : null]}>
                 <View style={st.cr}><Text style={st.crT}>{n}</Text></View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={st.nm} numberOfLines={1}>{l.product || '—'}</Text>
+                <View style={{ flex: 1, maxWidth: '78%', minWidth: 0 }}>
+                  <Text style={[st.nm, (l.product ?? '').length > 22 && { fontSize: 14, lineHeight: 18 }]} numberOfLines={2}>{l.product || '—'}</Text>
                   <Text style={st.small}>{sub}{at ? ` · ${at}` : ''}</Text>
                 </View>
-                <Text style={st.am}>{fmt(Number(l.total) || 0)}</Text>
+                <View style={st.amBox}><Text style={st.am} numberOfLines={1}>{formatAmountStyle(Number(l.total) || 0, remembered('amountStyle', task.id))}</Text></View>
                 <Text style={st.chev}>›</Text>
               </Press>
             );
           })}
         </View>
+
+        {quotes.filter((q) => q.executionId === execution.id).map((q) => (
+          <QuoteResponseCard key={q.token} quote={q} onRenegotiate={() => setModeOpen(true)} />
+        ))}
 
         {execution.note?.trim() ? (
           <View style={st.card}><Text style={st.k}>OBSERVATION</Text><Text style={st.obs}>{execution.note.trim()}</Text></View>
@@ -262,12 +275,15 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
 
       <View style={[st.foot, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <Press onPress={edit} style={st.btn}><Text style={st.btnT}>✎ Modifier</Text></Press>
-        <Press onPress={share} style={st.btn}><Text style={st.btnT}>↗ Partager</Text></Press>
+        <Press onPress={() => setModeOpen(true)} style={st.btn}><Text style={st.btnT}>↗ Partager</Text></Press>
         {status !== 'mu' && status !== 'ok' ? (
           <Press disabled={busy} onPress={send} style={[st.btn, st.btnPr]}><Text style={[st.btnT, { color: p.primaryText }]}>{busy ? 'Envoi…' : '✉ Envoyer'}</Text></Press>
         ) : null}
       </View>
 
+      <ShareModeSheet visible={modeOpen} onClose={() => setModeOpen(false)} taskId={task.id} executionId={execution.id} title={title || task.title} currency={currency || 'FCFA'} issuedOn={execution.date}
+        lines={lines.map((l) => ({ id: l.id, name: l.product || '—', quantity: Number(l.quantity) || 1, unitPrice: (Number(l.total) || 0) / (Number(l.quantity) || 1) }))}
+        onShareReport={share} />
       <PaperSheet visible={paperOpen} onClose={() => setPaperOpen(false)} model={reportModel} />
 
       <Modal visible={preview} transparent animationType="fade" onRequestClose={() => setPreview(false)}>
@@ -336,7 +352,8 @@ const st = StyleSheet.create({
   h4: { color: p.text, fontSize: 15, fontWeight: '800' },
   secR: { color: p.textMuted, fontSize: 12.5, fontWeight: '800' },
   box: { backgroundColor: p.surface, borderColor: p.border, borderWidth: 1, borderRadius: 14, overflow: 'hidden' },
-  ln: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10 },
+  ln: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, minHeight: 68 },
+  amBox: { minWidth: '20%', alignItems: 'flex-end' },
   lnSep: { borderTopWidth: 1, borderTopColor: p.border },
   cr: { width: 24, height: 24, borderRadius: 12, backgroundColor: p.primaryContainer, alignItems: 'center', justifyContent: 'center' },
   crT: { color: p.primary, fontSize: 12, fontWeight: '800' },

@@ -2,6 +2,7 @@ import { Platform, Share } from 'react-native';
 
 import { LOGO_CLAIR, LOGO_EMBLEME, LOGO_MARINE } from '@/utils/paperLogos';
 import { remembered } from '@/utils/lingMemory';
+import { quoteTotal, type Quote } from '@/utils/quote';
 
 /**
  * Le rapport d'exécution d'une Calcul list, mis en page pour être envoyé :
@@ -34,7 +35,7 @@ const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const NAVY = '#0A1530';
 const GOLD = '#DFA23C';
 
-function header(choice: PaperChoice) {
+export function paperHeader(choice: PaperChoice) {
   if (choice.paper === 'marine') return `<div class="band navy"><img src="${LOGO_MARINE}" alt="Ling"></div>`;
   if (choice.paper === 'sobre') return `<div class="sober"><img src="${LOGO_EMBLEME}" alt=""><div><b>Ling</b><small>RÉUSSIR TOUT SIMPLEMENT</small></div></div>`;
   if (choice.paper === 'mien') {
@@ -66,7 +67,7 @@ table{width:100%;border-collapse:collapse}td{padding:2.6mm 1mm;border-bottom:.3m
 tr.sum td{border-bottom:none;border-top:.6mm solid ${NAVY};font-weight:800;font-size:12pt}tr{break-inside:avoid}
 .obs{margin-top:6mm;padding:4mm;border-left:1.2mm solid ${GOLD};background:#FBF6EA;font-size:10pt}.obs b{display:block;font-size:7pt;letter-spacing:.12em;color:#6A7590;margin-bottom:1mm}
 .ft{position:absolute;bottom:8mm;left:16mm;right:16mm;display:flex;justify-content:space-between;font-size:7.5pt;color:#6A7590;border-top:.3mm solid #E3DCCB;padding-top:2mm}
-</style></head><body><div class="a4">${header(choice)}<div class="paper">
+</style></head><body><div class="a4">${paperHeader(choice)}<div class="paper">
 <div class="eyebrow">RAPPORT D’EXÉCUTION</div><h2>${esc(model.title)}</h2><div class="meta">${esc(model.meta)}</div><div class="rule"></div>
 <div class="tot"><b>${esc(model.total)}</b>${model.refLabel ? `<span>${esc(model.refLabel)}<br>${esc(model.refSub ?? '')}</span>` : ''}</div>
 ${model.refLabel ? `<div class="bar"><i style="width:${Math.max(0, Math.min(100, model.percent))}%"></i></div>` : '<div style="height:6mm"></div>'}
@@ -173,4 +174,56 @@ export async function shareListReport(model: ListReportModel, choice: PaperChoic
     const Print = await import('expo-print');
     await Print.printAsync({ html });
   }
+}
+
+/* ---------- Devis / liste de besoin en PDF ---------- */
+export function buildQuoteHtml(quote: Quote, choice: PaperChoice) {
+  const n = (v: number) => Math.round(v).toLocaleString('fr-FR').replace(/\s/g, '.');
+  const besoin = quote.kind === 'besoin';
+  const sub = quoteTotal(quote.lines);
+  const vat = Math.round((sub * quote.vatPercent) / 100);
+  const head = besoin ? `<tr><th>Désignation</th><th class="r">Quantité</th></tr>` : `<tr><th>Désignation</th><th class="r">Qté</th><th class="r">P.U.</th><th class="r">Total</th></tr>`;
+  const rows = quote.lines.map((l) => (besoin
+    ? `<tr><td>${esc(l.name)}</td><td class="r">${l.quantity}</td></tr>`
+    : `<tr><td>${esc(l.name)}</td><td class="r s">${l.quantity}</td><td class="r s">${n(l.unitPrice)}</td><td class="r">${n(l.quantity * l.unitPrice)}</td></tr>`)).join('');
+  const sums = besoin ? '' : `<tr class="sum"><td colspan="3">Sous-total</td><td class="r">${n(sub)}</td></tr>
+<tr class="sum"><td colspan="3" class="s">TVA${quote.vatPercent ? ` ${quote.vatPercent} %` : ''}</td><td class="r s">${quote.vatPercent ? n(vat) : '—'}</td></tr>
+<tr class="sum big"><td colspan="3">Total à régler</td><td class="r">${n(sub + vat)} ${esc(quote.currency)}</td></tr>`;
+  const html = buildListReportHtml({ title: quote.title, dateLabel: quote.issuedAt, meta: '', total: '', percent: 0, tiles: [], lines: [], linesTotal: '' }, choice);
+  const style = html.slice(html.indexOf('<style>'), html.indexOf('</style>') + 8);
+  const extra = '<style>.two{display:flex;gap:4mm;margin-top:5mm}.box{flex:1;border:.3mm solid #E3DCCB;border-radius:3mm;padding:3mm 4mm}.box i{display:block;font-style:normal;font-size:7pt;letter-spacing:.1em;color:#6A7590;font-weight:800}.box b{display:block;font-size:12pt}.box span{font-size:9pt;color:#6A7590}th{text-align:left;font-size:8pt;color:#6A7590;padding:2mm 1mm;border-bottom:.4mm solid #0A1530}th.r{text-align:right}tr.big td{font-size:14pt}.cond{margin-top:7mm;font-size:9pt;color:#44506A}.cond b{display:block;font-size:7pt;letter-spacing:.12em;color:#6A7590}.sign{display:flex;gap:10mm;margin-top:14mm;font-size:8.5pt;color:#6A7590}.sign div{flex:1;border-top:.3mm solid #0A1530;padding-top:2mm}</style>';
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${besoin ? 'Liste de besoin' : 'Devis'} ${esc(quote.number)}</title>${style}${extra}</head><body><div class="a4">${paperHeader(choice)}<div class="paper">
+<div class="eyebrow">${besoin ? 'LISTE DE BESOIN' : 'DEVIS'} N° ${esc(quote.number)}</div><h2>${esc(quote.title)}</h2>
+<div class="two"><div class="box"><i>ÉMIS LE</i><b>${esc(quote.issuedAt)}</b><span>Valable ${quote.validityDays} jours</span></div>
+<div class="box"><i>DESTINATAIRE</i><b>${esc(quote.recipientName || '—')}</b><span>${esc(quote.recipientContact)}</span></div></div>
+<div class="lab">${besoin ? 'CE DONT ON A BESOIN' : 'DÉTAIL DE LA PROPOSITION'}</div><table>${head}${rows}${sums}</table>
+${quote.conditions ? `<div class="cond"><b>CONDITIONS</b>${esc(quote.conditions)}</div>` : ''}
+<div class="sign"><div>Pour ${esc(quote.recipientName || 'le destinataire')} — date et signature</div><div>Pour ${esc(quote.issuerName || 'l’émetteur')}</div></div>
+</div><div class="ft"><span>Ling · Réussir tout simplement</span><span>${besoin ? 'Liste' : 'Devis'} ${esc(quote.number)}</span></div></div></body></html>`;
+}
+
+export async function shareQuote(quote: Quote, choice: PaperChoice, form: 'pdf+lien' | 'pdf' | 'lien', link: string): Promise<void> {
+  const text = `${quote.kind === 'besoin' ? 'Liste de besoin' : 'Devis'} ${quote.number} — ${quote.title}\n${link}`;
+  const html = buildQuoteHtml(quote, choice);
+  if (form !== 'lien') {
+    if (Platform.OS === 'web') {
+      const Print = await import('expo-print');
+      if (form === 'pdf+lien' && navigator.clipboard?.writeText) await navigator.clipboard.writeText(link).catch(() => undefined);
+      await Print.printAsync({ html });
+      return;
+    }
+    const Print = await import('expo-print');
+    const { uri } = await Print.printToFileAsync({ html });
+    const Sharing = await import('expo-sharing');
+    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: text, UTI: 'com.adobe.pdf' });
+    if (form === 'pdf+lien') await Share.share({ message: text });
+    return;
+  }
+  if (Platform.OS === 'web') {
+    const nav = navigator as Navigator & { share?: (d: { title?: string; text?: string; url?: string }) => Promise<void> };
+    if (nav.share) { await nav.share({ title: quote.title, text, url: link }); return; }
+    await navigator.clipboard.writeText(link);
+    return;
+  }
+  await Share.share({ message: text });
 }

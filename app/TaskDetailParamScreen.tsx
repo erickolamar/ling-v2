@@ -290,10 +290,12 @@ function TaskDetailParamScreenOriginal() {
   /* Les réglages d'affichage retenus pour cette Ling (ou pour toutes). */
   const [lcEntryAtBottom, setLcEntryAtBottom] = useState(false);
   const [lcZoneShows, setLcZoneShows] = useState<'total' | 'solde' | 'both'>('total');
+  const [lcAmountStyle, setLcAmountStyle] = useState<'full' | 'compact'>('full');
   useEffect(() => {
     if (!taskId) return;
     setLcEntryAtBottom(remembered('entryPosition', taskId) === 'bottom');
     setLcZoneShows(remembered('zoneShows', taskId));
+    setLcAmountStyle(remembered('amountStyle', taskId));
   }, [taskId]);
   const [smartSavedExecutionId, setSmartSavedExecutionId] = useState<string | null>(null);
   const [
@@ -6503,6 +6505,19 @@ function TaskDetailParamScreenOriginal() {
                         );
                       })}
                     </View>
+                    <Text style={styles.lcRowLabel}>LES VALEURS</Text>
+                    <View style={styles.lcRow}>
+                      {([['full', 'Complet', '18.500'], ['compact', 'Abrégé', '18,5K · 3M']] as const).map(([value, title, hint]) => {
+                        const on = lcAmountStyle === value;
+                        return (
+                          <Pressable key={value} accessibilityRole="button" style={[styles.lcChip, on && styles.lcChipOn]}
+                            onPress={() => { setLcAmountStyle(value); remember('amountStyle', value, normalizedTask.id); }}>
+                            <Text style={[styles.lcChipTitle, on && styles.lcChipTitleOn]}>{title}</Text>
+                            <Text style={styles.lcChipHint}>{hint}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
                     <Text style={styles.lcRowLabel}>LE REPÈRE</Text>
                     <View style={styles.lcRow}>
                       <Pressable accessibilityRole="button" style={[styles.lcChip, (normalizedTask.valueConfig.listeReference && normalizedTask.valueConfig.listeReference !== 'aucune' ? normalizedTask.valueConfig.listeReference : (Number(normalizedTask.targetValue) > 0 ? 'objectif' : 'aucune')) === 'budget' && styles.lcChipOn]}
@@ -6729,6 +6744,7 @@ function TaskDetailParamScreenOriginal() {
                       newestFirst={lcCompact && !lcEntryAtBottom}
                       entryAtBottom={lcCompact && lcEntryAtBottom}
                       maquette={lcCompact}
+                      compactAmounts={lcCompact && lcAmountStyle === 'compact'}
                     />
                   </View>
                 </ScrollView>
