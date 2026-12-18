@@ -108,7 +108,8 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
       <Stack.Screen options={{ headerShown: false }} />
       <View style={{ paddingHorizontal: 14 }}>
         <ScreenBar title={task.title} subtitle={getTrackingTypeLabel(task.trackingType)} onBack={onBack}
-          pill={current.short} onPill={() => setMenu(true)} onOptions={() => setMenu(true)} />
+          pill={task.trackingType === 'list_calculated' ? undefined : current.short} onPill={() => setMenu(true)} onOptions={() => setMenu(true)} />
+        {task.trackingType === 'list_calculated' ? <PagesStrip page={page} onPage={setPage} /> : null}
       </View>
       {group && page === 'dashboard' ? (
         <View style={styles.pagerDots}>
@@ -123,8 +124,8 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
         style={{ flex: 1 }}>
       <ScrollView style={{ width: screenWidth }} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
         {page === 'dashboard' ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage_calculation' ? <PointageCalcDashboardPage task={task} rows={rows} /> : task.trackingType === 'list_calculated' ? <ListCalcDashboardPage task={task} rows={rows} go={setPage} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
-        {page === 'history' ? <HistoryPage task={task} rows={rows} /> : null}
-        {page === 'calendar' ? <CalendarPage task={task} rows={rows} /> : null}
+        {page === 'history' ? (task.trackingType === 'list_calculated' ? <ListCalcHistoryPage task={task} rows={rows} /> : <HistoryPage task={task} rows={rows} />) : null}
+        {page === 'calendar' ? (task.trackingType === 'list_calculated' ? <ListCalcCalendarPage task={task} rows={rows} /> : <CalendarPage task={task} rows={rows} />) : null}
         {page === 'reports' ? <ReportsPage task={task} rows={rows} /> : null}
         {page === 'settings' ? <SettingsPage task={task} /> : null}
       </ScrollView>
@@ -580,19 +581,15 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
 
       <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
 
-      <Card title={isBudget ? 'Évolution · dépenses cumulées' : 'Évolution · réel et attendu'}><Curve task={task} dayTotals={dayTotals} scale={1} /></Card>
+      <Card title={isBudget ? 'Consommation de l’enveloppe' : 'Au fil de la période'}><Curve task={task} dayTotals={dayTotals} scale={1} /></Card>
 
       {topLines.length ? <>
         <View style={styles.sec}><Text style={styles.h3}>Les plus grosses lignes</Text></View>
-        <View style={[styles.card, { paddingVertical: 4 }]}>
-          {topLines.map((line) => (
-            <View key={line.label} style={styles.line}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={styles.strong} numberOfLines={1}>{line.label}</Text>
-                <Text style={styles.muted}>{line.times} fois · {amount(line.sum)}{u} au total</Text>
-              </View>
-              <Text style={styles.strong}>{amount(line.last)}</Text>
-            </View>
+        <View style={runBox}>
+          {topLines.map((line, i) => (
+            <RunLine key={line.label} first={i === 0} tone="plain" mark={String(i + 1)} title={line.label}
+              sub={`${line.times} fois · ${amount(line.sum)}${u} au total`}
+              right={<Text style={{ color: p.text, fontSize: 14, fontWeight: '800' }}>{amount(line.last)}</Text>} />
           ))}
         </View>
       </> : null}
@@ -605,20 +602,16 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
 
       <View style={styles.sec}><Text style={styles.h3}>Dernières exécutions</Text>
         {sorted.length > 5 ? <Press onPress={() => go('history')}><Text style={styles.link}>Voir tout ({sorted.length})</Text></Press> : null}</View>
-      <View style={[styles.card, { paddingVertical: 4 }]}>
-        {sorted.length === 0 ? <Text style={[styles.muted, { paddingVertical: 14 }]}>Aucune exécution pour le moment.</Text> : sorted.slice(0, 5).map((e) => (
-          <Press key={e.id} onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} style={styles.line}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.strong}>{formatHumanDate(e.date)}{e.createdAt ? ` · ${hhmm(e.createdAt)}` : ''}</Text>
-              <Text style={styles.muted}>
-                {(e.cashierItems?.length ?? 0)} ligne{(e.cashierItems?.length ?? 0) > 1 ? 's' : ''}
-                {e.listeTitre || e.listTitle ? ` · ${e.listeTitre ?? e.listTitle}` : ''}
-              </Text>
-            </View>
-            <Text style={styles.strong}>{amount(valueOf(task, e))}</Text>
-            <Pill label={e.reportStatus === 'sent' ? 'Envoyé' : 'À envoyer'} tone={e.reportStatus === 'sent' ? 'ok' : 'warn'} />
-          </Press>
-        ))}
+      <View style={runBox}>
+        {sorted.length === 0 ? <Text style={[styles.muted, { padding: 14 }]}>Aucune exécution pour le moment.</Text> : sorted.slice(0, 5).map((e, i) => {
+          const lines = e.cashierItems?.length ?? 0;
+          return (
+            <RunLine key={e.id} first={i === 0} tone="ok" mark="✓" title={shortDate(e.date)}
+              sub={`${lines} ligne${lines > 1 ? 's' : ''}${e.listeTitre || e.listTitle ? ` · ${e.listeTitre ?? e.listTitle}` : ''}`}
+              right={<Text style={{ color: p.text, fontSize: 14, fontWeight: '800' }}>{amount(valueOf(task, e))}</Text>}
+              onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} />
+          );
+        })}
       </View>
     </>
   );
@@ -873,6 +866,218 @@ function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
   );
 }
 
+/* ───────── Calcul list : la rangée de pages, l'historique et le calendrier de la maquette ───────── */
+const SHORT_PAGES: { id: LingPage; label: string }[] = [
+  { id: 'dashboard', label: 'Tableau' }, { id: 'history', label: 'Historique' }, { id: 'calendar', label: 'Calendrier' },
+  { id: 'reports', label: 'Rapports' }, { id: 'settings', label: 'Réglages' },
+];
+
+function PagesStrip({ page, onPage }: { page: LingPage; onPage: (page: LingPage) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 4, marginBottom: 6 }}>
+      {SHORT_PAGES.map((x) => {
+        const on = x.id === page;
+        return (
+          <Press key={x.id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onPage(x.id)}
+            style={{ alignItems: 'center', backgroundColor: on ? p.primaryContainer : p.surfaceSecondary, borderRadius: 8, flex: 1, paddingVertical: 6 }}>
+            <Text numberOfLines={1} style={{ color: on ? p.primary : p.textMuted, fontSize: 10.5, fontWeight: '700' }}>{x.label}</Text>
+          </Press>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Une exécution est « à compléter » tant que sa liste n'est pas close. */
+const isIncompleteList = (e: Execution) => e.listIncomplete === true || e.listeStatut === 'a_completer';
+
+/** Une ligne de la maquette : pastille, titre, sous-titre, valeur, chevron — chaque ligne mène à son rapport. */
+function RunLine({ tone, mark, title, sub, right, onPress, first }: { tone: 'ok' | 'wa' | 'plain'; mark: string; title: string; sub?: string; right?: React.ReactNode; onPress?: () => void; first?: boolean }) {
+  const bg = tone === 'ok' ? p.success : tone === 'wa' ? p.warning : p.primaryContainer;
+  const fg = tone === 'plain' ? p.primary : p.primaryText;
+  return (
+    <Press onPress={onPress} disabled={!onPress} style={{ alignItems: 'center', borderTopColor: p.border, borderTopWidth: first ? 0 : 1, flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingVertical: 9 }}>
+      <View style={{ alignItems: 'center', backgroundColor: bg, borderRadius: 13, height: 26, justifyContent: 'center', width: 26 }}>
+        <Text style={{ color: fg, fontSize: 11, fontWeight: '800' }}>{mark}</Text>
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text numberOfLines={1} style={{ color: p.text, fontSize: 14, fontWeight: '800' }}>{title}</Text>
+        {sub ? <Text numberOfLines={1} style={{ color: p.textMuted, fontSize: 10.5, fontWeight: '600' }}>{sub}</Text> : null}
+      </View>
+      {right}
+      {onPress ? <Text style={{ color: p.textMuted, fontSize: 15 }}>›</Text> : null}
+    </Press>
+  );
+}
+
+const runBox = { backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, overflow: 'hidden' as const };
+const shortDate = (d: string) => formatHumanDate(d).replace(/ \d{4}$/, '');
+
+function KpiRow({ items }: { items: { label: string; value: string; sub: string }[] }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 7 }}>
+      {items.map((it) => (
+        <View key={it.label} style={{ backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, flex: 1, paddingHorizontal: 9, paddingVertical: 8 }}>
+          <Text style={{ color: p.textMuted, fontSize: 9.5, fontWeight: '700' }}>{it.label}</Text>
+          <Text numberOfLines={1} style={{ color: p.text, fontSize: 16, fontWeight: '800' }}>{it.value}</Text>
+          <Text numberOfLines={1} style={{ color: p.textMuted, fontSize: 9.5, fontWeight: '700' }}>{it.sub}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function ListCalcHistoryPage({ task, rows }: { task: Task; rows: Execution[] }) {
+  const router = useRouter();
+  const amount = (v: number) => formatCashierAmount(Math.round(v));
+  const currency = task.valueConfig.listeDevise?.trim() ?? '';
+  const sorted = useMemo(() => rows.filter(isDone).sort((a, b) => `${b.date}${b.createdAt ?? ''}`.localeCompare(`${a.date}${a.createdAt ?? ''}`)), [rows]);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  if (!sorted.length) return <Text style={styles.muted}>Aucune exécution pour le moment.</Text>;
+  const total = sorted.reduce((n, e) => n + valueOf(task, e), 0);
+  const months = new Map<string, Execution[]>();
+  sorted.forEach((e) => months.set(e.date.slice(0, 7), [...(months.get(e.date.slice(0, 7)) ?? []), e]));
+  const monthLabel = (key: string) => { const l = new Date(`${key}-01T12:00:00Z`).toLocaleDateString('fr-FR', { month: 'long', timeZone: 'UTC' }); return l.charAt(0).toUpperCase() + l.slice(1); };
+  const current = todayKey().slice(0, 7);
+  const first = sorted[sorted.length - 1].date;
+  return (
+    <>
+      <KpiRow items={[
+        { label: 'Exécutions', value: String(sorted.length), sub: `depuis le ${shortDate(first)}` },
+        { label: 'Total cumulé', value: amount(total), sub: currency || 'au total' },
+        { label: 'Moyenne', value: amount(total / sorted.length), sub: 'par exécution' },
+      ]} />
+      {[...months.entries()].map(([key, list], index) => {
+        const expanded = open[key] ?? (key === current || index === 0);
+        return (
+          <View key={key} style={{ gap: 8 }}>
+            <View style={styles.sec}><Text style={styles.h3}>{monthLabel(key)}</Text>
+              <Press onPress={() => setOpen((o) => ({ ...o, [key]: !expanded }))}><Text style={{ color: p.primary, fontSize: 11, fontWeight: '800' }}>{expanded ? 'Filtrer' : 'Déplier'}</Text></Press>
+            </View>
+            <View style={runBox}>
+              {expanded ? list.map((e, i) => {
+                const incomplete = isIncompleteList(e);
+                const lines = e.cashierItems?.length ?? 0;
+                const name = e.listeTitre ?? e.listTitle;
+                return (
+                  <RunLine key={e.id} first={i === 0} tone={incomplete ? 'wa' : 'ok'} mark={incomplete ? '!' : '✓'}
+                    title={`${shortDate(e.date)}${e.createdAt ? ` · ${hhmm(e.createdAt)}` : ''}`}
+                    sub={[name, lines ? `${lines} ligne${lines > 1 ? 's' : ''}` : null, incomplete ? 'Liste à compléter' : null].filter(Boolean).join(' · ') || undefined}
+                    right={<Pill label={incomplete ? 'À compléter' : e.reportStatus === 'sent' ? 'Envoyé' : 'À envoyer'} tone={incomplete || e.reportStatus !== 'sent' ? 'warn' : 'ok'} />}
+                    onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} />
+                );
+              }) : (
+                <RunLine first tone="plain" mark={String(list.length)} title={`${list.length} exécution${list.length > 1 ? 's' : ''}`}
+                  sub={`${amount(list.reduce((n, e) => n + valueOf(task, e), 0))}${currency ? ` ${currency}` : ''} au total`} right={<Pill label="Replié" tone="neutral" />}
+                  onPress={() => setOpen((o) => ({ ...o, [key]: true }))} />
+              )}
+            </View>
+          </View>
+        );
+      })}
+    </>
+  );
+}
+
+function ListCalcCalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
+  const router = useRouter();
+  const today = todayKey();
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const [sel, setSel] = useState<string>(today);
+  const amount = (v: number) => formatCashierAmount(Math.round(v));
+  const done = useMemo(() => rows.filter(isDone), [rows]);
+  const byDay = useMemo(() => {
+    const m = new Map<string, Execution[]>();
+    done.forEach((e) => m.set(e.date, [...(m.get(e.date) ?? []), e]));
+    return m;
+  }, [done]);
+  const first = `${month}-01`;
+  const lead = (new Date(`${first}T12:00:00Z`).getUTCDay() + 6) % 7;
+  const count = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
+  const shift = (dir: number) => { const d = new Date(`${first}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + dir); setMonth(d.toISOString().slice(0, 7)); };
+  const label = new Date(`${first}T12:00:00Z`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).toUpperCase();
+  const inMonth = Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
+  const kept = inMonth.filter((d) => (byDay.get(d) ?? []).some((e) => !isIncompleteList(e))).length;
+  const planned = (d: string) => d > today && d >= task.startDate && d <= task.endDate && isTaskPlannedOnDate(task, d);
+  const upcomingInMonth = inMonth.filter(planned).length;
+  const cells: (string | null)[] = [...Array(lead).fill(null), ...inMonth];
+  const upcoming = useMemo(() => {
+    const out: string[] = [];
+    const base = Date.parse(`${today}T12:00:00Z`);
+    for (let i = 1; i <= 120 && out.length < 2; i += 1) {
+      const key = new Date(base + i * 86400000).toISOString().slice(0, 10);
+      if (key <= task.endDate && isTaskPlannedOnDate(task, key)) out.push(key);
+    }
+    return out;
+  }, [task, today]);
+  const naming = remembered('occurrenceNaming', task.id);
+  const dayRows = byDay.get(sel) ?? [];
+  const longDate = new Date(`${sel}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  return (
+    <>
+      <View style={{ backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, gap: 7, paddingHorizontal: 12, paddingVertical: 10 }}>
+        <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
+          <View>
+            <Text style={{ color: p.textMuted, fontSize: 9.5, fontWeight: '800', letterSpacing: 0.7 }}>{label}</Text>
+            <Text style={{ color: p.textMuted, fontSize: 11.5, fontWeight: '600' }}>{kept} tenue{kept > 1 ? 's' : ''} · {upcomingInMonth} à venir</Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <Press onPress={() => shift(-1)} accessibilityLabel="Mois précédent"><Text style={{ color: p.textMuted, fontSize: 18 }}>‹</Text></Press>
+            <Press onPress={() => shift(1)} accessibilityLabel="Mois suivant"><Text style={{ color: p.textMuted, fontSize: 18 }}>›</Text></Press>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {DAYS.map((d, i) => <Text key={`h${i}`} style={{ color: p.textMuted, fontSize: 9.5, fontWeight: '800', textAlign: 'center', width: `${100 / 7}%` }}>{d}</Text>)}
+          {cells.map((d, i) => {
+            if (!d) return <View key={i} style={{ aspectRatio: 1, width: `${100 / 7}%` }} />;
+            const list = byDay.get(d) ?? [];
+            const incomplete = list.some(isIncompleteList);
+            const held = list.length > 0 && !incomplete;
+            const up = planned(d);
+            const bg = held ? p.successContainer : incomplete ? p.warningContainer : p.surfaceSecondary;
+            const fg = held ? p.success : incomplete ? p.warning : p.textMuted;
+            return (
+              <View key={i} style={{ aspectRatio: 1, padding: 2.5, width: `${100 / 7}%` }}>
+                <Press onPress={() => setSel(d)} accessibilityLabel={`Jour ${+d.slice(8)}`}
+                  style={{ alignItems: 'center', backgroundColor: up ? 'transparent' : bg, borderColor: d === today || d === sel ? p.primary : up ? p.border : 'transparent', borderRadius: 9, borderStyle: up && d !== today && d !== sel ? 'dashed' : 'solid', borderWidth: d === today || d === sel ? 2 : 1.5, flex: 1, justifyContent: 'center' }}>
+                  <Text style={{ color: fg, fontSize: 11.5, fontWeight: '700' }}>{+d.slice(8)}</Text>
+                </Press>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+      <View style={styles.sec}><Text style={styles.h3}>{longDate.charAt(0).toUpperCase() + longDate.slice(1)}</Text></View>
+      <View style={runBox}>
+        {dayRows.length ? dayRows.map((e, i) => {
+          const incomplete = isIncompleteList(e);
+          const lines = e.cashierItems?.length ?? 0;
+          return (
+            <RunLine key={e.id} first={i === 0} tone={incomplete ? 'wa' : 'ok'} mark={incomplete ? '!' : '✓'} title={e.listeTitre ?? e.listTitle ?? 'Exécution'}
+              sub={[lines ? `${lines} ligne${lines > 1 ? 's' : ''}` : null, e.createdAt ? hhmm(e.createdAt) : null].filter(Boolean).join(' · ') || undefined}
+              right={<Text style={{ color: p.text, fontSize: 14, fontWeight: '800' }}>{amount(valueOf(task, e))}</Text>}
+              onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} />
+          );
+        }) : <View style={{ padding: 12 }}><Text style={styles.muted}>Rien ce jour-là.</Text></View>}
+      </View>
+      {upcoming.length ? <>
+        <View style={styles.sec}><Text style={styles.h3}>À venir</Text></View>
+        <View style={runBox}>
+          {upcoming.map((d, i) => {
+            const n = done.length + i + 1;
+            const when = new Date(`${d}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
+            return <RunLine key={d} first={i === 0} tone="plain" mark={String(+d.slice(8))} title={naming === 'date' ? when : `Séance ${n}`} sub={naming === 'date' ? undefined : when} right={<Pill label="prévue" tone="neutral" />} onPress={() => setSel(d)} />;
+          })}
+        </View>
+      </> : null}
+      <View style={{ backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, gap: 3, paddingHorizontal: 12, paddingVertical: 10 }}>
+        <Text style={{ color: p.textMuted, fontSize: 9.5, fontWeight: '800', letterSpacing: 0.7 }}>LÉGENDE</Text>
+        <Text style={{ color: p.textMuted, fontSize: 11.5, fontWeight: '600' }}>Vert : tenue · Orange : à compléter · Pointillé : à venir · Cerclé : aujourd’hui</Text>
+      </View>
+    </>
+  );
+}
+
 /* ───────────────────────── Rapports ───────────────────────── */
 function ReportsPage({ task, rows }: { task: Task; rows: Execution[] }) {
   const router = useRouter();
@@ -939,9 +1144,11 @@ function specificRows(task: Task): [string, string][] {
       ? 'Plusieurs listes'
       : 'Liste unique';
     return [
-      ['LE REPÈRE', reference === 'aucune' ? 'Aucun' : `${reference === 'budget' ? 'Budget' : 'Objectif'} ${fmt(target)}${cfg.listeDevise?.trim() ? ` ${cfg.listeDevise.trim()}` : ''}`],
+      ['LE REPÈRE', reference === 'aucune' ? 'Aucun' : `${reference === 'budget' ? 'Budget' : 'Objectif'} ${formatCashierAmount(target)}${cfg.listeDevise?.trim() ? ` ${cfg.listeDevise.trim()}` : ''}`],
       ['DEVISE', cfg.listeDevise?.trim() || 'Aucune'],
       ['ORGANISATION', organisation],
+      ...(organisation === 'Plusieurs listes' && cfg.listeGroupesAutorises !== false ? [['GROUPAGE', 'Sous-listes autorisées'] as [string, string]] : []),
+      ['LA LIGNE', 'Montant ou Qté × prix'],
       ['NOM DES OCCURRENCES', remembered('occurrenceNaming', task.id) === 'date' ? 'La date' : remembered('occurrenceNaming', task.id) === 'free' ? 'Libre' : 'Séance N'],
       ...common,
       ['AFFICHAGE DE L’EXÉCUTION', `Saisie ${remembered('entryPosition', task.id) === 'bottom' ? 'en bas' : 'en haut'} · ${remembered('zoneShows', task.id) === 'solde' ? 'solde' : remembered('zoneShows', task.id) === 'both' ? 'total et solde' : 'total'}`],

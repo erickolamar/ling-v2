@@ -21,6 +21,7 @@ import {
 } from 'react-native';
 
 import { AlivePressable as Pressable } from '@/components/kit/Alive';
+import { Ring } from '@/components/kit/Ring';
 
 import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -641,6 +642,8 @@ export default function MesLingScreen() {
             router.push({ pathname: '/CounterSettingsScreen', params: { taskId: task.id } } as never);
           } else if (task.trackingType === 'counting_list') {
             router.push({ pathname: '/CountingListSettingsScreen', params: { taskId: task.id } } as never);
+          } else if (task.trackingType === 'list_calculated') {
+            router.push({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'settings' } } as never);
           } else {
             router.push({ pathname: '/Parameters', params: { taskId: task.id, toolMode: 'window' } } as never);
           }
@@ -934,6 +937,16 @@ function QuickLingModal({ task, stats, executions, folder, latestExecution, onCl
   const miniBars = Array.from({ length: 12 }, (_, i) => { const d = addDays(todayKey(), i - 11); return doneRows.filter((e) => e.date === d).reduce((n, e) => n + getExecutionEffectiveValue(e), 0); });
   const miniMax = Math.max(1, ...miniBars);
   const fmtN = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+  /* Calcul list : le total, son repère, l'anneau et le rythme comme dans la maquette. */
+  const isListCalc = task.trackingType === 'list_calculated';
+  const lcMoney = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const lcCurrency = task.valueConfig.listeDevise?.trim() ?? '';
+  const lcTarget = Math.max(0, task.targetValue || 0);
+  const lcSaved = task.valueConfig.listeReference;
+  const lcReference = lcSaved && lcSaved !== 'aucune' ? lcSaved : (lcTarget > 0 ? 'objectif' : 'aucune');
+  const lcTotal = doneRows.filter((e) => e.status === 'done').reduce((n, e) => n + getExecutionEffectiveValue(e), 0);
+  const lcPercent = lcTarget > 0 ? Math.min(100, Math.round((lcTotal / lcTarget) * 100)) : 0;
+  const lcRhythmBehind = prog.gap < 0;
   const totalInfo = taskValueInfo(task, executions, value, model?.result.label ?? mainLabel, model?.result.explanation ?? 'Résultat de cette Ling.');
   const rhythmInfo = taskValueInfo(task, executions, rhythm, model?.rhythm.label ?? rhythmLabel, model?.rhythm.explanation ?? 'Situation du suivi à la date du jour.');
   const deadlineInfo = taskValueInfo(task, executions, deadline, deadlineLabel, deadlineContext ?? 'Échéance de ce suivi.');
@@ -954,18 +967,32 @@ function QuickLingModal({ task, stats, executions, folder, latestExecution, onCl
               </View>
             </View>
           </View>
-          <View style={styles.quickProgressCard}>
-            <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
-              <InfoValue info={totalInfo}><Text style={styles.quickTotal}>{value}</Text></InfoValue>
-              <Text style={styles.quickTotalLabel}>{model?.result.label ?? mainLabel}</Text>
-              <WidgetProgress progress={model?.progress} />
-            </View>
+          <View style={[styles.quickProgressCard, isListCalc && { alignItems: 'center', flexDirection: 'row', gap: 10 }]}>
+            {isListCalc ? (
+              <>
+                <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                  <Text style={styles.quickTotalLabel}>{lcReference === 'budget' ? 'BUDGET CONSOMMÉ' : 'TOTAL DE LA LISTE'}</Text>
+                  <InfoValue info={totalInfo}><Text style={styles.quickTotal}>{lcMoney(lcTotal)}{lcCurrency ? ` ${lcCurrency}` : ''}</Text></InfoValue>
+                  <Text style={styles.quickSmallLabel}>
+                    {lcReference === 'aucune' ? `${doneCount} exécution${doneCount > 1 ? 's' : ''}` : `${lcReference === 'budget' ? 'Budget' : 'Objectif'} ${lcMoney(lcTarget)} · reste ${lcMoney(Math.max(0, lcTarget - lcTotal))}`}
+                  </Text>
+                </View>
+                {lcReference !== 'aucune' && lcTarget > 0 ? <Ring value={lcPercent} size={68} stroke={8} /> : null}
+              </>
+            ) : (
+              <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
+                <InfoValue info={totalInfo}><Text style={styles.quickTotal}>{value}</Text></InfoValue>
+                <Text style={styles.quickTotalLabel}>{model?.result.label ?? mainLabel}</Text>
+                <WidgetProgress progress={model?.progress} />
+              </View>
+            )}
           </View>
           <View style={styles.quickGrid}>
             <View style={styles.quickSmallCard}>
               <Ionicons name="trending-up-outline" size={18} color={stats.rhythm === 'En retard' ? dayColors.red : dayColors.green} />
-              <Text style={styles.quickSmallLabel}>{model?.rhythm.label ?? rhythmLabel}</Text>
-              <InfoValue info={rhythmInfo}><Text style={[styles.quickSmallValue, { color: stats.rhythm === 'En retard' ? dayColors.red : dayColors.green }]}>{rhythm}</Text></InfoValue>
+              <Text style={styles.quickSmallLabel}>{isListCalc ? 'Rythme' : model?.rhythm.label ?? rhythmLabel}</Text>
+              <InfoValue info={rhythmInfo}><Text style={[styles.quickSmallValue, { color: (isListCalc ? lcRhythmBehind : stats.rhythm === 'En retard') ? dayColors.red : dayColors.green }]}>{isListCalc ? (lcTarget <= 0 ? 'Sans cible' : lcRhythmBehind ? 'En retard' : 'Dans le rythme') : rhythm}</Text></InfoValue>
+              {isListCalc && lcTarget > 0 ? <Text style={styles.quickSmallMeta}>{lcRhythmBehind ? `retard ${lcMoney(Math.abs(prog.gap))}` : `avance ${lcMoney(prog.gap)}`}</Text> : null}
             </View>
             <View style={styles.quickSmallCard}>
               <Ionicons name="calendar-outline" size={18} color={dayColors.gold} />
@@ -997,6 +1024,15 @@ function QuickLingModal({ task, stats, executions, folder, latestExecution, onCl
                   <Text numberOfLines={1} style={styles.quickSituationValue}>{deadline}</Text>
                 </View>
               </View>
+              {isListCalc && onSpecific ? (
+                <Pressable accessibilityRole="button" onPress={onSpecific} style={styles.quickSituationRow}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.quickSituationValue}>Paramètres de cette Ling</Text>
+                    <Text numberOfLines={1} style={styles.quickSmallLabel}>Budget, devise, organisation</Text>
+                  </View>
+                  <Text style={[styles.quickSituationChip, { color: dayColors.textMuted ?? dayColors.gold }]}>Ouvrir ›</Text>
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
           {tab === 'suivi' ? (
