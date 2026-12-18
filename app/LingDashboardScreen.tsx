@@ -492,7 +492,8 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
   const u = currency ? ` ${currency}` : '';
   const today = todayKey();
   const done = rows.filter(isDone);
-  const total = done.reduce((n, e) => n + valueOf(task, e), 0);
+  /* Une liste à compléter n'est pas encore retenue dans le total. */
+  const total = done.filter((e) => !isIncompleteList(e)).reduce((n, e) => n + valueOf(task, e), 0);
   const target = Math.max(0, task.targetValue || 0);
   /* Un objectif posé vaut repère, même si le réglage n'a jamais été touché. */
   const savedReference = task.valueConfig.listeReference;
@@ -933,6 +934,7 @@ function ListCalcHistoryPage({ task, rows }: { task: Task; rows: Execution[] }) 
   const currency = task.valueConfig.listeDevise?.trim() ?? '';
   const sorted = useMemo(() => rows.filter(isDone).sort((a, b) => `${b.date}${b.createdAt ?? ''}`.localeCompare(`${a.date}${a.createdAt ?? ''}`)), [rows]);
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const multiLists = (task.valueConfig.listeOrganisation ?? (task.valueConfig.listType === 'multiple' ? 'multiple' : 'unique')) === 'multiple';
   if (!sorted.length) return <Text style={styles.muted}>Aucune exécution pour le moment.</Text>;
   const total = sorted.reduce((n, e) => n + valueOf(task, e), 0);
   const months = new Map<string, Execution[]>();
@@ -959,10 +961,12 @@ function ListCalcHistoryPage({ task, rows }: { task: Task; rows: Execution[] }) 
                 const incomplete = isIncompleteList(e);
                 const lines = e.cashierItems?.length ?? 0;
                 const name = e.listeTitre ?? e.listTitle;
+                const when = `${shortDate(e.date)}${e.createdAt ? ` · ${hhmm(e.createdAt)}` : ''}`;
+                /* Plusieurs listes : c'est le nom de la liste qui titre la ligne. */
                 return (
                   <RunLine key={e.id} first={i === 0} tone={incomplete ? 'wa' : 'ok'} mark={incomplete ? '!' : '✓'}
-                    title={`${shortDate(e.date)}${e.createdAt ? ` · ${hhmm(e.createdAt)}` : ''}`}
-                    sub={[name, lines ? `${lines} ligne${lines > 1 ? 's' : ''}` : null, incomplete ? 'Liste à compléter' : null].filter(Boolean).join(' · ') || undefined}
+                    title={multiLists && name ? name : when}
+                    sub={[multiLists && name ? when : name, lines ? `${lines} ligne${lines > 1 ? 's' : ''}` : null, incomplete ? 'Liste à compléter' : null].filter(Boolean).join(' · ') || undefined}
                     right={<Pill label={incomplete ? 'À compléter' : e.reportStatus === 'sent' ? 'Envoyé' : 'À envoyer'} tone={incomplete || e.reportStatus !== 'sent' ? 'warn' : 'ok'} />}
                     onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} />
                 );

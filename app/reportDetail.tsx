@@ -1,6 +1,7 @@
 import { LingFocusExecutionReport } from '@/components/reports/LingFocusOverview';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { hasFocusTracking } from '@/utils/trackingFocus';
+import { ListCalcReport } from '@/components/reports/ListCalcReport';
 import { StagedExecutionReport } from '@/components/reports/StagedExecutionReport';
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -1575,5 +1576,11 @@ const styles = StyleSheet.create({
 
 export default function ReportDetailScreen() {
   const { taskId, executionId } = useLocalSearchParams<{ taskId?: string; executionId?: string }>();
+  const [kind, setKind] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!taskId) return undefined;
+    return subscribeTaskById(taskId, (t) => setKind(t?.trackingType ?? 'none'), () => setKind('none'));
+  }, [taskId]);
+  if (taskId && executionId && kind === 'list_calculated') return <ListCalcReport taskId={taskId} executionId={executionId} />;
   return <SimpleGate kind="report" taskId={taskId} enabled={!!taskId && !!executionId} executionId={executionId}><ReportDetailScreenOriginal /></SimpleGate>;
 }
