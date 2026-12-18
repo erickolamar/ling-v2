@@ -6726,7 +6726,7 @@ function TaskDetailParamScreenOriginal() {
                       showAddButton={!executionSaveSheetReadOnly}
                       showBulkButton={!lcCompact}
                       bulkRequest={lcBulkRequest}
-                      newestFirst={lcCompact}
+                      newestFirst={lcCompact && !lcEntryAtBottom}
                       entryAtBottom={lcCompact && lcEntryAtBottom}
                       maquette={lcCompact}
                     />

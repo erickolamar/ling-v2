@@ -9,6 +9,7 @@ import { Press } from '@/components/kit/Press';
 import { subscribeExecutionsForTask, subscribeTaskById, updateExecution } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { formatCashierAmount } from '@/utils/cashier';
+import { remembered } from '@/utils/lingMemory';
 import { executionRoute } from '@/utils/executionNavigation';
 import { formatHumanDate, todayKey } from '@/utils/date';
 import { getElapsedRhythmTarget, getExecutionEffectiveValue, type Execution, type Task } from '@/utils/types';
@@ -75,9 +76,11 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
 
   const lines = [...(execution.cashierItems ?? [])].filter((l) => !l.parentId);
   const subOf = (id: string) => (execution.cashierItems ?? []).filter((l) => l.parentId === id);
-  const ordered = lines
-    .map((l, i) => ({ l, n: i + 1 }))
-    .reverse();
+  /* Même sens que la saisie : saisie en haut = dernière ligne en haut ; saisie en bas = dernière ligne en bas.
+     Le numéro reste l'ordre de saisie. */
+  const entryAtBottom = remembered('entryPosition', task.id) === 'bottom';
+  const numbered = lines.map((l, i) => ({ l, n: i + 1 }));
+  const ordered = entryAtBottom ? numbered : [...numbered].reverse();
   const incomplete = execution.listIncomplete === true || execution.listeStatut === 'a_completer';
   const status: 'wa' | 'ok' | 'mu' = execution.reportStatus === 'sent' ? 'ok' : execution.reportStatus ? 'wa' : 'mu';
   const statusLabel = status === 'ok' ? 'Envoyé' : status === 'wa' ? 'À envoyer' : 'Sans rapport';
