@@ -680,6 +680,32 @@ export function CashierListInput({
   const renderLineItems = () =>
     orderedItems.map((item, index) => {
       const isSub = Boolean(item.parentId);
+      if (maquette && validationEnabled) {
+        /* Carte de ligne du modèle Calcul pointage : cercle ✓ / !, nom et trace, montant coloré. */
+        const done = isItemCompleted(item);
+        const part = isItemActionToComplete(item);
+        const planned = getBaselineTotal(item);
+        const got = Number(item.total) || 0;
+        const time = item.pointedAt ? new Date(item.pointedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+        const sub = part ? `${formatCashierAmount(got, item.currency)} sur ${formatCashierAmount(planned, item.currency)} · reste ${formatCashierAmount(Math.max(0, planned - got), item.currency)}` : done && time ? `Pointé à ${time}` : '';
+        const tone = done ? activePalette.success : part ? activePalette.warning : activePalette.text;
+        return (
+          <View key={item.id} style={[styles.mqLine, index === 0 && { borderTopWidth: 0 }]}>
+            <Pressable accessibilityLabel={`Valider la ligne ${item.rawText}`} disabled={readOnly} onPress={() => handleToggleValidateItem(item)}>
+              <View style={[styles.mqCircle, done && { backgroundColor: activePalette.success, borderColor: activePalette.success }, part && { backgroundColor: activePalette.warning, borderColor: activePalette.warning }]}>
+                <Text style={[styles.mqCircleText, (done || part) && { color: '#FFFFFF' }]}>{done ? '✓' : part ? '!' : ''}</Text>
+              </View>
+            </Pressable>
+            <Pressable accessibilityLabel={`Ouvrir la ligne ${item.rawText}`} disabled={readOnly} onPress={() => handleStartEditForItem(item)} style={[styles.mqText, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text numberOfLines={2} style={styles.mqName}>{formatCashierProductLabel(item.product).trim() || buildLineTitleLabel(item)}</Text>
+                {sub ? <Text numberOfLines={1} style={[styles.mqSmall, part && { color: activePalette.warning, fontWeight: '700' }]}>{sub}</Text> : null}
+              </View>
+              <Text numberOfLines={1} style={[styles.mqAmount, { color: tone }]}>{formatCashierAmount(part ? got : planned, item.currency)}</Text>
+            </Pressable>
+          </View>
+        );
+      }
       if (maquette && !validationEnabled) {
         const kids = isSub ? 0 : normalizedItems.filter((it) => it.parentId === item.id).length;
         const total = isSub ? Number(item.total) || 0 : subTotalOf(item.id) ?? getBaselineTotal(item);
@@ -831,7 +857,7 @@ export function CashierListInput({
                 blurOnSubmit={false}
                 onSubmitEditing={handleAdd}
                 onKeyPress={leaveOnBackspace}
-                placeholder={subParentId ? "Nom et montant" : "Nom et montant, puis Entrée"}
+                placeholder={subParentId ? "Nom et montant" : validationEnabled ? "Saisir librement ici" : "Nom et montant, puis Entrée"}
                 placeholderTextColor={activePalette.textMuted}
                 returnKeyType="next"
                 style={styles.mqInput}

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LingFicheBody } from '@/components/LingFicheBody';
+import { TransformListSheet } from '@/components/TransformListSheet';
 import { subscribeExecutionsForTask, subscribeTasks } from '@/services/tasksService';
 import { executionRoute } from '@/utils/executionNavigation';
 import { dashboardRoute, settingsRoute } from '@/utils/lingActions';
@@ -46,6 +47,7 @@ export function LingFicheHost() {
   const router = useRouter();
   const [task, setTask] = useState<Task | null>(null);
   const [executions, setExecutions] = useState<Execution[]>([]);
+  const [transformOpen, setTransformOpen] = useState(false);
 
   useEffect(() => {
     if (!taskId) { setTask(null); setExecutions([]); return; }
@@ -79,10 +81,16 @@ export function LingFicheHost() {
   );
 
   if (!taskId || !task) return null;
+  const canTransform = task.trackingType === 'list_calculated';
   const unit = task.valueConfig?.valueUnit?.trim() ?? '';
 
   return (
-    <Modal animationType="slide" transparent visible onRequestClose={closeLingFiche}>
+    <>
+    {transformOpen ? (
+      <TransformListSheet task={task} executions={executions} onClose={() => setTransformOpen(false)}
+        onDone={(created) => { setTransformOpen(false); closeLingFiche(); router.push(dashboardRoute(created, 'dashboard') as never); }} />
+    ) : null}
+    <Modal animationType="slide" transparent visible={!transformOpen} onRequestClose={closeLingFiche}>
       <View style={styles.overlay}>
         <Pressable accessibilityLabel="Fermer la fiche" onPress={closeLingFiche} style={styles.backdrop} />
         <View style={[styles.sheet, { backgroundColor: p.surface, borderColor: p.border }]}>
@@ -115,6 +123,7 @@ export function LingFicheHost() {
               { icon: 'grid-outline', label: 'Tableau de bord', onPress: () => go(dashboardRoute(task, 'dashboard')) },
               { icon: 'time-outline', label: 'Historique', onPress: () => go(dashboardRoute(task, 'history')) },
               { icon: 'calendar-outline', label: 'Calendrier des occurrences', onPress: () => go(dashboardRoute(task, 'calendar')) },
+              ...(canTransform ? [{ icon: 'swap-horizontal-outline' as const, label: 'Transformer en Calcul pointage', onPress: () => setTransformOpen(true) }] : []),
               { icon: 'options-outline', label: 'Paramètres de cette Ling', onPress: () => go(settingsRoute(task)) },
               ...(latest ? [{ icon: 'document-text-outline' as const, label: 'Dernier bilan', onPress: () => go({ pathname: '/reportDetail', params: { taskId: task.id, executionId: latest.id } }) }] : []),
               { icon: 'flag-outline', label: 'Bilan de fin', onPress: () => go({ pathname: '/LingFinalReportScreen', params: { taskId: task.id } }) },
@@ -130,6 +139,7 @@ export function LingFicheHost() {
         </View>
       </View>
     </Modal>
+    </>
   );
 }
 

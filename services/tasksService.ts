@@ -325,6 +325,35 @@ export async function duplicateLing(task: Task, title?: string): Promise<Task> {
   return created;
 }
 
+/**
+ * Transforme une Calcul list en une NOUVELLE Ling Calcul pointage (duplication) :
+ * chaque ligne devient un élément à pointer, les exécutions ne sont pas copiées.
+ * L'originale est conservée, ou archivée si demandé (jamais supprimée ici).
+ */
+export async function transformListToPointage(
+  task: Task,
+  lines: string[],
+  title: string,
+  archiveOriginal: boolean,
+): Promise<Task> {
+  if (!lines.length) throw new Error('La liste est vide : ajoutez au moins une ligne avant de la transformer.');
+  const form = taskToForm(task);
+  form.id = undefined;
+  form.title = (title || `${task.title} · pointage`).trim();
+  form.trackingType = 'pointage_calculation';
+  form.listItems = lines.map((line) => line.replace(/,/g, ' ').trim()).filter(Boolean).join(', ');
+  form.pointageAllowPartial = true;
+  const created = await saveTask(form);
+  const firestore = requireDb();
+  if (task.folderId) {
+    await updateDoc(doc(firestore, 'tasks', created.id), { folderId: task.folderId });
+  }
+  if (archiveOriginal) {
+    await updateDoc(doc(firestore, 'tasks', task.id), sanitizeFirestoreValue({ archived: true }));
+  }
+  return task.folderId ? { ...created, folderId: task.folderId } : created;
+}
+
 export async function updateTaskValueConfig(
   taskId: string,
   currentValueConfig: NonNullable<Task['valueConfig']>,

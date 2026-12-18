@@ -6297,15 +6297,23 @@ function TaskDetailParamScreenOriginal() {
                 {normalizedTask.trackingType !== "chronocompta" ? (
                   <>
                     {pcCompact ? (
-                      <View style={{ alignItems: "center", flexDirection: "row", gap: 8 }}>
-                        <Text style={{ color: activePalette.textSecondary, fontSize: 13, fontWeight: "700" }}>Contrôle</Text>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Modifier la date du rapport" onPress={openExecutionSaveDatePicker}
-                          style={{ alignItems: "center", backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 999, borderWidth: 1, flexDirection: "row", gap: 5, paddingHorizontal: 10, paddingVertical: 5 }}>
-                          <Ionicons name="calendar-outline" size={14} color={activePalette.primary} />
-                          <Text style={{ color: screenColors.text, fontSize: 12, fontWeight: "700" }}>{`${formatHumanDate(executionSaveDate).replace(/ \d{4}$/, "")} · ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`}</Text>
+                      <View style={{ alignItems: "center", borderBottomColor: activePalette.border, borderBottomWidth: 1, flexDirection: "row", gap: 5, paddingBottom: 9 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} onPress={leaveListWindow} style={{ marginRight: 2 }}>
+                          <Ionicons name="chevron-back" size={20} color={activePalette.textMuted} />
                         </Pressable>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Options" onPress={() => setPcOptionsOpen(true)} style={{ marginLeft: "auto", padding: 6 }}>
-                          <Text style={{ color: activePalette.primary, fontSize: 14, fontWeight: "800" }}>Options</Text>
+                        <Text numberOfLines={1} style={{ color: activePalette.text, flex: 1, fontSize: 16.5, fontWeight: "800", minWidth: 0 }}>{normalizedTask.title}</Text>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Date de l'exécution" onPress={openExecutionSaveDatePicker}
+                          style={{ alignItems: "center", borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, height: 26, justifyContent: "center", paddingHorizontal: 6 }}>
+                          <Text style={{ color: activePalette.textMuted, fontSize: 11, fontWeight: "700" }}>{`${executionSaveDate.slice(8, 10)}/${executionSaveDate.slice(5, 7)}`}</Text>
+                        </Pressable>
+                        <ExecutionProofPicker icon value={executionProofUri} onChange={setExecutionProofUri} disabled={executionSaving} />
+                        <Pressable accessibilityRole="button" accessibilityLabel="Coller plusieurs lignes" onPress={() => setLcBulkRequest((n) => n + 1)}
+                          style={{ alignItems: "center", borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, height: 26, justifyContent: "center", width: 26 }}>
+                          <Ionicons name="documents-outline" size={14} color={activePalette.textMuted} />
+                        </Pressable>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Options" onPress={() => setPcOptionsOpen(true)}
+                          style={{ alignItems: "center", borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, height: 26, justifyContent: "center", width: 26 }}>
+                          <Ionicons name="settings-outline" size={14} color={activePalette.textMuted} />
                         </Pressable>
                       </View>
                     ) : null}
@@ -6875,54 +6883,24 @@ function TaskDetailParamScreenOriginal() {
               ) : normalizedTask.trackingType === "pointage_calculation" ? (
                 <View style={styles.saveModalPointageLayout}>
                   <View style={styles.saveModalPointageStickyHeader}>
-                    <View style={[styles.saveModalPointageSummaryCard, { gap: 3, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14 }]}>
-                      <View style={styles.saveModalPointageSummaryHeader}>
-                        <Text style={[styles.saveModalPointageSummaryLabel, { fontSize: 12, letterSpacing: 0.5, textTransform: "uppercase" }]}>
-                          Score du contrôle
+                    <View style={[styles.saveModalPointageSummaryCard, { gap: 3, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 13 }]}>
+                      <Text style={[styles.saveModalPointageSummaryLabel, { fontSize: 9.5, fontWeight: "800", letterSpacing: 0.7, textTransform: "uppercase" }]}>Score du contrôle</Text>
+                      <View style={{ alignItems: "baseline", flexDirection: "row", justifyContent: "space-between", gap: 7 }}>
+                        <Text numberOfLines={1} style={{ fontVariant: ["tabular-nums"] }}>
+                          <Text style={[styles.saveModalPointageSummaryValuePrimary, { fontSize: 19, fontWeight: "800" }]}>{formatCashierAmount(executionPointageCalculationTotals.realized)}</Text>
+                          <Text style={[styles.saveModalPointageSummaryValueSecondary, { fontSize: 12, fontWeight: "700" }]}>{` / ${formatCashierAmount(executionPointageCalculationTotals.total)} ${pointageCalculationUnit(normalizedTask)}`}</Text>
                         </Text>
+                        <Text style={{ color: activePalette.primary, fontSize: 11, fontWeight: "800" }}>{`${Math.round(executionPointageCalculationSummary?.completionPercent ?? 0)} %`}</Text>
                       </View>
-                      <Text
-                        style={[styles.saveModalPointageSummaryValue, { fontSize: 19, lineHeight: 22 }]}
-                        numberOfLines={1}
-                      >
-                        <Text
-                          style={[styles.saveModalPointageSummaryValuePrimary, { fontSize: 19 }]}
-                        >
-                          {formatCashierAmount(
-                            executionPointageCalculationTotals.realized,
-                          )}
-                        </Text>
-                        <Text
-                          style={[styles.saveModalPointageSummaryValueSecondary, { fontSize: 12 }]}
-                        >
-                          {` /${formatCashierAmount(
-                            executionPointageCalculationTotals.total,
-                          )} ${pointageCalculationUnit(normalizedTask)}`}
-                        </Text>
-                      </Text>
                       <View style={styles.saveModalPointageProgressTrack}>
-                        <View
-                          style={[
-                            styles.saveModalPointageProgressFill,
-                            {
-                              width: `${Math.max(
-                                6,
-                                executionPointageCalculationSummary?.completionPercent ??
-                                  0,
-                              )}%`,
-                            },
-                          ]}
-                        />
+                        <View style={[styles.saveModalPointageProgressFill, { width: `${Math.max(3, executionPointageCalculationSummary?.completionPercent ?? 0)}%` }]} />
                       </View>
                       <View style={styles.saveModalPointageSummaryFooter}>
-                        <Text style={[styles.saveModalPointageSummaryFooterText, { fontSize: 12 }]}>
-                          {`${executionPointageCalculationSummary?.realizedPoints ?? 0} / ${executionPointageCalculationSummary?.totalPoints ?? 0} pointée${(executionPointageCalculationSummary?.realizedPoints ?? 0) > 1 ? "s" : ""}`}
+                        <Text style={[styles.saveModalPointageSummaryFooterText, { fontSize: 11, fontWeight: "700" }]}>
+                          {`${executionPointageCalculationSummary?.completeCount ?? 0} / ${executionPointageCalculationSummary?.totalPoints ?? 0} pointée${(executionPointageCalculationSummary?.completeCount ?? 0) > 1 ? "s" : ""}${(executionPointageCalculationSummary?.partialCount ?? 0) > 0 ? ` · ${executionPointageCalculationSummary?.partialCount} partielle${(executionPointageCalculationSummary?.partialCount ?? 0) > 1 ? "s" : ""}` : ""}`}
                         </Text>
-                        <Text style={[styles.saveModalPointageSummaryFooterText, { fontSize: 12 }]}>
-                          {`${Math.round(
-                            executionPointageCalculationSummary?.completionPercent ??
-                              0,
-                          )}%`}
+                        <Text style={[styles.saveModalPointageSummaryFooterText, { fontSize: 11, fontWeight: "700" }]}>
+                          {`reste ${formatCashierAmount(Math.max(0, executionPointageCalculationTotals.total - executionPointageCalculationTotals.realized))}`}
                         </Text>
                       </View>
                     </View>
@@ -6937,6 +6915,9 @@ function TaskDetailParamScreenOriginal() {
                       onItemsChange={handleExecutionCashierItemsChange}
                       readOnly={!canEditTask}
                       allowPartial={normalizedTask.valueConfig.pointageAllowPartial!==false}
+                      maquette={pcCompact}
+                      showBulkButton={!pcCompact}
+                      bulkRequest={pcCompact ? lcBulkRequest : undefined}
                       scrollableList
                       scrollListBottomPadding={
                         executionFloatingActionsBottom + 92
