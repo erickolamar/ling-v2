@@ -51,6 +51,8 @@ type CashierListInputProps = {
   bulkRequest?: number;
   /** Ouvre le clavier dès l'affichage (« Ajouter une ligne »). */
   autoFocusInput?: boolean;
+  /** Dit à la fenêtre quand le clavier est levé (pour masquer les boutons de validation). */
+  onInputFocusChange?: (focused: boolean) => void;
   /** Affiche la dernière ligne saisie en premier, juste sous le champ. */
   newestFirst?: boolean;
   /** Place le champ de saisie sous la liste au lieu d'au-dessus. */
@@ -100,6 +102,7 @@ export function CashierListInput({
   showBulkButton = true,
   bulkRequest,
   autoFocusInput,
+  onInputFocusChange,
   newestFirst = false,
   entryAtBottom = false,
   maquette = false,
@@ -816,8 +819,13 @@ export function CashierListInput({
               <TextInput
                 ref={inputRef}
                 effect="none"
-                onFocus={() => setMqFocus(true)}
-                onBlur={() => setMqFocus(false)}
+                onFocus={() => {
+                  setMqFocus(true);
+                  onInputFocusChange?.(true);
+                  /* La zone de saisie reste toujours visible, même clavier levé. */
+                  if (Platform.OS === "web") setTimeout(() => (inputRef.current as unknown as { scrollIntoView?: (o: object) => void })?.scrollIntoView?.({ block: "center", behavior: "smooth" }), 320);
+                }}
+                onBlur={() => { setMqFocus(false); onInputFocusChange?.(false); }}
                 value={input}
                 onChangeText={setInput}
                 blurOnSubmit={false}

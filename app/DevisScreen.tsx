@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Press } from '@/components/kit/Press';
 import { getQuote, respondToQuote } from '@/services/quotesService';
@@ -22,6 +22,8 @@ export default function DevisScreen() {
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [draftQty, setDraftQty] = useState('1');
 
   useEffect(() => {
     if (!token) { setQuote(null); return; }
@@ -68,21 +70,21 @@ export default function DevisScreen() {
         ) : null}
 
         <View style={st.card}>
-          <Text style={[st.k, { marginBottom: 4 }]}>LES {lines.length} LIGNES{closed ? '' : ' · TOUCHEZ − OU + POUR CHANGER UNE QUANTITÉ'}</Text>
-          {lines.map((l) => (
-            <View key={l.id} style={st.row}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={st.name} numberOfLines={2}>{l.name}</Text>
-                {l.unitPrice > 0 ? <Text style={st.mu}>{fmt(l.unitPrice)} l’unité</Text> : null}
-              </View>
-              <View style={st.qty}>
-                {!closed ? <Press onPress={() => setQty(l.id, l.quantity - 1)} style={st.qb}><Text style={st.qbT}>−</Text></Press> : null}
-                <Text style={st.qv}>{l.quantity}</Text>
-                {!closed ? <Press onPress={() => setQty(l.id, l.quantity + 1)} style={st.qb}><Text style={st.qbT}>+</Text></Press> : null}
-              </View>
-              {l.unitPrice > 0 ? <Text style={[st.amount, l.quantity === 0 && { textDecorationLine: 'line-through', color: C.mu }]}>{fmt(l.quantity * l.unitPrice)}</Text> : null}
-            </View>
-          ))}
+          <Text style={[st.k, { marginBottom: 4 }]}>LES {lines.length} LIGNES{closed ? '' : ' · TOUCHEZ UNE LIGNE POUR LA VOIR OU LA MODIFIER'}</Text>
+          {lines.map((l) => {
+            const was = quote.lines.find((x) => x.id === l.id)?.quantity;
+            const edited = was !== undefined && was !== l.quantity;
+            return (
+              <Press key={l.id} onPress={() => { setOpenId(l.id); setDraftQty(String(l.quantity)); }} style={st.row}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[st.name, l.quantity === 0 && { textDecorationLine: 'line-through', color: C.mu }]} numberOfLines={2}>{l.name}</Text>
+                  <Text style={st.mu} numberOfLines={1}>{l.quantity !== 1 || edited ? `${l.quantity} × ` : ''}{l.unitPrice > 0 ? `${fmt(l.unitPrice)} l’unité` : ''}{edited ? ` · ● modifiée (avant : ${was})` : ''}</Text>
+                </View>
+                {l.unitPrice > 0 ? <Text style={[st.amount, l.quantity === 0 && { textDecorationLine: 'line-through', color: C.mu }]}>{fmt(l.quantity * l.unitPrice)}</Text> : null}
+                <Text style={{ color: C.mu, fontSize: 18 }}>›</Text>
+              </Press>
+            );
+          })}
         </View>
 
         {!closed ? (
@@ -96,6 +98,37 @@ export default function DevisScreen() {
           <Text style={st.text}>Ne montre que ce {besoin ? 'document' : 'devis'}. Il n’ouvre pas la Ling et expire avec la validité.</Text>
         </View>
       </ScrollView>
+
+      <Modal visible={openId !== null} transparent animationType="slide" onRequestClose={() => setOpenId(null)}>
+        <Press onPress={() => setOpenId(null)} style={st.scrim}>
+          {(() => {
+            const cur = lines.find((l) => l.id === openId);
+            if (!cur) return <View />;
+            const q = Math.max(0, Math.round(Number(draftQty.replace(',', '.')) * 100) / 100 || 0);
+            return (
+              <Press onPress={() => undefined} style={st.sheet}>
+                <Text style={st.k}>LA LIGNE</Text>
+                <Text style={st.title}>{cur.name}</Text>
+                {cur.unitPrice > 0 ? <Text style={st.mu}>{fmt(cur.unitPrice)} l’unité</Text> : null}
+                <Text style={[st.k, { marginTop: 10 }]}>QUANTITÉ</Text>
+                <TextInput value={draftQty} onChangeText={setDraftQty} editable={!closed} keyboardType="decimal-pad" selectTextOnFocus style={st.qInput} />
+                {cur.unitPrice > 0 ? <Text style={st.big}>{fmt(q * cur.unitPrice)} {quote.currency}</Text> : null}
+                {closed ? (
+                  <Press onPress={() => setOpenId(null)} style={[st.btn, { marginTop: 10 }]}><Text style={st.btnT}>Fermer</Text></Press>
+                ) : (
+                  <>
+                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                      <Press onPress={() => { setQty(cur.id, 0); setOpenId(null); }} style={[st.btn, { borderColor: C.no }]}><Text style={[st.btnT, { color: C.no }]}>Retirer</Text></Press>
+                      <Press onPress={() => { setQty(cur.id, q); setOpenId(null); }} style={[st.btn, { backgroundColor: C.navy, borderColor: C.navy }]}><Text style={[st.btnT, { color: '#fff' }]}>Enregistrer</Text></Press>
+                    </View>
+                    <Press onPress={() => setOpenId(null)}><Text style={[st.mu, { textAlign: 'center', marginTop: 10 }]}>Annuler</Text></Press>
+                  </>
+                )}
+              </Press>
+            );
+          })()}
+        </Press>
+      </Modal>
 
       {done ? (
         <View style={st.doneBox}><Text style={st.doneT}>{done}</Text></View>
@@ -125,6 +158,9 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line },
   name: { color: C.text, fontSize: 15, fontWeight: '800' },
   qty: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  scrim: { flex: 1, backgroundColor: 'rgba(10,21,48,0.55)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: C.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, gap: 4, paddingBottom: 28 },
+  qInput: { color: C.text, fontSize: 28, fontWeight: '800', borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: C.bg },
   qb: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
   qbT: { color: C.text, fontSize: 18, fontWeight: '800' },
   qv: { minWidth: 22, textAlign: 'center', color: C.text, fontSize: 16, fontWeight: '800' },

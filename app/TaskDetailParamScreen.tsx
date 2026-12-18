@@ -298,6 +298,8 @@ function TaskDetailParamScreenOriginal() {
   /* Occurrence groupée : sous-listes comptées en plus ou en moins. */
   const [lcGroupageOn, setLcGroupageOn] = useState(false);
   const [lcGroups, setLcGroups] = useState<LcGroup[]>([]);
+  /* Clavier levé : ✕ et ✓ se masquent pour laisser la place aux lignes. */
+  const [lcInputFocused, setLcInputFocused] = useState(false);
   const [lcRetient, setLcRetient] = useState<'solde' | 'total'>('solde');
   const [lcOpenGroup, setLcOpenGroup] = useState<string | null>(null);
   useEffect(() => {
@@ -2622,6 +2624,7 @@ function TaskDetailParamScreenOriginal() {
   };
   const closeExecutionSaveSheet = () => {
     Keyboard.dismiss();
+    setLcInputFocused(false);
     setExecutionSaveSheetVisible(false);
     setExecutionSaveSheetReadOnly(false);
     setExecutionSaveNoteVisible(false);
@@ -6863,6 +6866,7 @@ function TaskDetailParamScreenOriginal() {
                       entryAtBottom={lcCompact && lcEntryAtBottom}
                       maquette={lcCompact}
                       autoFocusInput={lcCompact && kbRequested}
+                      onInputFocusChange={lcCompact ? setLcInputFocused : undefined}
                       compactAmounts={lcCompact && lcAmountStyle === 'compact'}
                     />
                     )}
@@ -7394,7 +7398,7 @@ function TaskDetailParamScreenOriginal() {
               ) : null}
             </View>
           </View>
-          {showExecutionFloatingActions ? (
+          {showExecutionFloatingActions && !(lcCompact && lcInputFocused) ? (
             <View
               pointerEvents="box-none"
               style={[
