@@ -2612,6 +2612,11 @@ function TaskDetailParamScreenOriginal() {
     setExecutionSaveNoteVisible(false);
   };
 
+  /* Fermer la fenêtre d'exécution Calcul list = aller au tableau défini, jamais à l'ancien tableau générique. */
+  const leaveListWindow = () => {
+    closeExecutionSaveSheet();
+    if (normalizedTask?.trackingType === "list_calculated") router.replace({ pathname: "/LingDashboardScreen", params: { taskId: normalizedTask.id, page: "dashboard" } } as never);
+  };
   const closeExecutionSaveSheet = () => {
     Keyboard.dismiss();
     setExecutionSaveSheetVisible(false);
@@ -3205,6 +3210,8 @@ function TaskDetailParamScreenOriginal() {
         setSmartSavedExecutionId(savedExecution.id);
         return;
       }
+      /* Calcul list : le tableau défini remplace cet écran, le rapport s'ouvre par-dessus. */
+      if (normalizedTask.trackingType === "list_calculated") router.replace({ pathname: "/LingDashboardScreen", params: { taskId: normalizedTask.id, page: "dashboard" } } as never);
       router.push({
         pathname: "/reportDetail",
         params: { taskId: normalizedTask.id, executionId: savedExecution.id, saved: '1' },
@@ -6228,7 +6235,7 @@ function TaskDetailParamScreenOriginal() {
         onRequestClose={
           executionSaveNoteVisible
             ? closeExecutionSaveNoteSheet
-            : closeExecutionSaveSheet
+            : leaveListWindow
         }
       >
         <KeyboardAvoidingView
@@ -6298,7 +6305,7 @@ function TaskDetailParamScreenOriginal() {
                     ) : null}
                     {lcCompact ? (
                       <View style={{ alignItems: "center", borderBottomColor: activePalette.border, borderBottomWidth: 1, flexDirection: "row", gap: 5, paddingBottom: 9 }}>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} onPress={lcGroupageOn && lcOpenGroup ? () => setLcOpenGroup(null) : closeExecutionSaveSheet} style={{ marginRight: 2 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} onPress={lcGroupageOn && lcOpenGroup ? () => setLcOpenGroup(null) : leaveListWindow} style={{ marginRight: 2 }}>
                           <Ionicons name="chevron-back" size={20} color={activePalette.textMuted} />
                         </Pressable>
                         <Text numberOfLines={1} style={{ color: activePalette.text, flex: 1, fontSize: 16.5, fontWeight: "800", minWidth: 0 }}>{lcGroupageOn && lcOpenGroup ? `${lcOccLabel} › ${lcGroups.find((g) => g.id === lcOpenGroup)?.name ?? ""}` : normalizedTask.title}</Text>
