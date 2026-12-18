@@ -1,4 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
+import { formatCashierAmount } from '@/utils/cashier';
+import { isTaskPlannedOnDate } from '@/utils/dailyProgress';
+import { remembered } from '@/utils/lingMemory';
 import { DateInput } from '@/components/kit/DateTimeInput';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -119,7 +122,7 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
         onMomentumScrollEnd={(event) => setPager(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, screenWidth)))}
         style={{ flex: 1 }}>
       <ScrollView style={{ width: screenWidth }} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
-        {page === 'dashboard' ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage_calculation' ? <PointageCalcDashboardPage task={task} rows={rows} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
+        {page === 'dashboard' ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage_calculation' ? <PointageCalcDashboardPage task={task} rows={rows} /> : task.trackingType === 'list_calculated' ? <ListCalcDashboardPage task={task} rows={rows} go={setPage} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
         {page === 'history' ? <HistoryPage task={task} rows={rows} /> : null}
         {page === 'calendar' ? <CalendarPage task={task} rows={rows} /> : null}
         {page === 'reports' ? <ReportsPage task={task} rows={rows} /> : null}
@@ -477,6 +480,142 @@ function pcStat(e: Execution): PcStat {
   }
   return o;
 }
+
+/**
+ * Tableau de bord d'une Ling Calcul list, d'après la maquette validée.
+ * Deux lectures : on monte vers un objectif, ou on descend d'un budget.
+ */
+function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution[]; go: (page: LingPage) => void }) {
+  const router = useRouter();
+  const currency = task.valueConfig.listeDevise?.trim() ?? '';
+  const u = currency ? ` ${currency}` : '';
+  const today = todayKey();
+  const done = rows.filter(isDone);
+  const total = done.reduce((n, e) => n + valueOf(task, e), 0);
+  const target = Math.max(0, task.targetValue || 0);
+  /* Un objectif posé vaut repère, même si le réglage n'a jamais été touché. */
+  const savedReference = task.valueConfig.listeReference;
+  const reference = savedReference && savedReference !== 'aucune' ? savedReference : (target > 0 ? 'objectif' : 'aucune');
+  const isBudget = reference === 'budget' && target > 0;
+  const hasRef = reference !== 'aucune' && target > 0;
+  const percent = hasRef ? Math.min(100, Math.round((total / target) * 100)) : 0;
+  const remaining = target - total;
+  const daysLeft = task.endDate
+    ? Math.max(0, Math.round((Date.parse(`${task.endDate}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000))
+    : 0;
+  const expected = Math.round(getElapsedRhythmTarget(task, new Date()));
+  const gap = total - expected;
+  const sorted = useMemo(
+    () => done.slice().sort((a, b) => `${b.date}${b.createdAt ?? ''}`.localeCompare(`${a.date}${a.createdAt ?? ''}`)),
+    [done],
+  );
+  const lineCount = done.reduce((n, e) => n + (e.cashierItems?.length ?? 0), 0);
+  /* Les montants s'écrivent comme dans la liste : 18.500, et non 18500. */
+  const amount = (v: number) => formatCashierAmount(Math.round(v));
+
+  /* Les lignes qui pèsent le plus, toutes exécutions confondues. */
+  const topLines = useMemo(() => {
+    const map = new Map<string, { label: string; times: number; sum: number; last: number }>();
+    done.forEach((e) => (e.cashierItems ?? []).forEach((item) => {
+      if (item.parentId) return;
+      const key = (item.product ?? '').trim().toLowerCase() || '—';
+      const prev = map.get(key) ?? { label: (item.product ?? '').trim() || '—', times: 0, sum: 0, last: 0 };
+      map.set(key, { label: prev.label, times: prev.times + 1, sum: prev.sum + (Number(item.total) || 0), last: Number(item.total) || 0 });
+    }));
+    return [...map.values()].sort((a, b) => b.sum - a.sum).slice(0, 4);
+  }, [done]);
+
+  const overspent = isBudget && remaining < 0;
+  const advice = {
+    tone: overspent || gap < 0 ? ('push' as const) : ('win' as const),
+    title: !hasRef
+      ? 'Ajoutez une ligne quand la dépense arrive'
+      : isBudget
+        ? overspent ? `Budget dépassé de ${amount(-remaining)}${u}` : `Il reste ${amount(remaining)}${u} dans l’enveloppe`
+        : gap >= 0 ? 'Vous êtes dans le rythme' : `Encore ${amount(Math.abs(gap))}${u} pour revenir dans le rythme`,
+    body: isBudget
+      ? 'Chaque ligne saisie se retire de l’enveloppe : on voit tout de suite ce qui reste.'
+      : 'Une ligne à la fois : le total monte et la barre avance.',
+    actionLabel: actionLabel(task),
+    action: 'create' as never,
+  };
+
+  return (
+    <>
+      <Enter><View style={[styles.card, styles.hero, accentStyle(task)]}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.k}>{isBudget ? 'BUDGET CONSOMMÉ' : 'TOTAL DE LA LISTE'}</Text>
+          <Text style={styles.big}>
+            {amount(total)}
+            {isBudget ? <Text style={styles.bigSub}> sur {amount(target)}{u}</Text> : u}
+          </Text>
+          <Text style={styles.k}>
+            {!hasRef
+              ? `${fmt(lineCount || done.length)} ${lineCount ? 'ligne' : 'exécution'}${(lineCount || done.length) > 1 ? 's' : ''} en tout`
+              : isBudget
+                ? `${overspent ? `dépassé de ${amount(-remaining)}` : `reste ${amount(remaining)}`}${task.endDate ? ` · ${daysLeft} j restants` : ''}`
+                : `Objectif ${amount(target)}${u} · reste ${amount(Math.max(0, remaining))}`}
+          </Text>
+        </View>
+        {hasRef ? <Ring value={percent} size={84} /> : null}
+      </View></Enter>
+
+      <Enter index={1}><View style={styles.tiles}>
+        {isBudget ? <>
+          <Tile label="Reste par jour" value={daysLeft > 0 && remaining > 0 ? amount(Math.floor(remaining / daysLeft)) : '—'} sub="pour tenir" ok={!overspent} />
+          <Tile label="Dépassement" value={overspent ? amount(-remaining) : '0'} sub={overspent ? 'à régulariser' : 'aucun'} ok={!overspent} />
+          <Tile label={lineCount ? 'Lignes' : 'Exécutions'} value={fmt(lineCount || done.length)} sub={lineCount ? `${done.length} exécution${done.length > 1 ? 's' : ''}` : 'enregistrées'} ok />
+        </> : <>
+          <Tile label="Attendu à ce jour" value={expected > 0 ? amount(expected) : '—'} sub={expected > 0 ? (gap >= 0 ? `avance ${amount(gap)}` : `retard ${amount(-gap)}`) : 'aucun attendu'} ok={gap >= 0} />
+          <Tile label="Rythme requis" value={hasRef && daysLeft > 0 && remaining > 0 ? `${amount(Math.ceil(remaining / daysLeft))} / j` : '—'} sub={task.endDate ? `${daysLeft} j restants` : 'sans échéance'} ok />
+          <Tile label={lineCount ? 'Lignes' : 'Exécutions'} value={fmt(lineCount || done.length)} sub={lineCount ? `moy. ${amount(total / lineCount)}` : done.length ? `moy. ${amount(total / done.length)}` : 'aucune'} ok />
+        </>}
+      </View></Enter>
+
+      <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
+
+      {topLines.length ? <>
+        <View style={styles.sec}><Text style={styles.h3}>Les plus grosses lignes</Text></View>
+        <View style={[styles.card, { paddingVertical: 4 }]}>
+          {topLines.map((line) => (
+            <View key={line.label} style={styles.line}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.strong} numberOfLines={1}>{line.label}</Text>
+                <Text style={styles.muted}>{line.times} fois · {amount(line.sum)}{u} au total</Text>
+              </View>
+              <Text style={styles.strong}>{amount(line.last)}</Text>
+            </View>
+          ))}
+        </View>
+      </> : null}
+
+      {isBudget ? (
+        <Press onPress={() => router.push({ pathname: '/ListBudgetRevisionsScreen', params: { taskId: task.id } } as never)}>
+          <Text style={styles.link}>⇅ Révisions du budget ›</Text>
+        </Press>
+      ) : null}
+
+      <View style={styles.sec}><Text style={styles.h3}>Dernières exécutions</Text>
+        {sorted.length > 5 ? <Press onPress={() => go('history')}><Text style={styles.link}>Voir tout ({sorted.length})</Text></Press> : null}</View>
+      <View style={[styles.card, { paddingVertical: 4 }]}>
+        {sorted.length === 0 ? <Text style={[styles.muted, { paddingVertical: 14 }]}>Aucune exécution pour le moment.</Text> : sorted.slice(0, 5).map((e) => (
+          <Press key={e.id} onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} style={styles.line}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.strong}>{formatHumanDate(e.date)}{e.createdAt ? ` · ${hhmm(e.createdAt)}` : ''}</Text>
+              <Text style={styles.muted}>
+                {(e.cashierItems?.length ?? 0)} ligne{(e.cashierItems?.length ?? 0) > 1 ? 's' : ''}
+                {e.listeTitre || e.listTitle ? ` · ${e.listeTitre ?? e.listTitle}` : ''}
+              </Text>
+            </View>
+            <Text style={styles.strong}>{amount(valueOf(task, e))}</Text>
+            <Pill label={e.reportStatus === 'sent' ? 'Envoyé' : 'À envoyer'} tone={e.reportStatus === 'sent' ? 'ok' : 'warn'} />
+          </Press>
+        ))}
+      </View>
+    </>
+  );
+}
+
 function PointageCalcDashboardPage({ task, rows }: { task: Task; rows: Execution[] }) {
   const router = useRouter();
   const [more, setMore] = useState(false);
@@ -758,11 +897,61 @@ function ReportsPage({ task, rows }: { task: Task; rows: Execution[] }) {
 }
 
 /* ───────────────────────── Paramétrage ───────────────────────── */
+/**
+ * Les réglages propres à cette Ling, du plus utilisé au moins utilisé.
+ * Deux par rangée : on voit tout sans faire défiler.
+ */
+/** La répétition, lue sur les sept prochains jours : c'est ce que la personne constate. */
+function describeTaskFrequency(task: Task): string {
+  let planned = 0;
+  const base = Date.parse(`${todayKey()}T12:00:00Z`);
+  for (let i = 0; i < 7; i += 1) {
+    const key = new Date(base + i * 86400000).toISOString().slice(0, 10);
+    if (isTaskPlannedOnDate(task, key)) planned += 1;
+  }
+  if (planned >= 7) return 'Tous les jours';
+  if (planned === 0) return 'Aucune occurrence cette semaine';
+  return `${planned} jour${planned > 1 ? 's' : ''} par semaine`;
+}
+
+function specificRows(task: Task): [string, string][] {
+  const unit = unitOf(task);
+  const cfg = task.valueConfig ?? {};
+  const target = Math.max(0, task.targetValue || 0);
+  const common: [string, string][] = [
+    ['PÉRIODE', `${formatHumanDate(task.startDate)} → ${formatHumanDate(task.endDate)}`],
+    ['RÉPÉTITION', describeTaskFrequency(task)],
+    ['RAPPEL', task.executionTime || 'Aucun'],
+    ['RAPPORT', ({ daily: 'Chaque jour', weekly: 'Chaque semaine', monthly: 'Chaque mois', none: 'Aucun' } as Record<string, string>)[task.reporting?.frequency ?? ''] ?? (task.reporting?.frequency || 'À chaque exécution')],
+  ];
+  if (task.trackingType === 'list_calculated') {
+    const saved = cfg.listeReference;
+    const reference = saved && saved !== 'aucune' ? saved : (target > 0 ? 'objectif' : 'aucune');
+    const organisation = (cfg.listeOrganisation ?? (cfg.listType === 'multiple' ? 'multiple' : 'unique')) === 'multiple'
+      ? 'Plusieurs listes'
+      : 'Liste unique';
+    return [
+      ['LE REPÈRE', reference === 'aucune' ? 'Aucun' : `${reference === 'budget' ? 'Budget' : 'Objectif'} ${fmt(target)}${cfg.listeDevise?.trim() ? ` ${cfg.listeDevise.trim()}` : ''}`],
+      ['DEVISE', cfg.listeDevise?.trim() || 'Aucune'],
+      ['ORGANISATION', organisation],
+      ['NOM DES OCCURRENCES', remembered('occurrenceNaming', task.id) === 'date' ? 'La date' : remembered('occurrenceNaming', task.id) === 'free' ? 'Libre' : 'Séance N'],
+      ...common,
+      ['AFFICHAGE DE L’EXÉCUTION', `Saisie ${remembered('entryPosition', task.id) === 'bottom' ? 'en bas' : 'en haut'} · ${remembered('zoneShows', task.id) === 'solde' ? 'solde' : remembered('zoneShows', task.id) === 'both' ? 'total et solde' : 'total'}`],
+    ];
+  }
+  return [
+    ['TYPE', getTrackingTypeLabel(task.trackingType)],
+    ['OBJECTIF', `${fmt(target)}${unit ? ' ' + unit : ''}`],
+    ...common,
+  ];
+}
+
 function SettingsPage({ task }: { task: Task }) {
   const router = useRouter();
   const unit = unitOf(task);
   const rules = task.scheduleRules ?? [];
   const [form, setForm] = useState<null | 'exception' | 'exclusion'>(null);
+  const [advanced, setAdvanced] = useState(false);
   const [busy, setBusy] = useState(false);
   const save = async (next: ScheduleRule[], log: RuleLogEntry) => {
     setBusy(true);
@@ -776,14 +965,29 @@ function SettingsPage({ task }: { task: Task }) {
     ['Rapport', task.reporting?.frequency || 'À chaque exécution'],
     ['Rappels', task.reminders?.length ? `${task.reminders.length} rappel(s)` : 'Aucun'],
   ];
+  const rowsSpecific = specificRows(task);
   return (
     <>
-      <View style={styles.card}>
-        <Text style={styles.h3}>Résumé du paramétrage</Text>
-        {summary.map(([k, v]) => <View key={k} style={styles.sumRow}><Text style={styles.muted}>{k}</Text><Text style={[styles.strong, { flexShrink: 1, textAlign: 'right' }]}>{v}</Text></View>)}
-        <Press accessibilityRole="button" onPress={() => router.push(settingsRoute(task) as never)} style={styles.ghost}><Text style={styles.ghostText}>Modifier le paramétrage</Text></Press>
+      <View style={styles.sec}><Text style={styles.h3}>Propres à cette Ling</Text><Text style={styles.muted}>dans l’ordre du besoin</Text></View>
+      <View style={styles.paramGrid}>
+        {rowsSpecific.map(([k, v]) => (
+          <Press key={k} accessibilityRole="button" onPress={() => router.push(settingsRoute(task) as never)} style={styles.paramCell}>
+            <Text style={styles.paramLabel} numberOfLines={1}>{k}</Text>
+            <Text style={styles.paramValue} numberOfLines={1}>{v}</Text>
+          </Press>
+        ))}
       </View>
-
+      <View style={styles.addRow}>
+        <Press accessibilityRole="button" onPress={() => setAdvanced((v) => !v)} style={[styles.addBtn, styles.addBtnAlt, { flex: 1 }]}>
+          <Ionicons name="options-outline" size={17} color={p.primary} />
+          <Text style={[styles.addText, { color: p.primary }]}>{advanced ? 'Masquer l’avancé' : 'Avancé'}</Text>
+        </Press>
+        <Press accessibilityRole="button" onPress={() => router.push(settingsRoute(task) as never)} style={[styles.addBtn, { flex: 1 }]}>
+          <Ionicons name="refresh-outline" size={17} color={p.primaryText} />
+          <Text style={styles.addText}>Reprendre le parcours</Text>
+        </Press>
+      </View>
+      {!advanced ? null : <>
       <View style={styles.sec}><Text style={styles.h3}>Exceptions et exclusions</Text></View>
       <Text style={[styles.muted, { marginBottom: 8 }]}>Une exclusion retire une période du suivi. Une exception change la valeur attendue pendant une période. La règle la plus haute est prioritaire.</Text>
       <View style={styles.addRow}>
@@ -813,6 +1017,7 @@ function SettingsPage({ task }: { task: Task }) {
       </> : null}
       {form ? <RuleForm kind={form} task={task} rules={rules} unit={unit} onClose={() => setForm(null)}
         onSave={async (rule) => { await save(addRule(rules, rule), { at: new Date().toISOString(), action: 'create', ruleId: rule.id, summary: describeRule(rule, unit, formatHumanDate) }); setForm(null); }} /> : null}
+      </>}
     </>
   );
 }
@@ -897,6 +1102,10 @@ const styles = StyleSheet.create({
   tile: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 18, borderWidth: 1, flex: 1, gap: 2, minWidth: 0, padding: 10 },
   tileValue: { color: p.text, fontSize: 19, fontWeight: '800' },
   tileSub: { fontSize: 12, fontWeight: '700' },
+  paramCell: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, flexBasis: '48%', flexGrow: 1, gap: 2, paddingHorizontal: 10, paddingVertical: 9 },
+  paramGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 8 },
+  paramLabel: { color: p.textMuted, fontSize: 9.5, fontWeight: '700', letterSpacing: 0.6 },
+  paramValue: { color: p.text, fontSize: 13, fontWeight: '800' },
   sec: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
   h3: { color: p.text, fontSize: 15, fontWeight: '800' },
   tabChip: { borderColor: p.border, borderRadius: 18, borderWidth: 1.5, maxWidth: 200, paddingHorizontal: 12, paddingVertical: 7 },
