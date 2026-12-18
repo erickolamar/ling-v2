@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { openLingFiche } from '@/components/LingFicheSheet';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -71,7 +70,7 @@ export default function CombinationHistoryScreen() {
                 <View style={s.line}>
                   <Text style={[s.cellH, s.first]}>Date</Text>
                   {columns.map((c) => (
-                    <Pressable key={c.id} accessibilityRole="button" onPress={() => { const t = members.find((m) => m.id === c.id); if (t) openLingFiche(t.id); }}>
+                    <Pressable key={c.id} accessibilityRole="button" onPress={() => { const t = members.find((m) => m.id === c.id); if (t) router.push(dashboardRoute(t) as never); }}>
                       <Text numberOfLines={1} style={[s.cellH, s.col]}>{c.title}</Text>
                     </Pressable>
                   ))}

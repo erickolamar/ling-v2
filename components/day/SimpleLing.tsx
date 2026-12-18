@@ -1,5 +1,5 @@
 import { lingAccent } from '@/utils/lingAccent';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { WeekMarks } from '@/components/day/WeekMarks';
 import { Press } from '@/components/kit/Press';
@@ -23,11 +23,11 @@ export function simpleFrequency(task: Pick<Task, 'reporting' | 'executionTime'>)
 }
 
 /** Mes Ling au niveau « Simple » : le nom, le rythme et la semaine en ✓ ✗. */
-export function SimpleLing({ task, marks, onPress }: { task: Task; marks: DayMark[]; onPress: () => void }) {
+export function SimpleLing({ task, marks, onPress, onLongPress, onNamePress }: { task: Task; marks: DayMark[]; onPress: () => void; onLongPress?: () => void; onNamePress?: () => void }) {
   return (
-    <Press accessibilityRole="button" accessibilityLabel={task.title} onPress={onPress} style={[styles.card, cardLook(1), lingAccent(task) ? { borderLeftColor: lingAccent(task), borderLeftWidth: 5 } : null]}>
+    <Press accessibilityRole="button" accessibilityLabel={task.title} onPress={onPress} onLongPress={onLongPress} style={[styles.card, cardLook(1), lingAccent(task) ? { borderLeftColor: lingAccent(task), borderLeftWidth: 5 } : null]}>
       <View>
-        <Text numberOfLines={2} style={styles.name}>{task.title}</Text>
+        {onNamePress ? <Pressable accessibilityRole="link" accessibilityLabel={'Fiche de ' + task.title} onPress={onNamePress}><Text numberOfLines={2} style={styles.name}>{task.title}</Text></Pressable> : <Text numberOfLines={2} style={styles.name}>{task.title}</Text>}
         <Text style={styles.sub}>{simpleFrequency(task)}</Text>
       </View>
       <WeekMarks marks={marks} />

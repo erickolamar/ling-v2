@@ -303,7 +303,7 @@ export default function MesLingScreen() {
               const hiddenKids = ids.length - kids.length;
               return (
                 <View style={{ gap: 6 }}>
-                  <LingWidget task={task} isNew={isNewLing(task)} rows={executionsByTask.get(task.id) ?? []} status={status.label} onPress={() => openSummary(task)} onValuePress={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
+                  <LingWidget task={task} isNew={isNewLing(task)} rows={executionsByTask.get(task.id) ?? []} status={status.label} onPress={() => openSummary(task)} onLongPress={() => openLingFiche(task.id)} onNamePress={() => openLingFiche(task.id)} onValuePress={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
                   {ids.length ? (
                     <View style={styles.comboKids}>
                       {kids.map((kid) => (
@@ -340,8 +340,8 @@ export default function MesLingScreen() {
   const openSummary = (task: Task) => {
     // Ling terminée : on ouvre directement son résultat final.
     if (isLingClosed(task)) { router.push({ pathname: '/LingFinalReportScreen', params: { taskId: task.id } } as never); return; }
-    // Un appui sur une Ling ouvre sa fiche : sa carte d'identité, la même partout.
-    openLingFiche(task.id);
+    // Un appui sur la carte ouvre l'ancienne fiche ; la nouvelle (carte d'identité) : appui long ou clic sur le nom.
+    setSummaryTask(task);
   };
 
   if (authLoading) {
@@ -454,11 +454,11 @@ export default function MesLingScreen() {
         ) : (
           displayLevel === 'simple' ? (
             <View style={{ gap: 10 }}>{visibleTasks.map((task) => (
-              <SimpleLing key={task.id} task={task} marks={weekMarks([task], executionsByTask.get(task.id) ?? [], todayKeyForWeek(), new Date())} onPress={() => openSummary(task)} />
+              <SimpleLing key={task.id} task={task} marks={weekMarks([task], executionsByTask.get(task.id) ?? [], todayKeyForWeek(), new Date())} onPress={() => openSummary(task)} onLongPress={() => openLingFiche(task.id)} onNamePress={() => openLingFiche(task.id)} />
             ))}</View>
           ) : viewMode === 'list' ? (
             <View style={{ gap: 8 }}>{visibleTasks.map((task) => (
-              <LingWidget key={task.id} layout="row" isNew={isNewLing(task)} task={task} rows={executionsByTask.get(task.id) ?? []} status={statusFor(task).label} onPress={() => openSummary(task)} />
+              <LingWidget key={task.id} layout="row" isNew={isNewLing(task)} task={task} rows={executionsByTask.get(task.id) ?? []} status={statusFor(task).label} onPress={() => openSummary(task)} onLongPress={() => openLingFiche(task.id)} onNamePress={() => openLingFiche(task.id)} />
             ))}</View>
           ) : (
           <View style={{ gap: 10 }}>{Array.from({ length: Math.ceil(visibleTasks.length / 2) }, (_, rowIndex) => (

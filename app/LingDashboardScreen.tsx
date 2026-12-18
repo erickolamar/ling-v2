@@ -510,6 +510,12 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
     [done],
   );
   const lineCount = done.reduce((n, e) => n + (e.cashierItems?.length ?? 0), 0);
+  /* Le total de chaque jour : la courbe d'évolution du modèle minimum. */
+  const dayTotals = useMemo(() => {
+    const m = new Map<string, number>();
+    done.forEach((e) => m.set(e.date, (m.get(e.date) ?? 0) + valueOf(task, e)));
+    return m;
+  }, [done, task]);
   /* Les montants s'écrivent comme dans la liste : 18.500, et non 18500. */
   const amount = (v: number) => formatCashierAmount(Math.round(v));
 
@@ -573,6 +579,8 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
       </View></Enter>
 
       <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
+
+      <Card title={isBudget ? 'Évolution · dépenses cumulées' : 'Évolution · réel et attendu'}><Curve task={task} dayTotals={dayTotals} scale={1} /></Card>
 
       {topLines.length ? <>
         <View style={styles.sec}><Text style={styles.h3}>Les plus grosses lignes</Text></View>

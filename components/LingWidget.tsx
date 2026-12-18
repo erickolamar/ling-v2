@@ -71,9 +71,9 @@ const urgencyBg = { red: 'rgba(194,59,78,0.08)', orange: 'rgba(224,138,40,0.10)'
 const urgencyBorder = { red: 'rgba(194,59,78,0.35)', orange: 'rgba(224,138,40,0.40)', none: undefined } as const;
 const toneColor = (tone: 'good' | 'mid' | 'bad') => tone === 'good' ? palette.success : tone === 'bad' ? palette.danger : palette.gold;
 
-export function LingWidget({ task, rows, sessions, status, context, onPress, onValuePress, onAction, actionLabel, layout = 'card', isNew }: {
+export function LingWidget({ task, rows, sessions, status, context, onPress, onLongPress, onNamePress, onValuePress, onAction, actionLabel, layout = 'card', isNew }: {
   task: Task; rows: readonly Execution[]; sessions?: readonly ProgramSessionV2[];
-  status?: string; context?: string; onPress: () => void; /** Toucher la valeur ouvre directement l'exécution. */ onValuePress?: () => void; onAction?: () => void; actionLabel?: string;
+  status?: string; context?: string; onPress: () => void; /** Appui long sur la carte : ouvre la fiche (carte d'identité). */ onLongPress?: () => void; /** Un clic sur le nom ouvre la fiche. */ onNamePress?: () => void; /** Toucher la valeur ouvre directement l'exécution. */ onValuePress?: () => void; onAction?: () => void; actionLabel?: string;
   /** « row » : une ligne compacte (liste) ; « card » : carte (grille). */
   layout?: 'card' | 'row'; isNew?: boolean;
 }) {
@@ -85,15 +85,19 @@ export function LingWidget({ task, rows, sessions, status, context, onPress, onV
   const urgencyStyle = urgency === 'none' ? undefined : { backgroundColor: urgencyBg[urgency], borderColor: urgencyBorder[urgency] };
   const accent = lingAccent(task);
   const accentStyle = accent ? { borderLeftColor: accent, borderLeftWidth: 5 } : undefined;
+  const nameNode = (lines: number, extra?: object) => {
+    const t = <Text numberOfLines={lines} style={[styles.title, extra]}>{task.title}</Text>;
+    return onNamePress ? <Pressable accessibilityRole="link" accessibilityLabel={'Fiche de ' + task.title} onPress={onNamePress} style={extra ? { flexShrink: 1 } : undefined}>{t}</Pressable> : t;
+  };
   const newBadge = isNew ? <Text style={styles.newBadge}>NOUVEAU</Text> : null;
   if (layout === 'row') {
     return <View style={[styles.card, isNew && styles.cardNew, urgencyStyle, accentStyle]}>
       <OutcomeBadge task={task} progress={model?.progress} />
-      <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.content, pressed && styles.pressed]}>
+      <Pressable accessibilityRole="button" onPress={onPress} onLongPress={onLongPress} delayLongPress={380} style={({ pressed }) => [styles.content, pressed && styles.pressed]}>
         <View style={styles.headingRow}>
           <View style={styles.icon}><Ionicons name={getTrackingIconName(task.trackingType)} size={17} color={palette.primary} /></View>
           <View style={styles.headingText}>
-            <View style={styles.titleLine}><Text numberOfLines={2} style={[styles.title, { flexShrink: 1 }]}>{task.title}</Text>{newBadge}</View>
+            <View style={styles.titleLine}>{nameNode(2, { flexShrink: 1 })}{newBadge}</View>
             <Text numberOfLines={1} style={styles.meta}>{(status ?? getTrackingTypeLabel(task.trackingType)) + (primary ? ' · ' + primary : '')}</Text>
           </View>
           {badgeView}
@@ -104,12 +108,12 @@ export function LingWidget({ task, rows, sessions, status, context, onPress, onV
   }
   return <View style={[styles.card, isNew && styles.cardNew, urgencyStyle, accentStyle]}>
     <OutcomeBadge task={task} progress={model?.progress} />
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.content, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" onPress={onPress} onLongPress={onLongPress} delayLongPress={380} style={({ pressed }) => [styles.content, pressed && styles.pressed]}>
       {newBadge}
       <View style={styles.headingRow}>
         <View style={styles.icon}><Ionicons name={getTrackingIconName(task.trackingType)} size={19} color={palette.primary} /></View>
         <View style={styles.headingText}>
-          <Text numberOfLines={2} style={styles.title}>{task.title}</Text>
+          {nameNode(2)}
           <Text numberOfLines={1} style={styles.meta}>{status ?? getTrackingTypeLabel(task.trackingType)}</Text>
         </View>
       </View>

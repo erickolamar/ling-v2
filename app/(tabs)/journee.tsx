@@ -1,5 +1,4 @@
 import { useIsFocused } from '@react-navigation/native';
-import { openLingFiche } from '@/components/LingFicheSheet';
 import { isRuleFrequency, ruleLabel, ruleSpec } from "@/utils/frequencyRules";
 import { SimpleDay } from "@/components/day/SimpleDay";
 import { lingAccent } from "@/utils/lingAccent";
@@ -1175,7 +1174,7 @@ export default function JourneeScreen() {
               tasks={tasks}
               onOpenTask={(selection, mode) => {
                 if (mode === "detail") {
-                  openLingFiche(selection.task.id);
+                  router.push({ pathname: "/TaskDetailParamScreen", params: { taskId: selection.task.id, tab: "graphs" } } as never);
                   return;
                 }
                 router.push(executionRoute(selection.task, {
