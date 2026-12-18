@@ -6276,9 +6276,30 @@ function TaskDetailParamScreenOriginal() {
                         </Pressable>
                       </View>
                     ) : null}
+                    {lcCompact ? (
+                      <View style={{ alignItems: "center", borderBottomColor: activePalette.border, borderBottomWidth: 1, flexDirection: "row", gap: 5, paddingBottom: 9 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} onPress={closeExecutionSaveSheet} style={{ marginRight: 2 }}>
+                          <Ionicons name="chevron-back" size={20} color={activePalette.textMuted} />
+                        </Pressable>
+                        <Text numberOfLines={1} style={{ color: activePalette.text, flex: 1, fontSize: 16.5, fontWeight: "800", minWidth: 0 }}>{normalizedTask.title}</Text>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Date de l'exécution" onPress={openExecutionSaveDatePicker}
+                          style={{ alignItems: "center", borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, height: 26, justifyContent: "center", paddingHorizontal: 6 }}>
+                          <Text style={{ color: activePalette.textMuted, fontSize: 11, fontWeight: "700" }}>{`${executionSaveDate.slice(8, 10)}/${executionSaveDate.slice(5, 7)}`}</Text>
+                        </Pressable>
+                        <ExecutionProofPicker icon value={executionProofUri} onChange={setExecutionProofUri} disabled={executionSaving} />
+                        <Pressable accessibilityRole="button" accessibilityLabel="Coller plusieurs lignes" onPress={() => setLcBulkRequest((n) => n + 1)}
+                          style={{ alignItems: "center", borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, height: 26, justifyContent: "center", width: 26 }}>
+                          <Ionicons name="documents-outline" size={14} color={activePalette.textMuted} />
+                        </Pressable>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Affichage de cette fenêtre" onPress={() => setLcDisplayOpen(true)}
+                          style={{ alignItems: "center", borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, height: 26, justifyContent: "center", width: 26 }}>
+                          <Ionicons name="settings-outline" size={14} color={activePalette.textMuted} />
+                        </Pressable>
+                      </View>
+                    ) : null}
                     <View
                       style={[
-                        pcCompact && { display: "none" },
+                        (pcCompact || lcCompact) && { display: "none" },
                         styles.saveModalHeader,
                         normalizedTask.trackingType === "pointage_calculation" &&
                           styles.saveModalHeaderCentered,
@@ -6383,7 +6404,7 @@ function TaskDetailParamScreenOriginal() {
                     </Text>
                   )
                 ) : null}
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+                <View style={[{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }, lcCompact && { display: "none" }]}>
                 {!executionSaveSheetReadOnly && !pcCompact ? (
                   <Pressable
                     accessibilityLabel="Modifier la date du rapport"
@@ -6484,23 +6505,33 @@ function TaskDetailParamScreenOriginal() {
                     </View>
                     <Text style={styles.lcRowLabel}>LE REPÈRE</Text>
                     <View style={styles.lcRow}>
-                      <Pressable accessibilityRole="button" style={[styles.lcChip, (normalizedTask.valueConfig.listeReference ?? 'aucune') === 'budget' && styles.lcChipOn]}
+                      <Pressable accessibilityRole="button" style={[styles.lcChip, (normalizedTask.valueConfig.listeReference && normalizedTask.valueConfig.listeReference !== 'aucune' ? normalizedTask.valueConfig.listeReference : (Number(normalizedTask.targetValue) > 0 ? 'objectif' : 'aucune')) === 'budget' && styles.lcChipOn]}
                         onPress={() => { setLcDisplayOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window", focus: "reference" } } as never); }}>
                         <Text style={styles.lcChipTitle}>Budget</Text>
                         <Text style={styles.lcChipHint}>modifier ✎</Text>
                       </Pressable>
-                      <Pressable accessibilityRole="button" style={[styles.lcChip, (normalizedTask.valueConfig.listeReference ?? 'aucune') === 'objectif' && styles.lcChipOn]}
+                      <Pressable accessibilityRole="button" style={[styles.lcChip, (normalizedTask.valueConfig.listeReference && normalizedTask.valueConfig.listeReference !== 'aucune' ? normalizedTask.valueConfig.listeReference : (Number(normalizedTask.targetValue) > 0 ? 'objectif' : 'aucune')) === 'objectif' && styles.lcChipOn]}
                         onPress={() => { setLcDisplayOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window", focus: "reference" } } as never); }}>
                         <Text style={styles.lcChipTitle}>Objectif</Text>
                         <Text style={styles.lcChipHint}>modifier ✎</Text>
                       </Pressable>
-                      <Pressable accessibilityRole="button" style={[styles.lcChip, (normalizedTask.valueConfig.listeReference ?? 'aucune') === 'aucune' && styles.lcChipOn]}
+                      <Pressable accessibilityRole="button" style={[styles.lcChip, (normalizedTask.valueConfig.listeReference && normalizedTask.valueConfig.listeReference !== 'aucune' ? normalizedTask.valueConfig.listeReference : (Number(normalizedTask.targetValue) > 0 ? 'objectif' : 'aucune')) === 'aucune' && styles.lcChipOn]}
                         onPress={() => { setLcDisplayOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window", focus: "reference" } } as never); }}>
                         <Text style={styles.lcChipTitle}>Aucun</Text>
                         <Text style={styles.lcChipHint}>total seul</Text>
                       </Pressable>
                     </View>
-                    <Text style={styles.lcMemo}>Retenu pour cette Ling. Les mêmes réglages sont dans le menu Options.</Text>
+                    <View style={styles.lcRow}>
+                      <Pressable accessibilityRole="button" style={styles.lcChip} onPress={() => { setLcDisplayOpen(false); setExecutionSaveNoteVisible(true); }}>
+                        <Text style={styles.lcChipTitle}>Note</Text>
+                        <Text style={styles.lcChipHint} numberOfLines={1}>{executionSaveNote.trim() || "de l'exécution"}</Text>
+                      </Pressable>
+                      <Pressable accessibilityRole="button" style={styles.lcChip} onPress={() => { setLcDisplayOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window" } } as never); }}>
+                        <Text style={styles.lcChipTitle}>Réglages</Text>
+                        <Text style={styles.lcChipHint}>de la Ling</Text>
+                      </Pressable>
+                    </View>
+                    <Text style={styles.lcMemo}>Retenu pour cette Ling.</Text>
                   </OptionsSheet>
                 ) : null}
                 {lcCompact ? (
@@ -6587,15 +6618,23 @@ function TaskDetailParamScreenOriginal() {
                         : (executionPreviewValue || sumCashierExecutionTotals(executionCashierItems));
                       const listTarget = Number(normalizedTask.targetValue) || 0;
                       const listCurrency = normalizedTask.valueConfig.listeDevise || undefined;
-                      const reference = normalizedTask.valueConfig.listeReference ?? (listTarget > 0 ? "objectif" : "aucune");
+                      const savedReference = normalizedTask.valueConfig.listeReference;
+                      /* Même règle que le tableau de bord : un objectif posé vaut repère. */
+                      const reference = savedReference && savedReference !== "aucune" ? savedReference : (listTarget > 0 ? "objectif" : "aucune");
+                      const multiLists = (normalizedTask.valueConfig.listeOrganisation ?? (normalizedTask.valueConfig.listType === "multiple" ? "multiple" : "unique")) === "multiple";
+                      /* Plusieurs listes : le repère porte sur le cumul de toutes les listes. */
+                      const currentTitleKey = executionSaveListTitle.trim().toLowerCase();
+                      const cumul = multiLists
+                        ? executions.filter((e) => e.trackingType === "list_calculated" && (e.listeTitre ?? e.listTitle ?? "").trim().toLowerCase() !== currentTitleKey).reduce((n, e) => n + (Number(e.value) || 0), 0) + listTotal
+                        : listTotal;
                       const hasRef = reference !== "aucune" && listTarget > 0;
-                      const listPercent = hasRef ? Math.min(100, Math.round((listTotal / listTarget) * 100)) : 0;
-                      const remaining = listTarget - listTotal;
+                      const listPercent = hasRef ? Math.min(100, Math.round((cumul / listTarget) * 100)) : 0;
+                      const remaining = listTarget - cumul;
                       const over = hasRef && remaining < 0;
                       const near = hasRef && !over && listTarget > 0 && remaining <= listTarget * 0.1;
                       const money = (v: number) => `${formatCashierAmount(v)}${listCurrency ? ` ${listCurrency}` : ""}`;
                       const accent = over ? activePalette.danger : near ? activePalette.warning : activePalette.primary;
-                      const label = reference === "budget" ? "BUDGET" : "TOTAL LISTE";
+                      const label = multiLists ? "TOTAL DE CETTE LISTE" : reference === "budget" ? "BUDGET" : "TOTAL LISTE";
                       const showSolde = lcZoneShows !== "total" && hasRef;
                       const showTotal = lcZoneShows !== "solde" || !hasRef;
                       return (
@@ -6604,38 +6643,37 @@ function TaskDetailParamScreenOriginal() {
                           accessibilityHint="Appui long : réglages d'affichage"
                           onLongPress={lcCompact ? () => setLcDisplayOpen(true) : undefined}
                           delayLongPress={400}
-                          style={[styles.saveModalPointageSummaryCard, { gap: 6, paddingHorizontal: 12, paddingVertical: 9 }]}
+                          style={{ backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, paddingHorizontal: 11, paddingVertical: 8 }}
                         >
-                          <Text style={styles.saveModalPointageSummaryLabel}>{label}</Text>
-                          <View style={{ alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "space-between" }}>
-                            {showTotal ? (
+                          <Text style={{ color: activePalette.textMuted, fontSize: 9.5, fontWeight: "800", letterSpacing: 0.7 }}>{label}</Text>
+                          <View style={{ alignItems: "baseline", flexDirection: "row", gap: 7, justifyContent: "space-between" }}>
+                            <View style={{ alignItems: "baseline", flexDirection: "row", flexShrink: 1, gap: 4 }}>
                               <AliveValue
-                                value={reference === "budget" && hasRef ? `${formatCashierAmount(listTotal)} sur ${money(listTarget)}` : money(listTotal)}
+                                value={String(showTotal ? listTotal : Math.abs(remaining))}
                                 format={(n) => formatCashierAmount(n)}
-                                style={[styles.saveModalPointageSummaryValuePrimary, { fontSize: 20, lineHeight: 25 }]}
+                                style={{ color: showTotal ? activePalette.text : accent, fontSize: 19, fontWeight: "800" }}
                               />
-                            ) : (
-                              <AliveValue
-                                value={money(Math.abs(remaining))}
-                                format={(n) => formatCashierAmount(n)}
-                                style={[styles.saveModalPointageSummaryValuePrimary, { color: accent, fontSize: 20, lineHeight: 25 }]}
-                              />
-                            )}
-                            <Text numberOfLines={1} style={{ color: accent, fontSize: 11.5, fontWeight: "800" }}>
-                              {!hasRef
-                                ? `${executionCashierItems.length} ligne${executionCashierItems.length > 1 ? "s" : ""}`
-                                : reference === "budget"
-                                  ? over ? `dépassé de ${formatCashierAmount(-remaining)}` : `reste ${formatCashierAmount(remaining)}`
-                                  : `Objectif ${formatCashierAmount(listTarget)} · ${listPercent} %`}
+                              <Text numberOfLines={1} style={{ color: activePalette.textMuted, flexShrink: 1, fontSize: 12, fontWeight: "700" }}>
+                                {reference === "budget" && hasRef && showTotal ? `sur ${formatCashierAmount(listTarget)}${listCurrency ? ` ${listCurrency}` : ""}` : listCurrency ?? ""}
+                              </Text>
+                            </View>
+                            <Text numberOfLines={1} style={{ color: activePalette.textMuted, fontSize: 11, fontWeight: "700" }}>
+                              {multiLists && !hasRef
+                                ? `Cumul ${formatCashierAmount(cumul)}`
+                                : !hasRef
+                                  ? `${executionCashierItems.length} ligne${executionCashierItems.length > 1 ? "s" : ""}`
+                                  : reference === "budget"
+                                    ? <>{over ? "dépassé de " : "reste "}<Text style={{ color: accent }}>{formatCashierAmount(Math.abs(remaining))}</Text></>
+                                    : <>{multiLists ? `Cumul ${formatCashierAmount(cumul)} · ` : `Objectif ${formatCashierAmount(listTarget)} · `}<Text style={{ color: accent }}>{listPercent} %</Text></>}
                             </Text>
                           </View>
                           {hasRef ? (
-                            <View style={{ backgroundColor: activePalette.surfaceSecondary, borderRadius: 4, height: 6, overflow: "hidden" }}>
-                              <View style={{ backgroundColor: accent, height: 6, width: `${listPercent}%` as `${number}%` }} />
+                            <View style={{ backgroundColor: activePalette.surfaceSecondary, borderRadius: 4, height: 5, marginTop: 6, overflow: "hidden" }}>
+                              <View style={{ backgroundColor: accent, height: 5, width: `${listPercent}%` as `${number}%` }} />
                             </View>
                           ) : null}
                           {showSolde && showTotal ? (
-                            <Text style={{ color: activePalette.textMuted, fontSize: 11, fontWeight: "700" }}>
+                            <Text style={{ color: activePalette.textMuted, fontSize: 11, fontWeight: "700", marginTop: 4 }}>
                               {over ? `Dépassé de ${money(-remaining)}` : `Solde restant ${money(remaining)}`}
                             </Text>
                           ) : null}
@@ -6645,29 +6683,39 @@ function TaskDetailParamScreenOriginal() {
                               hitSlop={6}
                               onPress={() => { closeExecutionSaveSheet(); router.push({ pathname: "/ListBudgetRevisionsScreen", params: { taskId: normalizedTask.id } } as never); }}
                             >
-                              <Text style={{ color: activePalette.primary, fontSize: 11.5, fontWeight: "800" }}>⇅ Révisions du budget ›</Text>
+                              <Text style={{ color: activePalette.primary, fontSize: 11.5, fontWeight: "800", marginTop: 6 }}>⇅ Révisions du budget</Text>
                             </Pressable>
                           ) : null}
                         </Pressable>
                       );
                     })()}
                     {(normalizedTask.valueConfig.listeOrganisation ?? (normalizedTask.valueConfig.listType === "multiple" ? "multiple" : "unique")) === "multiple" ? (
-                      <View style={styles.listSelectorCard}>
-                        <Text style={styles.listSelectorTitle}>Liste</Text>
-                        <FocusButton label="Nouvelle liste" primary={!executionSaveListTitle} onPress={() => {
-                          if (!executionSaveListTitle) return;
-                          setExecutionSaveListTitle("");
-                          setExecutionListIncomplete(false);
-                          setExecutionCashierItems([]);
-                          setExecutionPointageBaselineItems([]);
-                          setExecutionRemovedCashierItems([]);
-                          setExecutionListValuesText("");
-                          setExecutionSaveNote("");
-                        }} />
-                        <FocusGrid items={listCalculatedListOptions} itemKey={(option) => option.title} label="Pages des listes"
-                          renderItem={(option) => <FocusButton label={option.title} primary={executionSaveListTitle === option.title}
-                            disabled={option.complete} onPress={() => { if(executionSaveListTitle!==option.title)openListCalculatedExecutionSheet(option.source,false); }} />}
-                        />
+                      <View style={{ alignItems: "center", backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, flexDirection: "row", gap: 7, paddingHorizontal: 9, paddingVertical: 7 }}>
+                        <Text style={{ color: activePalette.textMuted, fontSize: 10, fontWeight: "800", letterSpacing: 0.6 }}>LISTE</Text>
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7 }}>
+                          {listCalculatedListOptions.map((option) => {
+                            const on = executionSaveListTitle === option.title;
+                            return (
+                              <Pressable key={option.title} accessibilityRole="button" disabled={option.complete}
+                                onPress={() => { if (!on) openListCalculatedExecutionSheet(option.source, false); }}
+                                style={{ backgroundColor: on ? activePalette.primaryContainer : activePalette.surfaceSecondary, borderRadius: 8, opacity: option.complete ? 0.5 : 1, paddingHorizontal: 9, paddingVertical: 5 }}>
+                                <Text style={{ color: on ? activePalette.primary : activePalette.textMuted, fontSize: 11.5, fontWeight: "700" }}>{option.title}</Text>
+                              </Pressable>
+                            );
+                          })}
+                          <Pressable accessibilityRole="button" onPress={() => {
+                            if (!executionSaveListTitle) return;
+                            setExecutionSaveListTitle("");
+                            setExecutionListIncomplete(false);
+                            setExecutionCashierItems([]);
+                            setExecutionPointageBaselineItems([]);
+                            setExecutionRemovedCashierItems([]);
+                            setExecutionListValuesText("");
+                            setExecutionSaveNote("");
+                          }} style={{ borderColor: activePalette.border, borderRadius: 8, borderStyle: "dashed", borderWidth: 1, paddingHorizontal: 9, paddingVertical: 5 }}>
+                            <Text style={{ color: executionSaveListTitle ? activePalette.textMuted : activePalette.primary, fontSize: 11.5, fontWeight: "700" }}>+ Nouvelle</Text>
+                          </Pressable>
+                        </ScrollView>
                       </View>
                     ) : null}
                     <CashierListInput
@@ -6680,6 +6728,7 @@ function TaskDetailParamScreenOriginal() {
                       bulkRequest={lcBulkRequest}
                       newestFirst={lcCompact}
                       entryAtBottom={lcCompact && lcEntryAtBottom}
+                      maquette={lcCompact}
                     />
                   </View>
                 </ScrollView>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Pressable as RNPressable, StyleSheet, Text, View } from 'react-native';
 
 import { AlivePressable as Pressable } from '@/components/kit/Alive';
 
@@ -14,9 +14,11 @@ type Props = {
   disabled?: boolean;
   /** Affiche seulement une petite pastille ; le choix de la photo s'ouvre au clic. */
   collapsed?: boolean;
+  /** Une icône discrète (◉) dans la barre ; le choix de la photo s'ouvre en feuille. */
+  icon?: boolean;
 };
 
-export function ExecutionProofPicker({ value, onChange, disabled, collapsed }: Props) {
+export function ExecutionProofPicker({ value, onChange, disabled, collapsed, icon }: Props) {
   const [open, setOpen] = useState(false);
   const pick = async (camera: boolean) => {
     if (disabled) return;
@@ -39,7 +41,15 @@ export function ExecutionProofPicker({ value, onChange, disabled, collapsed }: P
     }
   };
 
-  if (collapsed && !open && !value) {
+  const iconButton = icon ? (
+    <Pressable accessibilityRole="button" accessibilityLabel={value ? 'Photo preuve jointe' : 'Ajouter une preuve'} disabled={disabled} onPress={() => setOpen(true)}
+      style={{ alignItems: 'center', borderColor: value ? p.primary : p.border, borderRadius: 8, borderWidth: 1, height: 26, justifyContent: 'center', width: 26 }}>
+      <Ionicons name={value ? 'camera' : 'camera-outline'} size={14} color={value ? p.primary : p.textMuted} />
+    </Pressable>
+  ) : null;
+  if (icon && !open) return iconButton;
+
+  if (collapsed && !open && !value && !icon) {
     return (
       <Pressable
         accessibilityRole="button"
@@ -54,7 +64,7 @@ export function ExecutionProofPicker({ value, onChange, disabled, collapsed }: P
     );
   }
 
-  return (
+  const card = (
     <View style={styles.card}>
       <View style={styles.header}>
         <Ionicons name="camera-outline" size={16} color={p.primary} />
@@ -86,6 +96,22 @@ export function ExecutionProofPicker({ value, onChange, disabled, collapsed }: P
       )}
     </View>
   );
+  if (icon) {
+    return (
+      <>
+        {iconButton}
+        <Modal transparent animationType="fade" visible onRequestClose={() => setOpen(false)}>
+          <View style={{ backgroundColor: 'rgba(4,7,14,0.55)', flex: 1, justifyContent: 'flex-end' }}>
+            <RNPressable style={{ flex: 1 }} onPress={() => setOpen(false)} />
+            <View style={{ backgroundColor: p.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, gap: 10, padding: 14, paddingBottom: 22 }}>
+              {card}
+            </View>
+          </View>
+        </Modal>
+      </>
+    );
+  }
+  return card;
 }
 
 const styles = StyleSheet.create({

@@ -52,6 +52,8 @@ type CashierListInputProps = {
   newestFirst?: boolean;
   /** Place le champ de saisie sous la liste au lieu d'au-dessus. */
   entryAtBottom?: boolean;
+  /** La disposition de la maquette Calcul list : champ avec « + » intégré, carte de ligne à pastille, feuille de détail compacte. */
+  maquette?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -94,6 +96,7 @@ export function CashierListInput({
   bulkRequest,
   newestFirst = false,
   entryAtBottom = false,
+  maquette = false,
   style,
 }: CashierListInputProps) {
   const validationEnabled = showValidationActions;
@@ -645,6 +648,30 @@ export function CashierListInput({
   const renderLineItems = () =>
     orderedItems.map((item, index) => {
       const isSub = Boolean(item.parentId);
+      if (maquette && !validationEnabled) {
+        const kids = isSub ? 0 : normalizedItems.filter((it) => it.parentId === item.id).length;
+        const total = isSub ? Number(item.total) || 0 : subTotalOf(item.id) ?? getBaselineTotal(item);
+        const order = normalizedItems.filter((it) => !it.parentId).findIndex((it) => it.id === item.id) + 1;
+        const time = item.createdAt ? new Date(item.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+        const hasQty = !isSub && getBaselineQuantity(item) !== 1;
+        const sub = kids
+          ? `${kids} sous-ligne${kids > 1 ? 's' : ''}${time ? ` · ${time}` : ''}`
+          : hasQty
+            ? `${formatItemNumber(getBaselineQuantity(item))} × ${formatItemNumber(getBaselineUnitPrice(item))}`
+            : time ? `Ajouté à ${time}` : '';
+        const name = isSub ? (item.product ?? '').trim() : (kids || !hasQty ? formatCashierProductLabel(item.product).trim() : buildLineTitleLabel(item));
+        return (
+          <Pressable key={item.id} accessibilityLabel={`Ouvrir la ligne ${item.rawText}`} disabled={readOnly} onPress={() => handleStartEditForItem(item)}
+            style={[styles.mqLine, index === 0 && { borderTopWidth: 0 }, isSub && styles.mqLineSub]}>
+            {isSub ? <Text style={styles.mqSubMark}>└</Text> : <View style={styles.mqCircle}><Text style={styles.mqCircleText}>{order}</Text></View>}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={[styles.mqName, isSub && { fontSize: 13.5, fontWeight: '700' }]}>{name || 'Produit'}</Text>
+              {!isSub && sub ? <Text numberOfLines={1} style={styles.mqSmall}>{sub}</Text> : null}
+            </View>
+            <Text style={[styles.mqAmount, isSub && { fontSize: 13.5, fontWeight: '700' }]}>{formatCashierAmount(total, item.currency)}</Text>
+          </Pressable>
+        );
+      }
       const childrenTotal = isSub ? null : subTotalOf(item.id);
       const baselineTotal = getBaselineTotal(item);
       const titleLabel = buildLineTitleLabel(item);
@@ -740,6 +767,7 @@ export function CashierListInput({
       );
     });
 
+  const [mqFocus, setMqFocus] = useState(false);
   const entryBlock = (
         <>
           {subParentId ? (
@@ -750,6 +778,27 @@ export function CashierListInput({
               </Text>
             </View>
           ) : null}
+          {maquette ? (
+            <View style={[styles.mqField, mqFocus && styles.mqFieldOn]}>
+              <TextInput
+                ref={inputRef}
+                effect="none"
+                onFocus={() => setMqFocus(true)}
+                onBlur={() => setMqFocus(false)}
+                value={input}
+                onChangeText={setInput}
+                blurOnSubmit={false}
+                onSubmitEditing={handleAdd}
+                placeholder={subParentId ? "Nom et montant" : "Nom et montant, puis Entrée"}
+                placeholderTextColor={activePalette.textMuted}
+                returnKeyType="next"
+                style={styles.mqInput}
+              />
+              <Pressable accessibilityLabel="Ajouter la ligne" disabled={!parsedItem} onPress={handleAdd} style={[styles.mqPlus, !parsedItem && { opacity: 0.55 }]}>
+                <Ionicons name="add" size={19} color={activePalette.primaryText} />
+              </Pressable>
+            </View>
+          ) : (
           <View style={styles.inputRow}>
             <TextInput
               ref={inputRef}
@@ -774,6 +823,7 @@ export function CashierListInput({
               <Ionicons name="add" size={20} color={pointagePalette.darkIcon} />
             </Pressable>
           </View>
+          )}
           {showBulkButton ? (
             <Pressable onPress={() => setBulkOpen(true)} style={styles.bulkButton}>
               <Ionicons name="documents-outline" size={14} color={pointagePalette.successBright} />
@@ -816,10 +866,10 @@ export function CashierListInput({
               { paddingBottom: scrollListBottomPadding },
             ]}
           >
-            <View style={styles.lines}>{renderLineItems()}</View>
+            <View style={[styles.lines, maquette && styles.mqLines]}>{renderLineItems()}</View>
           </ScrollView>
         ) : (
-          <View style={styles.lines}>{renderLineItems()}</View>
+          <View style={[styles.lines, maquette && styles.mqLines]}>{renderLineItems()}</View>
         );
 
   return (
@@ -939,6 +989,38 @@ export function CashierListInput({
               behavior={Platform.OS === "ios" ? "padding" : undefined}
               style={styles.modalKeyboardAvoiding}
             >
+              {maquette && !validationEnabled ? (
+                <View style={styles.mqSheet}>
+                  <View style={styles.mqGrab} />
+                  <TextInput value={editNameInput} onChangeText={setEditNameInput} placeholder="Nom" placeholderTextColor={activePalette.textMuted} style={styles.mqSheetTitle} />
+                  <View style={styles.mqFlds}>
+                    {([['Qté', editQuantityInput, handleEditQuantityChange], ['Prix unitaire', editUnitPriceInput, handleEditUnitPriceChange], ['Total', editPriceInput, handleEditTotalChange]] as const).map(([label, value, onChange]) => (
+                      <View key={label} style={styles.mqFld}>
+                        <Text style={styles.mqFldLabel}>{label}</Text>
+                        <TextInput value={value} onChangeText={onChange} keyboardType="numeric" style={styles.mqFldInput} />
+                      </View>
+                    ))}
+                  </View>
+                  <View style={styles.mqFlds}>
+                    <View style={[styles.mqFld, { flex: 1 }]}>
+                      <Text style={styles.mqFldLabel}>Date</Text>
+                      <Text style={[styles.mqFldInput, { fontSize: 13.5 }]}>{editingItem?.createdAt ? formatHumanDate(editingItem.createdAt) : formatHumanDate(new Date().toISOString())}</Text>
+                    </View>
+                    <View style={[styles.mqFld, { flex: 1.3 }]}>
+                      <Text style={styles.mqFldLabel}>Observation</Text>
+                      <TextInput value={editNoteInput} onChangeText={setEditNoteInput} placeholder="Facultatif" placeholderTextColor={activePalette.textMuted} style={[styles.mqFldInput, { fontSize: 13.5, fontWeight: '600' }]} />
+                    </View>
+                  </View>
+                  <View style={styles.mqBtns}>
+                    <Pressable accessibilityLabel="Supprimer la ligne" onPress={handleDeleteEditingItem} style={[styles.mqBtn, { borderColor: activePalette.danger }]}>
+                      <Text style={[styles.mqBtnText, { color: activePalette.danger }]}>Supprimer</Text>
+                    </Pressable>
+                    <Pressable disabled={!hasValidEditedValues} onPress={handleSaveEdit} style={[styles.mqBtn, { backgroundColor: activePalette.primary, borderColor: activePalette.primary }, !hasValidEditedValues && { opacity: 0.45 }]}>
+                      <Text style={[styles.mqBtnText, { color: activePalette.primaryText }]}>Enregistrer</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : (
               <View style={styles.modalCard}>
               <Text style={styles.modalTitle}>{validationEnabled ? "Executer" : "Modifier la ligne"}</Text>
               <TextInput
@@ -1076,6 +1158,7 @@ export function CashierListInput({
                 </Pressable>
               </View>
               </View>
+              )}
             </KeyboardAvoidingView>
           </View>
         </Modal>
@@ -1216,6 +1299,29 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
   },
+  mqField: { alignItems: "center", backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1.5, flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingVertical: 7 },
+  mqFieldOn: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.primary, elevation: 4, shadowColor: activePalette.primary, shadowOffset: { height: 8, width: 0 }, shadowOpacity: 0.3, shadowRadius: 10, transform: [{ translateY: -2 }] },
+  mqInput: { backgroundColor: "transparent", borderWidth: 0, color: activePalette.text, flex: 1, fontSize: 20, fontWeight: "700", minHeight: 34, paddingHorizontal: 0, paddingVertical: 0 },
+  mqPlus: { alignItems: "center", backgroundColor: activePalette.primary, borderRadius: 9, height: 28, justifyContent: "center", width: 28 },
+  mqLines: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 14, borderWidth: 1, overflow: "hidden" },
+  mqLine: { alignItems: "center", borderTopColor: activePalette.border, borderTopWidth: 1, flexDirection: "row", gap: 10, paddingHorizontal: 12, paddingVertical: 10 },
+  mqLineSub: { backgroundColor: activePalette.surfaceSecondary, borderTopColor: "transparent", paddingLeft: 28, paddingVertical: 7 },
+  mqCircle: { alignItems: "center", backgroundColor: activePalette.primaryContainer, borderColor: activePalette.primaryContainer, borderRadius: 13, borderWidth: 2, height: 26, justifyContent: "center", width: 26 },
+  mqCircleText: { color: activePalette.primary, fontSize: 11, fontWeight: "800" },
+  mqSubMark: { color: activePalette.textMuted, fontSize: 12, width: 14 },
+  mqName: { color: activePalette.text, fontSize: 14.5, fontWeight: "800" },
+  mqSmall: { color: activePalette.textMuted, fontSize: 11, fontWeight: "600" },
+  mqAmount: { color: activePalette.text, fontSize: 14.5, fontVariant: ["tabular-nums"], fontWeight: "800" },
+  mqSheet: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderTopWidth: 1, gap: 9, paddingBottom: 15, paddingHorizontal: 13, paddingTop: 11 },
+  mqGrab: { alignSelf: "center", backgroundColor: activePalette.border, borderRadius: 3, height: 5, width: 42 },
+  mqSheetTitle: { color: activePalette.text, fontSize: 15, fontWeight: "800", margin: 0, padding: 0 },
+  mqFlds: { flexDirection: "row", gap: 7 },
+  mqFld: { backgroundColor: activePalette.surfaceSecondary, borderRadius: 10, flex: 1, paddingHorizontal: 9, paddingVertical: 7 },
+  mqFldLabel: { color: activePalette.textMuted, fontSize: 10, fontWeight: "700" },
+  mqFldInput: { borderWidth: 0, color: activePalette.text, fontSize: 15, fontVariant: ["tabular-nums"], fontWeight: "700", margin: 0, padding: 0 },
+  mqBtns: { flexDirection: "row", gap: 8 },
+  mqBtn: { alignItems: "center", borderColor: activePalette.border, borderRadius: 11, borderWidth: 1, flex: 1, padding: 10 },
+  mqBtnText: { fontSize: 13, fontWeight: "800" },
   inputRow: {
     alignItems: "center",
     flexDirection: "row",
