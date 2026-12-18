@@ -994,7 +994,21 @@ function SinceReportCard({ task, rows, cta }: { task: Task; rows: Execution[]; c
   const router = useRouter();
   const done = useMemo(() => rows.filter(isDone).filter((e) => !isIncompleteList(e)), [rows]);
   const win = useMemo(() => reportingWindow(task, done), [task, done]);
-  if (!win.covered.length) return null;
+  /* Rien de « retenu » à regrouper, mais des rapports restent à envoyer (liste à compléter, brouillon…) : on propose de les ouvrir. */
+  const waiting = useMemo(() => rows.filter(isDone).filter((e) => e.reportStatus !== 'sent').sort((a, b) => `${b.date}${b.createdAt ?? ''}`.localeCompare(`${a.date}${a.createdAt ?? ''}`)), [rows]);
+  if (!win.covered.length) {
+    if (!cta || !waiting.length) return null;
+    return (
+      <View style={{ backgroundColor: p.surface, borderColor: p.primary, borderRadius: 14, borderStyle: 'dashed', borderWidth: 1.5, gap: 4, padding: 12 }}>
+        <Text style={{ color: p.textMuted, fontSize: 9.5, fontWeight: '800', letterSpacing: 0.7 }}>RAPPORT EN ATTENTE</Text>
+        <Text style={{ color: p.text, fontSize: 14, fontWeight: '700' }}>{waiting.length} rapport{waiting.length > 1 ? 's' : ''} pas encore envoyé{waiting.length > 1 ? 's' : ''} · dernier le {shortDate(waiting[0].date)}</Text>
+        <Press onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: waiting[0].id } } as never)}
+          style={{ alignItems: 'center', backgroundColor: p.primary, borderRadius: 12, marginTop: 6, paddingVertical: 10 }}>
+          <Text style={{ color: p.primaryText, fontSize: 13, fontWeight: '800' }}>✉ Envoyer le dernier rapport</Text>
+        </Press>
+      </View>
+    );
+  }
   const n = win.covered.length;
   const u = task.valueConfig.listeDevise?.trim() ?? '';
   const latest = win.covered[win.covered.length - 1];
@@ -1053,7 +1067,7 @@ function ListCalcHistoryPage({ task, rows }: { task: Task; rows: Execution[] }) 
                   <RunLine key={e.id} first={i === 0} tone={incomplete ? 'wa' : 'ok'} mark={incomplete ? '!' : '✓'}
                     title={multiLists && name ? name : when}
                     sub={[multiLists && name ? when : name, isGroupedExec(e) ? `${new Set((e.cashierItems ?? []).map((it) => it.groupeId).filter(Boolean)).size} sous-listes · solde ${amount(valueOf(task, e))}` : lines ? `${lines} ligne${lines > 1 ? 's' : ''}` : null, incomplete ? 'Liste à compléter' : null].filter(Boolean).join(' · ') || undefined}
-                    right={<Pill label={incomplete ? 'À compléter' : e.reportStatus === 'sent' ? 'Envoyé' : 'À envoyer'} tone={incomplete || e.reportStatus !== 'sent' ? 'warn' : 'ok'} />}
+                    right={<Pill label={incomplete ? 'À compléter' : e.reportStatus === 'sent' ? 'Envoyé' : '✉ Envoyer'} tone={incomplete || e.reportStatus !== 'sent' ? 'warn' : 'ok'} />}
                     onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} />
                 );
               }) : (
@@ -1183,6 +1197,7 @@ function ReportsPage({ task, rows }: { task: Task; rows: Execution[] }) {
   ];
   return (
     <>
+      {task.trackingType === 'list_calculated' ? <SinceReportCard task={task} rows={rows} cta /> : null}
       <View style={styles.tiles}>
         <Tile label="Envoyés" value={String(rep.sent)} sub="rapports" ok />
         <Tile label="Brouillons" value={String(rep.draft)} sub="à finir" ok={rep.draft === 0} />

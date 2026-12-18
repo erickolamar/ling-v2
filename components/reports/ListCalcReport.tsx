@@ -72,7 +72,8 @@ function Body({ task, rows, execution, scope }: { task: Task; rows: Execution[];
   const deltas = useMemo(() => listDeltas(task, rows), [task, rows]);
   const myDelta = deltas.get(execution.id);
   const win = useMemo(() => reportingWindow(task, done), [task, done]);
-  const reporting = scope === 'reporting';
+  /* Pas de reporting s'il n'y a rien de non envoyé : on retombe sur le rapport de l'exécution. */
+  const reporting = scope === 'reporting' && win.covered.length > 0;
   const total = reporting ? win.delta : (myDelta?.value ?? getExecutionEffectiveValue(execution));
   const currentLines = reporting ? win.current : (myDelta?.after ?? []);
   const cumul = snapTotal(currentLines);
@@ -113,7 +114,8 @@ function Body({ task, rows, execution, scope }: { task: Task; rows: Execution[];
   const numbered = lines.map((l, i) => ({ l, n: i + 1 }));
   const ordered = entryAtBottom ? numbered : [...numbered].reverse();
   const incomplete = execution.listIncomplete === true || execution.listeStatut === 'a_completer';
-  const status: 'wa' | 'ok' | 'mu' = execution.reportStatus === 'sent' ? 'ok' : execution.reportStatus ? 'wa' : 'mu';
+  /* Une exécution enregistrée sans statut d'envoi est « à envoyer » : le bouton Envoyer est toujours là. */
+  const status: 'wa' | 'ok' | 'mu' = execution.reportStatus === 'sent' ? 'ok' : 'wa';
   const statusLabel = status === 'ok' ? 'Envoyé' : status === 'wa' ? 'À envoyer' : 'Sans rapport';
   const title = (execution.listeTitre ?? execution.listTitle ?? '').trim();
   const dateLabel = formatHumanDate(execution.date);
@@ -510,9 +512,7 @@ function Body({ task, rows, execution, scope }: { task: Task; rows: Execution[];
       <View style={[st.foot, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <Press onPress={edit} style={st.btn}><Text style={st.btnT}>✎ Modifier</Text></Press>
         <Press onPress={shareFlow} style={st.btn}><Text style={st.btnT}>↗ Partager</Text></Press>
-        {status !== 'mu' && status !== 'ok' ? (
-          <Press disabled={busy} onPress={sendFlow} style={[st.btn, st.btnPr]}><Text style={[st.btnT, { color: p.primaryText }]}>{busy ? 'Envoi…' : reporting ? '✉ Envoyer le reporting' : '✉ Envoyer'}</Text></Press>
-        ) : null}
+        <Press disabled={busy} onPress={sendFlow} style={[st.btn, st.btnPr]}><Text style={[st.btnT, { color: p.primaryText }]}>{busy ? 'Envoi…' : reporting ? '✉ Envoyer le reporting' : status === 'ok' ? '✉ Renvoyer' : '✉ Envoyer'}</Text></Press>
       </View>
 
       <ShareModeSheet visible={modeOpen} onClose={() => setModeOpen(false)} taskId={task.id} executionId={execution.id} title={title || task.title} currency={currency || 'FCFA'} issuedOn={execution.date}
