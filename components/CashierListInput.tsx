@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { formatClockTime, formatHumanDate } from '@/utils/date';
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -49,6 +50,8 @@ type CashierListInputProps = {
   bulkRequest?: number;
   /** Affiche la dernière ligne saisie en premier, juste sous le champ. */
   newestFirst?: boolean;
+  /** Place le champ de saisie sous la liste au lieu d'au-dessus. */
+  entryAtBottom?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -90,6 +93,7 @@ export function CashierListInput({
   showBulkButton = true,
   bulkRequest,
   newestFirst = false,
+  entryAtBottom = false,
   style,
 }: CashierListInputProps) {
   const validationEnabled = showValidationActions;
@@ -100,6 +104,8 @@ export function CashierListInput({
   const [localInput, setLocalInput] = useState("");
   const input = draftInput ?? localInput;
   const setInput = onDraftInputChange ?? setLocalInput;
+  /** Ligne mère à laquelle rattacher les prochaines saisies (deux fois Entrée). */
+  const [subParentId, setSubParentId] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
   const bulkSeen = useRef(bulkRequest);
@@ -316,12 +322,17 @@ export function CashierListInput({
 
   const addResolvedItem = (item: CashierLineItem) => {
     const createdAt = new Date().toISOString();
-    const nextItem = { ...item, createdAt, priceValidated: undefined };
+    const parentId = subParentId ?? undefined;
+    const nextItem = { ...item, createdAt, priceValidated: undefined, ...(parentId ? { parentId } : {}) };
+    /* Dès qu'une ligne reçoit sa première sous-ligne, son montant devient la somme de ses sous-lignes. */
+    const base = parentId && !normalizedItems.some((it) => it.parentId === parentId)
+      ? normalizedItems.map((it) => (it.id === parentId ? { ...it, quantity: 1, unitPrice: 0, total: 0 } : it))
+      : normalizedItems;
     onItemsChange(
       ensureUniqueCashierItemIds(
         validationEnabled
-          ? [nextItem, ...normalizedItems]
-          : [...normalizedItems, nextItem],
+          ? [nextItem, ...base]
+          : [...base, nextItem],
       ),
     );
     setInput("");
@@ -331,7 +342,14 @@ export function CashierListInput({
 
   const handleAdd = () => {
     if (readOnly) return;
-    if (!parsedItem) return;
+    if (!parsedItem) {
+      /* Entrée sur un champ vide : la saisie suivante devient une sous-ligne de la dernière ligne. */
+      if (input.trim()) return;
+      if (subParentId) { setSubParentId(null); return; }
+      const last = validationEnabled ? normalizedItems[0] : normalizedItems[normalizedItems.length - 1];
+      if (last) setSubParentId(last.parentId ?? last.id);
+      return;
+    }
     const alternatives = getCashierPurchaseAlternatives(input);
     if (alternatives.length > 1) {
       setAmbiguityOptions(alternatives);
@@ -434,7 +452,7 @@ export function CashierListInput({
     if (readOnly) return;
     if (!activeItem) return;
 
-    onItemsChange(normalizedItems.filter((item) => item.id !== activeItem.id));
+    onItemsChange(normalizedItems.filter((item) => item.id !== activeItem.id && item.parentId !== activeItem.id));
     handleCloseActions();
   };
 
@@ -612,8 +630,22 @@ export function CashierListInput({
     handleCloseEdit();
   };
 
+  /** Les sous-lignes se rangent sous leur mère, dans l'ordre de saisie. */
+  const orderedItems = (() => {
+    const parents = normalizedItems.filter((it) => !it.parentId);
+    const ordered = (newestFirst ? [...parents].reverse() : parents);
+    return ordered.flatMap((parent) => [parent, ...normalizedItems.filter((it) => it.parentId === parent.id)]);
+  })();
+  /** Somme des sous-lignes d'une ligne mère, si elle en a. */
+  const subTotalOf = (id: string) => {
+    const kids = normalizedItems.filter((it) => it.parentId === id);
+    return kids.length ? kids.reduce((sum, it) => sum + (Number(it.total) || 0), 0) : null;
+  };
+
   const renderLineItems = () =>
-    (newestFirst ? [...normalizedItems].reverse() : normalizedItems).map((item, index) => {
+    orderedItems.map((item, index) => {
+      const isSub = Boolean(item.parentId);
+      const childrenTotal = isSub ? null : subTotalOf(item.id);
       const baselineTotal = getBaselineTotal(item);
       const titleLabel = buildLineTitleLabel(item);
       const traceLabel = buildLineSubtitleLabel(item);
@@ -629,7 +661,8 @@ export function CashierListInput({
         : styles.lineAmount;
 
       return (
-        <View key={item.id} style={styles.lineRow}>
+        <View key={item.id} style={[styles.lineRow, isSub && styles.lineRowSub]}>
+          {isSub ? <View style={styles.lineSubMark} /> : null}
           {validationEnabled ? (
             <Pressable
               accessibilityLabel={`Valider la ligne ${item.rawText}`}
@@ -665,7 +698,7 @@ export function CashierListInput({
               onPress={() => handleStartEditForItem(item)}
               style={styles.lineStatusPlaceholder}
             >
-              <Text style={styles.lineStatusNumber}>{`${index + 1}.`}</Text>
+              <Text style={styles.lineStatusNumber}>{isSub ? '' : `${index + 1}.`}</Text>
             </Pressable>
           )}
 
@@ -682,13 +715,19 @@ export function CashierListInput({
           >
             <View style={styles.lineTextBlock}>
               <Text style={styles.lineLabel}>{titleLabel}</Text>
-              {traceLabel || item.note || (isDone && item.pointedAt) ? (
-                <Text style={styles.lineSubLabel}>{[traceLabel, isDone && item.pointedAt ? `Pointé à ${new Date(item.pointedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : null, item.note].filter(Boolean).join(' · ')}</Text>
-              ) : null}
+              {(() => {
+                const kids = childrenTotal === null ? 0 : normalizedItems.filter((it) => it.parentId === item.id).length;
+                const parts = [
+                  kids ? `${kids} sous-ligne${kids > 1 ? 's' : ''}` : traceLabel,
+                  isDone && item.pointedAt ? `Pointé à ${new Date(item.pointedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : null,
+                  item.note,
+                ].filter(Boolean);
+                return parts.length ? <Text style={styles.lineSubLabel}>{parts.join(' · ')}</Text> : null;
+              })()}
             </View>
             <View style={styles.lineAmountBlock}>
               <Text style={amountStyle}>
-                {formatCashierAmount(baselineTotal, item.currency)}
+                {formatCashierAmount(childrenTotal ?? baselineTotal, item.currency)}
               </Text>
               {isPartial ? (
                 <Text style={styles.lineTraceAmount}>
@@ -701,16 +740,16 @@ export function CashierListInput({
       );
     });
 
-  return (
-    <View
-      style={[
-        styles.wrapper,
-        scrollableList && styles.wrapperScrollable,
-        style,
-      ]}
-    >
-      {readOnly || !showAddButton ? null : (
+  const entryBlock = (
         <>
+          {subParentId ? (
+            <View style={styles.subHint}>
+              <Ionicons name="return-down-forward-outline" size={13} color={pointagePalette.successBright} />
+              <Text style={styles.subHintText} numberOfLines={1}>
+                {`Sous-ligne de « ${(normalizedItems.find((it) => it.id === subParentId)?.product ?? '').trim()} » · Entrée pour revenir`}
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.inputRow}>
             <TextInput
               ref={inputRef}
@@ -718,7 +757,7 @@ export function CashierListInput({
               onChangeText={setInput}
               blurOnSubmit={false}
               onSubmitEditing={handleAdd}
-              placeholder="Saisir librement ici"
+              placeholder={subParentId ? "Nom et montant" : "Saisir librement ici"}
               placeholderTextColor={pointagePalette.subtle}
               returnKeyType="next"
               style={styles.input}
@@ -763,17 +802,9 @@ export function CashierListInput({
             </View>
           ) : null}
         </>
-      )}
-      {undoSnapshot ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: activePalette.text, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 }}>
-          <Text style={{ flex: 1, color: activePalette.background, fontWeight: '700', fontSize: 13 }}>{undoSnapshot.label}</Text>
-          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => { const snapshot = undoSnapshot; setUndoSnapshot(null); onItemsChange(snapshot.items); }}>
-            <Text style={{ color: activePalette.primary, fontWeight: '800' }}>Annuler</Text>
-          </Pressable>
-        </View>
-      ) : null}
-      {items.length ? (
-        scrollableList ? (
+      );
+
+  const listBlock = !items.length ? null : scrollableList ? (
           <ScrollView
             automaticallyAdjustKeyboardInsets
             nestedScrollEnabled
@@ -789,8 +820,27 @@ export function CashierListInput({
           </ScrollView>
         ) : (
           <View style={styles.lines}>{renderLineItems()}</View>
-        )
+        );
+
+  return (
+    <View
+      style={[
+        styles.wrapper,
+        scrollableList && styles.wrapperScrollable,
+        style,
+      ]}
+    >
+      {readOnly || !showAddButton || entryAtBottom ? null : entryBlock}
+      {undoSnapshot ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: activePalette.text, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 }}>
+          <Text style={{ flex: 1, color: activePalette.background, fontWeight: '700', fontSize: 13 }}>{undoSnapshot.label}</Text>
+          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => { const snapshot = undoSnapshot; setUndoSnapshot(null); onItemsChange(snapshot.items); }}>
+            <Text style={{ color: activePalette.primary, fontWeight: '800' }}>Annuler</Text>
+          </Pressable>
+        </View>
       ) : null}
+      {listBlock}
+      {readOnly || !showAddButton || !entryAtBottom ? null : entryBlock}
       {readOnly ? null : (
         <Modal
           animationType="fade"
@@ -901,10 +951,20 @@ export function CashierListInput({
               <TextInput
                 value={editNoteInput}
                 onChangeText={setEditNoteInput}
-                placeholder="Info (facultatif)"
+                placeholder="Observation (facultatif)"
                 placeholderTextColor={pointagePalette.subtle}
                 style={styles.modalInput}
               />
+              {activeItem ? (
+                <View style={styles.modalDateRow}>
+                  <Text style={styles.modalDateLabel}>DATE DE LA LIGNE</Text>
+                  <Text style={styles.modalDateValue}>
+                    {activeItem.createdAt
+                      ? `${formatHumanDate(activeItem.createdAt)} · ${formatClockTime(activeItem.createdAt)}`
+                      : formatCashierLineDateTime()}
+                  </Text>
+                </View>
+              ) : null}
               <View style={styles.modalInputRow}>
                 <TextInput
                   autoFocus
@@ -1135,6 +1195,27 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
+  modalDateLabel: {
+    color: pointagePalette.subtle,
+    fontSize: 9.5,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+  },
+  modalDateRow: {
+    alignItems: "center",
+    backgroundColor: activePalette.surfaceSecondary,
+    borderRadius: 12,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  modalDateValue: {
+    color: activePalette.text,
+    fontSize: 13,
+    fontWeight: "700",
+  },
   inputRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -1304,6 +1385,32 @@ const styles = StyleSheet.create({
   lineOldAmountStrikethrough: {
     color: activePalette.textMuted,
     textDecorationLine: "line-through",
+  },
+  subHint: {
+    alignItems: "center",
+    backgroundColor: activePalette.primaryContainer,
+    borderRadius: 10,
+    flexDirection: "row",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  subHintText: {
+    color: activePalette.primary,
+    flex: 1,
+    fontSize: 11.5,
+    fontWeight: "700",
+  },
+  lineRowSub: {
+    backgroundColor: activePalette.surfaceSecondary,
+    paddingLeft: 6,
+  },
+  lineSubMark: {
+    backgroundColor: activePalette.border,
+    borderRadius: 1,
+    height: 2,
+    marginRight: 2,
+    width: 12,
   },
   lineAmount: {
     color: pointagePalette.neutralAmount,

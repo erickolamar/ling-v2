@@ -354,6 +354,8 @@ export type CashierLineItem = {
   priceValidated?: boolean;
   /** Information libre sur la ligne (ex. fournisseur, lieu). */
   note?: string;
+  /** Ligne mère, si celle-ci est une sous-ligne. Le montant de la mère devient la somme de ses sous-lignes. */
+  parentId?: string;
   /** Moment du pointage de la ligne (contrôle). */
   pointedAt?: string;
   executionHistory?: CashierLineHistoryEntry[];
