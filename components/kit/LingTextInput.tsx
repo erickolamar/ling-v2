@@ -250,17 +250,16 @@ export const LingTextInput = forwardRef<TextInput, LingTextInputProps>(function 
         />
       ) : null}
       {showHint && hint ? (
+        /* La suite proposée s'écrit en filigrane, dans les mêmes mesures que la saisie :
+           on aide sans imposer, et les lettres ne se chevauchent jamais. */
         <View pointerEvents="none" style={[styles.ghostBox, props.multiline ? null : styles.ghostCenter]}>
-          <Text numberOfLines={1} style={[ghost, styles.ghostText, { color: p.gold }]}>
+          <Text
+            numberOfLines={1}
+            {...({ dataSet: { lingGhost: '1' } } as object)}
+            style={[ghost, styles.ghostText, { color: p.text }]}
+          >
             <Text style={styles.ghostHidden}>{value}</Text>
-            {hint.add}
-          </Text>
-        </View>
-      ) : null}
-      {showHint && hint ? (
-        <View pointerEvents="none" style={[styles.tag, { backgroundColor: p.surfaceSecondary, borderColor: p.border }]}>
-          <Text style={[styles.tagText, { color: p.textMuted }]} numberOfLines={1}>
-            {isLearned(hint.word) ? '★ ' : ''}{hint.word}
+            <Text style={styles.ghostAdd}>{hint.add}</Text>
           </Text>
         </View>
       ) : null}
@@ -276,8 +275,7 @@ const styles = StyleSheet.create({
   ghostCenter: { justifyContent: 'center' },
   ghostText: { paddingBottom: 0, paddingTop: 0 },
   ghostHidden: { opacity: 0 },
-  tag: { borderRadius: 8, borderWidth: 1, maxWidth: 150, opacity: 0.9, paddingHorizontal: 7, paddingVertical: 1, position: 'absolute', right: 10, top: -9 },
-  tagText: { fontSize: 10.5, fontWeight: '700' },
+  ghostAdd: { opacity: 0.3 },
 });
 
 export default LingTextInput;
