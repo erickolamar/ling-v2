@@ -29,6 +29,8 @@ export type LingMemory = {
   paperName: string;
   /** Ce que produit le partage : le PDF, l'image, ou les deux. */
   shareFormat: 'pdf' | 'image' | 'both';
+  /** Les lignes montrées dans le rapport : celles ajoutées pendant l'exécution, ou toutes. */
+  reportLines: 'added' | 'all';
   /** Durée de validité d'un devis, en jours. */
   quoteValidityDays: number;
   /** Taux de TVA d'un devis, en pour-cent. 0 : aucune. */
@@ -51,6 +53,7 @@ const DEFAULTS: LingMemory = {
   paperLogoUri: '',
   paperName: '',
   shareFormat: 'both',
+  reportLines: 'added',
   quoteValidityDays: 15,
   quoteVatPercent: 0,
   lastRecipientName: '',

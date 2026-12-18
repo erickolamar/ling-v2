@@ -384,6 +384,9 @@ export type Execution = {
   createdAt?: string;
   source?: ExecutionSource;
   reportStatus?: ExecutionReportStatus;
+  /** Appréciation du rapport : choisie par la personne (sinon calculée). */
+  appreciationLevel?: 'bon' | 'surveiller' | 'hors' | '';
+  appreciationNote?: string;
   note?: string;
   extraReportValues?: Record<string, string>;
   listTitle?: string;

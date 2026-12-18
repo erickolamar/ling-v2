@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Platform, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openLingFiche } from '@/components/LingFicheSheet';
@@ -11,13 +11,13 @@ import { ShareModeSheet } from '@/components/reports/ShareModeSheet';
 import { subscribeQuotesForTask } from '@/services/quotesService';
 import type { Quote } from '@/utils/quote';
 import { PaperSheet } from '@/components/reports/PaperSheet';
-import { currentPaper, shareListReport, type ListReportModel } from '@/utils/listReportPaper';
+import { currentPaper, shareListReport, type ListReportModel, type ReportFact, type ReportLine, type ReportVerdict } from '@/utils/listReportPaper';
 import { subscribeExecutionsForTask, subscribeTaskById, updateExecution } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
-import { formatAmountStyle, formatCashierAmount } from '@/utils/cashier';
-import { remembered } from '@/utils/lingMemory';
+import { formatCashierAmount } from '@/utils/cashier';
+import { remember, remembered } from '@/utils/lingMemory';
 import { executionRoute } from '@/utils/executionNavigation';
-import { formatHumanDate, todayKey } from '@/utils/date';
+import { formatHumanDate } from '@/utils/date';
 import { getElapsedRhythmTarget, getExecutionEffectiveValue, type Execution, type Task } from '@/utils/types';
 
 /**
@@ -79,11 +79,8 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
   const remaining = target - cumul;
   const percent = hasRef ? Math.min(100, Math.round((cumul / target) * 100)) : 0;
   const expected = Math.round(getElapsedRhythmTarget(task, new Date(`${execution.date}T23:59:00`)));
-  const expectedPct = hasRef ? Math.min(100, Math.round((expected / target) * 100)) : 0;
-  const gap = cumul - expected;
   const revisions = task.valueConfig.listeRevisions?.length ?? 0;
   const daysLeft = task.endDate ? Math.max(0, Math.round((Date.parse(`${task.endDate}T12:00:00Z`) - Date.parse(`${execution.date}T12:00:00Z`)) / 86400000)) : 0;
-  const perDay = isBudget && remaining > 0 && daysLeft > 0 ? Math.round(remaining / daysLeft) : 0;
   const over = isBudget && remaining < 0;
   const tight = isBudget && !over && percent >= 90;
 
@@ -111,6 +108,82 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
   const dateLabel = formatHumanDate(execution.date);
   const proof = execution.proofImageUri;
 
+  /* ---- La valeur ajoutée du rapport : jours, lignes, rythme, appréciation ---- */
+  const prev = done.filter((e) => rank(e) < rank(execution)).pop();
+  const dayDiff = prev ? Math.round((Date.parse(`${execution.date}T12:00:00Z`) - Date.parse(`${prev.date}T12:00:00Z`)) / 86400000) : null;
+  const since = dayDiff == null ? 'premier rapport' : dayDiff <= 0 ? 'le même jour' : dayDiff === 1 ? 'hier' : `il y a ${dayDiff} jours`;
+  const upto = done.filter((e) => rank(e) <= rank(execution));
+  const everyLine = upto.flatMap((e) => (e.cashierItems ?? []).filter((l) => !l.parentId).map((l) => ({ l, mine: e.id === execution.id })));
+  const [linesMode, setLinesMode] = useState<'added' | 'all'>(remembered('reportLines', task.id));
+  const [page, setPage] = useState(0);
+  const [wordOpen, setWordOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const hasDates = !!(task.startDate && task.endDate && task.startDate !== task.endDate);
+  const periodDays = hasDates ? Math.max(1, Math.round((Date.parse(`${task.endDate}T12:00:00Z`) - Date.parse(`${task.startDate}T12:00:00Z`)) / 86400000) + 1) : 0;
+  const elapsedDays = hasDates ? Math.min(periodDays, Math.max(0, Math.round((Date.parse(`${execution.date}T12:00:00Z`) - Date.parse(`${task.startDate}T12:00:00Z`)) / 86400000) + 1)) : 0;
+  const needPerDay = hasRef && remaining > 0 && daysLeft > 0 ? Math.round(remaining / daysLeft) : 0;
+  const paceDiff = cumul - expected; // > 0 : en avance (objectif) ou dépense en avance (budget)
+
+  const facts: ReportFact[] = [];
+  if (grouped) {
+    facts.push({ label: 'Entrées · compté en plus', value: fmt(entries), tone: 'ok' }, { label: 'Sorties · compté en moins', value: fmt(exits), tone: 'wa' }, { label: `Cumul · ${done.length} séance${done.length > 1 ? 's' : ''}`, value: fmt(cumul) });
+  } else if (hasRef) {
+    facts.push({ label: isBudget ? 'Budget' : 'Objectif', value: `${fmt(target)}${u}` });
+    facts.push(isBudget
+      ? { label: over ? 'Dépassement' : 'Solde restant', value: over ? fmt(-remaining) : `${fmt(remaining)} · ${Math.max(0, 100 - percent)} %`, tone: over ? 'ko' : tight ? 'wa' : 'ok' }
+      : { label: remaining <= 0 ? 'Objectif' : 'Reste à faire', value: remaining <= 0 ? 'atteint' : `${fmt(remaining)} · ${percent} % fait`, tone: remaining <= 0 ? 'ok' : undefined });
+    if (hasDates) {
+      facts.push(isBudget
+        ? { label: `Rythme · ${elapsedDays}/${periodDays} j`, value: paceDiff > 0 ? `${fmt(paceDiff)} au-dessus` : `${fmt(-paceDiff)} en dessous`, tone: paceDiff > 0 ? 'wa' : 'ok' }
+        : { label: `Rythme · ${elapsedDays}/${periodDays} j`, value: paceDiff >= 0 ? `+${fmt(paceDiff)} en avance` : `−${fmt(-paceDiff)} en retard`, tone: paceDiff >= 0 ? 'ok' : 'wa' });
+      if (needPerDay) facts.push({ label: isBudget ? 'Possible par jour' : 'Requis pour finir', value: `${fmt(needPerDay)} / jour` });
+    }
+  } else {
+    facts.push({ label: 'Cumul', value: `${fmt(cumul)}${u}` });
+  }
+
+  /* L'appréciation : calculée, puis modifiable d'un appui. */
+  const autoLevel: ReportVerdict['level'] | null = grouped || !hasRef ? null
+    : isBudget ? (over ? 'hors' : tight || (hasDates && paceDiff > 0) ? 'surveiller' : 'bon')
+      : remaining <= 0 ? 'bon'
+        : hasDates ? (paceDiff >= 0 ? 'bon' : paceDiff > -0.1 * target ? 'surveiller' : 'hors') : null;
+  const autoText = !autoLevel ? ''
+    : isBudget
+      ? (over ? `Budget dépassé de ${fmt(-remaining)}.` : tight ? `Limite proche : il reste ${fmt(remaining)}.` : hasDates && paceDiff > 0 ? `Dépenses au-dessus du rythme prévu de ${fmt(paceDiff)}.` : hasDates ? `Dépenses sous le rythme prévu. Le budget tient jusqu’au ${formatHumanDate(task.endDate ?? '')}.` : `Dans l’enveloppe : il reste ${fmt(remaining)}.`)
+      : remaining <= 0 ? 'Objectif atteint.'
+        : paceDiff >= 0 ? `Au rythme, avec ${fmt(paceDiff)} d’avance.` : `${paceDiff > -0.1 * target ? 'Léger retard' : 'Retard'} de ${fmt(-paceDiff)} sur le rythme.`;
+  const level = (execution.appreciationLevel || autoLevel) as ReportVerdict['level'] | null;
+  const levelLabel = { bon: '★ Bonne séance', surveiller: '● À surveiller', hors: '▲ Hors rythme' } as const;
+  const verdictText = [execution.appreciationNote?.trim(), !execution.appreciationNote?.trim() || !execution.appreciationLevel ? autoText : ''].filter(Boolean).join(' ');
+  const verdict: ReportVerdict | undefined = level ? { level, label: levelLabel[level], text: verdictText } : undefined;
+  const cycleLevel = () => {
+    const order: ('' | 'bon' | 'surveiller' | 'hors')[] = ['', 'bon', 'surveiller', 'hors'];
+    const next = order[(order.indexOf((execution.appreciationLevel ?? '') as never) + 1) % order.length];
+    updateExecution(task.id, execution.id, { appreciationLevel: next }).catch(() => Alert.alert('Appréciation', 'Changement impossible pour le moment.'));
+  };
+  const [word, setWord] = useState(execution.appreciationNote ?? '');
+  const saveWord = () => { updateExecution(task.id, execution.id, { appreciationNote: word.trim() }).catch(() => undefined); };
+
+  /* Les lignes montrées : celles de l'exécution, ou toutes (jusqu'à cette exécution). */
+  const showAll = linesMode === 'all' && !grouped;
+  const pickMode = (m: 'added' | 'all') => { setLinesMode(m); setPage(0); remember('reportLines', m, task.id); };
+  const addedList: ReportLine[] = ordered.map(({ l, n }) => {
+    const subs = subOf(l.id);
+    return { name: l.product || '—', sub: subs.length ? `${subs.length} sous-ligne${subs.length > 1 ? 's' : ''}` : l.quantity && l.quantity !== 1 && l.unitPrice ? `${l.quantity} × ${fmt(Number(l.unitPrice))}` : '', amount: fmt(Number(l.total) || 0), added: true, n };
+  });
+  const allNumbered = everyLine.map(({ l, mine }, i) => ({ l, mine, n: i + 1 }));
+  const allList: ReportLine[] = (entryAtBottom ? allNumbered : [...allNumbered].reverse()).map(({ l, mine, n }) => ({
+    name: l.product || '—', sub: mine ? (l.quantity && l.quantity !== 1 && l.unitPrice ? `${l.quantity} × ${fmt(Number(l.unitPrice))}` : '') : formatHumanDate((upto.find((e) => (e.cashierItems ?? []).some((x) => x.id === l.id))?.date) ?? '').replace(/ \d{4}$/, ''),
+    amount: fmt(Number(l.total) || 0), added: mine, n,
+  }));
+  const reportLinesList = showAll ? allList : addedList;
+  const countsText = `${lines.length} ajoutée${lines.length > 1 ? 's' : ''} · ${everyLine.length} au total`;
+  const PAGE1 = 6;
+  const PAGEN = 10;
+  const pageCount = 1 + Math.max(0, Math.ceil((reportLinesList.length - PAGE1) / PAGEN));
+  const pageIndex = Math.min(page, pageCount - 1);
+  const pageSlice = pageIndex === 0 ? reportLinesList.slice(0, PAGE1) : reportLinesList.slice(PAGE1 + (pageIndex - 1) * PAGEN, PAGE1 + pageIndex * PAGEN);
+
   const toneColor = (t: 'ok' | 'wa' | 'mu') => (t === 'ok' ? p.success : t === 'wa' ? p.warning : p.textMuted);
   const toneBg = (t: 'ok' | 'wa' | 'mu') => (t === 'ok' ? p.successContainer : t === 'wa' ? p.warningContainer : p.surfaceSecondary);
 
@@ -134,19 +207,20 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
 
   const reportModel: ListReportModel = {
     title: title || task.title,
-    dateLabel: dateLabel,
-    meta: `${dateLabel} · ${ordinal(index)} exécution · Calcul list`,
+    dateLabel,
+    meta: `${task.title !== (title || task.title) ? `${task.title} · ` : ''}${dateLabel} · ${ordinal(index)} exécution`,
     total: `${fmt(total)}${u}`,
+    totalLabel: grouped ? `SOLDE DE LA SÉANCE ${index}` : 'TOTAL DE LA SÉANCE',
     refLabel: hasRef ? `${isBudget ? 'BUDGET' : 'OBJECTIF'} ${fmt(target)}${u}` : undefined,
-    refSub: hasRef ? (isBudget ? `${percent} % · ${over ? `DÉPASSÉ DE ${fmt(-remaining)}` : `RESTE ${fmt(remaining)}`}` : `${percent} % · RESTE ${fmt(Math.max(0, remaining))}`) : undefined,
+    refSub: hasRef ? `${percent} %${isBudget ? (over ? ` · DÉPASSÉ DE ${fmt(-remaining)}` : ` · RESTE ${fmt(remaining)}`) : ` · RESTE ${fmt(Math.max(0, remaining))}`}` : undefined,
     percent,
-    tiles: [{ label: 'LIGNES', value: String(lines.length) }, { label: 'CUMUL', value: fmt(cumul) }, { label: hasRef ? 'RESTE' : 'EXÉCUTION', value: hasRef ? fmt(Math.max(0, remaining)) : ordinal(index) }],
-    lines: lines.map((l) => ({
-      name: l.product || '—',
-      sub: l.quantity && l.quantity !== 1 && l.unitPrice ? `${l.quantity} × ${fmt(Number(l.unitPrice))}` : hhmm(execution.createdAt),
-      amount: fmt(Number(l.total) || 0),
-    })),
-    linesTotal: fmt(total),
+    facts: hasRef ? facts.slice(1) : facts,
+    verdict,
+    since,
+    counts: countsText,
+    lines: reportLinesList,
+    linesLabel: showAll ? `TOUTES LES LIGNES · ${everyLine.length}` : `LES LIGNES DE CETTE EXÉCUTION · ${lines.length}`,
+    linesTotal: showAll ? fmt(cumul) : fmt(total),
     note: execution.note?.trim() || undefined,
   };
 
@@ -176,15 +250,30 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
     } finally { setBusy(false); }
   }
 
-  const Kpi = ({ l, v, s, tone, onPress }: { l: string; v: string; s?: string; tone?: 'wa' | 'ok'; onPress?: () => void }) => (
-    <Press onPress={onPress} style={st.kpi}>
-      <Text style={st.k}>{l}</Text>
-      <Text style={st.kv} numberOfLines={1}>{v}</Text>
-      {s ? <Text style={[st.ks, tone ? { color: toneColor(tone) } : null]} numberOfLines={1}>{s}</Text> : null}
+  const barColor = over ? p.danger : tight ? p.warning : p.primary;
+  const levelColor = level === 'bon' ? p.success : level === 'hors' ? p.danger : p.warning;
+  const levelBg = level === 'bon' ? p.successContainer : level === 'hors' ? p.dangerContainer : p.warningContainer;
+  const toneOf = (t?: 'ok' | 'wa' | 'ko') => (t === 'ok' ? p.success : t === 'ko' ? p.danger : t === 'wa' ? p.warning : p.text);
+  const Seg = () => (
+    <View style={st.seg}>
+      {([['added', `Ajoutées · ${lines.length}`], ['all', `Toutes · ${everyLine.length}`]] as const).map(([m, label]) => (
+        <Press key={m} onPress={() => pickMode(m)} style={[st.segI, (showAll ? 'all' : 'added') === m && st.segOn]}>
+          <Text style={[st.segT, (showAll ? 'all' : 'added') === m && { color: p.primaryText }]}>{label}</Text>
+        </Press>
+      ))}
+    </View>
+  );
+  const LineRow = ({ l, i }: { l: ReportLine; i: number }) => (
+    <Press onPress={toLine} style={[st.ln, i > 0 ? st.lnSep : null]}>
+      <View style={[st.cr, showAll && !l.added && { backgroundColor: p.surfaceSecondary }]}><Text style={[st.crT, showAll && !l.added && { color: p.textMuted }]}>{l.n}</Text></View>
+      <View style={{ flex: 1, maxWidth: '78%', minWidth: 0 }}>
+        <Text style={[st.nm, l.name.length > 22 && { fontSize: 14, lineHeight: 18 }, showAll && !l.added && { color: p.textMuted }]} numberOfLines={2}>{l.name}</Text>
+        {l.sub || (showAll && l.added) ? <Text style={st.small} numberOfLines={1}>{showAll && l.added ? `● ajoutée${l.sub ? ` · ${l.sub}` : ''}` : l.sub}</Text> : null}
+      </View>
+      <View style={st.amBox}><Text style={[st.am, showAll && !l.added && { color: p.textMuted }]} numberOfLines={1}>{l.amount}</Text></View>
+      <Text style={st.chev}>›</Text>
     </Press>
   );
-
-  const barColor = over ? p.danger : tight ? p.warning : p.primary;
 
   return (
     <View style={[st.root, { paddingTop: insets.top }]}>
@@ -193,73 +282,75 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
           <Ionicons name="chevron-back" size={20} color={p.text} />
         </Press>
         <Press accessibilityRole="link" onPress={() => openLingFiche(task.id)} style={{ flex: 1, minWidth: 0 }}>
-          <Text style={st.title} numberOfLines={1}>{title || task.title}</Text>
-          <Text style={st.sub} numberOfLines={1}>Rapport d’exécution{title ? ` · ${task.title}` : ''}</Text>
+          <Text style={st.title} numberOfLines={1}>{grouped ? `Séance ${index}` : title || task.title}</Text>
+          <Text style={st.sub} numberOfLines={1}>{pageIndex > 0 ? `Suite · page ${pageIndex + 1}/${pageCount}` : `${title ? `${task.title} · ` : ''}${dateLabel}${hhmm(execution.createdAt) ? ` · ${hhmm(execution.createdAt)}` : ''}`}</Text>
         </Press>
         <Press accessibilityLabel="Partager" onPress={() => setModeOpen(true)} style={st.ic}><Ionicons name="share-outline" size={18} color={p.text} /></Press>
-        <Press accessibilityLabel="Aperçu de l’image" onPress={() => setPreview(true)} style={st.ic}><Ionicons name="image-outline" size={18} color={p.text} /></Press>
-        <Press accessibilityLabel="Papier du rapport" onPress={() => setPaperOpen(true)} style={st.ic}><Ionicons name="document-text-outline" size={18} color={p.text} /></Press>
+        <Press accessibilityLabel="Plus d’options" onPress={() => setMenuOpen(true)} style={st.ic}><Ionicons name="ellipsis-horizontal" size={18} color={p.text} /></Press>
       </View>
 
       <ScrollView style={{ flex: 1, minHeight: 0 }} showsVerticalScrollIndicator contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 12 }}>
-        <Press onPress={toDashboard} style={[st.card, st.hero]}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={st.k}>{grouped ? `SOLDE DE LA SÉANCE ${index}` : isBudget ? 'DÉPENSÉ DANS CETTE EXÉCUTION' : 'TOTAL DE CETTE EXÉCUTION'}</Text>
-            <Text style={st.big}>{total < 0 ? '−' : ''}{fmt(Math.abs(total))}<Text style={st.bigSub}>{u}</Text></Text>
-            <Press onPress={toHistory}><Text style={st.sm}>{ordinal(index)} exécution · {dateLabel}</Text></Press>
-          </View>
-          <View style={[st.chip, { backgroundColor: toneBg(status) }]}><Text style={[st.chipT, { color: toneColor(status) }]}>{statusLabel}</Text></View>
-        </Press>
-
-        {incomplete ? (
-          <View style={[st.card, { borderColor: p.warning, backgroundColor: p.warningContainer }]}>
-            <Text style={{ color: p.warning, fontWeight: '800', fontSize: 13 }}>Liste à compléter — elle n’est pas encore retenue dans le cumul de la période.</Text>
-          </View>
-        ) : null}
-
-        {grouped ? (
-          <View style={st.k3}>
-            <Kpi l="Entrées" v={fmt(entries)} s="compté en plus" tone="ok" onPress={toDashboard} />
-            <Kpi l="Sorties" v={fmt(exits)} s="compté en moins" tone="wa" onPress={toDashboard} />
-            <Kpi l="Cumul séances" v={fmt(cumul)} s={`sur ${done.length} séance${done.length > 1 ? 's' : ''}`} onPress={toDashboard} />
-          </View>
-        ) : null}
-        {!grouped && hasRef ? (
+        {pageIndex === 0 ? (
           <>
-            <View style={st.k3}>
-              {isBudget ? (
-                <>
-                  <Kpi l="Budget" v={fmt(target)} s={revisions ? `${revisions} révision${revisions > 1 ? 's' : ''}` : 'de la période'} onPress={toRef} />
-                  <Kpi l={over ? 'Dépassé' : 'Reste'} v={fmt(Math.abs(remaining))} s={over ? 'au-delà du budget' : task.endDate ? `jusqu’au ${task.endDate.slice(8, 10).replace(/^0/, '')}` : 'dans l’enveloppe'} tone={over || tight ? 'wa' : undefined} onPress={toRef} />
-                  <Kpi l="Par jour" v={perDay ? fmt(perDay) : '—'} s={perDay ? 'pour tenir' : 'sans échéance'} tone={perDay ? 'wa' : undefined} onPress={toDashboard} />
-                </>
-              ) : (
-                <>
-                  <Kpi l="Objectif" v={fmt(target)} s="de la période" onPress={toRef} />
-                  <Kpi l="Cumul" v={fmt(cumul)} s={task.startDate ? `depuis le ${formatHumanDate(task.startDate).replace(/ \d{4}$/, '')}` : 'à ce jour'} onPress={toDashboard} />
-                  <Kpi l="Reste" v={fmt(Math.max(0, remaining))} s={remaining <= 0 ? 'atteint' : 'à faire'} tone={remaining > 0 ? 'wa' : 'ok'} onPress={toDashboard} />
-                </>
-              )}
-            </View>
-            <Press onPress={toDashboard} style={st.card}>
-              <Text style={st.k}>{isBudget ? 'ENVELOPPE CONSOMMÉE' : 'AVANCEMENT DE LA PÉRIODE'}</Text>
-              <View style={st.rowBetween}>
-                <Text style={st.sm}>{isBudget ? `${percent} % de ${fmt(target)}` : `${percent} % · attendu ${expectedPct} %`}</Text>
-                <Text style={[st.sm, { color: over ? p.danger : tight || (!isBudget && gap < 0) ? p.warning : p.success, fontWeight: '800' }]}>
-                  {isBudget ? (over ? 'budget dépassé' : tight ? 'limite proche' : 'dans l’enveloppe') : gap < 0 ? `retard ${fmt(-gap)}` : 'dans le rythme'}
-                </Text>
+            <Press onPress={toDashboard} style={[st.card, st.hero]}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={st.k}>{grouped ? `SOLDE DE LA SÉANCE ${index}` : 'TOTAL DE LA SÉANCE'}</Text>
+                <Text style={st.big} numberOfLines={1}>{total < 0 ? '−' : ''}{fmt(Math.abs(total))}<Text style={st.bigSub}>{u}</Text></Text>
+                {hasRef ? (
+                  <>
+                    <View style={st.track}><View style={[st.fill, { width: `${percent}%`, backgroundColor: barColor }]} /></View>
+                    <Text style={st.sm}>{isBudget ? 'Budget' : 'Objectif'} {fmt(target)} · {percent} %</Text>
+                  </>
+                ) : null}
               </View>
-              <View style={st.track}><View style={[st.fill, { width: `${percent}%`, backgroundColor: barColor }]} /></View>
+              <View style={[st.chip, { backgroundColor: toneBg(status) }]}><Text style={[st.chipT, { color: toneColor(status) }]}>{statusLabel}</Text></View>
             </Press>
-          </>
-        ) : grouped ? null : (
-          <Press onPress={toDashboard} style={st.card}>
-            <Text style={st.k}>CUMUL</Text>
-            <Text style={st.sm}>{fmt(cumul)}{u} depuis le début · aucun repère posé</Text>
-          </Press>
-        )}
 
-        {grouped ? (
+            {incomplete ? (
+              <View style={[st.card, { borderColor: p.warning, backgroundColor: p.warningContainer }]}>
+                <Text style={{ color: p.warning, fontWeight: '800', fontSize: 13 }}>Liste à compléter — elle n’est pas encore retenue dans le cumul de la période.</Text>
+              </View>
+            ) : null}
+
+            <View style={st.card}>
+              {(hasRef && !grouped ? facts.slice(1) : facts).map((f, i) => (
+                <Press key={f.label} onPress={isBudget && f.label === 'Budget' ? toRef : toDashboard} style={[st.fact, i > 0 ? st.lnSep : null]}>
+                  <Text style={st.factK} numberOfLines={1}>{f.label}</Text>
+                  <Text style={[st.factV, { color: toneOf(f.tone) }]} numberOfLines={1}>{f.value}</Text>
+                </Press>
+              ))}
+              {revisions && isBudget ? <Press onPress={toRef}><Text style={st.link}>⇅ {revisions} révision{revisions > 1 ? 's' : ''} du budget ›</Text></Press> : null}
+            </View>
+
+            {verdict ? (
+              <View style={st.card}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Press onPress={cycleLevel} accessibilityLabel="Changer l’appréciation" style={[st.chip, { backgroundColor: levelBg }]}><Text style={[st.chipT, { color: levelColor }]}>{verdict.label}</Text></Press>
+                  <Text style={[st.small, { flex: 1 }]}>{verdict.text}</Text>
+                </View>
+                {wordOpen ? (
+                  <TextInput value={word} onChangeText={setWord} onBlur={() => { saveWord(); setWordOpen(false); }} autoFocus placeholder="Mon mot sur cette séance…" placeholderTextColor={p.textMuted} style={st.word} />
+                ) : (
+                  <Press onPress={() => setWordOpen(true)}><Text style={st.link}>{execution.appreciationNote?.trim() ? '✎ Modifier mon mot' : '+ Ajouter mon mot'}</Text></Press>
+                )}
+              </View>
+            ) : null}
+
+            <View style={st.k3}>
+              <View style={st.kpi}><Text style={st.k}>DERNIER RAPPORT</Text><Text style={st.kv} numberOfLines={1}>{since}</Text></View>
+              <View style={st.kpi}><Text style={st.k}>LIGNES</Text><Text style={st.kv} numberOfLines={2}>{countsText}</Text></View>
+            </View>
+
+            {quoteErr ? <View style={st.card}><Text style={st.k}>RÉPONSES AU DEVIS</Text><Text style={st.sm}>Impossible de lire les réponses pour le moment. Vérifiez que les règles Firestore (bloc « quotes ») sont déployées.</Text></View> : null}
+            {quotes.filter((q) => !q.executionId || q.executionId === execution.id).map((q) => (
+              <QuoteResponseCard key={q.token} quote={q} onRenegotiate={() => setModeOpen(true)} />
+            ))}
+          </>
+        ) : null}
+
+        {grouped ? null : <Seg />}
+
+        {grouped && pageIndex === 0 ? (
           <>
             <View style={st.sec}><Text style={st.h4}>Les sous-listes</Text><Text style={st.secR}>solde {fmt(total)}</Text></View>
             <View style={st.box}>
@@ -277,37 +368,27 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
             </View>
           </>
         ) : null}
-        <View style={st.sec}><Text style={st.h4}>{grouped ? 'Le détail de la séance' : lines.length > 1 ? `Les ${lines.length} lignes` : lines.length === 1 ? 'La ligne' : 'Les lignes'}</Text><Text style={st.secR}>{fmt(total)}</Text></View>
+
+        <View style={st.sec}>
+          <Text style={st.h4}>{grouped ? 'Le détail de la séance' : showAll ? `Toutes les lignes · ${everyLine.length}` : lines.length > 1 ? `Les ${lines.length} lignes` : lines.length === 1 ? 'La ligne' : 'Les lignes'}</Text>
+          <Text style={st.secR}>{showAll ? fmt(cumul) : fmt(total)}</Text>
+        </View>
         <View style={st.box}>
-          {ordered.length === 0 ? <Text style={[st.sm, { padding: 14 }]}>Aucune ligne détaillée dans cette exécution.</Text> : null}
-          {ordered.map(({ l, n }, i) => {
-            const subs = subOf(l.id);
-            const sub = subs.length ? `${subs.length} sous-ligne${subs.length > 1 ? 's' : ''}` : l.quantity && l.quantity !== 1 && l.unitPrice ? `${l.quantity} × ${fmt(Number(l.unitPrice))}` : 'Ajouté';
-            const at = hhmm((l as { createdAt?: string }).createdAt) || hhmm(execution.createdAt);
-            return (
-              <Press key={l.id} onPress={toLine} style={[st.ln, i > 0 ? st.lnSep : null]}>
-                <View style={st.cr}><Text style={st.crT}>{n}</Text></View>
-                <View style={{ flex: 1, maxWidth: '78%', minWidth: 0 }}>
-                  <Text style={[st.nm, (l.product ?? '').length > 22 && { fontSize: 14, lineHeight: 18 }]} numberOfLines={2}>{l.product || '—'}</Text>
-                  <Text style={st.small}>{sub}{at ? ` · ${at}` : ''}</Text>
-                </View>
-                <View style={st.amBox}><Text style={st.am} numberOfLines={1}>{formatAmountStyle(Number(l.total) || 0, remembered('amountStyle', task.id))}</Text></View>
-                <Text style={st.chev}>›</Text>
-              </Press>
-            );
-          })}
+          {reportLinesList.length === 0 ? <Text style={[st.sm, { padding: 14 }]}>Aucune ligne détaillée dans cette exécution.</Text> : null}
+          {pageSlice.map((l, i) => <LineRow key={`${l.n}-${i}`} l={l} i={i} />)}
         </View>
 
-        {quoteErr ? <View style={st.card}><Text style={st.k}>RÉPONSES AU DEVIS</Text><Text style={st.sm}>Impossible de lire les réponses pour le moment. Vérifiez que les règles Firestore (bloc « quotes ») sont déployées.</Text></View> : null}
-        {quotes.filter((q) => !q.executionId || q.executionId === execution.id).map((q) => (
-          <QuoteResponseCard key={q.token} quote={q} onRenegotiate={() => setModeOpen(true)} />
-        ))}
+        {pageCount > 1 ? (
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {pageIndex > 0 ? <Press onPress={() => setPage(pageIndex - 1)} style={[st.btn, { minHeight: 40 }]}><Text style={st.btnT}>‹ Page {pageIndex}</Text></Press> : null}
+            {pageIndex < pageCount - 1 ? <Press onPress={() => setPage(pageIndex + 1)} style={[st.btn, { minHeight: 40 }]}><Text style={[st.btnT, { color: p.primary }]}>Suite · page {pageIndex + 2}/{pageCount} ›</Text></Press> : null}
+          </View>
+        ) : null}
 
-        {execution.note?.trim() ? (
+        {pageIndex === pageCount - 1 && execution.note?.trim() ? (
           <View style={st.card}><Text style={st.k}>OBSERVATION</Text><Text style={st.obs}>{execution.note.trim()}</Text></View>
         ) : null}
-        {proof ? <View style={[st.card, { flexDirection: 'row', gap: 8 }]}><Text style={{ color: p.primary, fontWeight: '800' }}>◉</Text><Text style={st.sm}>Preuve jointe</Text></View> : null}
-        {execution.createdAt ? <Press onPress={toCalendar}><Text style={st.link}>Voir dans le calendrier ›</Text></Press> : null}
+        {pageIndex === pageCount - 1 && proof ? <View style={[st.card, { flexDirection: 'row', gap: 8 }]}><Text style={{ color: p.primary, fontWeight: '800' }}>◉</Text><Text style={st.sm}>Preuve jointe</Text></View> : null}
       </ScrollView>
 
       <View style={[st.foot, { paddingBottom: Math.max(insets.bottom, 12) }]}>
@@ -323,6 +404,24 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
         onShareReport={share} />
       <PaperSheet visible={paperOpen} onClose={() => setPaperOpen(false)} model={reportModel} />
 
+      <Modal visible={menuOpen} transparent animationType="slide" onRequestClose={() => setMenuOpen(false)}>
+        <Press onPress={() => setMenuOpen(false)} style={st.menuScrim}>
+          <View style={[st.menu, { paddingBottom: Math.max(insets.bottom, 14) + 6 }]}>
+            {([
+              ['image-outline', 'Aperçu de l’image 9:16', () => setPreview(true)],
+              ['document-text-outline', 'Papier du rapport', () => setPaperOpen(true)],
+              ['time-outline', 'Historique des exécutions', toHistory],
+              ['calendar-outline', 'Voir dans le calendrier', toCalendar],
+              ['grid-outline', 'Tableau de bord', toDashboard],
+            ] as const).map(([icon, label, act]) => (
+              <Press key={label} onPress={() => { setMenuOpen(false); act(); }} style={st.menuRow}>
+                <Ionicons name={icon} size={20} color={p.primary} /><Text style={st.menuT}>{label}</Text>
+              </Press>
+            ))}
+          </View>
+        </Press>
+      </Modal>
+
       <Modal visible={preview} transparent animationType="fade" onRequestClose={() => setPreview(false)}>
         <View style={st.scrim}>
           <View style={st.pub}>
@@ -330,25 +429,24 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
               <View><Text style={st.pubLogo}>LING</Text><Text style={st.pubTag}>RÉUSSIR TOUT SIMPLEMENT</Text></View>
               <Text style={st.pubDate}>{dateLabel}</Text>
             </View>
-            <Text style={st.pubTitle}>{title || task.title}</Text>
-            <View style={st.rowBetween}>
-              <Text style={st.pubTot}>{fmt(total)}{u}</Text>
-              {hasRef ? <Text style={st.pubRef}>{isBudget ? 'BUDGET' : 'OBJECTIF'} {fmt(target)}{'\n'}{percent} %</Text> : null}
-            </View>
-            <View style={st.tiles}>
-              {[['LIGNES', String(lines.length)], ['CUMUL', fmt(cumul)], [isBudget ? 'RESTE' : 'RESTE', hasRef ? fmt(Math.max(0, remaining)) : '—']].map(([a, b]) => (
-                <View key={a} style={st.tile}><Text style={st.tileK}>{a}</Text><Text style={st.tileV}>{b}</Text></View>
-              ))}
-            </View>
-            <Text style={st.pubLab}>LES LIGNES DE CETTE EXÉCUTION</Text>
-            {lines.slice(0, 9).map((l) => (
-              <View key={l.id} style={st.pubRow}>
-                <Text style={st.pubName} numberOfLines={1}>{l.product || '—'}{l.quantity && l.quantity !== 1 && l.unitPrice ? ` · ${l.quantity} × ${fmt(Number(l.unitPrice))}` : ''}</Text>
-                <Text style={st.pubAm}>{fmt(Number(l.total) || 0)}</Text>
+            <Text style={st.pubTitle} numberOfLines={1}>{title || task.title}</Text>
+            <Text style={st.pubTag}>{`${ordinal(index)} exécution · ${since}`.toUpperCase()}</Text>
+            <Text style={[st.pubTag, { marginTop: 8 }]}>{reportModel.totalLabel}</Text>
+            <Text style={st.pubTot} numberOfLines={1}>{fmt(total)}{u}</Text>
+            {hasRef ? <View style={[st.track, { backgroundColor: 'rgba(255,255,255,0.12)' }]}><View style={[st.fill, { width: `${percent}%`, backgroundColor: GOLD }]} /></View> : null}
+            {(reportModel.facts ?? []).slice(0, 3).map((f) => (
+              <View key={f.label} style={st.pubRow}><Text style={[st.pubName, { color: '#9FB0CF' }]} numberOfLines={1}>{f.label}</Text><Text style={[st.pubAm, { color: f.tone === 'ok' ? '#37D399' : f.tone === 'ko' ? '#FF6B7A' : f.tone === 'wa' ? '#F5B544' : '#fff' }]} numberOfLines={1}>{f.value}</Text></View>
+            ))}
+            {verdict ? <View style={[st.chip, { backgroundColor: level === 'bon' ? '#37D399' : level === 'hors' ? '#FF6B7A' : '#F5B544', alignSelf: 'flex-start' }]}><Text style={[st.chipT, { color: NAVY }]}>{verdict.label}</Text></View> : null}
+            <Text style={st.pubLab}>{(reportModel.linesLabel ?? '').toUpperCase()}</Text>
+            {reportLinesList.slice(0, 5).map((l, i) => (
+              <View key={`${l.n}-${i}`} style={st.pubRow}>
+                <Text style={st.pubName} numberOfLines={1}>{l.n}. {l.name}</Text>
+                <Text style={st.pubAm}>{l.amount}</Text>
               </View>
             ))}
-            {lines.length > 9 ? <Text style={st.pubTag}>et {lines.length - 9} autres…</Text> : null}
-            <Text style={[st.pubTag, { textAlign: 'center', marginTop: 10 }]}>Ling · Réussir tout simplement</Text>
+            {reportLinesList.length > 5 ? <Text style={st.pubTag}>et {reportLinesList.length - 5} autres…</Text> : null}
+            <Text style={[st.pubTag, { textAlign: 'center', marginTop: 10 }]}>RÉUSSIR TOUT SIMPLEMENT</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
             <Press onPress={() => setPreview(false)} style={st.btn}><Text style={[st.btnT, { color: '#fff' }]}>Fermer</Text></Press>
@@ -404,7 +502,7 @@ const st = StyleSheet.create({
   btnPr: { backgroundColor: p.primary, borderColor: p.primary },
   btnT: { color: p.text, fontWeight: '800', fontSize: 14 },
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 20 },
-  pub: { backgroundColor: NAVY, borderRadius: 18, padding: 18, gap: 8, borderWidth: 1, borderColor: GOLD },
+  pub: { backgroundColor: NAVY, borderRadius: 18, padding: 18, gap: 8, borderWidth: 1, borderColor: GOLD, aspectRatio: 9 / 16, maxHeight: '78%', alignSelf: 'center', width: '100%', maxWidth: 340 },
   pubLogo: { color: GOLD, fontSize: 18, fontWeight: '800', letterSpacing: 2 },
   pubTag: { color: '#9FB0CF', fontSize: 9.5, fontWeight: '700', letterSpacing: 0.8 },
   pubDate: { color: '#9FB0CF', fontSize: 12, fontWeight: '700' },
@@ -416,6 +514,18 @@ const st = StyleSheet.create({
   tileK: { color: '#9FB0CF', fontSize: 9, fontWeight: '800', letterSpacing: 0.6 },
   tileV: { color: '#fff', fontSize: 15, fontWeight: '800' },
   pubLab: { color: '#9FB0CF', fontSize: 9.5, fontWeight: '800', letterSpacing: 0.8, marginTop: 4 },
+  seg: { flexDirection: 'row', backgroundColor: p.surface, borderColor: p.border, borderWidth: 1, borderRadius: 12, padding: 3 },
+  segI: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 9, paddingVertical: 8 },
+  segOn: { backgroundColor: p.primary },
+  segT: { color: p.textMuted, fontSize: 13, fontWeight: '800' },
+  fact: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, paddingVertical: 8 },
+  factK: { color: p.textMuted, fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  factV: { fontSize: 14.5, fontWeight: '800', flexShrink: 1, textAlign: 'right' },
+  word: { color: p.text, borderColor: p.border, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: 14, fontWeight: '600', marginTop: 6 },
+  menuScrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
+  menu: { backgroundColor: p.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 14, gap: 2 },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 6 },
+  menuT: { color: p.text, fontSize: 15.5, fontWeight: '700' },
   pubRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   pubName: { color: '#fff', fontSize: 13, fontWeight: '600', flex: 1 },
   pubAm: { color: '#fff', fontSize: 13, fontWeight: '800' },

@@ -9,16 +9,31 @@ import { quoteTotal, type Quote } from '@/utils/quote';
  * PDF sur papier à en-tête (Ling clair, Ling marine, Sobre, Votre logo) et image carrée à publier.
  * La disposition du rapport ne change pas d'un modèle à l'autre.
  */
+export type ReportFact = { label: string; value: string; tone?: 'ok' | 'wa' | 'ko' };
+export type ReportLine = { name: string; sub: string; amount: string; /** Ajoutée pendant cette exécution (quand « Toutes » est montré). */ added?: boolean; n?: number };
+export type ReportVerdict = { level: 'bon' | 'surveiller' | 'hors'; label: string; text: string };
+
 export type ListReportModel = {
   title: string;
   dateLabel: string;
   meta: string;
   total: string;
+  /** Intitulé au-dessus du total (« TOTAL DE LA SÉANCE »). */
+  totalLabel?: string;
   refLabel?: string;
   refSub?: string;
   percent: number;
-  tiles: { label: string; value: string }[];
-  lines: { name: string; sub: string; amount: string }[];
+  /** Les repères : budget, solde, rythme, requis… N'apparaissent que s'ils ont un sens. */
+  facts?: ReportFact[];
+  /** L'appréciation de l'exécution. */
+  verdict?: ReportVerdict;
+  /** « il y a 3 jours » depuis le dernier rapport. */
+  since?: string;
+  /** « 3 ajoutées · 12 au total ». */
+  counts?: string;
+  tiles?: { label: string; value: string }[];
+  lines: ReportLine[];
+  linesLabel?: string;
   linesTotal: string;
   note?: string;
 };
@@ -45,41 +60,77 @@ export function paperHeader(choice: PaperChoice) {
   return `<div class="band cream"><img src="${LOGO_CLAIR}" alt="Ling"></div><div class="edge"></div>`;
 }
 
+const VERDICT_COLOR = { bon: '#1E9E6A', surveiller: '#C98412', hors: '#C0392B' } as const;
+const VERDICT_CANVAS = { bon: '#37D399', surveiller: '#F5B544', hors: '#FF6B7A' } as const;
+const TONE_COLOR = { ok: '#1E9E6A', wa: '#C98412', ko: '#C0392B' } as const;
+const TONE_CANVAS = { ok: '#37D399', wa: '#F5B544', ko: '#FF6B7A' } as const;
+
+/** Les lignes se coupent en pages : la 1re porte l'en-tête et les repères, les suivantes seulement des lignes. */
+function pageLines(lines: ReportLine[], first: number, next: number) {
+  const pages: ReportLine[][] = [lines.slice(0, first)];
+  for (let i = first; i < lines.length; i += next) pages.push(lines.slice(i, i + next));
+  return pages;
+}
+
 export function buildListReportHtml(model: ListReportModel, choice: PaperChoice) {
-  const rows = model.lines.map((l) => `<tr><td>${esc(l.name)}</td><td class="s">${esc(l.sub)}</td><td class="r">${esc(l.amount)}</td></tr>`).join('');
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(model.title)}</title><style>
+  const rich = !!(model.facts?.length || model.verdict || model.since || model.counts);
+  const pages = pageLines(model.lines, rich ? 7 : 10, 22);
+  const mixed = model.lines.some((l) => l.added) && model.lines.some((l) => !l.added);
+  const row = (l: ReportLine) => `<tr${mixed && !l.added ? ' class="old"' : ''}><td class="n">${l.n ?? ''}</td><td>${esc(l.name)}${mixed && l.added ? ' <em>● ajoutée</em>' : ''}</td><td class="s">${esc(l.sub)}</td><td class="r">${esc(l.amount)}</td></tr>`;
+  const css = `<style>
 @page{size:A4;margin:0}*{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:${NAVY};background:#fff}
-.a4{width:210mm;min-height:297mm;position:relative;padding-bottom:22mm}
+.a4{width:210mm;height:297mm;position:relative;overflow:hidden;page-break-after:always}.a4:last-child{page-break-after:auto}
 .band{padding:10mm 16mm;display:flex;align-items:center}.band img{height:16mm}
 .band.cream{background:#FBF6EA}.band.navy{background:${NAVY}}
 .edge{height:1.2mm;background:linear-gradient(90deg,#F8DC91,#EDBB5A,#DFA23C)}
 .sober{display:flex;gap:3mm;align-items:center;padding:10mm 16mm 0}.sober img{height:9mm}.sober b{display:block;font-size:12pt}.sober small{font-size:6.5pt;letter-spacing:.12em;color:#6A7590}
 .mylogo{display:flex;flex-direction:column;align-items:center;padding:9mm 16mm 5mm;gap:2mm}.mine{max-height:20mm;max-width:70mm}.mine-name{font-size:15pt;font-weight:800}
 .by{font-size:7.5pt;color:#6A7590;display:flex;gap:1.5mm;align-items:center}.by img{height:4mm}
-.paper{padding:10mm 16mm 0}.eyebrow{font-size:8pt;font-weight:800;letter-spacing:.14em;color:${GOLD}}
-h2{font-size:24pt;margin:2mm 0 1mm}.meta{font-size:9.5pt;color:#6A7590}.rule{height:.4mm;background:${GOLD};width:30mm;margin:5mm 0}
-.tot{display:flex;justify-content:space-between;align-items:flex-end}.tot b{font-size:30pt}.tot span{font-size:8.5pt;font-weight:700;color:#6A7590;text-align:right;line-height:1.5}
-.bar{height:2.2mm;background:#ECE6D8;border-radius:2mm;margin:4mm 0 6mm;overflow:hidden}.bar i{display:block;height:100%;background:${GOLD}}
-.tiles{display:flex;gap:4mm}.tile{flex:1;border:.3mm solid #E3DCCB;border-radius:3mm;padding:3mm 4mm}.tile i{display:block;font-style:normal;font-size:7pt;letter-spacing:.1em;color:#6A7590;font-weight:800}.tile b{font-size:15pt}
-.lab{font-size:7.5pt;letter-spacing:.12em;color:#6A7590;font-weight:800;margin:7mm 0 2mm}
-table{width:100%;border-collapse:collapse}td{padding:2.6mm 1mm;border-bottom:.3mm solid #E9E3D3;font-size:11pt;font-weight:600}td.s{color:#6A7590;font-size:9pt;font-weight:500}td.r{text-align:right;font-weight:800}
+.paper{padding:9mm 16mm 0}.eyebrow{font-size:8pt;font-weight:800;letter-spacing:.14em;color:${GOLD}}
+h2{font-size:22pt;margin:2mm 0 1mm}.meta{font-size:9.5pt;color:#6A7590}.rule{height:.4mm;background:${GOLD};width:30mm;margin:4mm 0}
+.tl{font-size:7.5pt;letter-spacing:.12em;color:#6A7590;font-weight:800}
+.tot{display:flex;justify-content:space-between;align-items:flex-end}.tot b{font-size:34pt;line-height:1.05}.tot span{font-size:8.5pt;font-weight:700;color:#6A7590;text-align:right;line-height:1.5}
+.bar{height:2.2mm;background:#ECE6D8;border-radius:2mm;margin:3mm 0 4mm;overflow:hidden}.bar i{display:block;height:100%;background:${GOLD}}
+.facts{border:.3mm solid #E3DCCB;border-radius:3mm;padding:1mm 4mm;margin-top:3mm}.facts div{display:flex;justify-content:space-between;padding:2mm 0;border-top:.3mm solid #EFE9DA;font-size:10pt;font-weight:700}.facts div:first-child{border-top:0}.facts span:first-child{color:#6A7590;font-weight:600}
+.verdict{display:flex;gap:4mm;align-items:center;border:.3mm solid #E3DCCB;border-radius:3mm;padding:3mm 4mm;margin-top:3mm;font-size:9.5pt;line-height:1.4}.verdict b{white-space:nowrap;border-radius:5mm;padding:1mm 3.5mm;font-size:9pt;color:#fff}
+.two{display:flex;gap:3mm;margin-top:3mm}.two div{flex:1;border:.3mm solid #E3DCCB;border-radius:3mm;padding:2.5mm 4mm}.two i{display:block;font-style:normal;font-size:7pt;letter-spacing:.1em;color:#6A7590;font-weight:800}.two b{font-size:11pt}
+.lab{font-size:7.5pt;letter-spacing:.12em;color:#6A7590;font-weight:800;margin:6mm 0 1mm}
+table{width:100%;border-collapse:collapse}td{padding:2.4mm 1mm;border-bottom:.3mm solid #E9E3D3;font-size:10.5pt;font-weight:600}td.n{width:7mm;color:#A58A3D;font-size:8.5pt;font-weight:800}td.s{color:#6A7590;font-size:9pt;font-weight:500}td.r{text-align:right;font-weight:800}
+td em{font-style:normal;color:${GOLD};font-size:8pt;font-weight:800}tr.old td{color:#8A93A8}
 tr.sum td{border-bottom:none;border-top:.6mm solid ${NAVY};font-weight:800;font-size:12pt}tr{break-inside:avoid}
-.obs{margin-top:6mm;padding:4mm;border-left:1.2mm solid ${GOLD};background:#FBF6EA;font-size:10pt}.obs b{display:block;font-size:7pt;letter-spacing:.12em;color:#6A7590;margin-bottom:1mm}
+.obs{margin-top:5mm;padding:4mm;border-left:1.2mm solid ${GOLD};background:#FBF6EA;font-size:10pt}.obs b{display:block;font-size:7pt;letter-spacing:.12em;color:#6A7590;margin-bottom:1mm}
+.cont{display:flex;justify-content:space-between;align-items:baseline;padding:12mm 16mm 0;font-size:10pt;font-weight:800}.cont span{font-size:8.5pt;color:#6A7590;font-weight:600}
 .ft{position:absolute;bottom:8mm;left:16mm;right:16mm;display:flex;justify-content:space-between;font-size:7.5pt;color:#6A7590;border-top:.3mm solid #E3DCCB;padding-top:2mm}
-</style></head><body><div class="a4">${paperHeader(choice)}<div class="paper">
+</style>`;
+  const N = pages.length;
+  const foot = (i: number) => `<div class="ft"><span>Ling · Réussir tout simplement</span><span>${esc(model.dateLabel)}${N > 1 ? ` · page ${i + 1}/${N}` : ''}</span></div>`;
+  const sum = `<tr class="sum"><td></td><td>Total</td><td></td><td class="r">${esc(model.linesTotal)}</td></tr>`;
+  const note = model.note ? `<div class="obs"><b>OBSERVATION</b>${esc(model.note)}</div>` : '';
+  const body = pages.map((ls, i) => {
+    const last = i === N - 1;
+    if (i === 0) {
+      const facts = model.facts?.length ? `<div class="facts">${model.facts.map((f) => `<div><span>${esc(f.label)}</span><span${f.tone ? ` style="color:${TONE_COLOR[f.tone]}"` : ''}>${esc(f.value)}</span></div>`).join('')}</div>` : '';
+      const verdict = model.verdict ? `<div class="verdict"><b style="background:${VERDICT_COLOR[model.verdict.level]}">${esc(model.verdict.label)}</b><span>${esc(model.verdict.text)}</span></div>` : '';
+      const two = model.since || model.counts ? `<div class="two">${model.since ? `<div><i>DERNIER RAPPORT</i><b>${esc(model.since)}</b></div>` : ''}${model.counts ? `<div><i>LIGNES</i><b>${esc(model.counts)}</b></div>` : ''}</div>` : '';
+      return `<div class="a4">${paperHeader(choice)}<div class="paper">
 <div class="eyebrow">RAPPORT D’EXÉCUTION</div><h2>${esc(model.title)}</h2><div class="meta">${esc(model.meta)}</div><div class="rule"></div>
+<div class="tl">${esc(model.totalLabel ?? 'TOTAL')}</div>
 <div class="tot"><b>${esc(model.total)}</b>${model.refLabel ? `<span>${esc(model.refLabel)}<br>${esc(model.refSub ?? '')}</span>` : ''}</div>
-${model.refLabel ? `<div class="bar"><i style="width:${Math.max(0, Math.min(100, model.percent))}%"></i></div>` : '<div style="height:6mm"></div>'}
-<div class="tiles">${model.tiles.map((t) => `<div class="tile"><i>${esc(t.label)}</i><b>${esc(t.value)}</b></div>`).join('')}</div>
-<div class="lab">LES LIGNES DE CETTE EXÉCUTION</div>
-<table>${rows}<tr class="sum"><td>Total</td><td></td><td class="r">${esc(model.linesTotal)}</td></tr></table>
-${model.note ? `<div class="obs"><b>OBSERVATION</b>${esc(model.note)}</div>` : ''}
-</div><div class="ft"><span>Ling · Réussir tout simplement</span><span>${esc(model.dateLabel)}</span></div></div></body></html>`;
+${model.refLabel ? `<div class="bar"><i style="width:${Math.max(0, Math.min(100, model.percent))}%"></i></div>` : '<div style="height:3mm"></div>'}
+${facts}${verdict}${two}
+<div class="lab">${esc(model.linesLabel ?? 'LES LIGNES DE CETTE EXÉCUTION')}</div>
+<table>${ls.map(row).join('')}${last ? sum : ''}</table>${last ? note : ''}
+</div>${foot(i)}</div>`;
+    }
+    return `<div class="a4"><div class="cont"><b>${esc(model.title)}</b><span>suite · page ${i + 1}/${N}</span></div><div class="paper" style="padding-top:5mm"><table>${ls.map(row).join('')}${last ? sum : ''}</table>${last ? note : ''}</div>${foot(i)}</div>`;
+  }).join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(model.title)}</title>${css}</head><body>${body}</body></html>`;
 }
 
-/* ---------- Image carrée à publier (web) ---------- */
-const W = 760;
+/* ---------- Image 9:16 à publier (web) : 1080 × 1920 ---------- */
+const W = 1080;
+const H = 1920;
 const FONT = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
 function loadImage(src: string) {
@@ -91,56 +142,137 @@ function loadImage(src: string) {
   });
 }
 
-export async function renderListReportImage(model: ListReportModel): Promise<Blob> {
-  const shown = model.lines.slice(0, 9);
-  const more = model.lines.length - shown.length;
-  const H = 360 + shown.length * 44 + (more > 0 ? 34 : 0) + (model.note ? 70 : 0) + 70;
-  const S = 2;
-  const canvas = document.createElement('canvas');
-  canvas.width = W * S;
-  canvas.height = H * S;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('L’image ne peut pas être créée.');
-  ctx.scale(S, S);
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#122046'); bg.addColorStop(0.5, '#0A1530'); bg.addColorStop(1, '#0A1530');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  const gold = ctx.createLinearGradient(0, 0, 0, 120);
-  gold.addColorStop(0, '#F8DC91'); gold.addColorStop(0.55, '#EDBB5A'); gold.addColorStop(1, '#DFA23C');
-  const emblem = await loadImage(LOGO_EMBLEME);
-  let x = 30;
-  if (emblem) { ctx.drawImage(emblem, x, 24, 52, 52); x += 64; }
-  ctx.fillStyle = gold; ctx.font = `800 30px ${FONT}`; ctx.fillText('LING', x, 54);
-  ctx.fillStyle = '#EDBB5A'; ctx.font = `600 10px ${FONT}`; ctx.fillText('RÉUSSIR TOUT SIMPLEMENT', x, 72);
-  ctx.textAlign = 'right'; ctx.fillStyle = '#9AA7C0'; ctx.font = `600 14px ${FONT}`; ctx.fillText(model.dateLabel, W - 30, 54);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#F4EFE4'; ctx.font = `800 26px ${FONT}`; ctx.fillText(model.title, 30, 120);
-  ctx.fillStyle = gold; ctx.font = `800 46px ${FONT}`; ctx.fillText(model.total, 30, 178);
-  if (model.refLabel) {
-    ctx.textAlign = 'right'; ctx.fillStyle = '#9AA7C0'; ctx.font = `800 12px ${FONT}`;
-    ctx.fillText(model.refLabel, W - 30, 150); ctx.fillText(model.refSub ?? '', W - 30, 170); ctx.textAlign = 'left';
-    ctx.fillStyle = '#15224A'; ctx.fillRect(30, 196, W - 60, 8);
-    ctx.fillStyle = gold; ctx.fillRect(30, 196, ((W - 60) * Math.max(0, Math.min(100, model.percent))) / 100, 8);
+function fit(ctx: CanvasRenderingContext2D, text: string, maxW: number) {
+  if (ctx.measureText(text).width <= maxW) return text;
+  let t = text;
+  while (t.length > 1 && ctx.measureText(`${t}…`).width > maxW) t = t.slice(0, -1);
+  return `${t.trimEnd()}…`;
+}
+
+function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number, maxLines: number) {
+  const out: string[] = [];
+  let cur = '';
+  for (const word of text.split(' ')) {
+    const next = cur ? `${cur} ${word}` : word;
+    if (ctx.measureText(next).width > maxW && cur) { out.push(cur); cur = word; } else cur = next;
   }
-  const tw = (W - 60 - 20) / 3;
-  model.tiles.slice(0, 3).forEach((t, i) => {
-    const tx = 30 + i * (tw + 10);
-    ctx.fillStyle = '#101C40'; ctx.fillRect(tx, 224, tw, 62);
-    ctx.fillStyle = '#9AA7C0'; ctx.font = `800 10px ${FONT}`; ctx.fillText(t.label, tx + 12, 244);
-    ctx.fillStyle = '#F4EFE4'; ctx.font = `800 22px ${FONT}`; ctx.fillText(t.value, tx + 12, 274);
+  if (cur) out.push(cur);
+  return out.slice(0, maxLines);
+}
+
+export async function renderListReportImages(model: ListReportModel): Promise<Blob[]> {
+  const emblem = await loadImage(LOGO_EMBLEME);
+  const mixed = model.lines.some((l) => l.added) && model.lines.some((l) => !l.added);
+  const ROW = 84;
+  const BOTTOM = 1770;
+  const canvasOf = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('L’image ne peut pas être créée.');
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#122046'); bg.addColorStop(0.45, '#0A1530'); bg.addColorStop(1, '#070D1A');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    return { canvas, ctx };
+  };
+  const gold = (ctx: CanvasRenderingContext2D) => {
+    const g = ctx.createLinearGradient(0, 0, 0, 160);
+    g.addColorStop(0, '#F8DC91'); g.addColorStop(0.55, '#EDBB5A'); g.addColorStop(1, '#DFA23C');
+    return g;
+  };
+  const header = (ctx: CanvasRenderingContext2D, label: string) => {
+    let x = 70;
+    if (emblem) { ctx.drawImage(emblem, x, 96, 84, 84); x += 104; }
+    ctx.fillStyle = gold(ctx); ctx.font = `800 52px ${FONT}`; ctx.fillText('LING', x, 142);
+    ctx.fillStyle = '#EDBB5A'; ctx.font = `600 20px ${FONT}`; ctx.fillText('RÉUSSIR TOUT SIMPLEMENT', x, 176);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#9AA7C0'; ctx.font = `600 26px ${FONT}`; ctx.fillText(label, W - 70, 142); ctx.textAlign = 'left';
+  };
+  const rows = (ctx: CanvasRenderingContext2D, ls: ReportLine[], y0: number) => {
+    let y = y0;
+    ls.forEach((l) => {
+      ctx.fillStyle = l.added === false ? '#16254a' : '#2a2410';
+      ctx.beginPath(); ctx.arc(94, y - 12, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = l.added === false ? '#6D7A97' : '#E7B93B'; ctx.font = `800 22px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(String(l.n ?? ''), 94, y - 4); ctx.textAlign = 'left';
+      ctx.fillStyle = mixed && l.added === false ? '#8A96B0' : '#F4EFE4'; ctx.font = `700 36px ${FONT}`;
+      ctx.fillText(fit(ctx, l.name, 620), 140, y);
+      if (l.sub) { ctx.fillStyle = '#8E9AB5'; ctx.font = `600 22px ${FONT}`; ctx.fillText(fit(ctx, l.sub, 620), 140, y + 28); }
+      ctx.textAlign = 'right'; ctx.fillStyle = mixed && l.added === false ? '#8A96B0' : '#F4EFE4'; ctx.font = `800 38px ${FONT}`; ctx.fillText(l.amount, W - 70, y); ctx.textAlign = 'left';
+      ctx.strokeStyle = '#1E2D5A'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(70, y + 40); ctx.lineTo(W - 70, y + 40); ctx.stroke();
+      y += ROW;
+    });
+    return y;
+  };
+
+  /* Page 1 : en-tête, total, repères, appréciation, premières lignes. */
+  const pages: { ctx: CanvasRenderingContext2D; canvas: HTMLCanvasElement; lastY: number }[] = [];
+  const first = canvasOf();
+  const c = first.ctx;
+  header(c, model.dateLabel);
+  c.fillStyle = '#F4EFE4'; c.font = `800 60px ${FONT}`; c.fillText(fit(c, model.title, W - 140), 70, 290);
+  c.fillStyle = '#8E9AB5'; c.font = `600 28px ${FONT}`;
+  c.fillText(fit(c, [model.meta, model.since].filter(Boolean).join(' · '), W - 140), 70, 336);
+  c.fillStyle = '#8E9AB5'; c.font = `800 24px ${FONT}`; c.fillText(model.totalLabel ?? 'TOTAL', 70, 420);
+  let fs = 150;
+  c.font = `800 ${fs}px ${FONT}`;
+  while (c.measureText(model.total).width > W - 140 && fs > 60) { fs -= 6; c.font = `800 ${fs}px ${FONT}`; }
+  c.fillStyle = gold(c); c.fillText(model.total, 70, 420 + fs * 0.92);
+  let y = 420 + fs * 0.92 + 44;
+  if (model.refLabel) {
+    c.fillStyle = '#15224A'; c.fillRect(70, y, W - 140, 18);
+    c.fillStyle = gold(c); c.fillRect(70, y, ((W - 140) * Math.max(0, Math.min(100, model.percent))) / 100, 18);
+    c.fillStyle = '#9AA7C0'; c.font = `800 24px ${FONT}`; c.fillText(model.refLabel, 70, y + 56);
+    c.textAlign = 'right'; c.fillText(model.refSub ?? '', W - 70, y + 56); c.textAlign = 'left';
+    y += 96;
+  }
+  (model.facts ?? []).slice(0, 4).forEach((f) => {
+    c.strokeStyle = '#1E2D5A'; c.lineWidth = 2; c.beginPath(); c.moveTo(70, y); c.lineTo(W - 70, y); c.stroke();
+    c.fillStyle = '#8E9AB5'; c.font = `600 30px ${FONT}`; c.fillText(f.label, 70, y + 48);
+    c.textAlign = 'right'; c.fillStyle = f.tone ? TONE_CANVAS[f.tone] : '#F4EFE4'; c.font = `800 34px ${FONT}`; c.fillText(f.value, W - 70, y + 48); c.textAlign = 'left';
+    y += 70;
   });
-  ctx.fillStyle = '#9AA7C0'; ctx.font = `800 11px ${FONT}`; ctx.fillText('LES LIGNES DE CETTE EXÉCUTION', 30, 318);
-  let y = 350;
-  shown.forEach((l) => {
-    ctx.fillStyle = '#F4EFE4'; ctx.font = `600 17px ${FONT}`; ctx.fillText(l.sub ? `${l.name} · ${l.sub}` : l.name, 30, y);
-    ctx.textAlign = 'right'; ctx.font = `800 17px ${FONT}`; ctx.fillText(l.amount, W - 30, y); ctx.textAlign = 'left';
-    ctx.strokeStyle = '#1E2D5A'; ctx.beginPath(); ctx.moveTo(30, y + 14); ctx.lineTo(W - 30, y + 14); ctx.stroke();
-    y += 44;
+  if (model.verdict) {
+    y += 22;
+    const col = VERDICT_CANVAS[model.verdict.level];
+    c.font = `800 28px ${FONT}`;
+    const lw = c.measureText(model.verdict.label).width + 48;
+    c.fillStyle = col; c.beginPath(); c.roundRect(70, y, lw, 52, 26); c.fill();
+    c.fillStyle = '#0A1530'; c.fillText(model.verdict.label, 94, y + 36);
+    c.fillStyle = '#B8C2DA'; c.font = `600 28px ${FONT}`;
+    wrap(c, model.verdict.text, W - 140, 2).forEach((t, i) => c.fillText(t, 70, y + 100 + i * 38));
+    y += 100 + 38 * Math.min(2, wrap(c, model.verdict.text, W - 140, 2).length) + 10;
+  }
+  if (model.counts) { c.fillStyle = '#8E9AB5'; c.font = `700 26px ${FONT}`; c.fillText(model.counts, 70, y + 36); y += 60; }
+  c.fillStyle = '#8E9AB5'; c.font = `800 22px ${FONT}`; c.fillText(model.linesLabel ?? 'LES LIGNES DE CETTE EXÉCUTION', 70, y + 40);
+  y += 96;
+  const cap1 = Math.max(0, Math.floor((BOTTOM - y) / ROW));
+  const rest: ReportLine[][] = [];
+  const firstLines = model.lines.slice(0, cap1);
+  for (let i = cap1; i < model.lines.length; i += Math.floor((BOTTOM - 290) / ROW)) rest.push(model.lines.slice(i, i + Math.floor((BOTTOM - 290) / ROW)));
+  const total = 1 + rest.length;
+  const endY = rows(c, firstLines, y);
+  pages.push({ ctx: c, canvas: first.canvas, lastY: endY });
+  rest.forEach((ls, i) => {
+    const pg = canvasOf();
+    header(pg.ctx, `${model.dateLabel} · suite`);
+    pg.ctx.fillStyle = '#F4EFE4'; pg.ctx.font = `800 46px ${FONT}`; pg.ctx.fillText(fit(pg.ctx, model.title, W - 140), 70, 270);
+    const e = rows(pg.ctx, ls, 350);
+    pages.push({ ...pg, lastY: e });
+    void i;
   });
-  if (more > 0) { ctx.fillStyle = '#9AA7C0'; ctx.font = `600 14px ${FONT}`; ctx.fillText(`et ${more} autre${more > 1 ? 's' : ''}…`, 30, y); y += 34; }
-  if (model.note) { ctx.fillStyle = '#9AA7C0'; ctx.font = `italic 500 13px ${FONT}`; ctx.fillText(model.note.slice(0, 90), 30, y + 10); y += 50; }
-  ctx.textAlign = 'center'; ctx.fillStyle = '#7F8CA8'; ctx.font = `500 12px ${FONT}`; ctx.fillText('Ling · Réussir tout simplement', W / 2, H - 26);
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Image indisponible.'))), 'image/png'));
+  const blobs: Blob[] = [];
+  for (let i = 0; i < pages.length; i += 1) {
+    const { ctx, canvas, lastY } = pages[i];
+    if (i === pages.length - 1) {
+      ctx.strokeStyle = '#F4EFE4'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(70, lastY - 30); ctx.lineTo(W - 70, lastY - 30); ctx.stroke();
+      ctx.fillStyle = '#8E9AB5'; ctx.font = `800 26px ${FONT}`; ctx.fillText('TOTAL', 70, lastY + 14);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#F4EFE4'; ctx.font = `800 40px ${FONT}`; ctx.fillText(model.linesTotal, W - 70, lastY + 14); ctx.textAlign = 'left';
+      if (model.note) { ctx.fillStyle = '#9AA7C0'; ctx.font = `italic 500 26px ${FONT}`; ctx.fillText(fit(ctx, model.note, W - 140), 70, lastY + 70); }
+    }
+    ctx.textAlign = 'center'; ctx.fillStyle = '#7F8CA8'; ctx.font = `600 22px ${FONT}`;
+    ctx.fillText(`RÉUSSIR TOUT SIMPLEMENT${total > 1 ? `  ·  ${i + 1}/${total}` : ''}`, W / 2, H - 80); ctx.textAlign = 'left';
+    blobs.push(await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Image indisponible.'))), 'image/png')));
+  }
+  return blobs;
 }
 
 /* ---------- Partage ---------- */
@@ -160,15 +292,17 @@ export async function shareListReport(model: ListReportModel, choice: PaperChoic
     return;
   }
   if (format !== 'pdf') {
-    const blob = await renderListReportImage(model);
-    const file = new File([blob], `${name}.png`, { type: 'image/png' });
+    const blobs = await renderListReportImages(model);
+    const files = blobs.map((blob, i) => new File([blob], `${name}${blobs.length > 1 ? ` ${i + 1}` : ''}.png`, { type: 'image/png' }));
     const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
-    if (nav.canShare?.({ files: [file] }) && navigator.share) await navigator.share({ files: [file], title: model.title });
-    else {
-      const url = URL.createObjectURL(file);
-      const a = document.createElement('a'); a.href = url; a.download = file.name; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    }
+    if (nav.canShare?.({ files }) && navigator.share) await navigator.share({ files, title: model.title });
+    else files.forEach((file, i) => {
+      setTimeout(() => {
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a'); a.href = url; a.download = file.name; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      }, i * 300);
+    });
   }
   if (format !== 'image') {
     const Print = await import('expo-print');
