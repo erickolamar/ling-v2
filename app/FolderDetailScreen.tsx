@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { openLingFiche } from '@/components/LingFicheSheet';
 import { dashboardRoute } from '@/utils/lingActions';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -192,7 +193,7 @@ export default function FolderDetailScreen() {
           return (
             <Pressable
               key={task.id}
-              onPress={() => router.push(dashboardRoute(task) as never)}
+              onPress={() => openLingFiche(task.id)}
               onLongPress={() => removeTask(task)}
               style={styles.taskRow}
             >

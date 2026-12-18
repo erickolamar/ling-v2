@@ -44,7 +44,7 @@ import { focusExecutionTimes } from '@/utils/trackingFocus';
 import { executionRoute } from '@/utils/executionNavigation';
 import { dashboardRoute, type LingPage } from '@/utils/lingActions';
 import { ficheProgress } from '@/utils/lingFiche';
-import { LingFicheBody } from '@/components/LingFicheBody';
+import { openLingFiche } from '@/components/LingFicheSheet';
 import { createLingShareLink, type ShareRight } from '@/services/lingShareService';
 import { isEngagementPlanPilotType } from '@/utils/engagementPlanModel';
 import { InfoValue } from '@/components/values/InfoValue';
@@ -340,7 +340,8 @@ export default function MesLingScreen() {
   const openSummary = (task: Task) => {
     // Ling terminée : on ouvre directement son résultat final.
     if (isLingClosed(task)) { router.push({ pathname: '/LingFinalReportScreen', params: { taskId: task.id } } as never); return; }
-    setSummaryTask(task);
+    // Un appui sur une Ling ouvre sa fiche : sa carte d'identité, la même partout.
+    openLingFiche(task.id);
   };
 
   if (authLoading) {

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { openLingFiche } from '@/components/LingFicheSheet';
 import { dashboardRoute } from '@/utils/lingActions';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -68,7 +69,7 @@ function openLing(router: ReturnType<typeof useRouter>, task: Task) {
     router.push({ pathname: '/ValeurSimpleScreen', params: { taskId: task.id } });
     return;
   }
-  router.push(dashboardRoute(task) as never);
+  openLingFiche(task.id);
 }
 
 export default function CombinationDetailScreen() {

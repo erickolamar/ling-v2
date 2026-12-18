@@ -1,4 +1,5 @@
 import '@/utils/largeText';
+import { LingFicheHost } from '@/components/LingFicheSheet';
 import { NativeToolOptions } from '@/components/NativeToolOptions';
 import { AddLingOverlay } from '@/components/AddLingOverlay';
 import { FloatingChrono } from '@/components/FloatingChrono';
@@ -282,6 +283,7 @@ function RootNavigator() {
       <Stack.Screen name="PointageScreen" options={{ title: "Pointage" }} />
       <Stack.Screen name="reportDetail" options={{ headerShown: false }} />
     </Stack>
+    <LingFicheHost />
     <AddLingOverlay />
     <FloatingChrono />
     {user && postLoginSplashVisible && !appReady && (pathname === "/" || pathname.includes("journee")) ? (
