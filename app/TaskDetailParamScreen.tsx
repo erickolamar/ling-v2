@@ -483,6 +483,18 @@ function TaskDetailParamScreenOriginal() {
     router.replace(executionRoute(normalizedTask, { openExecution: true }) as never);
   }, [normalizedTask?.id, normalizedTask?.trackingType, openExecutionRequested, router]);
 
+  /* Calcul list : l'ancien tableau générique ne s'affiche plus jamais — on va au tableau de bord défini. */
+  const lcWasOpenRef = useRef(false);
+  useEffect(() => {
+    if (normalizedTask?.trackingType !== "list_calculated") return;
+    if (executionSaveSheetVisible) { lcWasOpenRef.current = true; return; }
+    const noWindowComing = !openExecutionRequested && initialTab === "graphs" && activeTab === "graphs";
+    if (lcWasOpenRef.current || noWindowComing) {
+      lcWasOpenRef.current = false;
+      router.replace({ pathname: "/LingDashboardScreen", params: { taskId: normalizedTask.id, page: "dashboard" } } as never);
+    }
+  }, [normalizedTask?.id, normalizedTask?.trackingType, executionSaveSheetVisible, openExecutionRequested, initialTab, activeTab, router]);
+
   useEffect(() => {
     if (!normalizedTask || normalizedTask.trackingType !== "valeur_simple") return;
     router.replace({
