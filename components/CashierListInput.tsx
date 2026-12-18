@@ -113,6 +113,14 @@ export function CashierListInput({
   const setInput = onDraftInputChange ?? setLocalInput;
   /** Ligne mère à laquelle rattacher les prochaines saisies (deux fois Entrée). */
   const [subParentId, setSubParentId] = useState<string | null>(null);
+  /* Sortir d'une sous-liste : Entrée / Suivant deux fois sur un champ vide, ou toucher l'indication. */
+  const [leaveArmed, setLeaveArmed] = useState(false);
+  useEffect(() => { if (input.trim() || !subParentId) setLeaveArmed(false); }, [input, subParentId]);
+  /* « Retour » (retour arrière) sur un champ vide, deux fois, quitte aussi la sous-liste. */
+  const leaveOnBackspace = (e: { nativeEvent: { key: string } }) => {
+    if (e.nativeEvent.key !== "Backspace" || !subParentId || input.trim()) return;
+    if (leaveArmed) { setLeaveArmed(false); setSubParentId(null); } else setLeaveArmed(true);
+  };
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
   const [bulkFull, setBulkFull] = useState(false);
@@ -358,7 +366,10 @@ export function CashierListInput({
     if (!parsedItem) {
       /* Entrée sur un champ vide : la saisie suivante devient une sous-ligne de la dernière ligne. */
       if (input.trim()) return;
-      if (subParentId) { setSubParentId(null); return; }
+      if (subParentId) {
+        if (leaveArmed) { setLeaveArmed(false); setSubParentId(null); } else setLeaveArmed(true);
+        return;
+      }
       const last = validationEnabled ? normalizedItems[0] : normalizedItems[normalizedItems.length - 1];
       if (last) setSubParentId(last.parentId ?? last.id);
       return;
@@ -783,12 +794,14 @@ export function CashierListInput({
   const entryBlock = (
         <>
           {subParentId ? (
-            <View style={styles.subHint}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Revenir à la liste principale" onPress={() => { setLeaveArmed(false); setSubParentId(null); }} style={[styles.subHint, leaveArmed && { borderColor: pointagePalette.successBright, borderWidth: 1 }]}>
               <Ionicons name="return-down-forward-outline" size={13} color={pointagePalette.successBright} />
               <Text style={styles.subHintText} numberOfLines={1}>
-                {`Sous-ligne de « ${(normalizedItems.find((it) => it.id === subParentId)?.product ?? '').trim()} » · Entrée pour revenir`}
+                {leaveArmed
+                  ? "Encore Entrée pour revenir à la liste · ou touchez ici"
+                  : `Sous-liste de « ${(normalizedItems.find((it) => it.id === subParentId)?.product ?? '').trim()} » · Entrée 2 fois ou touchez ici pour revenir`}
               </Text>
-            </View>
+            </Pressable>
           ) : null}
           {maquette ? (
             <View style={[styles.mqField, mqFocus && styles.mqFieldOn]}>
@@ -801,6 +814,7 @@ export function CashierListInput({
                 onChangeText={setInput}
                 blurOnSubmit={false}
                 onSubmitEditing={handleAdd}
+                onKeyPress={leaveOnBackspace}
                 placeholder={subParentId ? "Nom et montant" : "Nom et montant, puis Entrée"}
                 placeholderTextColor={activePalette.textMuted}
                 returnKeyType="next"
