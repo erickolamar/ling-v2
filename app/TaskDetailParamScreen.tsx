@@ -74,6 +74,7 @@ import {
     ensureCashierItemTimestamps,
     ensureUniqueCashierItemIds,
     formatCashierAmount,
+    formatTotalAmount,
     formatCashierLabelWithoutPrice,
     formatCashierProductLabel,
     getCashierExecutionTotal,
@@ -194,7 +195,7 @@ function TaskDetailParamScreenOriginal() {
   const router = useRouter();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const { taskId, tab, openExecution, smartValue, smartDate, smartFlow, plannedTime } =
+  const { taskId, tab, openExecution, smartValue, smartDate, smartFlow, plannedTime, kb } =
     useLocalSearchParams<{
       taskId: string;
       tab?: string;
@@ -203,6 +204,7 @@ function TaskDetailParamScreenOriginal() {
       smartDate?: string;
       plannedTime?: string;
       smartFlow?: string;
+      kb?: string;
     }>();
   const smartFlowValue = Array.isArray(smartFlow) ? smartFlow[0] : smartFlow;
   const smartValueValue = Array.isArray(smartValue) ? smartValue[0] : smartValue;
@@ -292,7 +294,7 @@ function TaskDetailParamScreenOriginal() {
   /* Les réglages d'affichage retenus pour cette Ling (ou pour toutes). */
   const [lcEntryAtBottom, setLcEntryAtBottom] = useState(false);
   const [lcZoneShows, setLcZoneShows] = useState<'total' | 'solde' | 'both'>('total');
-  const [lcAmountStyle, setLcAmountStyle] = useState<'full' | 'compact'>('full');
+  const [lcAmountStyle, setLcAmountStyle] = useState<'auto' | 'full' | 'compact'>('auto');
   /* Occurrence groupée : sous-listes comptées en plus ou en moins. */
   const [lcGroupageOn, setLcGroupageOn] = useState(false);
   const [lcGroups, setLcGroups] = useState<LcGroup[]>([]);
@@ -457,6 +459,7 @@ function TaskDetailParamScreenOriginal() {
 
     return "graphs";
   }, [tab]);
+  const kbRequested = (Array.isArray(kb) ? kb[0] : kb) === "1";
   const openExecutionRequested = (() => {
     const requested = Array.isArray(openExecution)
       ? openExecution[0]
@@ -6582,7 +6585,7 @@ function TaskDetailParamScreenOriginal() {
                     ) : null}
                     <Text style={styles.lcRowLabel}>LES VALEURS</Text>
                     <View style={styles.lcRow}>
-                      {([['full', 'Complet', '18.500'], ['compact', 'Abrégé', '18,5K · 3M']] as const).map(([value, title, hint]) => {
+                      {([['auto', 'Auto', 'Total en K / M'], ['full', 'Complet', '18.500'], ['compact', 'Abrégé', '18,5K · 3M']] as const).map(([value, title, hint]) => {
                         const on = lcAmountStyle === value;
                         return (
                           <Pressable key={value} accessibilityRole="button" style={[styles.lcChip, on && styles.lcChipOn]}
@@ -6760,8 +6763,8 @@ function TaskDetailParamScreenOriginal() {
                             <View style={{ alignItems: "baseline", flexDirection: "row", flexShrink: 1, gap: 4 }}>
                               <AliveValue
                                 value={String(showTotal ? listTotal : Math.abs(remaining))}
-                                format={(n) => formatCashierAmount(n)}
-                                style={{ color: showTotal ? activePalette.text : accent, fontSize: 19, fontWeight: "800" }}
+                                format={(n) => formatTotalAmount(n, lcCompact ? lcAmountStyle : "full")}
+                                style={{ color: showTotal ? activePalette.text : accent, fontSize: lcCompact ? 36 : 19, fontWeight: "800", letterSpacing: lcCompact ? -0.5 : 0 }}
                               />
                               <Text numberOfLines={1} style={{ color: activePalette.textMuted, flexShrink: 1, fontSize: 12, fontWeight: "700" }}>
                                 {reference === "budget" && hasRef && showTotal ? `sur ${formatCashierAmount(listTarget)}${listCurrency ? ` ${listCurrency}` : ""}` : listCurrency ?? ""}
@@ -6774,7 +6777,7 @@ function TaskDetailParamScreenOriginal() {
                                   ? `${executionCashierItems.length} ligne${executionCashierItems.length > 1 ? "s" : ""}`
                                   : reference === "budget"
                                     ? <>{over ? "dépassé de " : "reste "}<Text style={{ color: accent }}>{formatCashierAmount(Math.abs(remaining))}</Text></>
-                                    : <>{multiLists ? `Cumul ${formatCashierAmount(cumul)} · ` : `Objectif ${formatCashierAmount(listTarget)} · `}<Text style={{ color: accent }}>{listPercent} %</Text></>}
+                                    : <>{multiLists ? `Cumul ${formatCashierAmount(cumul)} · ` : `Objectif ${lcCompact ? formatTotalAmount(listTarget, lcAmountStyle) : formatCashierAmount(listTarget)} · `}<Text style={{ color: accent }}>{listPercent} %</Text></>}
                             </Text>
                           </View>
                           {hasRef ? (
@@ -6859,6 +6862,7 @@ function TaskDetailParamScreenOriginal() {
                       newestFirst={lcCompact && !lcEntryAtBottom}
                       entryAtBottom={lcCompact && lcEntryAtBottom}
                       maquette={lcCompact}
+                      autoFocusInput={lcCompact && kbRequested}
                       compactAmounts={lcCompact && lcAmountStyle === 'compact'}
                     />
                     )}

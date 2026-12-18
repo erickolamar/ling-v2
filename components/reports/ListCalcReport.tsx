@@ -56,8 +56,9 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
   const [paperOpen, setPaperOpen] = useState(false);
   const [modeOpen, setModeOpen] = useState(false);
   const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [quoteErr, setQuoteErr] = useState(false);
   useEffect(() => {
-    try { return subscribeQuotesForTask(task.id, setQuotes); } catch { return undefined; }
+    try { return subscribeQuotesForTask(task.id, setQuotes, () => setQuoteErr(true)); } catch { return undefined; }
   }, [task.id]);
   const currency = task.valueConfig.listeDevise?.trim() ?? '';
   const u = currency ? ` ${currency}` : '';
@@ -200,7 +201,7 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
         <Press accessibilityLabel="Papier du rapport" onPress={() => setPaperOpen(true)} style={st.ic}><Ionicons name="document-text-outline" size={18} color={p.text} /></Press>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 12 }}>
+      <ScrollView style={{ flex: 1, minHeight: 0 }} showsVerticalScrollIndicator contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 12 }}>
         <Press onPress={toDashboard} style={[st.card, st.hero]}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={st.k}>{grouped ? `SOLDE DE LA SÉANCE ${index}` : isBudget ? 'DÉPENSÉ DANS CETTE EXÉCUTION' : 'TOTAL DE CETTE EXÉCUTION'}</Text>
@@ -297,7 +298,8 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
           })}
         </View>
 
-        {quotes.filter((q) => q.executionId === execution.id).map((q) => (
+        {quoteErr ? <View style={st.card}><Text style={st.k}>RÉPONSES AU DEVIS</Text><Text style={st.sm}>Impossible de lire les réponses pour le moment. Vérifiez que les règles Firestore (bloc « quotes ») sont déployées.</Text></View> : null}
+        {quotes.filter((q) => !q.executionId || q.executionId === execution.id).map((q) => (
           <QuoteResponseCard key={q.token} quote={q} onRenegotiate={() => setModeOpen(true)} />
         ))}
 
@@ -361,7 +363,7 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
 const NAVY = '#0B1B3A';
 const GOLD = '#E7B93B';
 const st = StyleSheet.create({
-  root: { flex: 1, backgroundColor: p.background },
+  root: { flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: p.background },
   center: { alignItems: 'center', justifyContent: 'center' },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
   ic: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: p.surface, borderWidth: 1, borderColor: p.border },

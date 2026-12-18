@@ -18,7 +18,7 @@ export type LingMemory = {
   /** Où se place le champ de saisie dans la fenêtre d'exécution. */
   entryPosition: 'top' | 'bottom';
   /** Écriture des valeurs sur les lignes : 18.500 (complet) ou 18,5K / 2M (abrégé). */
-  amountStyle: 'full' | 'compact';
+  amountStyle: 'auto' | 'full' | 'compact';
   /** Ce que montre la zone de synthèse : le total, le solde restant, ou les deux. */
   zoneShows: 'total' | 'solde' | 'both';
   /** Le papier des rapports en PDF. */
@@ -46,7 +46,7 @@ const DEFAULTS: LingMemory = {
   seanceRetient: 'solde',
   entryPosition: 'top',
   zoneShows: 'total',
-  amountStyle: 'full',
+  amountStyle: 'auto',
   paper: 'clair',
   paperLogoUri: '',
   paperName: '',

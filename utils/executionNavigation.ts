@@ -2,6 +2,8 @@ import type { Task } from '@/utils/types';
 
 export type ExecutionRouteOptions = {
   openExecution?: boolean;
+  /** Ouvre aussi le clavier sur la zone de saisie (ex. « Ajouter une ligne »). */
+  keyboard?: boolean;
   smartValue?: string;
   smartDate?: string;
   smartFlow?: string;
@@ -70,6 +72,7 @@ export function executionRoute(task: Task, options: ExecutionRouteOptions = {}) 
       taskId,
       tab: 'graphs',
       ...(options.openExecution ? { openExecution: '1' } : {}),
+      ...(options.keyboard ? { kb: '1' } : {}),
       ...(options.smartValue ? { smartValue: options.smartValue } : {}),
       ...(options.smartDate ? { smartDate: options.smartDate } : {}),
       ...(options.smartFlow ? { smartFlow: options.smartFlow } : {}),

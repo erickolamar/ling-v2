@@ -49,6 +49,8 @@ type CashierListInputProps = {
   showBulkButton?: boolean;
   /** Incrémenter ce compteur ouvre la feuille « Coller plusieurs lignes » depuis l'extérieur. */
   bulkRequest?: number;
+  /** Ouvre le clavier dès l'affichage (« Ajouter une ligne »). */
+  autoFocusInput?: boolean;
   /** Affiche la dernière ligne saisie en premier, juste sous le champ. */
   newestFirst?: boolean;
   /** Place le champ de saisie sous la liste au lieu d'au-dessus. */
@@ -97,6 +99,7 @@ export function CashierListInput({
   scrollListBottomPadding = 92,
   showBulkButton = true,
   bulkRequest,
+  autoFocusInput,
   newestFirst = false,
   entryAtBottom = false,
   maquette = false,
@@ -124,6 +127,11 @@ export function CashierListInput({
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
   const [bulkFull, setBulkFull] = useState(false);
+  useEffect(() => {
+    if (!autoFocusInput) return undefined;
+    const id = setTimeout(() => inputRef.current?.focus(), 350);
+    return () => clearTimeout(id);
+  }, [autoFocusInput]);
   const bulkSeen = useRef(bulkRequest);
   useEffect(() => {
     if (bulkRequest === undefined || bulkRequest === bulkSeen.current) return;

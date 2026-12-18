@@ -554,8 +554,16 @@ export function formatCompactAmount(value: number) {
 }
 
 /** Montant affiché selon le choix de la personne : complet (18.500) ou abrégé (18,5K). */
-export function formatAmountStyle(value: number, style: "full" | "compact" = "full", currency = "") {
+export function formatAmountStyle(value: number, style: "auto" | "full" | "compact" = "full", currency = "") {
   return style === "compact" ? formatCompactAmount(value) : formatCashierAmount(value, currency);
+}
+
+/** Le Total : par défaut (auto), abrégé en K / M quand il compte beaucoup de zéros (250K, 2,5M). */
+export function formatTotalAmount(value: number, style: "auto" | "full" | "compact" = "auto") {
+  if (style === "full") return formatCashierAmount(value);
+  const abs = Math.abs(value);
+  const manyZeros = abs >= 1_000_000 || (abs >= 100_000 && abs % 1_000 === 0);
+  return style === "compact" || manyZeros ? formatCompactAmount(value) : formatCashierAmount(value);
 }
 
 function normalizeCashierText(value: string) {

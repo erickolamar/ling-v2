@@ -42,6 +42,8 @@ import { computePace, minutesLabel, splitCatchUp } from '@/utils/rhythmPace';
 import { RHYTHM_CHOICES } from '@/components/intelligence/EngagementProgram';
 import { LingInviteSheet } from '@/components/LingInviteSheet';
 import { LingGroupPanel } from '@/components/LingGroupPanel';
+import { subscribeQuotesForTask } from '@/services/quotesService';
+import { QUOTE_STATUS_LABEL, type Quote } from '@/utils/quote';
 import { subscribeGroups } from '@/services/groupsService';
 import { useWindowDimensions } from 'react-native';
 import { chronoStats, fmtMin, fmtSignedMin } from '@/utils/chronoStats';
@@ -102,7 +104,7 @@ export function LingDashboardView({ task, rows, initialPage = 'dashboard', combo
     setGroup(found ? { id: found.id, membersCount: found.membersCount } : null);
   }), [task.id, task.groupId]);
   const current = LING_PAGES.find((x) => x.id === page)!;
-  const execute = () => router.push(executionRoute(task, { openExecution: true }) as never);
+  const execute = () => router.push(executionRoute(task, { openExecution: true, keyboard: true }) as never);
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -486,6 +488,28 @@ function pcStat(e: Execution): PcStat {
  * Tableau de bord d'une Ling Calcul list, d'après la maquette validée.
  * Deux lectures : on monte vers un objectif, ou on descend d'un budget.
  */
+/* Les réponses reçues aux devis / listes de besoin envoyés : visibles dès le tableau de bord. */
+function QuoteInbox({ taskId }: { taskId: string }) {
+  const router = useRouter();
+  const [quotes, setQuotes] = useState<Quote[]>([]);
+  useEffect(() => {
+    try { return subscribeQuotesForTask(taskId, setQuotes); } catch { return undefined; }
+  }, [taskId]);
+  const answered = quotes.filter((q) => q.status !== 'sent');
+  if (!answered.length) return null;
+  return (
+    <View style={[styles.card, { gap: 6, borderColor: p.primary }]}>
+      <Text style={styles.k}>RÉPONSES REÇUES</Text>
+      {answered.slice(0, 3).map((q) => (
+        <Pressable key={q.token} onPress={() => router.push({ pathname: '/reportDetail', params: { taskId, executionId: q.executionId } } as never)} style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={[styles.h3, { flex: 1 }]} numberOfLines={1}>{q.kind === 'besoin' ? 'Liste' : 'Devis'} {q.number}{q.recipientName ? ` · ${q.recipientName}` : ''}</Text>
+          <Text style={{ color: q.status === 'validated' ? p.success : q.status === 'refused' ? p.danger : p.warning, fontSize: 13, fontWeight: '800' }}>{QUOTE_STATUS_LABEL[q.status]} ›</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution[]; go: (page: LingPage) => void }) {
   const router = useRouter();
   const currency = task.valueConfig.listeDevise?.trim() ?? '';
@@ -551,6 +575,7 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
 
   return (
     <>
+      <QuoteInbox taskId={task.id} />
       <Enter><View style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>{isBudget ? 'BUDGET CONSOMMÉ' : 'TOTAL DE LA LISTE'}</Text>
@@ -581,7 +606,7 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
         </>}
       </View></Enter>
 
-      <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
+      <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true, keyboard: true }) as never)} />
 
       <Card title={isBudget ? 'Consommation de l’enveloppe' : 'Au fil de la période'}><Curve task={task} dayTotals={dayTotals} scale={1} /></Card>
 

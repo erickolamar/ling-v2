@@ -179,7 +179,7 @@ export async function shareListReport(model: ListReportModel, choice: PaperChoic
 /* ---------- Devis / liste de besoin en PDF ---------- */
 export function buildQuoteHtml(quote: Quote, choice: PaperChoice) {
   const n = (v: number) => Math.round(v).toLocaleString('fr-FR').replace(/\s/g, '.');
-  const besoin = quote.kind === 'besoin';
+  const besoin = false; /* les valeurs des lignes se montrent aussi dans une liste de besoin */
   const sub = quoteTotal(quote.lines);
   const vat = Math.round((sub * quote.vatPercent) / 100);
   const head = besoin ? `<tr><th>Désignation</th><th class="r">Quantité</th></tr>` : `<tr><th>Désignation</th><th class="r">Qté</th><th class="r">P.U.</th><th class="r">Total</th></tr>`;

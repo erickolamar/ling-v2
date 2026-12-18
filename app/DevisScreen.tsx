@@ -52,10 +52,10 @@ export default function DevisScreen() {
     <View style={st.root}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={st.top}><View><Text style={st.brand}>LING</Text><Text style={st.sub}>{besoin ? 'LISTE DE BESOIN À VALIDER' : 'DEVIS À VALIDER'}</Text></View></View>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 10, maxWidth: 560, width: '100%', alignSelf: 'center', paddingBottom: 140 }}>
+      <ScrollView style={{ flex: 1, minHeight: 0 }} contentContainerStyle={{ padding: 16, gap: 10, maxWidth: 560, width: '100%', alignSelf: 'center', paddingBottom: 140 }}>
         <View style={st.card}>
           <Text style={st.k}>{besoin ? 'LISTE' : 'DEVIS'} N° {quote.number} · VALABLE {quote.validityDays} JOURS</Text>
-          {!besoin ? <Text style={st.big}>{fmt(total)} {quote.currency}</Text> : <Text style={st.big}>{lines.length} lignes</Text>}
+          <Text style={st.big}>{fmt(total)} {quote.currency}</Text>
           <Text style={st.mu}>De la part de {quote.issuerName || quote.title} · {quote.issuedAt}</Text>
           {quote.recipientName ? <Text style={st.mu}>Pour {quote.recipientName}</Text> : null}
         </View>
@@ -73,14 +73,14 @@ export default function DevisScreen() {
             <View key={l.id} style={st.row}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={st.name} numberOfLines={2}>{l.name}</Text>
-                {!besoin ? <Text style={st.mu}>{fmt(l.unitPrice)} l’unité</Text> : null}
+                {l.unitPrice > 0 ? <Text style={st.mu}>{fmt(l.unitPrice)} l’unité</Text> : null}
               </View>
               <View style={st.qty}>
                 {!closed ? <Press onPress={() => setQty(l.id, l.quantity - 1)} style={st.qb}><Text style={st.qbT}>−</Text></Press> : null}
                 <Text style={st.qv}>{l.quantity}</Text>
                 {!closed ? <Press onPress={() => setQty(l.id, l.quantity + 1)} style={st.qb}><Text style={st.qbT}>+</Text></Press> : null}
               </View>
-              {!besoin ? <Text style={[st.amount, l.quantity === 0 && { textDecorationLine: 'line-through', color: C.mu }]}>{fmt(l.quantity * l.unitPrice)}</Text> : null}
+              {l.unitPrice > 0 ? <Text style={[st.amount, l.quantity === 0 && { textDecorationLine: 'line-through', color: C.mu }]}>{fmt(l.quantity * l.unitPrice)}</Text> : null}
             </View>
           ))}
         </View>
