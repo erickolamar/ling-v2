@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openLingFiche } from '@/components/LingFicheSheet';
 import { Press } from '@/components/kit/Press';
+import { PaperSheet } from '@/components/reports/PaperSheet';
+import { currentPaper, shareListReport, type ListReportModel } from '@/utils/listReportPaper';
 import { subscribeExecutionsForTask, subscribeTaskById, updateExecution } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { formatCashierAmount } from '@/utils/cashier';
@@ -47,6 +49,7 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [paperOpen, setPaperOpen] = useState(false);
   const currency = task.valueConfig.listeDevise?.trim() ?? '';
   const u = currency ? ` ${currency}` : '';
 
@@ -109,22 +112,35 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
     '\nLing · Réussir tout simplement',
   ].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
 
-  /* Partager : feuille du système, sinon copie dans le presse-papiers (navigateur de bureau). */
+  const reportModel: ListReportModel = {
+    title: title || task.title,
+    dateLabel: dateLabel,
+    meta: `${dateLabel} · ${ordinal(index)} exécution · Calcul list`,
+    total: `${fmt(total)}${u}`,
+    refLabel: hasRef ? `${isBudget ? 'BUDGET' : 'OBJECTIF'} ${fmt(target)}${u}` : undefined,
+    refSub: hasRef ? (isBudget ? `${percent} % · ${over ? `DÉPASSÉ DE ${fmt(-remaining)}` : `RESTE ${fmt(remaining)}`}` : `${percent} % · RESTE ${fmt(Math.max(0, remaining))}`) : undefined,
+    percent,
+    tiles: [{ label: 'LIGNES', value: String(lines.length) }, { label: 'CUMUL', value: fmt(cumul) }, { label: hasRef ? 'RESTE' : 'EXÉCUTION', value: hasRef ? fmt(Math.max(0, remaining)) : ordinal(index) }],
+    lines: lines.map((l) => ({
+      name: l.product || '—',
+      sub: l.quantity && l.quantity !== 1 && l.unitPrice ? `${l.quantity} × ${fmt(Number(l.unitPrice))}` : hhmm(execution.createdAt),
+      amount: fmt(Number(l.total) || 0),
+    })),
+    linesTotal: fmt(total),
+    note: execution.note?.trim() || undefined,
+  };
+
+  /* Partager : PDF sur le papier choisi, image carrée, ou les deux ; à défaut, le texte du rapport. */
   async function share(): Promise<boolean> {
     try {
-      const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { share?: (d: { title?: string; text?: string }) => Promise<void> }) : undefined;
-      if (Platform.OS === 'web') {
-        if (nav?.share) { await nav.share({ title: task.title, text: summaryText }); return true; }
-        if (nav?.clipboard?.writeText) { await nav.clipboard.writeText(summaryText); Alert.alert('Rapport copié', 'Le texte du rapport est dans le presse-papiers : collez-le dans WhatsApp, un SMS ou un e-mail.'); return true; }
-        Alert.alert('Partage indisponible', 'Ce navigateur ne permet pas le partage direct.');
-        return false;
-      }
-      await Share.share({ message: summaryText });
+      await shareListReport(reportModel, currentPaper(task.id), remembered('shareFormat', task.id), summaryText);
       return true;
     } catch (e) {
       if (e instanceof Error && e.name === 'AbortError') return false;
       try {
-        if (Platform.OS === 'web' && navigator.clipboard?.writeText) { await navigator.clipboard.writeText(summaryText); Alert.alert('Rapport copié', 'Le texte du rapport est dans le presse-papiers.'); return true; }
+        if (Platform.OS === 'web' && navigator.clipboard?.writeText) { await navigator.clipboard.writeText(summaryText); Alert.alert('Rapport copié', 'Le texte du rapport est dans le presse-papiers : collez-le dans WhatsApp, un SMS ou un e-mail.'); return true; }
+        await Share.share({ message: summaryText });
+        return true;
       } catch { /* rien */ }
       Alert.alert('Partage impossible', 'Réessayez dans un instant.');
       return false;
@@ -162,6 +178,7 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
         </Press>
         <Press accessibilityLabel="Partager" onPress={share} style={st.ic}><Ionicons name="share-outline" size={18} color={p.text} /></Press>
         <Press accessibilityLabel="Aperçu de l’image" onPress={() => setPreview(true)} style={st.ic}><Ionicons name="image-outline" size={18} color={p.text} /></Press>
+        <Press accessibilityLabel="Papier du rapport" onPress={() => setPaperOpen(true)} style={st.ic}><Ionicons name="document-text-outline" size={18} color={p.text} /></Press>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 12 }}>
@@ -250,6 +267,8 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
           <Press disabled={busy} onPress={send} style={[st.btn, st.btnPr]}><Text style={[st.btnT, { color: p.primaryText }]}>{busy ? 'Envoi…' : '✉ Envoyer'}</Text></Press>
         ) : null}
       </View>
+
+      <PaperSheet visible={paperOpen} onClose={() => setPaperOpen(false)} model={reportModel} />
 
       <Modal visible={preview} transparent animationType="fade" onRequestClose={() => setPreview(false)}>
         <View style={st.scrim}>
