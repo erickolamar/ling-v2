@@ -125,12 +125,14 @@ export const LingTextInput = forwardRef<TextInput, LingTextInputProps>(function 
       return;
     }
 
-    // Un espace valide la proposition en cours.
-    if (next === `${before} ` && next.length > before.length) {
-      const found = suggestFor(before, blocked);
+    // Un double espace valide la proposition en cours (un seul espace ne valide plus : plus sûr).
+    if (next === `${before} ` && next.length > before.length && /[^\s] $/.test(before)) {
+      const base = before.slice(0, -1);
+      const found = suggestFor(base, blocked) ?? suggestFor(before, blocked);
       if (found) {
-        const value = (found.kind === 'mot' ? before.slice(0, before.lastIndexOf(' ') + 1) : before) + found.word + ' ';
-        accepted.current = { prefix: found.kind === 'mot' ? before.slice(before.lastIndexOf(' ') + 1) : '', kind: found.kind, word: found.word, value };
+        const stem = found.kind === 'mot' ? base : before;
+        const value = (found.kind === 'mot' ? stem.slice(0, stem.lastIndexOf(' ') + 1) : stem) + found.word + ' ';
+        accepted.current = { prefix: found.kind === 'mot' ? stem.slice(stem.lastIndexOf(' ') + 1) : '', kind: found.kind, word: found.word, value };
         learnText(value);
         emit(value);
         refresh(value);

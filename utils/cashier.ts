@@ -549,6 +549,9 @@ function normalizeCashierText(value: string) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[’']/g, " ")
+    /* 2K = 2000, 1,5K = 1500, 2M = 2000000 (le suffixe colle au nombre). */
+    .replace(/(\d+(?:[.,]\d+)?)([km])(?![a-z0-9])/gi, (_m, n: string, u: string) =>
+      String(Math.round(Number(n.replace(",", ".")) * (u.toLowerCase() === "k" ? 1_000 : 1_000_000))))
     .replace(/\blhuile\b/g, "huile")
     .replace(/\bx\b/g, "*")
     .replace(/\bfois\b/g, "*")

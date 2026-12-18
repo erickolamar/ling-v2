@@ -111,6 +111,7 @@ export function CashierListInput({
   const [subParentId, setSubParentId] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
+  const [bulkFull, setBulkFull] = useState(false);
   const bulkSeen = useRef(bulkRequest);
   useEffect(() => {
     if (bulkRequest === undefined || bulkRequest === bulkSeen.current) return;
@@ -138,6 +139,11 @@ export function CashierListInput({
   const inputRef = useRef<LingTextInputRef | null>(null);
   const parsedItem = useMemo(() => parseCashierPurchase(input), [input]);
   const bulkParsedItems = useMemo(() => parseCashierPurchases(bulkText), [bulkText]);
+  /* Lecture ligne par ligne : ce que l'application comprend de chaque ligne collée. */
+  const bulkReading = useMemo(
+    () => bulkText.split("\n").map((line, index) => ({ index, line, items: line.trim() ? parseCashierPurchases(line) : [] })),
+    [bulkText],
+  );
   const parsedEditedQuantity = useMemo(() => {
     return parsePositiveInputValue(editQuantityInput);
   }, [editQuantityInput]);
@@ -1186,13 +1192,79 @@ export function CashierListInput({
         </View>
       </Modal>
 
-      <Modal visible={bulkOpen} transparent animationType="slide" onRequestClose={() => setBulkOpen(false)}>
+      <Modal visible={bulkOpen && bulkFull} animationType="fade" onRequestClose={() => setBulkFull(false)}>
+        <View style={styles.fullRoot}>
+          <View style={styles.fullBar}>
+            <Pressable onPress={() => setBulkFull(false)} style={styles.bulkCancel}><Text style={styles.bulkCancelText}>‹ Réduire</Text></Pressable>
+            <Text style={[styles.bulkTitle, { flex: 1, textAlign: "center" }]}>Corriger les lignes collées</Text>
+            <Pressable
+              disabled={!bulkParsedItems.length}
+              onPress={() => {
+                if (!bulkParsedItems.length) return;
+                onItemsChange(ensureUniqueCashierItemIds([...items, ...bulkParsedItems.map((item) => ({ ...item, createdAt: new Date().toISOString() }))]));
+                setBulkText("");
+                setBulkFull(false);
+                setBulkOpen(false);
+              }}
+              style={[styles.bulkAdd, !bulkParsedItems.length && styles.bulkAddDisabled]}
+            >
+              <Text style={styles.bulkAddText}>Ajouter {bulkParsedItems.length || ""}</Text>
+            </Pressable>
+          </View>
+          <View style={styles.fullCols}>
+            <View style={styles.fullCol}>
+              <Text style={styles.fullLabel}>CORRECTION · le texte collé</Text>
+              <TextInput
+                value={bulkText}
+                onChangeText={setBulkText}
+                multiline
+                autoFocus
+                placeholder={"Pain 3 150\nTransport 15000\nRiz 2K"}
+                placeholderTextColor={pointagePalette.subtle}
+                style={[styles.bulkInput, { flex: 1 }]}
+              />
+            </View>
+            <View style={styles.fullCol}>
+              <Text style={styles.fullLabel}>VALIDATION · ce que l’application comprend</Text>
+              <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 6 }}>
+                {bulkReading.filter((r) => r.line.trim()).map((r) => (
+                  <View key={r.index} style={[styles.fullRow, !r.items.length && styles.fullRowBad]}>
+                    <Text style={styles.fullN}>{r.index + 1}</Text>
+                    {r.items.length ? (
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        {r.items.map((it, k) => (
+                          <View key={`${it.id}-${k}`} style={{ flexDirection: "row", justifyContent: "space-between", gap: 6 }}>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Text style={styles.bulkPreviewProduct} numberOfLines={1}>{formatCashierProductLabel(it.product)}</Text>
+                              {it.quantity !== 1 ? <Text style={styles.bulkHint}>{formatItemNumber(it.quantity)} × {formatItemNumber(it.unitPrice)}</Text> : null}
+                            </View>
+                            <Text style={styles.bulkPreviewAmount}>{formatCashierAmount(it.total, it.currency)}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    ) : (
+                      <Text style={[styles.bulkHint, { flex: 1, color: pointagePalette.warning ?? "#E39B2D" }]} numberOfLines={2}>Non compris : « {r.line.trim()} » — ajoutez un montant</Text>
+                    )}
+                  </View>
+                ))}
+              </ScrollView>
+              <Text style={styles.bulkPreviewTitle}>{bulkParsedItems.length} ligne(s) · total {formatCashierAmount(bulkParsedItems.reduce((n, it) => n + it.total, 0))}</Text>
+            </View>
+          </View>
+        </View>
+      </Modal>
+      <Modal visible={bulkOpen && !bulkFull} transparent animationType="slide" onRequestClose={() => setBulkOpen(false)}>
         <View style={styles.bulkOverlay}>
           <Pressable style={styles.bulkBackdrop} onPress={() => setBulkOpen(false)} />
           <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.bulkSheet}>
             <View style={styles.bulkHandle} />
-            <Text style={styles.bulkTitle}>Coller plusieurs lignes</Text>
-            <Text style={styles.bulkHint}>Une ligne par élément. Exemple : Pain 3 150</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <Text style={styles.bulkTitle}>Coller plusieurs lignes</Text>
+              <Pressable onPress={() => setBulkFull(true)} accessibilityLabel="Agrandir en plein écran" style={styles.bulkExpand}>
+                <Text style={styles.bulkExpandText}>⤢ Plein écran</Text>
+              </Pressable>
+            </View>
+            <Text style={styles.bulkHint}>Une ligne par élément. Exemples : Pain 3 150 · Riz 2K · Ciment 5x5000</Text>
             <TextInput
               value={bulkText}
               onChangeText={setBulkText}
@@ -1250,6 +1322,16 @@ const styles = StyleSheet.create({
   bulkTitle: { color: pointagePalette.text, fontSize: 17, fontWeight: "800" },
   bulkHint: { color: pointagePalette.subtle, fontSize: 12 },
   bulkInput: { backgroundColor: pointagePalette.surfaceSoft, borderColor: pointagePalette.border, borderRadius: 10, borderWidth: 1, color: pointagePalette.text, fontSize: 20, minHeight: 110, padding: 9, textAlignVertical: "top", fontWeight: '700', },
+  bulkExpand: { borderColor: pointagePalette.border, borderRadius: 10, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 5 },
+  bulkExpandText: { color: pointagePalette.text, fontSize: 12, fontWeight: "800" },
+  fullRoot: { backgroundColor: pointagePalette.surface, flex: 1, gap: 10, padding: 14, paddingTop: 24 },
+  fullBar: { alignItems: "center", flexDirection: "row", gap: 8 },
+  fullCols: { flex: 1, flexDirection: "row", gap: 10 },
+  fullCol: { flex: 1, gap: 6, minWidth: 0 },
+  fullLabel: { color: pointagePalette.subtle, fontSize: 10, fontWeight: "800", letterSpacing: 0.6 },
+  fullRow: { alignItems: "center", backgroundColor: pointagePalette.surfaceAlt, borderRadius: 9, flexDirection: "row", gap: 8, padding: 8 },
+  fullRowBad: { borderColor: "#E39B2D", borderWidth: 1 },
+  fullN: { color: pointagePalette.subtle, fontSize: 11, fontWeight: "800", width: 16 },
   bulkPreview: { backgroundColor: pointagePalette.surfaceAlt, borderRadius: 9, gap: 4, padding: 8 },
   bulkPreviewTitle: { color: pointagePalette.successBright, fontSize: 12, fontWeight: "800" },
   bulkPreviewRow: { flexDirection: "row", justifyContent: "space-between" },
