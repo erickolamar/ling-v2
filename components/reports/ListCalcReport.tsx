@@ -10,8 +10,10 @@ import { QuoteResponseCard } from '@/components/reports/QuoteResponseCard';
 import { ShareModeSheet } from '@/components/reports/ShareModeSheet';
 import { subscribeQuotesForTask } from '@/services/quotesService';
 import type { Quote } from '@/utils/quote';
+import { isRetained, isSent, listDeltas, snapTotal } from '@/utils/listDeltas';
+import { baselineOf, computeChanges, lastSentBefore, reportingWindow } from '@/utils/reportChanges';
 import { PaperSheet } from '@/components/reports/PaperSheet';
-import { currentPaper, shareListReport, type ListReportModel, type ReportFact, type ReportLine, type ReportVerdict } from '@/utils/listReportPaper';
+import { currentPaper, shareListReport, type ListReportModel, type ReportChanges, type ReportFact, type ReportLine, type ReportVerdict } from '@/utils/listReportPaper';
 import { subscribeExecutionsForTask, subscribeTaskById, updateExecution } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { formatCashierAmount } from '@/utils/cashier';
@@ -34,7 +36,7 @@ const hhmm = (iso?: string) => {
 const ordinal = (n: number) => (n === 1 ? '1re' : `${n}e`);
 const rank = (e: Execution) => `${e.date}${e.createdAt ?? ''}`;
 
-export function ListCalcReport({ taskId, executionId }: { taskId: string; executionId: string }) {
+export function ListCalcReport({ taskId, executionId, scope = 'execution' }: { taskId: string; executionId: string; scope?: 'execution' | 'reporting' }) {
   const [task, setTask] = useState<Task | null | undefined>(undefined);
   const [rows, setRows] = useState<Execution[]>([]);
   useEffect(() => {
@@ -43,12 +45,13 @@ export function ListCalcReport({ taskId, executionId }: { taskId: string; execut
     return () => { a(); b(); };
   }, [taskId]);
   if (task === undefined) return <View style={[st.root, st.center]}><ActivityIndicator color={p.primary} /></View>;
-  const execution = rows.find((e) => e.id === executionId);
+  const latestDone = rows.filter((e) => e.status !== 'pending').sort((a, b) => rank(a).localeCompare(rank(b))).pop();
+  const execution = scope === 'reporting' ? latestDone ?? rows.find((e) => e.id === executionId) : rows.find((e) => e.id === executionId);
   if (!task || !execution) return null;
-  return <Body task={task} rows={rows} execution={execution} />;
+  return <Body task={task} rows={rows} execution={execution} scope={scope} />;
 }
 
-function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execution: Execution }) {
+function Body({ task, rows, execution, scope }: { task: Task; rows: Execution[]; execution: Execution; scope: 'execution' | 'reporting' }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
@@ -65,10 +68,14 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
 
   const done = useMemo(() => rows.filter((e) => e.status !== 'pending').sort((a, b) => rank(a).localeCompare(rank(b))), [rows]);
   const index = Math.max(1, done.findIndex((e) => e.id === execution.id) + 1);
-  const total = getExecutionEffectiveValue(execution);
-  /* Une liste à compléter n'est pas encore retenue dans le cumul. */
-  const retained = (e: Execution) => !(e.listIncomplete === true || e.listeStatut === 'a_completer');
-  const cumul = done.filter((e) => retained(e) && rank(e) <= rank(execution)).reduce((n, e) => n + getExecutionEffectiveValue(e), 0);
+  /* Chaque exécution ne compte que ce qu'elle ajoute : jamais la liste entière recomptée. */
+  const deltas = useMemo(() => listDeltas(task, rows), [task, rows]);
+  const myDelta = deltas.get(execution.id);
+  const win = useMemo(() => reportingWindow(task, done), [task, done]);
+  const reporting = scope === 'reporting';
+  const total = reporting ? win.delta : (myDelta?.value ?? getExecutionEffectiveValue(execution));
+  const currentLines = reporting ? win.current : (myDelta?.after ?? []);
+  const cumul = snapTotal(currentLines);
 
   /* Même règle de repère que le tableau de bord et la fenêtre d'exécution. */
   const target = Math.max(0, task.targetValue || 0);
@@ -84,9 +91,13 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
   const over = isBudget && remaining < 0;
   const tight = isBudget && !over && percent >= 90;
 
-  const lines = [...(execution.cashierItems ?? [])].filter((l) => !l.parentId);
+  const rawLines = [...(execution.cashierItems ?? [])].filter((l) => !l.parentId);
+  const rawGrouped = rawLines.some((l) => !!l.groupeId);
+  const coveredIds = new Set(reporting ? win.covered.map((e) => e.id) : [execution.id]);
+  const addedLines = reporting ? win.covered.flatMap((e) => deltas.get(e.id)?.added ?? []) : (myDelta?.added ?? []);
+  const lines = rawGrouped || !isRetained(execution) || !myDelta ? rawLines : addedLines;
   /* Séance groupée : sous-listes comptées en plus ou en moins ; la séance retient le solde. */
-  const grouped = lines.some((l) => !!l.groupeId);
+  const grouped = !reporting && rawGrouped;
   const groupRows = grouped
     ? [...new Map(lines.filter((l) => l.groupeId).map((l) => [l.groupeId as string, { id: l.groupeId as string, name: l.groupeNom || 'Sous-liste', sign: (l.groupeSign ?? 1) as 1 | -1 }])).values()].map((g) => {
         const own = lines.filter((l) => l.groupeId === g.id);
@@ -95,7 +106,7 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
     : [];
   const entries = groupRows.filter((g) => g.sign === 1).reduce((n, g) => n + g.amount, 0);
   const exits = groupRows.filter((g) => g.sign === -1).reduce((n, g) => n + g.amount, 0);
-  const subOf = (id: string) => (execution.cashierItems ?? []).filter((l) => l.parentId === id);
+  const subOf = (id: string) => rows.flatMap((e) => e.cashierItems ?? []).filter((l) => l.parentId === id);
   /* Même sens que la saisie : saisie en haut = dernière ligne en haut ; saisie en bas = dernière ligne en bas.
      Le numéro reste l'ordre de saisie. */
   const entryAtBottom = remembered('entryPosition', task.id) === 'bottom';
@@ -109,11 +120,22 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
   const proof = execution.proofImageUri;
 
   /* ---- La valeur ajoutée du rapport : jours, lignes, rythme, appréciation ---- */
-  const prev = done.filter((e) => rank(e) < rank(execution)).pop();
-  const dayDiff = prev ? Math.round((Date.parse(`${execution.date}T12:00:00Z`) - Date.parse(`${prev.date}T12:00:00Z`)) / 86400000) : null;
-  const since = dayDiff == null ? 'premier rapport' : dayDiff <= 0 ? 'le même jour' : dayDiff === 1 ? 'hier' : `il y a ${dayDiff} jours`;
-  const upto = done.filter((e) => rank(e) <= rank(execution));
-  const everyLine = upto.flatMap((e) => (e.cashierItems ?? []).filter((l) => !l.parentId).map((l) => ({ l, mine: e.id === execution.id })));
+  const sentBefore = reporting ? win.sent : lastSentBefore(done, execution);
+  const dayDiff = sentBefore ? Math.round((Date.parse(`${execution.date}T12:00:00Z`) - Date.parse(`${sentBefore.date}T12:00:00Z`)) / 86400000) : null;
+  const since = reporting
+    ? (win.sent ? `depuis le ${formatHumanDate(win.sent.date)}` : 'depuis le début')
+    : dayDiff == null ? 'premier rapport' : dayDiff <= 0 ? 'le même jour' : dayDiff === 1 ? 'hier' : `il y a ${dayDiff} jours`;
+  const originDate = useMemo(() => {
+    const m = new Map<string, string>();
+    [...rows].sort((a, b) => rank(a).localeCompare(rank(b))).forEach((e) => (deltas.get(e.id)?.added ?? []).forEach((l) => { if (!m.has(l.id)) m.set(l.id, e.date); }));
+    return m;
+  }, [rows, deltas]);
+  const addedIds = new Set(lines.map((l) => l.id));
+  const everyLine = currentLines.map((l) => ({ l, mine: addedIds.has(l.id) }));
+  /* Ce qui a changé depuis le dernier rapport ENVOYÉ (jamais depuis la séance d'avant). */
+  const base = reporting ? win.base : sentBefore ? baselineOf(sentBefore, deltas) : undefined;
+  const changes = computeChanges(currentLines, base);
+  const baseDate = sentBefore ? formatHumanDate(sentBefore.date).replace(/ \d{4}$/, '') : '';
   const [linesMode, setLinesMode] = useState<'added' | 'all'>(remembered('reportLines', task.id));
   const [page, setPage] = useState(0);
   const [wordOpen, setWordOpen] = useState(false);
@@ -173,8 +195,9 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
   });
   const allNumbered = everyLine.map(({ l, mine }, i) => ({ l, mine, n: i + 1 }));
   const allList: ReportLine[] = (entryAtBottom ? allNumbered : [...allNumbered].reverse()).map(({ l, mine, n }) => ({
-    name: l.product || '—', sub: mine ? (l.quantity && l.quantity !== 1 && l.unitPrice ? `${l.quantity} × ${fmt(Number(l.unitPrice))}` : '') : formatHumanDate((upto.find((e) => (e.cashierItems ?? []).some((x) => x.id === l.id))?.date) ?? '').replace(/ \d{4}$/, ''),
-    amount: fmt(Number(l.total) || 0), added: mine, n,
+    name: l.name || '—',
+    sub: mine ? '' : formatHumanDate(originDate.get(l.id) ?? '').replace(/ \d{4}$/, ''),
+    amount: fmt(l.total), added: mine, n,
   }));
   const reportLinesList = showAll ? allList : addedList;
   const countsText = `${lines.length} ajoutée${lines.length > 1 ? 's' : ''} · ${everyLine.length} au total`;
@@ -205,21 +228,42 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
     '\nLing · Réussir tout simplement',
   ].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
 
+  /* Ce qui a changé : par ligne pour une exécution, regroupé pour un reporting. Rien ne s'écrit s'il n'y a aucun changement. */
+  const money = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v))}`;
+  const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+  const changeRows: ReportChanges['items'] = reporting
+    ? [
+        ...(changes.added ? [{ kind: 'added' as const, name: plural(changes.added, 'ligne ajoutée', 'lignes ajoutées'), amount: money(changes.items.filter((c) => c.kind === 'added').reduce((n, c) => n + c.amount, 0)) }] : []),
+        ...(changes.modified ? [{ kind: 'modified' as const, name: plural(changes.modified, 'montant modifié', 'montants modifiés'), sub: changes.items.filter((c) => c.kind === 'modified').slice(0, 2).map((c) => `${c.name} · ${fmt(c.was ?? 0)} → ${fmt(c.amount)}`).join(' · '), amount: money(changes.items.filter((c) => c.kind === 'modified').reduce((n, c) => n + c.amount - (c.was ?? 0), 0)) }] : []),
+        ...(changes.deleted ? [{ kind: 'deleted' as const, name: plural(changes.deleted, 'ligne supprimée', 'lignes supprimées'), sub: changes.items.filter((c) => c.kind === 'deleted').slice(0, 3).map((c) => c.name).join(', '), amount: money(-changes.items.filter((c) => c.kind === 'deleted').reduce((n, c) => n + c.amount, 0)) }] : []),
+      ]
+    : changes.items.map((c) => (c.kind === 'added'
+      ? { kind: c.kind, name: c.name, sub: 'ligne ajoutée', amount: money(c.amount) }
+      : c.kind === 'modified'
+        ? { kind: c.kind, name: c.name, sub: 'montant modifié', amount: fmt(c.amount), was: fmt(c.was ?? 0) }
+        : { kind: c.kind, name: c.name, sub: 'ligne supprimée', amount: money(-c.amount) }));
+  const netTone: 'ok' | 'wa' = (changes.net > 0) === isBudget && changes.net !== 0 ? 'wa' : 'ok';
+  const changesModel: ReportChanges | undefined = base && changes.items.length
+    ? { since: `depuis le rapport du ${baseDate || formatHumanDate(base.at)}`, items: changeRows, net: money(changes.net), netTone, fromTo: `de ${fmt(base.total)}${u} à ${fmt(cumul)}${u}` }
+    : undefined;
+  const coveredDates = reporting && win.covered.length ? `${formatHumanDate(win.covered[0].date).replace(/ \d{4}$/, '')} → ${formatHumanDate(win.covered[win.covered.length - 1].date).replace(/ \d{4}$/, '')}` : '';
+
   const reportModel: ListReportModel = {
-    title: title || task.title,
+    title: reporting ? `Reporting · ${task.title}` : title || task.title,
     dateLabel,
-    meta: `${task.title !== (title || task.title) ? `${task.title} · ` : ''}${dateLabel} · ${ordinal(index)} exécution`,
-    total: `${fmt(total)}${u}`,
-    totalLabel: grouped ? `SOLDE DE LA SÉANCE ${index}` : 'TOTAL DE LA SÉANCE',
+    meta: reporting ? `${coveredDates} · ${plural(win.covered.length, 'exécution', 'exécutions')}` : `${task.title !== (title || task.title) ? `${task.title} · ` : ''}${dateLabel} · ${ordinal(index)} exécution`,
+    total: `${total > 0 && reporting ? '+' : ''}${fmt(total)}${u}`,
+    totalLabel: reporting ? (win.sent ? `ENTRE LE RAPPORT DU ${formatHumanDate(win.sent.date).toUpperCase()} ET AUJOURD’HUI` : 'DEPUIS LE DÉBUT') : grouped ? `SOLDE DE LA SÉANCE ${index}` : 'TOTAL DE LA SÉANCE',
     refLabel: hasRef ? `${isBudget ? 'BUDGET' : 'OBJECTIF'} ${fmt(target)}${u}` : undefined,
     refSub: hasRef ? `${percent} %${isBudget ? (over ? ` · DÉPASSÉ DE ${fmt(-remaining)}` : ` · RESTE ${fmt(remaining)}`) : ` · RESTE ${fmt(Math.max(0, remaining))}`}` : undefined,
     percent,
     facts: hasRef ? facts.slice(1) : facts,
+    changes: changesModel,
     verdict,
     since,
     counts: countsText,
     lines: reportLinesList,
-    linesLabel: showAll ? `TOUTES LES LIGNES · ${everyLine.length}` : `LES LIGNES DE CETTE EXÉCUTION · ${lines.length}`,
+    linesLabel: showAll ? `TOUTES LES LIGNES · ${everyLine.length}` : reporting ? `LES LIGNES AJOUTÉES · ${lines.length}` : `LES LIGNES DE CETTE EXÉCUTION · ${lines.length}`,
     linesTotal: showAll ? fmt(cumul) : fmt(total),
     note: execution.note?.trim() || undefined,
   };
@@ -240,15 +284,38 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
       return false;
     }
   }
+  /* Envoyer : l'exécution (ou toutes celles du reporting) passe à « envoyée », et le rapport garde ce qu'il contenait :
+     c'est la base de comparaison du rapport suivant. */
+  async function markSent() {
+    const covered = reporting ? win.covered : [execution];
+    const last = covered[covered.length - 1] ?? execution;
+    for (const e of covered) {
+      if (e.id === last.id) continue;
+      await updateExecution(task.id, e.id, { reportStatus: 'sent' });
+    }
+    await updateExecution(task.id, last.id, {
+      reportStatus: 'sent',
+      reportKind: scope,
+      reportCovers: covered.map((e) => e.id),
+      reportSnapshot: { at: new Date().toISOString().slice(0, 10), total: cumul, lines: currentLines },
+    });
+  }
   async function send() {
     setBusy(true);
     try {
-      await updateExecution(task.id, execution.id, { reportStatus: 'sent' });
+      await markSent();
       await share();
     } catch (e) {
       Alert.alert('Envoi impossible', e instanceof Error ? e.message : 'Réessayez.');
     } finally { setBusy(false); }
   }
+  /* Plusieurs exécutions enregistrées depuis le dernier rapport : que veut-on envoyer ? */
+  const pendingCount = win.covered.length;
+  const mustAsk = !reporting && pendingCount >= 2 && !isSent(execution);
+  const [ask, setAsk] = useState<null | 'share' | 'send'>(null);
+  const shareFlow = () => (mustAsk ? setAsk('share') : setModeOpen(true));
+  const sendFlow = () => (mustAsk ? setAsk('send') : void send());
+  const toReporting = () => router.replace({ pathname: '/reportDetail', params: { taskId: task.id, executionId: win.latest?.id ?? execution.id, scope: 'reporting' } } as never);
 
   const barColor = over ? p.danger : tight ? p.warning : p.primary;
   const levelColor = level === 'bon' ? p.success : level === 'hors' ? p.danger : p.warning;
@@ -282,10 +349,10 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
           <Ionicons name="chevron-back" size={20} color={p.text} />
         </Press>
         <Press accessibilityRole="link" onPress={() => openLingFiche(task.id)} style={{ flex: 1, minWidth: 0 }}>
-          <Text style={st.title} numberOfLines={1}>{grouped ? `Séance ${index}` : title || task.title}</Text>
-          <Text style={st.sub} numberOfLines={1}>{pageIndex > 0 ? `Suite · page ${pageIndex + 1}/${pageCount}` : `${title ? `${task.title} · ` : ''}${dateLabel}${hhmm(execution.createdAt) ? ` · ${hhmm(execution.createdAt)}` : ''}`}</Text>
+          <Text style={st.title} numberOfLines={1}>{reporting ? 'Reporting' : grouped ? `Séance ${index}` : title || task.title}</Text>
+          <Text style={st.sub} numberOfLines={1}>{pageIndex > 0 ? `Suite · page ${pageIndex + 1}/${pageCount}` : reporting ? `${task.title} · ${coveredDates}` : `${title ? `${task.title} · ` : ''}${dateLabel}${hhmm(execution.createdAt) ? ` · ${hhmm(execution.createdAt)}` : ''}`}</Text>
         </Press>
-        <Press accessibilityLabel="Partager" onPress={() => setModeOpen(true)} style={st.ic}><Ionicons name="share-outline" size={18} color={p.text} /></Press>
+        <Press accessibilityLabel="Partager" onPress={shareFlow} style={st.ic}><Ionicons name="share-outline" size={18} color={p.text} /></Press>
         <Press accessibilityLabel="Plus d’options" onPress={() => setMenuOpen(true)} style={st.ic}><Ionicons name="ellipsis-horizontal" size={18} color={p.text} /></Press>
       </View>
 
@@ -294,9 +361,10 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
           <>
             <Press onPress={toDashboard} style={[st.card, st.hero]}>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={st.k}>{grouped ? `SOLDE DE LA SÉANCE ${index}` : 'TOTAL DE LA SÉANCE'}</Text>
-                <Text style={st.big} numberOfLines={1}>{total < 0 ? '−' : ''}{fmt(Math.abs(total))}<Text style={st.bigSub}>{u}</Text></Text>
-                {hasRef ? (
+                <Text style={st.k}>{reportModel.totalLabel}</Text>
+                <Text style={st.big} numberOfLines={1}>{total < 0 ? '−' : reporting && total > 0 ? '+' : ''}{fmt(Math.abs(total))}<Text style={st.bigSub}>{u}</Text></Text>
+                {reporting ? <Text style={st.sm}>{plural(win.covered.length, 'exécution', 'exécutions')} · cumul {fmt(cumul)}{hasRef ? ` sur ${fmt(target)} · ${percent} %` : ''}</Text> : null}
+                {hasRef && !reporting ? (
                   <>
                     <View style={st.track}><View style={[st.fill, { width: `${percent}%`, backgroundColor: barColor }]} /></View>
                     <Text style={st.sm}>{isBudget ? 'Budget' : 'Objectif'} {fmt(target)} · {percent} %</Text>
@@ -309,6 +377,32 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
             {incomplete ? (
               <View style={[st.card, { borderColor: p.warning, backgroundColor: p.warningContainer }]}>
                 <Text style={{ color: p.warning, fontWeight: '800', fontSize: 13 }}>Liste à compléter — elle n’est pas encore retenue dans le cumul de la période.</Text>
+              </View>
+            ) : null}
+
+            {changesModel ? (
+              <View style={[st.card, { borderColor: p.primary }]}>
+                <View style={st.rowBetween}><Text style={st.k}>CE QUI A CHANGÉ</Text><Text style={st.sm} numberOfLines={1}>{changesModel.since}</Text></View>
+                {changesModel.items.slice(0, 8).map((c, i) => {
+                  const col = c.kind === 'added' ? p.success : c.kind === 'deleted' ? p.danger : p.warning;
+                  const bg = c.kind === 'added' ? p.successContainer : c.kind === 'deleted' ? p.dangerContainer : p.warningContainer;
+                  return (
+                    <View key={`${c.name}-${i}`} style={[st.fact, { alignItems: 'center' }, i > 0 ? st.lnSep : null]}>
+                      <View style={[st.tag, { backgroundColor: bg }]}><Text style={[st.tagT, { color: col }]}>{c.kind === 'added' ? '+' : c.kind === 'deleted' ? '−' : '≠'}</Text></View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={[st.nm, { fontSize: 14.5 }, c.kind === 'deleted' && { textDecorationLine: 'line-through', color: p.textMuted }]} numberOfLines={1}>{c.name}</Text>
+                        {c.sub ? <Text style={st.small} numberOfLines={1}>{c.sub}</Text> : null}
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text style={[st.am, { color: col, fontSize: 14.5 }]}>{c.amount}</Text>
+                        {c.was ? <Text style={[st.small, { textDecorationLine: 'line-through' }]}>{c.was}</Text> : null}
+                      </View>
+                    </View>
+                  );
+                })}
+                {changesModel.items.length > 8 ? <Text style={st.sm}>… {changesModel.items.length - 8} autre{changesModel.items.length - 8 > 1 ? 's' : ''} changement{changesModel.items.length - 8 > 1 ? 's' : ''}</Text> : null}
+                <View style={[st.rowBetween, st.netRow]}><Text style={st.nm}>Variation du total</Text><Text style={[st.am, { color: netTone === 'wa' ? p.warning : p.success }]}>{changesModel.net}</Text></View>
+                <Text style={st.small}>{changesModel.fromTo}</Text>
               </View>
             ) : null}
 
@@ -336,10 +430,32 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
               </View>
             ) : null}
 
-            <View style={st.k3}>
-              <View style={st.kpi}><Text style={st.k}>DERNIER RAPPORT</Text><Text style={st.kv} numberOfLines={1}>{since}</Text></View>
-              <View style={st.kpi}><Text style={st.k}>LIGNES</Text><Text style={st.kv} numberOfLines={2}>{countsText}</Text></View>
-            </View>
+            {reporting ? (
+              <View style={st.card}>
+                <Text style={st.k}>LES EXÉCUTIONS COMPRISES</Text>
+                {win.covered.slice().reverse().map((e, i) => {
+                  const idx = done.findIndex((x) => x.id === e.id) + 1;
+                  const d = deltas.get(e.id);
+                  const bits = [d?.added.length ? plural(d.added.length, 'ligne', 'lignes') : '', d?.modified.length ? plural(d.modified.length, 'montant modifié', 'montants modifiés') : '', d?.removed.length ? plural(d.removed.length, 'supprimée', 'supprimées') : ''].filter(Boolean).join(' · ');
+                  return (
+                    <Press key={e.id} onPress={() => go('/reportDetail', { taskId: task.id, executionId: e.id })} style={[st.fact, { alignItems: 'center' }, i > 0 ? st.lnSep : null]}>
+                      <View style={st.cr}><Text style={st.crT}>{idx}</Text></View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={[st.nm, { fontSize: 14.5 }]} numberOfLines={1}>{(e.listeTitre ?? e.listTitle ?? '').trim() || `Séance ${idx}`} · {formatHumanDate(e.date).replace(/ \d{4}$/, '')}</Text>
+                        {bits ? <Text style={st.small} numberOfLines={1}>{bits}</Text> : null}
+                      </View>
+                      <Text style={[st.am, { fontSize: 14.5 }]}>{money(d?.value ?? 0)}</Text>
+                      <Text style={st.chev}>›</Text>
+                    </Press>
+                  );
+                })}
+              </View>
+            ) : (
+              <View style={st.k3}>
+                <View style={st.kpi}><Text style={st.k}>DERNIER RAPPORT</Text><Text style={st.kv} numberOfLines={1}>{since}</Text></View>
+                <View style={st.kpi}><Text style={st.k}>LIGNES</Text><Text style={st.kv} numberOfLines={2}>{countsText}</Text></View>
+              </View>
+            )}
 
             {quoteErr ? <View style={st.card}><Text style={st.k}>RÉPONSES AU DEVIS</Text><Text style={st.sm}>Impossible de lire les réponses pour le moment. Vérifiez que les règles Firestore (bloc « quotes ») sont déployées.</Text></View> : null}
             {quotes.filter((q) => !q.executionId || q.executionId === execution.id).map((q) => (
@@ -393,9 +509,9 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
 
       <View style={[st.foot, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <Press onPress={edit} style={st.btn}><Text style={st.btnT}>✎ Modifier</Text></Press>
-        <Press onPress={() => setModeOpen(true)} style={st.btn}><Text style={st.btnT}>↗ Partager</Text></Press>
+        <Press onPress={shareFlow} style={st.btn}><Text style={st.btnT}>↗ Partager</Text></Press>
         {status !== 'mu' && status !== 'ok' ? (
-          <Press disabled={busy} onPress={send} style={[st.btn, st.btnPr]}><Text style={[st.btnT, { color: p.primaryText }]}>{busy ? 'Envoi…' : '✉ Envoyer'}</Text></Press>
+          <Press disabled={busy} onPress={sendFlow} style={[st.btn, st.btnPr]}><Text style={[st.btnT, { color: p.primaryText }]}>{busy ? 'Envoi…' : reporting ? '✉ Envoyer le reporting' : '✉ Envoyer'}</Text></Press>
         ) : null}
       </View>
 
@@ -403,6 +519,23 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
         lines={lines.map((l) => ({ id: l.id, name: l.product || '—', quantity: Number(l.quantity) || 1, unitPrice: (Number(l.total) || 0) / (Number(l.quantity) || 1) }))}
         onShareReport={share} />
       <PaperSheet visible={paperOpen} onClose={() => setPaperOpen(false)} model={reportModel} />
+
+      <Modal visible={ask !== null} transparent animationType="slide" onRequestClose={() => setAsk(null)}>
+        <Press onPress={() => setAsk(null)} style={st.menuScrim}>
+          <View style={[st.menu, { paddingBottom: Math.max(insets.bottom, 14) + 6 }]}>
+            <Text style={st.k}>QUE VEUX-TU ENVOYER ?</Text>
+            {([
+              ['Cette exécution seulement', `${ordinal(index)} exécution · ${money(total)}${u} · avec ce qui a changé depuis le dernier rapport`, () => { const a = ask; setAsk(null); if (a === 'send') void send(); else setModeOpen(true); }],
+              [`Le reporting · ${plural(pendingCount, 'exécution', 'exécutions')}`, `Tout depuis le dernier rapport envoyé · ${money(win.delta)}${u} · changements regroupés`, () => { setAsk(null); toReporting(); }],
+              ['Enregistrer sans envoyer', 'L’exécution reste « non envoyée ». La valeur entre les rapports continue de s’accumuler.', () => { setAsk(null); router.back(); }],
+            ] as const).map(([label, hint, act]) => (
+              <Press key={label} onPress={act} style={st.askRow}>
+                <Text style={st.menuT}>{label}</Text><Text style={st.small}>{hint}</Text>
+              </Press>
+            ))}
+          </View>
+        </Press>
+      </Modal>
 
       <Modal visible={menuOpen} transparent animationType="slide" onRequestClose={() => setMenuOpen(false)}>
         <Press onPress={() => setMenuOpen(false)} style={st.menuScrim}>
@@ -525,6 +658,10 @@ const st = StyleSheet.create({
   menuScrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
   menu: { backgroundColor: p.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 14, gap: 2 },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 6 },
+  tag: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  tagT: { fontSize: 14, fontWeight: '900' },
+  netRow: { borderTopWidth: 2, borderTopColor: p.border, paddingTop: 8, marginTop: 4 },
+  askRow: { borderColor: p.border, borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 8, gap: 2 },
   menuT: { color: p.text, fontSize: 15.5, fontWeight: '700' },
   pubRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   pubName: { color: '#fff', fontSize: 13, fontWeight: '600', flex: 1 },

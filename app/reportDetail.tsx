@@ -1575,12 +1575,12 @@ const styles = StyleSheet.create({
 
 
 export default function ReportDetailScreen() {
-  const { taskId, executionId } = useLocalSearchParams<{ taskId?: string; executionId?: string }>();
+  const { taskId, executionId, scope } = useLocalSearchParams<{ taskId?: string; executionId?: string; scope?: string }>();
   const [kind, setKind] = useState<string | undefined>(undefined);
   useEffect(() => {
     if (!taskId) return undefined;
     return subscribeTaskById(taskId, (t) => setKind(t?.trackingType ?? 'none'), () => setKind('none'));
   }, [taskId]);
-  if (taskId && executionId && kind === 'list_calculated') return <ListCalcReport taskId={taskId} executionId={executionId} />;
+  if (taskId && executionId && kind === 'list_calculated') return <ListCalcReport taskId={taskId} executionId={executionId} scope={scope === 'reporting' ? 'reporting' : 'execution'} />;
   return <SimpleGate kind="report" taskId={taskId} enabled={!!taskId && !!executionId} executionId={executionId}><ReportDetailScreenOriginal /></SimpleGate>;
 }

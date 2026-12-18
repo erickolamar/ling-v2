@@ -385,6 +385,11 @@ export type Execution = {
   source?: ExecutionSource;
   reportStatus?: ExecutionReportStatus;
   /** Appréciation du rapport : choisie par la personne (sinon calculée). */
+  /** Ce que contenait le rapport envoyé (lignes de la période) : base de comparaison du rapport suivant. */
+  reportSnapshot?: { at: string; total: number; lines: { id: string; name: string; total: number }[] };
+  /** « execution » : une séance ; « reporting » : plusieurs exécutions regroupées. */
+  reportKind?: 'execution' | 'reporting';
+  reportCovers?: string[];
   appreciationLevel?: 'bon' | 'surveiller' | 'hors' | '';
   appreciationNote?: string;
   note?: string;

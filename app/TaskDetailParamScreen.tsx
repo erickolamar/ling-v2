@@ -10215,8 +10215,20 @@ function buildInlineExecutionPayload({
     const listValues = normalizedCashierItems.map((item) =>
       getCashierExecutionTotal(item),
     );
-    const value = listValues.reduce((total, item) => total + item, 0);
-    const status = listIncomplete ? "pending" : value > 0 ? "done" : "not_done";
+    const fullValue = listValues.reduce((total, item) => total + item, 0);
+    /* Liste unique : l'exécution n'ajoute que ses nouveautés (lignes ajoutées, montants modifiés,
+       lignes supprimées), jamais la liste entière : sinon chaque exécution recompte les mêmes valeurs. */
+    const singleList = (task.valueConfig.listeOrganisation ?? (task.valueConfig.listType === "multiple" ? "multiple" : "unique")) === "unique";
+    let value = fullValue;
+    if (singleList && baselineCashierItems.length) {
+      const before = new Map(baselineCashierItems.filter((item) => !item.parentId).map((item) => [item.id, getCashierExecutionTotal(item)] as const));
+      const now = normalizedCashierItems.filter((item) => !item.parentId);
+      const nowIds = new Set(now.map((item) => item.id));
+      value =
+        now.reduce((total, item) => total + getCashierExecutionTotal(item) - (before.get(item.id) ?? 0), 0) -
+        [...before.entries()].filter(([id]) => !nowIds.has(id)).reduce((total, [, amount]) => total + amount, 0);
+    }
+    const status = listIncomplete ? "pending" : fullValue > 0 ? "done" : "not_done";
     return {
       date,
       note: buildExecutionNoteWithReportLines(note, reportLines),

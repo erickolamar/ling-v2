@@ -13,6 +13,15 @@ export type ReportFact = { label: string; value: string; tone?: 'ok' | 'wa' | 'k
 export type ReportLine = { name: string; sub: string; amount: string; /** Ajoutée pendant cette exécution (quand « Toutes » est montré). */ added?: boolean; n?: number };
 export type ReportVerdict = { level: 'bon' | 'surveiller' | 'hors'; label: string; text: string };
 
+/** Ce qui a changé depuis le dernier rapport envoyé. Absent quand rien n'a changé. */
+export type ReportChanges = {
+  since: string;
+  items: { kind: 'added' | 'modified' | 'deleted'; name: string; amount: string; was?: string; sub?: string }[];
+  net: string;
+  netTone: 'ok' | 'wa' | 'ko';
+  fromTo: string;
+};
+
 export type ListReportModel = {
   title: string;
   dateLabel: string;
@@ -25,6 +34,7 @@ export type ListReportModel = {
   percent: number;
   /** Les repères : budget, solde, rythme, requis… N'apparaissent que s'ils ont un sens. */
   facts?: ReportFact[];
+  changes?: ReportChanges;
   /** L'appréciation de l'exécution. */
   verdict?: ReportVerdict;
   /** « il y a 3 jours » depuis le dernier rapport. */
@@ -74,7 +84,7 @@ function pageLines(lines: ReportLine[], first: number, next: number) {
 
 export function buildListReportHtml(model: ListReportModel, choice: PaperChoice) {
   const rich = !!(model.facts?.length || model.verdict || model.since || model.counts);
-  const pages = pageLines(model.lines, rich ? 7 : 10, 22);
+  const pages = pageLines(model.lines, rich ? Math.max(2, 7 - (model.changes ? Math.min(model.changes.items.length, 8) + 2 : 0)) : 10, 22);
   const mixed = model.lines.some((l) => l.added) && model.lines.some((l) => !l.added);
   const row = (l: ReportLine) => `<tr${mixed && !l.added ? ' class="old"' : ''}><td class="n">${l.n ?? ''}</td><td>${esc(l.name)}${mixed && l.added ? ' <em>● ajoutée</em>' : ''}</td><td class="s">${esc(l.sub)}</td><td class="r">${esc(l.amount)}</td></tr>`;
   const css = `<style>
@@ -93,6 +103,7 @@ h2{font-size:22pt;margin:2mm 0 1mm}.meta{font-size:9.5pt;color:#6A7590}.rule{hei
 .tot{display:flex;justify-content:space-between;align-items:flex-end}.tot b{font-size:34pt;line-height:1.05}.tot span{font-size:8.5pt;font-weight:700;color:#6A7590;text-align:right;line-height:1.5}
 .bar{height:2.2mm;background:#ECE6D8;border-radius:2mm;margin:3mm 0 4mm;overflow:hidden}.bar i{display:block;height:100%;background:${GOLD}}
 .facts{border:.3mm solid #E3DCCB;border-radius:3mm;padding:1mm 4mm;margin-top:3mm}.facts div{display:flex;justify-content:space-between;padding:2mm 0;border-top:.3mm solid #EFE9DA;font-size:10pt;font-weight:700}.facts div:first-child{border-top:0}.facts span:first-child{color:#6A7590;font-weight:600}
+.chgs{border:.3mm solid ${GOLD};border-radius:3mm;padding:2mm 4mm;margin-top:3mm}.chgs .h{display:flex;justify-content:space-between;font-size:7.5pt;letter-spacing:.12em;color:#6A7590;font-weight:800;padding:1mm 0 1.5mm}.chgs .h i{font-style:normal;letter-spacing:0;font-weight:600}.chgs .r{display:flex;gap:3mm;align-items:center;padding:1.6mm 0;border-top:.3mm solid #EFE9DA;font-size:10pt;font-weight:700}.chgs .r b{width:5mm;height:5mm;border-radius:1.4mm;display:grid;place-items:center;color:#fff;font-size:9pt}.chgs .r span{flex:1}.chgs .r em{font-style:normal;font-weight:800}.chgs .r small{display:block;color:#6A7590;font-weight:500;font-size:8pt}.chgs .r s{color:#6A7590;font-weight:500;font-size:8.5pt;margin-right:2mm}.chgs .net{display:flex;justify-content:space-between;border-top:.5mm solid ${NAVY};padding-top:1.6mm;margin-top:.5mm;font-size:10pt;font-weight:800}.chgs .fr{font-size:8pt;color:#6A7590;margin-top:.8mm}
 .verdict{display:flex;gap:4mm;align-items:center;border:.3mm solid #E3DCCB;border-radius:3mm;padding:3mm 4mm;margin-top:3mm;font-size:9.5pt;line-height:1.4}.verdict b{white-space:nowrap;border-radius:5mm;padding:1mm 3.5mm;font-size:9pt;color:#fff}
 .two{display:flex;gap:3mm;margin-top:3mm}.two div{flex:1;border:.3mm solid #E3DCCB;border-radius:3mm;padding:2.5mm 4mm}.two i{display:block;font-style:normal;font-size:7pt;letter-spacing:.1em;color:#6A7590;font-weight:800}.two b{font-size:11pt}
 .lab{font-size:7.5pt;letter-spacing:.12em;color:#6A7590;font-weight:800;margin:6mm 0 1mm}
@@ -111,6 +122,11 @@ tr.sum td{border-bottom:none;border-top:.6mm solid ${NAVY};font-weight:800;font-
     const last = i === N - 1;
     if (i === 0) {
       const facts = model.facts?.length ? `<div class="facts">${model.facts.map((f) => `<div><span>${esc(f.label)}</span><span${f.tone ? ` style="color:${TONE_COLOR[f.tone]}"` : ''}>${esc(f.value)}</span></div>`).join('')}</div>` : '';
+      const KC = { added: '#1E9E6A', modified: '#C98412', deleted: '#C0392B' } as const;
+      const KS = { added: '+', modified: '≠', deleted: '−' } as const;
+      const chItems = model.changes?.items.slice(0, 8) ?? [];
+      const chMore = (model.changes?.items.length ?? 0) - chItems.length;
+      const chg = model.changes ? `<div class="chgs"><div class="h"><span>CE QUI A CHANGÉ</span><i>${esc(model.changes.since)}</i></div>${chItems.map((c) => `<div class="r"><b style="background:${KC[c.kind]}">${KS[c.kind]}</b><span${c.kind === 'deleted' ? ' style="text-decoration:line-through;color:#6A7590"' : ''}>${esc(c.name)}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</span><em style="color:${KC[c.kind]}">${c.was ? `<s>${esc(c.was)}</s>` : ''}${esc(c.amount)}</em></div>`).join('')}${chMore > 0 ? `<div class="r"><span class="mu">… ${chMore} autre${chMore > 1 ? 's' : ''} changement${chMore > 1 ? 's' : ''}</span></div>` : ''}<div class="net"><span>Variation du total</span><span style="color:${TONE_COLOR[model.changes.netTone]}">${esc(model.changes.net)}</span></div><div class="fr">${esc(model.changes.fromTo)}</div></div>` : '';
       const verdict = model.verdict ? `<div class="verdict"><b style="background:${VERDICT_COLOR[model.verdict.level]}">${esc(model.verdict.label)}</b><span>${esc(model.verdict.text)}</span></div>` : '';
       const two = model.since || model.counts ? `<div class="two">${model.since ? `<div><i>DERNIER RAPPORT</i><b>${esc(model.since)}</b></div>` : ''}${model.counts ? `<div><i>LIGNES</i><b>${esc(model.counts)}</b></div>` : ''}</div>` : '';
       return `<div class="a4">${paperHeader(choice)}<div class="paper">
@@ -118,7 +134,7 @@ tr.sum td{border-bottom:none;border-top:.6mm solid ${NAVY};font-weight:800;font-
 <div class="tl">${esc(model.totalLabel ?? 'TOTAL')}</div>
 <div class="tot"><b>${esc(model.total)}</b>${model.refLabel ? `<span>${esc(model.refLabel)}<br>${esc(model.refSub ?? '')}</span>` : ''}</div>
 ${model.refLabel ? `<div class="bar"><i style="width:${Math.max(0, Math.min(100, model.percent))}%"></i></div>` : '<div style="height:3mm"></div>'}
-${facts}${verdict}${two}
+${chg}${facts}${verdict}${two}
 <div class="lab">${esc(model.linesLabel ?? 'LES LIGNES DE CETTE EXÉCUTION')}</div>
 <table>${ls.map(row).join('')}${last ? sum : ''}</table>${last ? note : ''}
 </div>${foot(i)}</div>`;
@@ -223,6 +239,29 @@ export async function renderListReportImages(model: ListReportModel): Promise<Bl
     c.fillStyle = '#9AA7C0'; c.font = `800 24px ${FONT}`; c.fillText(model.refLabel, 70, y + 56);
     c.textAlign = 'right'; c.fillText(model.refSub ?? '', W - 70, y + 56); c.textAlign = 'left';
     y += 96;
+  }
+  if (model.changes) {
+    const KC = { added: '#37D399', modified: '#F5B544', deleted: '#FF6B7A' } as const;
+    const KS = { added: '+', modified: '≠', deleted: '−' } as const;
+    c.fillStyle = '#E7B93B'; c.font = `800 24px ${FONT}`; c.fillText('CE QUI A CHANGÉ', 70, y + 30);
+    c.textAlign = 'right'; c.fillStyle = '#8E9AB5'; c.font = `600 24px ${FONT}`; c.fillText(model.changes.since, W - 70, y + 30); c.textAlign = 'left';
+    y += 50;
+    const shownCh = model.changes.items.slice(0, 5);
+    shownCh.forEach((ch) => {
+      c.strokeStyle = '#1E2D5A'; c.lineWidth = 2; c.beginPath(); c.moveTo(70, y); c.lineTo(W - 70, y); c.stroke();
+      c.fillStyle = KC[ch.kind]; c.beginPath(); c.roundRect(70, y + 16, 40, 40, 10); c.fill();
+      c.fillStyle = '#0A1530'; c.font = `900 28px ${FONT}`; c.textAlign = 'center'; c.fillText(KS[ch.kind], 90, y + 46); c.textAlign = 'left';
+      c.fillStyle = ch.kind === 'deleted' ? '#8A96B0' : '#F4EFE4'; c.font = `700 32px ${FONT}`;
+      c.fillText(fit(c, ch.name, 560), 130, y + 46);
+      c.textAlign = 'right'; c.fillStyle = KC[ch.kind]; c.font = `800 32px ${FONT}`; c.fillText(ch.amount, W - 70, y + 46); c.textAlign = 'left';
+      y += 72;
+    });
+    const hidden = model.changes.items.length - shownCh.length;
+    if (hidden > 0) { c.fillStyle = '#8E9AB5'; c.font = `600 26px ${FONT}`; c.fillText(`… ${hidden} autre${hidden > 1 ? 's' : ''} changement${hidden > 1 ? 's' : ''}`, 70, y + 36); y += 54; }
+    c.strokeStyle = '#F4EFE4'; c.lineWidth = 3; c.beginPath(); c.moveTo(70, y); c.lineTo(W - 70, y); c.stroke();
+    c.fillStyle = '#F4EFE4'; c.font = `800 30px ${FONT}`; c.fillText('Variation du total', 70, y + 46);
+    c.textAlign = 'right'; c.fillStyle = TONE_CANVAS[model.changes.netTone]; c.fillText(model.changes.net, W - 70, y + 46); c.textAlign = 'left';
+    y += 90;
   }
   (model.facts ?? []).slice(0, 4).forEach((f) => {
     c.strokeStyle = '#1E2D5A'; c.lineWidth = 2; c.beginPath(); c.moveTo(70, y); c.lineTo(W - 70, y); c.stroke();

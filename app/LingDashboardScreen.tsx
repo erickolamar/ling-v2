@@ -43,6 +43,8 @@ import { RHYTHM_CHOICES } from '@/components/intelligence/EngagementProgram';
 import { LingInviteSheet } from '@/components/LingInviteSheet';
 import { LingGroupPanel } from '@/components/LingGroupPanel';
 import { subscribeQuotesForTask } from '@/services/quotesService';
+import { listDeltas } from '@/utils/listDeltas';
+import { reportingWindow } from '@/utils/reportChanges';
 import { QUOTE_STATUS_LABEL, type Quote } from '@/utils/quote';
 import { subscribeGroups } from '@/services/groupsService';
 import { useWindowDimensions } from 'react-native';
@@ -87,7 +89,13 @@ function LingDashboardScreenOriginal() {
 }
 
 /** Vue complète des cinq pages d'une Ling (séparée de l'accès aux données, pour les aperçus). */
-export function LingDashboardView({ task, rows, initialPage = 'dashboard', combos = [], onBack }: { task: Task; rows: Execution[]; initialPage?: LingPage; combos?: { id: string; name: string; count: number }[]; onBack: () => void }) {
+export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboard', combos = [], onBack }: { task: Task; rows: Execution[]; initialPage?: LingPage; combos?: { id: string; name: string; count: number }[]; onBack: () => void }) {
+  /* Calcul list : chaque exécution ne compte que ce qu'elle ajoute (jamais la liste entière recomptée). */
+  const rows = useMemo(() => {
+    if (task.trackingType !== 'list_calculated') return rawRows;
+    const deltas = listDeltas(task, rawRows.filter((e) => e.status !== 'pending' || e.listIncomplete));
+    return rawRows.map((e) => (deltas.has(e.id) ? { ...e, value: deltas.get(e.id)?.value ?? e.value } : e));
+  }, [rawRows, task]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState<LingPage>(initialPage);
@@ -576,6 +584,7 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
   return (
     <>
       <QuoteInbox taskId={task.id} />
+      <SinceReportCard task={task} rows={rows} cta />
       <Enter><View style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>{isBudget ? 'BUDGET CONSOMMÉ' : 'TOTAL DE LA LISTE'}</Text>
@@ -981,6 +990,29 @@ function KpiRow({ items }: { items: { label: string; value: string; sub: string 
   );
 }
 
+function SinceReportCard({ task, rows, cta }: { task: Task; rows: Execution[]; cta?: boolean }) {
+  const router = useRouter();
+  const done = useMemo(() => rows.filter(isDone).filter((e) => !isIncompleteList(e)), [rows]);
+  const win = useMemo(() => reportingWindow(task, done), [task, done]);
+  if (!win.covered.length) return null;
+  const n = win.covered.length;
+  const u = task.valueConfig.listeDevise?.trim() ?? '';
+  const latest = win.covered[win.covered.length - 1];
+  return (
+    <View style={{ backgroundColor: p.surface, borderColor: p.primary, borderRadius: 14, borderStyle: 'dashed', borderWidth: 1.5, gap: 4, padding: 12 }}>
+      <Text style={{ color: p.textMuted, fontSize: 9.5, fontWeight: '800', letterSpacing: 0.7 }}>{win.sent ? `ENTRE LES RAPPORTS · DEPUIS LE ${shortDate(win.sent.date).toUpperCase()}` : 'DEPUIS LE DÉBUT · AUCUN RAPPORT ENVOYÉ'}</Text>
+      <Text style={{ color: p.text, fontSize: 24, fontWeight: '900' }}>{win.delta >= 0 ? '+' : '−'}{formatCashierAmount(Math.abs(Math.round(win.delta)))}{u ? ` ${u}` : ''}</Text>
+      <Text style={{ color: p.textMuted, fontSize: 12, fontWeight: '600' }}>{n} exécution{n > 1 ? 's' : ''} non envoyée{n > 1 ? 's' : ''}</Text>
+      {cta ? (
+        <Press onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: latest.id, scope: 'reporting' } } as never)}
+          style={{ alignItems: 'center', backgroundColor: p.primary, borderRadius: 12, marginTop: 6, paddingVertical: 10 }}>
+          <Text style={{ color: p.primaryText, fontSize: 13, fontWeight: '800' }}>✉ Envoyer un rapport · {n} exécution{n > 1 ? 's' : ''}</Text>
+        </Press>
+      ) : null}
+    </View>
+  );
+}
+
 function ListCalcHistoryPage({ task, rows }: { task: Task; rows: Execution[] }) {
   const router = useRouter();
   const amount = (v: number) => formatCashierAmount(Math.round(v));
@@ -997,6 +1029,7 @@ function ListCalcHistoryPage({ task, rows }: { task: Task; rows: Execution[] }) 
   const first = sorted[sorted.length - 1].date;
   return (
     <>
+      <SinceReportCard task={task} rows={rows} cta />
       <KpiRow items={[
         { label: 'Exécutions', value: String(sorted.length), sub: `depuis le ${shortDate(first)}` },
         { label: 'Total cumulé', value: amount(total), sub: currency || 'au total' },
