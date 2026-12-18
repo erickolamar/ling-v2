@@ -9,6 +9,12 @@ import { readPref, writePref } from '@/utils/syncPrefs';
  */
 
 export type LingMemory = {
+  /** Groupage d'une occurrence : plusieurs sous-listes, chacune comptée en plus ou en moins. */
+  groupage: 'off' | 'on';
+  /** Les sous-listes de la Ling (JSON : [{id, name, sign}]). */
+  groupes: string;
+  /** Ce que retient l'occurrence groupée : le solde ou le total. */
+  seanceRetient: 'solde' | 'total';
   /** Où se place le champ de saisie dans la fenêtre d'exécution. */
   entryPosition: 'top' | 'bottom';
   /** Écriture des valeurs sur les lignes : 18.500 (complet) ou 18,5K / 2M (abrégé). */
@@ -35,6 +41,9 @@ export type LingMemory = {
 };
 
 const DEFAULTS: LingMemory = {
+  groupage: 'off',
+  groupes: '[]',
+  seanceRetient: 'solde',
   entryPosition: 'top',
   zoneShows: 'total',
   amountStyle: 'full',

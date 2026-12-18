@@ -87,6 +87,16 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
   const tight = isBudget && !over && percent >= 90;
 
   const lines = [...(execution.cashierItems ?? [])].filter((l) => !l.parentId);
+  /* Séance groupée : sous-listes comptées en plus ou en moins ; la séance retient le solde. */
+  const grouped = lines.some((l) => !!l.groupeId);
+  const groupRows = grouped
+    ? [...new Map(lines.filter((l) => l.groupeId).map((l) => [l.groupeId as string, { id: l.groupeId as string, name: l.groupeNom || 'Sous-liste', sign: (l.groupeSign ?? 1) as 1 | -1 }])).values()].map((g) => {
+        const own = lines.filter((l) => l.groupeId === g.id);
+        return { ...g, count: own.length, amount: own.reduce((n, l) => n + (Number(l.total) || 0), 0) };
+      })
+    : [];
+  const entries = groupRows.filter((g) => g.sign === 1).reduce((n, g) => n + g.amount, 0);
+  const exits = groupRows.filter((g) => g.sign === -1).reduce((n, g) => n + g.amount, 0);
   const subOf = (id: string) => (execution.cashierItems ?? []).filter((l) => l.parentId === id);
   /* Même sens que la saisie : saisie en haut = dernière ligne en haut ; saisie en bas = dernière ligne en bas.
      Le numéro reste l'ordre de saisie. */
@@ -193,8 +203,8 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 12 }}>
         <Press onPress={toDashboard} style={[st.card, st.hero]}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={st.k}>{isBudget ? 'DÉPENSÉ DANS CETTE EXÉCUTION' : 'TOTAL DE CETTE EXÉCUTION'}</Text>
-            <Text style={st.big}>{fmt(total)}<Text style={st.bigSub}>{u}</Text></Text>
+            <Text style={st.k}>{grouped ? `SOLDE DE LA SÉANCE ${index}` : isBudget ? 'DÉPENSÉ DANS CETTE EXÉCUTION' : 'TOTAL DE CETTE EXÉCUTION'}</Text>
+            <Text style={st.big}>{total < 0 ? '−' : ''}{fmt(Math.abs(total))}<Text style={st.bigSub}>{u}</Text></Text>
             <Press onPress={toHistory}><Text style={st.sm}>{ordinal(index)} exécution · {dateLabel}</Text></Press>
           </View>
           <View style={[st.chip, { backgroundColor: toneBg(status) }]}><Text style={[st.chipT, { color: toneColor(status) }]}>{statusLabel}</Text></View>
@@ -206,7 +216,14 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
           </View>
         ) : null}
 
-        {hasRef ? (
+        {grouped ? (
+          <View style={st.k3}>
+            <Kpi l="Entrées" v={fmt(entries)} s="compté en plus" tone="ok" onPress={toDashboard} />
+            <Kpi l="Sorties" v={fmt(exits)} s="compté en moins" tone="wa" onPress={toDashboard} />
+            <Kpi l="Cumul séances" v={fmt(cumul)} s={`sur ${done.length} séance${done.length > 1 ? 's' : ''}`} onPress={toDashboard} />
+          </View>
+        ) : null}
+        {!grouped && hasRef ? (
           <>
             <View style={st.k3}>
               {isBudget ? (
@@ -234,14 +251,32 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
               <View style={st.track}><View style={[st.fill, { width: `${percent}%`, backgroundColor: barColor }]} /></View>
             </Press>
           </>
-        ) : (
+        ) : grouped ? null : (
           <Press onPress={toDashboard} style={st.card}>
             <Text style={st.k}>CUMUL</Text>
             <Text style={st.sm}>{fmt(cumul)}{u} depuis le début · aucun repère posé</Text>
           </Press>
         )}
 
-        <View style={st.sec}><Text style={st.h4}>{lines.length > 1 ? `Les ${lines.length} lignes` : lines.length === 1 ? 'La ligne' : 'Les lignes'}</Text><Text style={st.secR}>{fmt(total)}</Text></View>
+        {grouped ? (
+          <>
+            <View style={st.sec}><Text style={st.h4}>Les sous-listes</Text><Text style={st.secR}>solde {fmt(total)}</Text></View>
+            <View style={st.box}>
+              {groupRows.map((g, i) => (
+                <Press key={g.id} onPress={toLine} style={[st.ln, i > 0 ? st.lnSep : null]}>
+                  <View style={[st.cr, { backgroundColor: g.sign === -1 ? p.dangerContainer : p.successContainer }]}><Text style={[st.crT, { color: g.sign === -1 ? p.danger : p.success, fontSize: 15 }]}>{g.sign === -1 ? '−' : '+'}</Text></View>
+                  <View style={{ flex: 1, maxWidth: '78%', minWidth: 0 }}>
+                    <Text style={st.nm} numberOfLines={2}>{g.name}</Text>
+                    <Text style={st.small}>{g.count} ligne{g.count > 1 ? 's' : ''} · compté en {g.sign === -1 ? 'moins' : 'plus'}</Text>
+                  </View>
+                  <View style={st.amBox}><Text style={[st.am, { color: g.sign === -1 ? p.danger : p.success }]} numberOfLines={1}>{g.sign === -1 ? '−' : ''}{fmt(g.amount)}</Text></View>
+                  <Text style={st.chev}>›</Text>
+                </Press>
+              ))}
+            </View>
+          </>
+        ) : null}
+        <View style={st.sec}><Text style={st.h4}>{grouped ? 'Le détail de la séance' : lines.length > 1 ? `Les ${lines.length} lignes` : lines.length === 1 ? 'La ligne' : 'Les lignes'}</Text><Text style={st.secR}>{fmt(total)}</Text></View>
         <View style={st.box}>
           {ordered.length === 0 ? <Text style={[st.sm, { padding: 14 }]}>Aucune ligne détaillée dans cette exécution.</Text> : null}
           {ordered.map(({ l, n }, i) => {

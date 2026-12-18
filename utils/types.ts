@@ -345,6 +345,9 @@ export type CashierLineItem = {
   dateExecution?: string;
   listeId?: string;
   groupeId?: string;
+  /** Sous-liste d'une occurrence groupée : son nom et son signe (+1 compté en plus, −1 en moins). */
+  groupeNom?: string;
+  groupeSign?: 1 | -1;
   ordre?: number;
   sourceText?: string;
   createdAt?: string;

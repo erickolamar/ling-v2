@@ -98,6 +98,8 @@ import {
 } from "@/utils/date";
 import { computePace } from "@/utils/rhythmPace";
 import { CHRONOCOMPTA_SCOPES, chronocomptaScopeRange, type ChronocomptaScope } from "@/utils/chronocomptaScope";
+import { GroupageBoard } from "@/components/GroupageBoard";
+import { groupedValue, itemsOfGroup, newGroup, readGroups, writeGroups, type Group as LcGroup } from "@/utils/groupage";
 import { dashboardRoute, settingsRoute } from "@/utils/lingActions";
 import { cardLook } from "@/components/kit/elevation";
 import { logAppError } from "@/utils/logger";
@@ -291,12 +293,26 @@ function TaskDetailParamScreenOriginal() {
   const [lcEntryAtBottom, setLcEntryAtBottom] = useState(false);
   const [lcZoneShows, setLcZoneShows] = useState<'total' | 'solde' | 'both'>('total');
   const [lcAmountStyle, setLcAmountStyle] = useState<'full' | 'compact'>('full');
+  /* Occurrence groupée : sous-listes comptées en plus ou en moins. */
+  const [lcGroupageOn, setLcGroupageOn] = useState(false);
+  const [lcGroups, setLcGroups] = useState<LcGroup[]>([]);
+  const [lcRetient, setLcRetient] = useState<'solde' | 'total'>('solde');
+  const [lcOpenGroup, setLcOpenGroup] = useState<string | null>(null);
   useEffect(() => {
     if (!taskId) return;
     setLcEntryAtBottom(remembered('entryPosition', taskId) === 'bottom');
     setLcZoneShows(remembered('zoneShows', taskId));
     setLcAmountStyle(remembered('amountStyle', taskId));
+    setLcGroupageOn(remembered('groupage', taskId) === 'on');
+    setLcGroups(readGroups(taskId));
+    setLcRetient(remembered('seanceRetient', taskId));
   }, [taskId]);
+  const lcSum = (list: CashierLineItem[]) => (lcGroupageOn && lcRetient === 'total' ? groupedValue(list, 'total') : sumCashierExecutionTotals(list));
+  const lcOccLabel = (() => {
+    if (remembered('occurrenceNaming', taskId) === 'date') return `${(executionSaveDate || todayKey()).slice(8, 10)}/${(executionSaveDate || todayKey()).slice(5, 7)}`;
+    const before = new Set(executions.filter((e) => e.trackingType === 'list_calculated' && e.status !== 'pending' && e.date < (executionSaveDate || todayKey())).map((e) => e.date));
+    return `Séance ${before.size + 1}`;
+  })();
   const [smartSavedExecutionId, setSmartSavedExecutionId] = useState<string | null>(null);
   const [
     pointageCalculationListSetupMode,
@@ -1054,9 +1070,9 @@ function TaskDetailParamScreenOriginal() {
         return 0;
       }
       if ((normalizedTask.valueConfig.listType ?? "single") === "single") {
-        return sumCashierExecutionTotals(executionCashierItems);
+        return lcSum(executionCashierItems);
       }
-      const cashierTotal = sumCashierExecutionTotals(executionCashierItems);
+      const cashierTotal = lcSum(executionCashierItems);
       if (cashierTotal > 0 || executionCashierItems.length > 0) {
         return cashierTotal;
       }
@@ -1087,13 +1103,15 @@ function TaskDetailParamScreenOriginal() {
     executionSaveValue,
     executionSelectedEvolutionIndex,
     normalizedTask,
+    lcGroupageOn,
+    lcRetient,
   ]);
   const isSingleListCalculated =
     normalizedTask?.trackingType === "list_calculated" &&
     (normalizedTask.valueConfig.listType ?? "single") === "single";
   const listCalculatedExecutionTotal = useMemo(
-    () => sumCashierExecutionTotals(executionCashierItems),
-    [executionCashierItems],
+    () => lcSum(executionCashierItems),
+    [executionCashierItems, lcGroupageOn, lcRetient],
   );
   const listCalculatedListOptions = useMemo(() => {
     const byTitle = new Map<string, { title: string; complete: boolean; source: Execution }>();
@@ -6280,10 +6298,10 @@ function TaskDetailParamScreenOriginal() {
                     ) : null}
                     {lcCompact ? (
                       <View style={{ alignItems: "center", borderBottomColor: activePalette.border, borderBottomWidth: 1, flexDirection: "row", gap: 5, paddingBottom: 9 }}>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} onPress={closeExecutionSaveSheet} style={{ marginRight: 2 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} onPress={lcGroupageOn && lcOpenGroup ? () => setLcOpenGroup(null) : closeExecutionSaveSheet} style={{ marginRight: 2 }}>
                           <Ionicons name="chevron-back" size={20} color={activePalette.textMuted} />
                         </Pressable>
-                        <Text numberOfLines={1} style={{ color: activePalette.text, flex: 1, fontSize: 16.5, fontWeight: "800", minWidth: 0 }}>{normalizedTask.title}</Text>
+                        <Text numberOfLines={1} style={{ color: activePalette.text, flex: 1, fontSize: 16.5, fontWeight: "800", minWidth: 0 }}>{lcGroupageOn && lcOpenGroup ? `${lcOccLabel} › ${lcGroups.find((g) => g.id === lcOpenGroup)?.name ?? ""}` : normalizedTask.title}</Text>
                         <Pressable accessibilityRole="button" accessibilityLabel="Date de l'exécution" onPress={openExecutionSaveDatePicker}
                           style={{ alignItems: "center", borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, height: 26, justifyContent: "center", paddingHorizontal: 6 }}>
                           <Text style={{ color: activePalette.textMuted, fontSize: 11, fontWeight: "700" }}>{`${executionSaveDate.slice(8, 10)}/${executionSaveDate.slice(5, 7)}`}</Text>
@@ -6505,6 +6523,56 @@ function TaskDetailParamScreenOriginal() {
                         );
                       })}
                     </View>
+                    <Text style={styles.lcRowLabel}>LE GROUPAGE</Text>
+                    <View style={styles.lcRow}>
+                      {([['off', 'Aucun', 'une seule liste'], ['on', 'Sous-listes', 'plus / moins']] as const).map(([value, title, hint]) => {
+                        const on = (value === 'on') === lcGroupageOn;
+                        return (
+                          <Pressable key={value} accessibilityRole="button" style={[styles.lcChip, on && styles.lcChipOn]}
+                            onPress={() => { setLcGroupageOn(value === 'on'); setLcOpenGroup(null); remember('groupage', value, normalizedTask.id); }}>
+                            <Text style={[styles.lcChipTitle, on && styles.lcChipTitleOn]}>{title}</Text>
+                            <Text style={styles.lcChipHint}>{hint}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    {lcGroupageOn ? (
+                      <>
+                        <Text style={styles.lcRowLabel}>LES SOUS-LISTES COMPTENT</Text>
+                        <View style={styles.lcRow}>
+                          {lcGroups.map((g) => (
+                            <Pressable key={g.id} accessibilityRole="button" style={[styles.lcChip, styles.lcChipOn]}
+                              onPress={() => {
+                                const sign: 1 | -1 = g.sign === 1 ? -1 : 1;
+                                const next = lcGroups.map((x) => (x.id === g.id ? { ...x, sign } : x));
+                                setLcGroups(next); writeGroups(normalizedTask.id, next);
+                                setExecutionCashierItems((cur) => cur.map((it) => (it.groupeId === g.id ? { ...it, groupeSign: sign } : it)));
+                              }}>
+                              <Text style={[styles.lcChipTitle, styles.lcChipTitleOn]} numberOfLines={1}>{g.name}</Text>
+                              <Text style={styles.lcChipHint}>{g.sign === -1 ? 'en moins −' : 'en plus +'}</Text>
+                            </Pressable>
+                          ))}
+                          <Pressable accessibilityRole="button" style={styles.lcChip}
+                            onPress={() => { const g = newGroup(`Sous-liste ${lcGroups.length + 1}`, 1); const next = [...lcGroups, g]; setLcGroups(next); writeGroups(normalizedTask.id, next); }}>
+                            <Text style={styles.lcChipTitle}>+ Ajouter</Text>
+                            <Text style={styles.lcChipHint}>une sous-liste</Text>
+                          </Pressable>
+                        </View>
+                        <Text style={styles.lcRowLabel}>LA SÉANCE RETIENT</Text>
+                        <View style={styles.lcRow}>
+                          {([['solde', 'Le solde', formatCashierAmount(groupedValue(executionCashierItems, 'solde'))], ['total', 'Le total', formatCashierAmount(groupedValue(executionCashierItems, 'total'))]] as const).map(([value, title, hint]) => {
+                            const on = lcRetient === value;
+                            return (
+                              <Pressable key={value} accessibilityRole="button" style={[styles.lcChip, on && styles.lcChipOn]}
+                                onPress={() => { setLcRetient(value); remember('seanceRetient', value, normalizedTask.id); }}>
+                                <Text style={[styles.lcChipTitle, on && styles.lcChipTitleOn]}>{title}</Text>
+                                <Text style={styles.lcChipHint}>{hint}</Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                      </>
+                    ) : null}
                     <Text style={styles.lcRowLabel}>LES VALEURS</Text>
                     <View style={styles.lcRow}>
                       {([['full', 'Complet', '18.500'], ['compact', 'Abrégé', '18,5K · 3M']] as const).map(([value, title, hint]) => {
@@ -6628,9 +6696,29 @@ function TaskDetailParamScreenOriginal() {
                     {(() => {
                       /* La zone de synthèse : chaque repère garde son écriture, en une ou deux lignes.
                          Un appui long l'ouvre aux réglages d'affichage. */
+                      if (lcCompact && lcGroupageOn) {
+                        const g = lcOpenGroup ? lcGroups.find((x) => x.id === lcOpenGroup) : undefined;
+                        const cur = normalizedTask.valueConfig.listeDevise || "";
+                        const soldeAll = groupedValue(executionCashierItems, "solde");
+                        const totalAll = groupedValue(executionCashierItems, "total");
+                        const gTotal = g ? itemsOfGroup(executionCashierItems, g.id).reduce((n, it) => n + getCashierExecutionTotal(it), 0) : 0;
+                        const big = g ? gTotal : lcRetient === "total" ? totalAll : soldeAll;
+                        const k = g ? `TOTAL ${g.name.toUpperCase()} · COMPTÉ EN ${g.sign === -1 ? "MOINS" : "PLUS"}` : `${lcRetient === "total" ? "TOTAL" : "SOLDE"} DE LA SÉANCE · ${lcOccLabel.toUpperCase()}`;
+                        const right = g ? `${itemsOfGroup(executionCashierItems, g.id).filter((it) => !it.parentId).length} lignes` : `${lcGroups.length} sous-liste${lcGroups.length > 1 ? "s" : ""}`;
+                        return (
+                          <Pressable accessibilityRole="button" onLongPress={() => setLcDisplayOpen(true)} delayLongPress={400}
+                            style={{ backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, paddingHorizontal: 11, paddingVertical: 8 }}>
+                            <Text style={{ color: activePalette.textMuted, fontSize: 9.5, fontWeight: "800", letterSpacing: 0.7 }}>{k}</Text>
+                            <View style={{ alignItems: "baseline", flexDirection: "row", justifyContent: "space-between" }}>
+                              <Text style={{ color: !g && big < 0 ? activePalette.danger : activePalette.text, fontSize: 19, fontWeight: "800" }}>{big < 0 ? "−" : ""}{formatCashierAmount(Math.abs(big))}<Text style={{ color: activePalette.textMuted, fontSize: 12, fontWeight: "700" }}>{cur ? ` ${cur}` : ""}</Text></Text>
+                              <Text style={{ color: activePalette.textMuted, fontSize: 11, fontWeight: "700" }}>{right}</Text>
+                            </View>
+                          </Pressable>
+                        );
+                      }
                       const listTotal = (normalizedTask.valueConfig.listType ?? "single") === "single"
-                        ? sumCashierExecutionTotals(executionCashierItems)
-                        : (executionPreviewValue || sumCashierExecutionTotals(executionCashierItems));
+                        ? lcSum(executionCashierItems)
+                        : (executionPreviewValue || lcSum(executionCashierItems));
                       const listTarget = Number(normalizedTask.targetValue) || 0;
                       const listCurrency = normalizedTask.valueConfig.listeDevise || undefined;
                       const savedReference = normalizedTask.valueConfig.listeReference;
@@ -6733,9 +6821,29 @@ function TaskDetailParamScreenOriginal() {
                         </ScrollView>
                       </View>
                     ) : null}
+                    {lcCompact && lcGroupageOn && !lcOpenGroup ? (
+                      <GroupageBoard
+                        groups={lcGroups}
+                        items={executionCashierItems}
+                        readOnly={!canEditTask}
+                        compact={lcAmountStyle === 'compact'}
+                        onOpen={setLcOpenGroup}
+                        onAdd={(name) => {
+                          const g = newGroup(name, lcGroups.length === 0 ? -1 : 1);
+                          const next = [...lcGroups, g];
+                          setLcGroups(next);
+                          writeGroups(normalizedTask.id, next);
+                          setLcOpenGroup(g.id);
+                        }}
+                      />
+                    ) : (
                     <CashierListInput
-                      items={executionCashierItems}
-                      onItemsChange={handleExecutionCashierItemsChange}
+                      items={lcCompact && lcGroupageOn && lcOpenGroup ? itemsOfGroup(executionCashierItems, lcOpenGroup) : executionCashierItems}
+                      onItemsChange={lcCompact && lcGroupageOn && lcOpenGroup ? (next: CashierLineItem[]) => {
+                        const g = lcGroups.find((x) => x.id === lcOpenGroup);
+                        const others = executionCashierItems.filter((it) => it.groupeId !== lcOpenGroup);
+                        handleExecutionCashierItemsChange([...others, ...next.map((it) => ({ ...it, groupeId: lcOpenGroup, groupeNom: g?.name, groupeSign: g?.sign ?? 1 }))]);
+                      } : handleExecutionCashierItemsChange}
                       readOnly={executionSaveSheetReadOnly || !canEditTask}
                       showValidationActions={false}
                       showAddButton={!executionSaveSheetReadOnly}
@@ -6746,6 +6854,7 @@ function TaskDetailParamScreenOriginal() {
                       maquette={lcCompact}
                       compactAmounts={lcCompact && lcAmountStyle === 'compact'}
                     />
+                    )}
                   </View>
                 </ScrollView>
               ) : normalizedTask.trackingType === "pointage_calculation" ? (

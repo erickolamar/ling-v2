@@ -533,7 +533,7 @@ export function getCashierExecutionTotal(item: CashierLineItem) {
 
 export function sumCashierExecutionTotals(items: CashierLineItem[]) {
   return items.reduce(
-    (total, item) => total + getCashierExecutionTotal(item),
+    (total, item) => total + getCashierExecutionTotal(item) * (item.groupeSign ?? 1),
     0,
   );
 }
