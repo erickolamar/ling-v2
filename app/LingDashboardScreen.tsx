@@ -512,6 +512,7 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
     [done],
   );
   const lineCount = done.reduce((n, e) => n + (e.cashierItems?.length ?? 0), 0);
+  const groups = useMemo(() => groupSummary(done), [done]);
   /* Le total de chaque jour : la courbe d'évolution du modèle minimum. */
   const dayTotals = useMemo(() => {
     const m = new Map<string, number>();
@@ -584,6 +585,17 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
 
       <Card title={isBudget ? 'Consommation de l’enveloppe' : 'Au fil de la période'}><Curve task={task} dayTotals={dayTotals} scale={1} /></Card>
 
+      {groups.length ? <>
+        <View style={styles.sec}><Text style={styles.h3}>Par sous-liste</Text><Text style={styles.muted}>solde {amount(groups.reduce((n, g) => n + g.sign * g.total, 0))}</Text></View>
+        <View style={runBox}>
+          {groups.map((g, i) => (
+            <RunLine key={g.name} first={i === 0} tone={g.sign === -1 ? 'wa' : 'ok'} mark={g.sign === -1 ? '−' : '+'} title={g.name}
+              sub={`${g.seances} séance${g.seances > 1 ? 's' : ''} · compté en ${g.sign === -1 ? 'moins' : 'plus'}`}
+              right={<Text style={{ color: g.sign === -1 ? p.danger : p.success, fontSize: 14, fontWeight: '800' }}>{g.sign === -1 ? '−' : ''}{amount(g.total)}</Text>} />
+          ))}
+        </View>
+      </> : null}
+
       {topLines.length ? <>
         <View style={styles.sec}><Text style={styles.h3}>Les plus grosses lignes</Text></View>
         <View style={runBox}>
@@ -608,7 +620,7 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
           const lines = e.cashierItems?.length ?? 0;
           return (
             <RunLine key={e.id} first={i === 0} tone="ok" mark="✓" title={shortDate(e.date)}
-              sub={`${lines} ligne${lines > 1 ? 's' : ''}${e.listeTitre || e.listTitle ? ` · ${e.listeTitre ?? e.listTitle}` : ''}`}
+              sub={`${isGroupedExec(e) ? `${new Set((e.cashierItems ?? []).map((it) => it.groupeId).filter(Boolean)).size} sous-listes · solde` : `${lines} ligne${lines > 1 ? 's' : ''}`}${e.listeTitre || e.listTitle ? ` · ${e.listeTitre ?? e.listTitle}` : ''}`}
               right={<Text style={{ color: p.text, fontSize: 14, fontWeight: '800' }}>{amount(valueOf(task, e))}</Text>}
               onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} />
           );
@@ -890,6 +902,22 @@ function PagesStrip({ page, onPage }: { page: LingPage; onPage: (page: LingPage)
 }
 
 /** Une exécution est « à compléter » tant que sa liste n'est pas close. */
+/** Séances groupées : ce que chaque sous-liste apporte (plus) ou retire (moins) sur l'ensemble. */
+function groupSummary(done: Execution[]) {
+  const map = new Map<string, { name: string; sign: 1 | -1; total: number; seances: number }>();
+  done.forEach((e) => {
+    const perExec = new Map<string, number>();
+    (e.cashierItems ?? []).filter((it) => it.groupeId && !it.parentId).forEach((it) => {
+      const key = it.groupeNom || it.groupeId || '—';
+      const cur = map.get(key) ?? { name: it.groupeNom || 'Sous-liste', sign: (it.groupeSign ?? 1) as 1 | -1, total: 0, seances: 0 };
+      cur.total += Number(it.total) || 0;
+      if (!perExec.has(key)) { cur.seances += 1; perExec.set(key, 1); }
+      map.set(key, cur);
+    });
+  });
+  return [...map.values()];
+}
+const isGroupedExec = (e: Execution) => (e.cashierItems ?? []).some((it) => !!it.groupeId);
 const isIncompleteList = (e: Execution) => e.listIncomplete === true || e.listeStatut === 'a_completer';
 
 /** Une ligne de la maquette : pastille, titre, sous-titre, valeur, chevron — chaque ligne mène à son rapport. */
@@ -966,7 +994,7 @@ function ListCalcHistoryPage({ task, rows }: { task: Task; rows: Execution[] }) 
                 return (
                   <RunLine key={e.id} first={i === 0} tone={incomplete ? 'wa' : 'ok'} mark={incomplete ? '!' : '✓'}
                     title={multiLists && name ? name : when}
-                    sub={[multiLists && name ? when : name, lines ? `${lines} ligne${lines > 1 ? 's' : ''}` : null, incomplete ? 'Liste à compléter' : null].filter(Boolean).join(' · ') || undefined}
+                    sub={[multiLists && name ? when : name, isGroupedExec(e) ? `${new Set((e.cashierItems ?? []).map((it) => it.groupeId).filter(Boolean)).size} sous-listes · solde ${amount(valueOf(task, e))}` : lines ? `${lines} ligne${lines > 1 ? 's' : ''}` : null, incomplete ? 'Liste à compléter' : null].filter(Boolean).join(' · ') || undefined}
                     right={<Pill label={incomplete ? 'À compléter' : e.reportStatus === 'sent' ? 'Envoyé' : 'À envoyer'} tone={incomplete || e.reportStatus !== 'sent' ? 'warn' : 'ok'} />}
                     onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} />
                 );

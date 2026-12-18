@@ -140,7 +140,7 @@ export default function LingReportsScreen() {
         {task?.trackingType === 'list_calculated' ? (
           <View style={styles.detailShortcutRow}>
             <Pressable
-              onPress={() => router.push({ pathname: '/ListCalculatedDetailScreen', params: { taskId: task.id } })}
+              onPress={() => router.push({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'history' } } as never)}
               style={styles.detailShortcut}
             >
               <Ionicons name="list-outline" size={16} color={activePalette.primary} />
@@ -148,11 +148,11 @@ export default function LingReportsScreen() {
               <Ionicons name="chevron-forward" size={14} color={activePalette.primary} />
             </Pressable>
             <Pressable
-              onPress={() => router.push({ pathname: '/ListQuoteScreen', params: { taskId: task.id } })}
+              onPress={() => rows[0] ? router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: rows[0].id } } as never) : undefined}
               style={styles.quoteShortcut}
             >
               <Ionicons name="document-text-outline" size={15} color={activePalette.primary} />
-              <Text style={styles.detailShortcutText}>Devis PDF</Text>
+              <Text style={styles.detailShortcutText}>Devis · partager</Text>
             </Pressable>
             <View style={styles.viewToggle}>
               <Pressable onPress={() => setViewMode('table')} style={[styles.viewToggleButton, viewMode === 'table' && styles.viewToggleActive]}>

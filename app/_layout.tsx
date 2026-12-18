@@ -227,9 +227,7 @@ function RootNavigator() {
       <Stack.Screen name="EngagementPlanScreen" options={{ headerShown: false }} />
       <Stack.Screen name="FriendsChallengeScreen" options={{ headerShown: false }} />
       <Stack.Screen name="LingReportsScreen" options={{ headerShown: false }} />
-        <Stack.Screen name="ListCalculatedDetailScreen" options={{ headerShown: false }} />
         <Stack.Screen name="ListBudgetRevisionsScreen" options={{ headerShown: false }} />
-        <Stack.Screen name="ListQuoteScreen" options={{ headerShown: false }} />
         <Stack.Screen name="CombinationStructureScreen" options={{ headerShown: false }} />
         <Stack.Screen name="ReformMigrationScreen" options={{ headerShown: false }} />
       <Stack.Screen name="ProgramCreateScreen" options={{ headerShown: false }} />
