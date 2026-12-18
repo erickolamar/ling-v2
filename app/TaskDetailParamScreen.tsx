@@ -98,7 +98,7 @@ import {
 } from "@/utils/date";
 import { computePace } from "@/utils/rhythmPace";
 import { CHRONOCOMPTA_SCOPES, chronocomptaScopeRange, type ChronocomptaScope } from "@/utils/chronocomptaScope";
-import { settingsRoute } from "@/utils/lingActions";
+import { dashboardRoute, settingsRoute } from "@/utils/lingActions";
 import { cardLook } from "@/components/kit/elevation";
 import { logAppError } from "@/utils/logger";
 import { activePalette } from "@/utils/activePalette";
@@ -22446,5 +22446,19 @@ const styles = StyleSheet.create({
 
 export default function TaskDetailParamScreen() {
   const { taskId, tab, openExecution, smartFlow } = useLocalSearchParams<{ taskId: string; tab?: string; openExecution?: string; smartFlow?: string }>();
-  return <SimpleGate kind="dashboard" taskId={taskId} enabled={tab === "graphs" && openExecution !== "1" && !smartFlow}><TaskDetailParamScreenOriginal /></SimpleGate>;
+  const router = useRouter();
+  const wantsDashboard = tab === "graphs" && openExecution !== "1" && !smartFlow;
+  const [redirected, setRedirected] = useState<boolean | undefined>(wantsDashboard && taskId ? undefined : false);
+  /* Le tableau de bord défini du type remplace toujours l'ancien tableau générique. */
+  useEffect(() => {
+    if (!wantsDashboard || !taskId) return undefined;
+    return subscribeTaskById(taskId, (t) => {
+      if (t && dashboardRoute(t).pathname === '/LingDashboardScreen') {
+        setRedirected(true);
+        router.replace({ pathname: '/LingDashboardScreen', params: { taskId, page: 'dashboard' } } as never);
+      } else setRedirected(false);
+    }, () => setRedirected(false));
+  }, [wantsDashboard, taskId, router]);
+  if (redirected !== false) return null;
+  return <SimpleGate kind="dashboard" taskId={taskId} enabled={wantsDashboard}><TaskDetailParamScreenOriginal /></SimpleGate>;
 }

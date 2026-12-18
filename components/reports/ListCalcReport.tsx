@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openLingFiche } from '@/components/LingFicheSheet';
@@ -106,14 +106,32 @@ function Body({ task, rows, execution }: { task: Task; rows: Execution[]; execut
     '\nLing · Réussir tout simplement',
   ].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
 
-  async function share() {
-    try { await Share.share({ message: summaryText }); } catch { /* annulé */ }
+  /* Partager : feuille du système, sinon copie dans le presse-papiers (navigateur de bureau). */
+  async function share(): Promise<boolean> {
+    try {
+      const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { share?: (d: { title?: string; text?: string }) => Promise<void> }) : undefined;
+      if (Platform.OS === 'web') {
+        if (nav?.share) { await nav.share({ title: task.title, text: summaryText }); return true; }
+        if (nav?.clipboard?.writeText) { await nav.clipboard.writeText(summaryText); Alert.alert('Rapport copié', 'Le texte du rapport est dans le presse-papiers : collez-le dans WhatsApp, un SMS ou un e-mail.'); return true; }
+        Alert.alert('Partage indisponible', 'Ce navigateur ne permet pas le partage direct.');
+        return false;
+      }
+      await Share.share({ message: summaryText });
+      return true;
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') return false;
+      try {
+        if (Platform.OS === 'web' && navigator.clipboard?.writeText) { await navigator.clipboard.writeText(summaryText); Alert.alert('Rapport copié', 'Le texte du rapport est dans le presse-papiers.'); return true; }
+      } catch { /* rien */ }
+      Alert.alert('Partage impossible', 'Réessayez dans un instant.');
+      return false;
+    }
   }
   async function send() {
     setBusy(true);
     try {
       await updateExecution(task.id, execution.id, { reportStatus: 'sent' });
-      await Share.share({ message: summaryText }).catch(() => undefined);
+      await share();
     } catch (e) {
       Alert.alert('Envoi impossible', e instanceof Error ? e.message : 'Réessayez.');
     } finally { setBusy(false); }
