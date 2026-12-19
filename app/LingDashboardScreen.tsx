@@ -284,14 +284,14 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
   const router = useRouter();
   return (
     <>
-      <Enter><View style={[styles.card, styles.hero, accentStyle(task)]}>
+      <Enter><HeroHit label={String(task.trackingType === 'chronometer' ? 'Durée réalisée' : 'Réalisé')} value={`${fmt(total)}${target > 0 ? ` / ${fmt(target)}` : ''}${u}`} what={'Cumul de tout ce que tu as réalisé depuis le début de cette Ling.'} origin={[`${rows.length} exécution${rows.length > 1 ? 's' : ''} enregistrée${rows.length > 1 ? 's' : ''}`, target > 0 ? `Objectif : ${fmt(target)}${u} · ${Math.round(percent)} % atteint` : 'Aucun objectif défini', expectedGlobal > 0 ? `Attendu à ce jour : ${fmt(expectedGlobal)}${u}` : 'Pas de rythme attendu']} style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>{task.trackingType === 'chronometer' ? 'Durée réalisée' : 'Réalisé'}</Text>
           <Text style={styles.big}>{fmt(total)}{target > 0 ? <Text style={styles.bigSub}> / {fmt(target)}{u}</Text> : u}</Text>
           {expectedGlobal > 0 ? <Text style={styles.k}>Attendu à ce jour : {fmt(expectedGlobal)}{u}</Text> : null}
         </View>
         {target > 0 ? <Ring value={percent} size={84} /> : null}
-      </View></Enter>
+      </HeroHit></Enter>
       <HourDashboardBlock task={task} rows={rows} today={today} />
       <RhythmCard task={task} doneByDay={dayTotals} scale={scale} unit={task.trackingType === 'chronometer' ? '' : unit} minutesUnit={task.trackingType === 'chronometer'} />
       <Enter index={1}><View style={styles.tiles}>
@@ -361,14 +361,14 @@ function ChecklistDashboardPage({ task, rows, go }: { task: Task; rows: Executio
   };
   return (
     <>
-      <Enter><View style={[styles.card, styles.hero, accentStyle(task)]}>
+      <Enter><HeroHit label={String(occurrence ? 'Occurrences complètes' : 'Progression de la période')} value={occurrence ? `${completeOcc} / ${done.length}` : `${checkedNow} / ${total}`} what={occurrence ? 'Nombre d’occurrences où tout a été coché.' : 'Points cochés lors de la dernière exécution, sur le total de la liste.'} origin={[`${total} point${total > 1 ? 's' : ''} dans la liste à suivre`, occurrence ? `${done.length} occurrence${done.length > 1 ? 's' : ''} enregistrée${done.length > 1 ? 's' : ''}` : `${checkedNow} coché${checkedNow > 1 ? 's' : ''} à la dernière exécution`, `${pct} % de progression`]} style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>{occurrence ? 'Occurrences complètes' : 'Progression de la période'}</Text>
           <Text style={styles.big}>{occurrence ? completeOcc : checkedNow}<Text style={styles.bigSub}> / {occurrence ? done.length : total}</Text></Text>
           <Text style={styles.k}>{occurrence ? 'Objectif : tout coché à chaque occurrence' : daysLeft == null ? 'Sans échéance' : `Échéance ${formatHumanDate(task.endDate as string)} · ${daysLeft} j restants`}</Text>
         </View>
         <Ring value={pct} size={84} />
-      </View></Enter>
+      </HeroHit></Enter>
       <Enter index={1}><View style={styles.tiles}>
         {occurrence ? <>
           <Tile label="Dernière occurrence" value={last ? `${countOf(last)}/${total}` : '—'} sub={last && countOf(last) >= total ? 'Complète' : 'Incomplète'} ok={!!last && countOf(last) >= total} />
@@ -432,14 +432,14 @@ function ChronoDashboardPage({ task, rows, go, combos }: { task: Task; rows: Exe
   const reachedOf = (e: Execution) => hasObj && (st.dayTotalsMin.get(e.date) ?? 0) >= st.objectiveMin;
   return (
     <>
-      <Enter><View style={[styles.card, styles.hero, accentStyle(task)]}>
+      <Enter><HeroHit label={String('Aujourd’hui')} value={`${fmtMin(st.doneTodayMin)}${hasObj ? ` / ${fmtMin(st.objectiveMin)}` : ''}`} what={'Durée réalisée aujourd’hui, comparée à l’objectif du jour.'} origin={[`${done.length} exécution${done.length > 1 ? 's' : ''} enregistrée${done.length > 1 ? 's' : ''} au total`, hasObj ? `Objectif du jour : ${fmtMin(st.objectiveMin)}` : 'Aucun objectif du jour', hasObj ? `Attendu à cette heure : ${fmtMin(st.expectedTodayMin)}` : 'Pas de rythme attendu']} style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>Aujourd’hui</Text>
           <Text style={styles.big}>{fmtMin(st.doneTodayMin)}{hasObj ? <Text style={styles.bigSub}> / {fmtMin(st.objectiveMin)}</Text> : null}</Text>
           {hasObj ? <Text style={styles.k}>Attendu à cette heure : {fmtMin(st.expectedTodayMin)}</Text> : null}
         </View>
         {hasObj ? <Ring value={pct} size={84} /> : null}
-      </View></Enter>
+      </HeroHit></Enter>
       <HourDashboardBlock task={task} rows={rows} today={today} />
       <RhythmCard task={task} doneByDay={st.dayTotalsMin} scale={1 / 60} unit="" minutesUnit />
       <Enter index={1}><View style={styles.tiles}>
@@ -702,14 +702,14 @@ function PointageCalcDashboardPage({ task, rows }: { task: Task; rows: Execution
   const k = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return (
     <>
-      <Enter><View style={[styles.card, styles.hero, accentStyle(task)]}>
+      <Enter><HeroHit label={String(last.date === todayKey() ? 'Aujourd’hui' : formatHumanDate(last.date))} value={`${k(last.value)} / ${k(last.planned)} ${unit}`} what={'Points obtenus lors de la dernière exécution, sur le total prévu de la liste.'} origin={[`${last.done} terminée${last.done > 1 ? 's' : ''}, ${last.partial} partielle${last.partial > 1 ? 's' : ''}, ${last.pending} en attente`, `Total prévu : ${k(last.planned)} ${unit}`, 'Une ligne partielle compte pour la part pointée']} style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>{last.date === todayKey() ? 'Aujourd’hui' : formatHumanDate(last.date)}</Text>
           <Text style={styles.big}>{k(last.value)}<Text style={styles.bigSub}> / {k(last.planned)} {unit}</Text></Text>
           <Text style={styles.k}>{last.done} terminée{last.done > 1 ? 's' : ''} · {last.partial} partielle{last.partial > 1 ? 's' : ''} · {last.pending} en attente</Text>
         </View>
         <Ring value={pct} size={84} />
-      </View></Enter>
+      </HeroHit></Enter>
       <Enter index={1}><View style={styles.tiles}>
         <Tile label="✓ Terminé" value={String(last.done)} sub={`${k(last.doneVal)} pts`} ok />
         <Tile label="! Partiel" value={String(last.partial)} sub={last.partial ? `${k(last.partialVal)} sur ${k(last.partialPlanned)}` : '—'} ok={last.partial === 0} />
@@ -759,6 +759,16 @@ function PointageCalcDashboardPage({ task, rows }: { task: Task; rows: Execution
         ))}
       </View>
     </>
+  );
+}
+
+function HeroHit({ label, value, what, origin, style, children }: { label: string; value: string; what: string; origin: string[]; style: unknown; children: React.ReactNode }) {
+  const open = useContext(OriginCtx);
+  return (
+    <Pressable accessibilityRole={open ? 'button' : undefined} accessibilityHint="Voir d’où vient ce chiffre" disabled={!open}
+      onPress={() => open?.({ label: label.toUpperCase(), value, what, origin })} style={style as never}>
+      {children}
+    </Pressable>
   );
 }
 
