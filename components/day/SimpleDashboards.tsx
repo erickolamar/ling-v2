@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DateSheet } from '@/components/DateSheet';
 import { WeekMarks } from '@/components/day/WeekMarks';
 import { Press } from '@/components/kit/Press';
 import { Ring } from '@/components/kit/Ring';
@@ -14,7 +15,7 @@ import { activePalette as p } from '@/utils/activePalette';
 import { addDays, formatHumanDate, todayKey } from '@/utils/date';
 import { executionRoute } from '@/utils/executionNavigation';
 import { keepsOwnDashboard } from '@/utils/lingActions';
-import { dayMark, weekMarks, type DayMark } from '@/utils/simpleWeek';
+import { dayMark, weekDates, weekMarks, type DayMark } from '@/utils/simpleWeek';
 import { useTrackingLevel } from '@/utils/trackingLevel';
 import type { Execution, Task, TrackingType } from '@/utils/types';
 
@@ -89,8 +90,10 @@ function SimpleLingDashboard({ task, executions, onDetails }: { task: Task; exec
   }, [task, executions, today]);
   const percent = stats.planned ? (stats.kept / stats.planned) * 100 : 0;
   const { showNumbers } = useComfort();
+  const [dateOpen, setDateOpen] = useState<string | null>(null);
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
+      <DateSheet task={task} date={dateOpen} rows={executions} onClose={() => setDateOpen(null)} />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
         <Header title={task.title} />
         <View style={[styles.card, cardLook(1), { alignItems: 'center' }]}>
@@ -107,7 +110,7 @@ function SimpleLingDashboard({ task, executions, onDetails }: { task: Task; exec
         </View>
         <View style={[styles.card, cardLook(1), { gap: 10 }]}>
           <Text style={styles.eyebrow}>MES 4 DERNIÈRES SEMAINES</Text>
-          {stats.weeks.map((marks, i) => <WeekMarks key={i} marks={marks} />)}
+          {stats.weeks.map((marks, i) => <WeekMarks key={i} marks={marks} dates={weekDates(addDays(today, -7 * (3 - i)))} onDay={(d) => setDateOpen(d)} />)}
         </View>
         <Press accessibilityRole="button" onPress={() => router.push(executionRoute(task, { openExecution: true }) as never)} style={styles.cta}>
           <Text style={styles.ctaText}>Déclarer aujourd’hui</Text>

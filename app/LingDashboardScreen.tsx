@@ -7,6 +7,7 @@ import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { NumberOriginSheet, type NumberOrigin } from '@/components/NumberOriginSheet';
+import { DateSheet } from '@/components/DateSheet';
 import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AlivePressable as Pressable, AliveValue } from '@/components/kit/Alive';
@@ -860,9 +861,11 @@ function HistoryPage({ task, rows }: { task: Task; rows: Execution[] }) {
 
 /* ───────────────────────── Calendrier ───────────────────────── */
 function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
+  const router = useRouter();
   const today = todayKey();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [sel, setSel] = useState<string | null>(null);
+  const [dateOpen, setDateOpen] = useState<string | null>(null);
   const dayTotals = useMemo(() => {
     const map = new Map<string, number>();
     rows.filter(isDone).forEach((e) => map.set(e.date, (map.get(e.date) ?? 0) + valueOf(task, e)));
@@ -904,6 +907,7 @@ function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
   const cells: (string | null)[] = [...Array(lead).fill(null), ...Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)];
   return (
     <>
+      <DateSheet task={task} date={dateOpen} rows={rows} onClose={() => setDateOpen(null)} onReport={() => router.push({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'history' } } as never)} />
       <View style={styles.monthBar}>
         <Press onPress={() => shift(-1)} accessibilityLabel="Mois précédent" style={styles.iconBtn}><Ionicons name="chevron-back" size={20} color={p.text} /></Press>
         <Text style={styles.h3}>{label}</Text>
@@ -918,7 +922,7 @@ function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
             const tracked = !!ht && hourTrackedOn(task, d) && d <= today && st !== 'out';
             const first = tracked ? firstOfDay(rows, d) : undefined;
             const onTime = !!(ht && first?.actualStartAt && hourStatus(delayMinutes(d, ht.time, first.actualStartAt), ht.tolerance) !== 'late');
-            return <Press key={i} onPress={() => setSel(d)} accessibilityLabel={`Jour ${+d.slice(8)}`} style={[styles.calCell, { backgroundColor: bg, borderColor: d === today || d === sel ? p.primary : 'transparent', borderWidth: d === today || d === sel ? 2 : 0 }]}>
+            return <Press key={i} onPress={() => { setSel(d); if (st !== 'out') setDateOpen(d); }} accessibilityLabel={`Jour ${+d.slice(8)}`} style={[styles.calCell, { backgroundColor: bg, borderColor: d === today || d === sel ? p.primary : 'transparent', borderWidth: d === today || d === sel ? 2 : 0 }]}>
               <Text style={[styles.calNum, { color: fg, textDecorationLine: st === 'excluded' ? 'line-through' : 'none' }]}>{+d.slice(8)}</Text>
               {tracked ? <View style={{ flexDirection: 'row', gap: 3, marginTop: 2 }}>
                 <View style={{ backgroundColor: (dayTotals.get(d) ?? 0) > 0 ? p.success : p.border, borderRadius: 3, height: 6, width: 6 }} />
@@ -1141,6 +1145,7 @@ function ListCalcCalendarPage({ task, rows }: { task: Task; rows: Execution[] })
   const today = todayKey();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [sel, setSel] = useState<string>(today);
+  const [dateOpen, setDateOpen] = useState<string | null>(null);
   const amount = (v: number) => formatCashierAmount(Math.round(v));
   const done = useMemo(() => rows.filter(isDone), [rows]);
   const byDay = useMemo(() => {
@@ -1172,6 +1177,7 @@ function ListCalcCalendarPage({ task, rows }: { task: Task; rows: Execution[] })
   const longDate = new Date(`${sel}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   return (
     <>
+      <DateSheet task={task} date={dateOpen} rows={rows} onClose={() => setDateOpen(null)} onReport={() => router.push({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'history' } } as never)} />
       <View style={{ backgroundColor: p.surface, borderColor: p.border, borderRadius: 14, borderWidth: 1, gap: 7, paddingHorizontal: 12, paddingVertical: 10 }}>
         <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
           <View>
@@ -1195,7 +1201,7 @@ function ListCalcCalendarPage({ task, rows }: { task: Task; rows: Execution[] })
             const fg = held ? p.success : incomplete ? p.warning : p.textMuted;
             return (
               <View key={i} style={{ aspectRatio: 1, padding: 2.5, width: `${100 / 7}%` }}>
-                <Press onPress={() => setSel(d)} accessibilityLabel={`Jour ${+d.slice(8)}`}
+                <Press onPress={() => { setSel(d); setDateOpen(d); }} accessibilityLabel={`Jour ${+d.slice(8)}`}
                   style={{ alignItems: 'center', backgroundColor: up ? 'transparent' : bg, borderColor: d === today || d === sel ? p.primary : up ? p.border : 'transparent', borderRadius: 9, borderStyle: up && d !== today && d !== sel ? 'dashed' : 'solid', borderWidth: d === today || d === sel ? 2 : 1.5, flex: 1, justifyContent: 'center' }}>
                   <Text style={{ color: fg, fontSize: 11.5, fontWeight: '700' }}>{+d.slice(8)}</Text>
                 </Press>
