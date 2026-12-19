@@ -9,11 +9,14 @@ import { activePalette as p } from '@/utils/activePalette';
 import { isTaskPlannedOnDate } from '@/utils/dailyProgress';
 import { dateKeyToDate, dateToKey, formatHumanDate } from '@/utils/date';
 import { buildFocusSummary, focusExecutionTimes } from '@/utils/trackingFocus';
+import { useLingDays } from '@/components/day/DaysValidated';
+import { useDaySettings } from '@/components/day/useDaySettings';
+import { hasDayScore } from '@/utils/dayValidation';
 import type { Execution, Task } from '@/utils/types';
 
 const captions = { done: 'Fait', late: 'Fait en retard', missed: 'Non fait déclaré', pending: 'À déclarer', future: 'À venir', off: 'Jour non prévu' };
 const icons = { done: '✓', late: '◷', missed: '×', pending: '•', future: '', off: '' };
-const fill = { done: p.success, late: p.warning, missed: p.surface, pending: p.surface, future: p.surface, off: p.surfaceSecondary };
+const fill = { partial: p.warning, done: p.success, late: p.warning, missed: p.surface, pending: p.surface, future: p.surface, off: p.surfaceSecondary };
 const shade = { done: '#9CE0BD', late: '#FFB473', missed: '#FF929E', pending: p.primary, future: p.textSecondary, off: p.textMuted };
 
 export function ExecutionFocusDashboard({ task, executions, onDeclare, onReport, onQuickMark, canDeclare = true }: {
@@ -28,6 +31,10 @@ export function ExecutionFocusDashboard({ task, executions, onDeclare, onReport,
   const [now, setNow] = useState(Date.now);
   const today = dateToKey(new Date(now));
   const [only, setOnly] = useState(false);
+  const daySettings = useDaySettings();
+  const { days: lingDaysAll } = useLingDays(task, executions, daySettings);
+  const scored = hasDayScore(lingDaysAll);
+  const lingDayOf = useMemo(() => new Map(lingDaysAll.map((x) => [x.date, x])), [lingDaysAll]);
   const [extra, setExtra] = useState(false);
   const [month, setMonth] = useState(() => dateKeyToDate(today));
   useEffect(() => {
@@ -73,13 +80,18 @@ export function ExecutionFocusDashboard({ task, executions, onDeclare, onReport,
     const open = day.rows.find((slot) => slot.state === 'pending') ?? day.rows[0];
     const reportId = day.rows.find((slot) => slot.point?.source.executionId)?.point?.source.executionId;
     const canMark = canDeclare && !!onQuickMark && !off && day.date <= today && day.state !== 'done' && day.state !== 'late' && day.state !== 'missed';
-    const filled = day.state === 'done' || day.state === 'late';
-    return <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={formatHumanDate(day.date) + ' · ' + captions[day.state]}
+    // Même règle que les autres calendriers : ✓ validé (⏱ s'il était en retard), ◐ partiel, ✕ raté.
+    const mark = scored && day.date <= today && !off ? lingDayOf.get(day.date)?.mark : undefined;
+    const filled = mark ? mark === 'y' || mark === 'o' : day.state === 'done' || day.state === 'late';
+    const tint = mark === 'y' ? p.success : mark === 'o' ? p.warning : mark === 'n' ? p.danger : fill[day.state];
+    const glyph = mark === 'y' ? (day.state === 'late' ? '⏱' : '✓') : mark === 'o' ? '◐' : mark === 'n' ? '✕'
+      : filled ? (day.state === 'late' ? '⏱' : '✓') : day.state === 'missed' ? '✕' : Number(day.date.slice(-2));
+    return <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={formatHumanDate(day.date) + ' · ' + (mark === 'y' ? 'Jour validé' : mark === 'o' ? 'Jour partiel' : mark === 'n' ? 'Jour raté' : captions[day.state])}
       disabled={off || (!reportId && !canDeclare)} delayLongPress={450}
       onPress={() => reportId ? onReport(reportId) : onDeclare(day.date, open?.time || undefined)}
       onLongPress={canMark ? () => onQuickMark!(day.date, open?.time || undefined) : undefined}
-      style={[styles.day, { backgroundColor: filled ? fill[day.state] : p.surface, borderColor: off ? p.borderLight : fill[day.state] }, day.state === 'future' && styles.future, day.date === today && styles.today]}>
-      <Text style={[styles.dayText, { color: filled ? p.background : off ? p.textMuted : p.text }]}>{filled ? (day.state === 'late' ? '⏱' : '✓') : day.state === 'missed' ? '✕' : Number(day.date.slice(-2))}</Text>
+      style={[styles.day, { backgroundColor: filled ? tint : p.surface, borderColor: off ? p.borderLight : tint }, day.state === 'future' && styles.future, day.date === today && styles.today]}>
+      <Text style={[styles.dayText, { color: filled ? p.background : off ? p.textMuted : p.text }]}>{glyph}</Text>
     </Pressable>;
   };
 
@@ -98,9 +110,10 @@ export function ExecutionFocusDashboard({ task, executions, onDeclare, onReport,
         </View>)}
       </>}
       <View style={styles.legend}>
-        {([['done', 'À l’heure'], ['late', 'En retard ⏱'], ['missed', 'Non fait'], ['off', 'Pas une occurrence']] as const).map(([key, label]) =>
+        {(scored ? [['done', 'Validé'], ['partial', 'Partiel'], ['missed', 'Raté'], ['off', 'Pas une occurrence']] as const : [['done', 'À l’heure'], ['late', 'En retard ⏱'], ['missed', 'Non fait'], ['off', 'Pas une occurrence']] as const).map(([key, label]) =>
           <View key={key} style={styles.legendItem}><View style={[styles.dot, { backgroundColor: fill[key], borderColor: key === 'missed' ? p.danger : fill[key] }]} /><Text style={styles.secondary}>{label}</Text></View>)}
       </View>
+      {scored ? <Text style={styles.secondary}>⏱ : jour validé, mais fait en retard.</Text> : null}
       <View style={styles.pair}>
         <Text style={[styles.secondary, styles.flex]}>Afficher seulement les jours d’occurrence</Text>
         <Switch value={only} onValueChange={setOnly} trackColor={{ true: p.primary, false: p.border }} />
