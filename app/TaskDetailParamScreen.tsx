@@ -51,7 +51,7 @@ import { captureRef } from "react-native-view-shot";
 
 import { CashierListInput } from "@/components/CashierListInput";
 import { ExecutionProofPicker } from "@/components/ExecutionProofPicker";
-import { OptionLink, OptionsSheet } from "@/components/kit/OptionsSheet";
+import { OptionLink, OptionTab, OptionsSheet } from "@/components/kit/OptionsSheet";
 import { executionTiming, formatClock, isSpontaneousExecution, longPressMark, timingLabel } from "@/utils/executionTiming";
 import { CashierListInputLegacy } from "@/components/CashierListInputLegacy";
 import { EmptyState } from "@/components/EmptyState";
@@ -6548,6 +6548,7 @@ function TaskDetailParamScreenOriginal() {
                 </View>
                 {lcCompact ? (
                   <OptionsSheet visible={lcDisplayOpen} onClose={() => setLcDisplayOpen(false)} title="Affichage de cette fenêtre">
+                    <OptionTab label="Fenêtre">
                     <Text style={styles.lcRowLabel}>LA SAISIE</Text>
                     <View style={styles.lcRow}>
                       {([['top', 'En haut', 'par défaut'], ['bottom', 'En bas', 'sous la liste']] as const).map(([value, title, hint]) => {
@@ -6574,6 +6575,41 @@ function TaskDetailParamScreenOriginal() {
                         );
                       })}
                     </View>
+                    </OptionTab>
+                    <OptionTab label="Valeurs">
+                    <Text style={styles.lcRowLabel}>LES VALEURS</Text>
+                    <View style={styles.lcRow}>
+                      {([['auto', 'Auto', 'Total en K / M'], ['full', 'Complet', '18.500'], ['compact', 'Abrégé', '18,5K · 3M']] as const).map(([value, title, hint]) => {
+                        const on = lcAmountStyle === value;
+                        return (
+                          <Pressable key={value} accessibilityRole="button" style={[styles.lcChip, on && styles.lcChipOn]}
+                            onPress={() => { setLcAmountStyle(value); remember('amountStyle', value, normalizedTask.id); }}>
+                            <Text style={[styles.lcChipTitle, on && styles.lcChipTitleOn]}>{title}</Text>
+                            <Text style={styles.lcChipHint}>{hint}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    <Text style={styles.lcRowLabel}>LE REPÈRE</Text>
+                    <View style={styles.lcRow}>
+                      <Pressable accessibilityRole="button" style={[styles.lcChip, (normalizedTask.valueConfig.listeReference && normalizedTask.valueConfig.listeReference !== 'aucune' ? normalizedTask.valueConfig.listeReference : (Number(normalizedTask.targetValue) > 0 ? 'objectif' : 'aucune')) === 'budget' && styles.lcChipOn]}
+                        onPress={() => { setLcDisplayOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window", focus: "reference" } } as never); }}>
+                        <Text style={styles.lcChipTitle}>Budget</Text>
+                        <Text style={styles.lcChipHint}>modifier ✎</Text>
+                      </Pressable>
+                      <Pressable accessibilityRole="button" style={[styles.lcChip, (normalizedTask.valueConfig.listeReference && normalizedTask.valueConfig.listeReference !== 'aucune' ? normalizedTask.valueConfig.listeReference : (Number(normalizedTask.targetValue) > 0 ? 'objectif' : 'aucune')) === 'objectif' && styles.lcChipOn]}
+                        onPress={() => { setLcDisplayOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window", focus: "reference" } } as never); }}>
+                        <Text style={styles.lcChipTitle}>Objectif</Text>
+                        <Text style={styles.lcChipHint}>modifier ✎</Text>
+                      </Pressable>
+                      <Pressable accessibilityRole="button" style={[styles.lcChip, (normalizedTask.valueConfig.listeReference && normalizedTask.valueConfig.listeReference !== 'aucune' ? normalizedTask.valueConfig.listeReference : (Number(normalizedTask.targetValue) > 0 ? 'objectif' : 'aucune')) === 'aucune' && styles.lcChipOn]}
+                        onPress={() => { setLcDisplayOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window", focus: "reference" } } as never); }}>
+                        <Text style={styles.lcChipTitle}>Aucun</Text>
+                        <Text style={styles.lcChipHint}>total seul</Text>
+                      </Pressable>
+                    </View>
+                    </OptionTab>
+                    <OptionTab label="Groupage">
                     <Text style={styles.lcRowLabel}>LE GROUPAGE</Text>
                     <View style={styles.lcRow}>
                       {([['off', 'Aucun', 'une seule liste'], ['on', 'Sous-listes', 'plus / moins']] as const).map(([value, title, hint]) => {
@@ -6624,37 +6660,8 @@ function TaskDetailParamScreenOriginal() {
                         </View>
                       </>
                     ) : null}
-                    <Text style={styles.lcRowLabel}>LES VALEURS</Text>
-                    <View style={styles.lcRow}>
-                      {([['auto', 'Auto', 'Total en K / M'], ['full', 'Complet', '18.500'], ['compact', 'Abrégé', '18,5K · 3M']] as const).map(([value, title, hint]) => {
-                        const on = lcAmountStyle === value;
-                        return (
-                          <Pressable key={value} accessibilityRole="button" style={[styles.lcChip, on && styles.lcChipOn]}
-                            onPress={() => { setLcAmountStyle(value); remember('amountStyle', value, normalizedTask.id); }}>
-                            <Text style={[styles.lcChipTitle, on && styles.lcChipTitleOn]}>{title}</Text>
-                            <Text style={styles.lcChipHint}>{hint}</Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                    <Text style={styles.lcRowLabel}>LE REPÈRE</Text>
-                    <View style={styles.lcRow}>
-                      <Pressable accessibilityRole="button" style={[styles.lcChip, (normalizedTask.valueConfig.listeReference && normalizedTask.valueConfig.listeReference !== 'aucune' ? normalizedTask.valueConfig.listeReference : (Number(normalizedTask.targetValue) > 0 ? 'objectif' : 'aucune')) === 'budget' && styles.lcChipOn]}
-                        onPress={() => { setLcDisplayOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window", focus: "reference" } } as never); }}>
-                        <Text style={styles.lcChipTitle}>Budget</Text>
-                        <Text style={styles.lcChipHint}>modifier ✎</Text>
-                      </Pressable>
-                      <Pressable accessibilityRole="button" style={[styles.lcChip, (normalizedTask.valueConfig.listeReference && normalizedTask.valueConfig.listeReference !== 'aucune' ? normalizedTask.valueConfig.listeReference : (Number(normalizedTask.targetValue) > 0 ? 'objectif' : 'aucune')) === 'objectif' && styles.lcChipOn]}
-                        onPress={() => { setLcDisplayOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window", focus: "reference" } } as never); }}>
-                        <Text style={styles.lcChipTitle}>Objectif</Text>
-                        <Text style={styles.lcChipHint}>modifier ✎</Text>
-                      </Pressable>
-                      <Pressable accessibilityRole="button" style={[styles.lcChip, (normalizedTask.valueConfig.listeReference && normalizedTask.valueConfig.listeReference !== 'aucune' ? normalizedTask.valueConfig.listeReference : (Number(normalizedTask.targetValue) > 0 ? 'objectif' : 'aucune')) === 'aucune' && styles.lcChipOn]}
-                        onPress={() => { setLcDisplayOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window", focus: "reference" } } as never); }}>
-                        <Text style={styles.lcChipTitle}>Aucun</Text>
-                        <Text style={styles.lcChipHint}>total seul</Text>
-                      </Pressable>
-                    </View>
+                    </OptionTab>
+                    <OptionTab label="Plus">
                     <View style={styles.lcRow}>
                       <Pressable accessibilityRole="button" style={styles.lcChip} onPress={() => { setLcDisplayOpen(false); setExecutionSaveNoteVisible(true); }}>
                         <Text style={styles.lcChipTitle}>Note</Text>
@@ -6666,6 +6673,7 @@ function TaskDetailParamScreenOriginal() {
                       </Pressable>
                     </View>
                     <Text style={styles.lcMemo}>Retenu pour cette Ling.</Text>
+                    </OptionTab>
                   </OptionsSheet>
                 ) : null}
                 <NumberOriginSheet data={numberOrigin} onClose={() => setNumberOrigin(null)}

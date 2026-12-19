@@ -7,7 +7,7 @@ import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
-import { OptionsSheet } from '@/components/kit/OptionsSheet';
+import { OptionTab, OptionsSheet } from '@/components/kit/OptionsSheet';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { ThemeProvider, useTheme } from '@/providers/ThemeProvider';
 import { useAuth } from '@/providers/AuthProvider';
@@ -157,6 +157,7 @@ function SettingsScreen() {
       </View>
 
       <OptionsSheet visible={open === 'appearance'} onClose={() => setOpen(null)} title="Apparence">
+        <OptionTab label="Thème">
         <Text style={[styles.sectionLabel, { color: colors.textSecondary, paddingHorizontal: 0 }]}>THÈME</Text>
         <View style={styles.tiles}>
           {themeChoiceOrder.map((key) => {
@@ -164,6 +165,17 @@ function SettingsScreen() {
             return <Tile key={key} selected={themeChoice === key} label={option.label} onPress={() => { setPalette(key); askRestart(); }} lead={<View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: option.dot }} />} />;
           })}
         </View>
+        <Pressable accessibilityRole="switch" accessibilityState={{ checked: effectsOff }} accessibilityLabel="Effets réduits"
+          onPress={() => { setEffectsReduced(!effectsOff); askRestart(); if (typeof window !== 'undefined' && Platform.OS === 'web') window.location.reload(); }}
+          style={styles.switchRow}>
+          <View style={styles.rowCopy}>
+            <Text style={[styles.rowLabel, { color: colors.text }]}>Effets réduits</Text>
+            <Text style={[styles.caption, { color: colors.textSecondary }]}>Sans ombres ni animations</Text>
+          </View>
+          <Ionicons name={effectsOff ? 'toggle' : 'toggle-outline'} size={30} color={effectsOff ? colors.primary : colors.border} />
+        </Pressable>
+        </OptionTab>
+        <OptionTab label="Affichage">
         <Text style={[styles.sectionLabel, { color: colors.textSecondary, paddingHorizontal: 0 }]}>AFFICHAGE DES ONGLETS</Text>
         <View style={styles.tiles}>
           {homeLayoutOrder.map((key) => (
@@ -177,15 +189,7 @@ function SettingsScreen() {
             <Tile key={key} wide selected={chosenStyle === key} label={uiStyleLabels[key].label} hint={uiStyleLabels[key].description} onPress={() => { if (chosenStyle !== key) { setChosenStyle(key); setUiStyle(key); askRestart(); } }} />
           ))}
         </View>
-        <Pressable accessibilityRole="switch" accessibilityState={{ checked: effectsOff }} accessibilityLabel="Effets réduits"
-          onPress={() => { setEffectsReduced(!effectsOff); askRestart(); if (typeof window !== 'undefined' && Platform.OS === 'web') window.location.reload(); }}
-          style={styles.switchRow}>
-          <View style={styles.rowCopy}>
-            <Text style={[styles.rowLabel, { color: colors.text }]}>Effets réduits</Text>
-            <Text style={[styles.caption, { color: colors.textSecondary }]}>Sans ombres ni animations</Text>
-          </View>
-          <Ionicons name={effectsOff ? 'toggle' : 'toggle-outline'} size={30} color={effectsOff ? colors.primary : colors.border} />
-        </Pressable>
+        </OptionTab>
       </OptionsSheet>
 
       <OptionsSheet visible={open === 'tracking'} onClose={() => setOpen(null)} title="Affichage du suivi">

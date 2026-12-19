@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ComponentProps, type PropsWithChildren } from 'react';
+import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ComponentProps, type PropsWithChildren, type ReactElement, type ReactNode } from 'react';
 import { Animated, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AlivePressable as Pressable } from '@/components/kit/Alive';
@@ -28,6 +28,7 @@ export function OptionsSheet({ visible, onClose, title = 'Options', children }: 
     return () => anim.stop();
   }, [visible, t]);
   const [tab, setTab] = useState(0);
+  const tabItems = Children.toArray(children).filter((c) => isValidElement(c) && c.type === OptionTab) as ReactElement<{ label: string; children?: ReactNode }>[];
   useEffect(() => { if (!visible) setTab(0); }, [visible]);
   const items = Children.toArray(children);
   const links = items.filter((c) => isValidElement(c) && c.type === OptionLink);
@@ -41,6 +42,15 @@ export function OptionsSheet({ visible, onClose, title = 'Options', children }: 
         <Animated.View style={[styles.sheet, { transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [420, 0] }) }] }]}>
           <View style={styles.grab} />
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+          {tabItems.length > 1 ? (
+            <View style={styles.tabs}>
+              {tabItems.map((t, i) => (
+                <Press accessibilityRole="button" accessibilityState={{ selected: tab === i }} key={t.props.label} onPress={() => setTab(i)} style={[styles.tabBtn, tab === i && styles.tabOn]}>
+                  <Text style={[styles.tabText, tab === i && styles.tabTextOn]}>{t.props.label}</Text>
+                </Press>
+              ))}
+            </View>
+          ) : null}
           {tiles && items.length > PAGE_SIZE ? (
             <View style={styles.tabs}>
               {Array.from({ length: Math.ceil(items.length / PAGE_SIZE) }, (_, i) => (
@@ -51,13 +61,18 @@ export function OptionsSheet({ visible, onClose, title = 'Options', children }: 
             </View>
           ) : null}
           <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }} contentContainerStyle={tiles ? styles.grid : { gap: 10, paddingBottom: 4 }}>
-            <TileContext.Provider value={tiles}>{tiles ? items.slice(tab * PAGE_SIZE, tab * PAGE_SIZE + PAGE_SIZE) : children}</TileContext.Provider>
+            <TileContext.Provider value={tiles}>{tabItems.length > 1 ? <>{tabItems[Math.min(tab, tabItems.length - 1)].props.children}{items.filter((c) => !(isValidElement(c) && c.type === OptionTab))}</> : tiles ? items.slice(tab * PAGE_SIZE, tab * PAGE_SIZE + PAGE_SIZE) : children}</TileContext.Provider>
           </ScrollView>
           <Press accessibilityRole="button" onPress={onClose} style={styles.done}><Text style={styles.doneText}>Terminé</Text></Press>
         </Animated.View>
       </View>
     </Modal>
   );
+}
+
+/** Onglet d'une feuille : à utiliser quand il y a plus de 3 lignes de 2 colonnes. Du plus fréquent (1er onglet) au plus rare. */
+export function OptionTab({ children }: PropsWithChildren<{ label: string }>) {
+  return <>{children}</>;
 }
 
 /** Choix d'une valeur parmi quelques-unes (période, tri, affichage…). */

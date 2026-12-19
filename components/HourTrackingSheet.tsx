@@ -6,7 +6,7 @@ import { AlivePressable as Pressable } from '@/components/kit/Alive';
 
 import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 
-import { OptionsSheet } from '@/components/kit/OptionsSheet';
+import { OptionTab, OptionsSheet } from '@/components/kit/OptionsSheet';
 import { updateTaskFields } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { JUSTIFICATION_REASONS, TOLERANCES, hourLabel, proposedHour } from '@/utils/hourTracking';
@@ -48,6 +48,7 @@ export function HourTrackingSheet({ task, visible, onClose, today }: { task: Tas
 
   return (
     <OptionsSheet visible={visible} onClose={onClose} title="Exécution à l’heure">
+      <OptionTab label="Heure">
       <View style={s.row}>
         <View style={{ flex: 1 }}><Text style={s.strong}>Suivre l’exécution à l’heure</Text><Text style={s.muted}>{hourLabel(/^\d{1,2}:\d{2}$/.test(timeText) ? timeText.padStart(5, '0') : value.time)} · en plus de la durée</Text></View>
         <Switch value={value.enabled} onValueChange={(enabled) => patch({ enabled })} trackColor={{ true: p.success, false: p.border }} />
@@ -62,6 +63,8 @@ export function HourTrackingSheet({ task, visible, onClose, today }: { task: Tas
           </Pressable>
         ))}
       </View>
+      </OptionTab>
+      <OptionTab label="Jours">
       <Text style={s.label}>Jours concernés</Text>
       <View style={s.days}>
         {DAYS.map((d, i) => {
@@ -78,6 +81,8 @@ export function HourTrackingSheet({ task, visible, onClose, today }: { task: Tas
           </Pressable>
         ))}
       </View>
+      </OptionTab>
+      <OptionTab label="Exceptions">
       <View style={[s.row, { marginTop: 10 }]}>
         <View style={{ flex: 1 }}><Text style={s.strong}>Demander une justification</Text><Text style={s.muted}>quand le retard dépasse la tolérance</Text></View>
         <Switch value={value.askJustification} onValueChange={(askJustification) => patch({ askJustification })} trackColor={{ true: p.success, false: p.border }} />
@@ -87,6 +92,7 @@ export function HourTrackingSheet({ task, visible, onClose, today }: { task: Tas
         <Switch value={excludedToday} onValueChange={(on) => patch({ excludedDates: on ? [...(value.excludedDates ?? []), today] : (value.excludedDates ?? []).filter((d) => d !== today) })} trackColor={{ true: p.success, false: p.border }} />
       </View>
       {(value.excludedDates ?? []).length ? <Text style={s.muted}>{(value.excludedDates ?? []).length} jour(s) exclu(s).</Text> : null}
+      </OptionTab>
       <Pressable accessibilityRole="button" onPress={() => void save()} style={s.save}><Text style={s.saveText}>Enregistrer</Text></Pressable>
     </OptionsSheet>
   );
