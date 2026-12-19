@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { NumberOriginSheet, type NumberOrigin } from '@/components/NumberOriginSheet';
 import { ExecBar, ExecChip, ExecField, ExecFoot, ExecLine, ExecLines, ExecZone, shortDay } from '@/components/ExecWindow';
 
 import { AliveCheck, AlivePressable as Pressable } from '@/components/kit/Alive';
@@ -37,6 +38,7 @@ export default function PointageScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [newItem, setNewItem] = useState('');
+  const [numberOrigin, setNumberOrigin] = useState<NumberOrigin | null>(null);
   const { taskId } = useExecutionParams<{ taskId: string }>();
   const [executionDate] = useState(todayKey);
   const [executionsReady, setExecutionsReady] = useState(false);
@@ -315,6 +317,11 @@ export default function PointageScreen() {
       >
         <ExecZone label={distributionOnly ? 'RÉPONSES' : 'COCHÉS'} big={String(doneCount)} unit={distributionOnly ? undefined : `/ ${totalPoints}`}
           percent={distributionOnly ? undefined : pct}
+          onPress={() => setNumberOrigin({
+            label: distributionOnly ? 'RÉPONSES' : 'COCHÉS', value: distributionOnly ? String(doneCount) : `${doneCount} / ${totalPoints}`,
+            what: responseMode === 'three' ? 'Nombre de points auxquels tu as répondu, avec leur appréciation.' : 'Nombre de points de la liste que tu as cochés.',
+            origin: [`${totalPoints} point${totalPoints > 1 ? 's' : ''} dans la liste à suivre`, `${doneCount} coché${doneCount > 1 ? 's' : ''} pour ${followMode === 'occurrence' ? 'cette occurrence' : 'ce jour'}`, mode === 'percent' ? `Valeur enregistrée : ${computedValue} %` : `Valeur enregistrée : ${computedValue}`],
+          })}
           right={distributionOnly ? undefined : <>{`reste ${Math.max(0, totalPoints - doneCount)} · `}<Text style={{ color: activePalette.primary }}>{`${mode === 'percent' ? computedValue : pct} %`}</Text></>}>
           {followMode === 'occurrence' && occs.length > 0 ? (
             <View style={{ flexDirection: 'row', gap: 4, marginTop: 6 }}>
@@ -385,6 +392,9 @@ export default function PointageScreen() {
         </View> : null}
         {saveMessage ? <Text accessibilityRole="alert" style={styles.checklistHint}>{saveMessage}</Text> : null}
       </ScrollView>
+      <NumberOriginSheet data={numberOrigin} onClose={() => setNumberOrigin(null)}
+        onSettings={() => router.push({ pathname: '/Parameters', params: { taskId: task.id } } as never)}
+        onReports={() => router.push({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'reports' } } as never)} />
       <ExecFoot onCancel={() => router.back()} onOk={handleSave} busy={saving} disabled={!pointageItems.length || lockedOcc} bottomInset={footBottom} />
       <FocusDetails visible={detailsOpen} title="Liste à suivre et détails" onClose={() => { setDetailsOpen(false); setChecklistDraft(undefined); }}>
         {task.toolOnly?<FocusButton label="Options" onPress={()=>{setDetailsOpen(false);router.push({pathname:"/Parameters",params:{taskId:task.id,toolMode:"window"}});}} />:null}

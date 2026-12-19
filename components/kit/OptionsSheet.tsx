@@ -10,8 +10,10 @@ import { motion, prefersReducedMotion } from './motion';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-/** Au-delà de ce nombre d'actions, la feuille les range en tuiles sur 3 colonnes (pas de longue liste). */
-const TILE_THRESHOLD = 5;
+/** Règle de l'application : jamais de longue liste. 2 colonnes, 3 lignes au plus (6 tuiles) ; au-delà, des onglets du plus fréquent au plus rare. */
+const TILE_THRESHOLD = 2;
+const PAGE_SIZE = 6;
+const TAB_NAMES = ['Souvent', 'Parfois', 'Rarement'];
 const TileContext = createContext(false);
 
 /** Feuille d'options : tout ce qui n'est pas l'essentiel de la fenêtre y est rangé. */
@@ -25,6 +27,8 @@ export function OptionsSheet({ visible, onClose, title = 'Options', children }: 
     anim.start(({ finished }) => { if (finished && !visible) setMounted(false); });
     return () => anim.stop();
   }, [visible, t]);
+  const [tab, setTab] = useState(0);
+  useEffect(() => { if (!visible) setTab(0); }, [visible]);
   const items = Children.toArray(children);
   const links = items.filter((c) => isValidElement(c) && c.type === OptionLink);
   const tiles = links.length > TILE_THRESHOLD && links.length === items.length;
@@ -37,8 +41,17 @@ export function OptionsSheet({ visible, onClose, title = 'Options', children }: 
         <Animated.View style={[styles.sheet, { transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [420, 0] }) }] }]}>
           <View style={styles.grab} />
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+          {tiles && items.length > PAGE_SIZE ? (
+            <View style={styles.tabs}>
+              {Array.from({ length: Math.ceil(items.length / PAGE_SIZE) }, (_, i) => (
+                <Press accessibilityRole="button" accessibilityState={{ selected: tab === i }} key={i} onPress={() => setTab(i)} style={[styles.tabBtn, tab === i && styles.tabOn]}>
+                  <Text style={[styles.tabText, tab === i && styles.tabTextOn]}>{TAB_NAMES[i] ?? `Autres ${i + 1}`}</Text>
+                </Press>
+              ))}
+            </View>
+          ) : null}
           <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }} contentContainerStyle={tiles ? styles.grid : { gap: 10, paddingBottom: 4 }}>
-            <TileContext.Provider value={tiles}>{children}</TileContext.Provider>
+            <TileContext.Provider value={tiles}>{tiles ? items.slice(tab * PAGE_SIZE, tab * PAGE_SIZE + PAGE_SIZE) : children}</TileContext.Provider>
           </ScrollView>
           <Press accessibilityRole="button" onPress={onClose} style={styles.done}><Text style={styles.doneText}>Terminé</Text></Press>
         </Animated.View>
@@ -101,8 +114,13 @@ const styles = StyleSheet.create({
   optOn: { backgroundColor: p.primary },
   optText: { color: p.text, fontSize: 14.5, fontWeight: '700' },
   optTextOn: { color: p.primaryText },
+  tabs: { flexDirection: 'row', gap: 6 },
+  tabBtn: { alignItems: 'center', backgroundColor: p.surfaceSecondary, borderRadius: 99, flex: 1, justifyContent: 'center', minHeight: 36 },
+  tabOn: { backgroundColor: p.primary },
+  tabText: { color: p.text, fontSize: 13, fontWeight: '700' },
+  tabTextOn: { color: p.primaryText },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 4 },
-  tile: { alignItems: 'center', backgroundColor: p.surfaceSecondary, borderColor: p.border, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, flexBasis: '31%', flexGrow: 1, gap: 5, minHeight: 92, paddingHorizontal: 6, paddingVertical: 10 },
+  tile: { alignItems: 'center', backgroundColor: p.surfaceSecondary, borderColor: p.border, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, flexBasis: '47%', flexGrow: 1, gap: 5, minHeight: 92, paddingHorizontal: 6, paddingVertical: 10 },
   tileIcon: { alignItems: 'center', backgroundColor: p.primaryContainer, borderRadius: 11, height: 36, justifyContent: 'center', width: 36 },
   tileText: { color: p.text, fontSize: 12, fontWeight: '800', lineHeight: 15, textAlign: 'center' },
   tileHint: { color: p.textMuted, fontSize: 12, textAlign: 'center' },

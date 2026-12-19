@@ -4,6 +4,7 @@ import { isRuleFrequency, ruleLabel, ruleSpec } from "@/utils/frequencyRules";
 import { realizedPointageLines, valuedPointageMetrics, valuedPointageLineValue } from '@/utils/pointageExecution';
 import { pointagePeriodStart } from '@/utils/pointageOccurrence';
 import { CompactCountingInput, SequentialCountingInput, parseCountingPaste } from '@/components/SequentialCountingInput';
+import { NumberOriginSheet, type NumberOrigin } from "@/components/NumberOriginSheet";
 import { ExecBar, ExecLine, ExecLines, ExecZone, shortDay } from '@/components/ExecWindow';
 import { LingFocusOverview } from '@/components/reports/LingFocusOverview';
 import { ExecutionFocusDashboard } from '@/components/reports/ExecutionFocusDashboard';
@@ -479,6 +480,7 @@ function TaskDetailParamScreenOriginal() {
   /** Calcul List : fenêtre d'exécution compacte (nom de la Ling, date, preuve et collage sur une ligne, note et détails dans les Options). */
   const lcCompact = normalizedTask?.trackingType === "list_calculated" && !executionSaveSheetReadOnly;
   /* Design V2 commun aux fenêtres d'exécution : fond de l'écran, barre pleine largeur, pied en barre. */
+  const [numberOrigin, setNumberOrigin] = useState<NumberOrigin | null>(null);
   const nbCompact = normalizedTask?.trackingType === "counting_list" && !executionSaveSheetReadOnly;
   const mqWin = lcCompact || pcCompact || nbCompact;
   const [nbOptionsOpen, setNbOptionsOpen] = useState(false);
@@ -6666,6 +6668,9 @@ function TaskDetailParamScreenOriginal() {
                     <Text style={styles.lcMemo}>Retenu pour cette Ling.</Text>
                   </OptionsSheet>
                 ) : null}
+                <NumberOriginSheet data={numberOrigin} onClose={() => setNumberOrigin(null)}
+                  onSettings={() => { closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id } } as never); }}
+                  onReports={() => { closeExecutionSaveSheet(); router.push({ pathname: "/LingDashboardScreen", params: { taskId: normalizedTask.id, page: "reports" } } as never); }} />
                 {nbCompact ? (
                   <>
                     <OptionsSheet visible={nbOptionsOpen} onClose={() => setNbOptionsOpen(false)} title="Options">
@@ -6821,6 +6826,16 @@ function TaskDetailParamScreenOriginal() {
                         <Pressable
                           accessibilityRole="button"
                           accessibilityHint="Appui long : réglages d'affichage"
+                          onPress={() => setNumberOrigin({
+                            label,
+                            value: `${formatCashierAmount(listTotal)}${listCurrency ? ` ${listCurrency}` : ""}`,
+                            what: reference === "budget" ? "Total des lignes de cette liste, comparé au budget retenu." : "Somme des montants des lignes de cette liste.",
+                            origin: [
+                              `${executionCashierItems.length} ligne${executionCashierItems.length > 1 ? "s" : ""} saisie${executionCashierItems.length > 1 ? "s" : ""} dans cette exécution`,
+                              hasRef ? `${reference === "budget" ? "Budget" : "Objectif"} : ${formatCashierAmount(listTarget)}${listCurrency ? ` ${listCurrency}` : ""} · ${Math.round(listPercent)} % atteint` : "Aucun objectif défini pour cette liste",
+                              "Les nouvelles lignes s’ajoutent aux précédentes selon la règle de la liste",
+                            ],
+                          })}
                           onLongPress={lcCompact ? () => setLcDisplayOpen(true) : undefined}
                           delayLongPress={400}
                           style={{ backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, paddingHorizontal: 11, paddingVertical: 8 }}
@@ -6939,7 +6954,16 @@ function TaskDetailParamScreenOriginal() {
               ) : normalizedTask.trackingType === "pointage_calculation" ? (
                 <View style={[styles.saveModalPointageLayout, pcCompact && { gap: 8 }]}>
                   <View style={styles.saveModalPointageStickyHeader}>
-                    <View style={[styles.saveModalPointageSummaryCard, { gap: 3, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 13 }]}>
+                    <Pressable accessibilityRole="button" accessibilityHint="Voir d’où vient ce chiffre" onPress={() => setNumberOrigin({
+                      label: "SCORE DU CONTRÔLE",
+                      value: `${formatCashierAmount(executionPointageCalculationTotals.realized)} / ${formatCashierAmount(executionPointageCalculationTotals.total)} ${pointageCalculationUnit(normalizedTask)}`,
+                      what: "Points obtenus sur le total des points de la liste, ligne par ligne.",
+                      origin: [
+                        `${executionPointageCalculationSummary?.completeCount ?? 0} ligne(s) pointée(s) sur ${executionPointageCalculationSummary?.totalPoints ?? 0}`,
+                        `${executionPointageCalculationSummary?.partialCount ?? 0} ligne(s) partielle(s)`,
+                        `Reste ${formatCashierAmount(Math.max(0, executionPointageCalculationTotals.total - executionPointageCalculationTotals.realized))} à pointer`,
+                      ],
+                    })} style={[styles.saveModalPointageSummaryCard, { gap: 3, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 13 }]}>
                       <Text style={[styles.saveModalPointageSummaryLabel, { fontSize: 9.5, fontWeight: "800", letterSpacing: 0.7, lineHeight: 14, textTransform: "uppercase" }]}>Score du contrôle</Text>
                       <View style={{ alignItems: "baseline", flexDirection: "row", justifyContent: "space-between", gap: 7 }}>
                         <Text numberOfLines={1} style={{ fontVariant: ["tabular-nums"] }}>
@@ -6959,7 +6983,7 @@ function TaskDetailParamScreenOriginal() {
                           {`reste ${formatCashierAmount(Math.max(0, executionPointageCalculationTotals.total - executionPointageCalculationTotals.realized))}`}
                         </Text>
                       </View>
-                    </View>
+                    </Pressable>
                   </View>
                   <View style={styles.saveModalPointageInputArea}>
                     <CashierListInput
@@ -7135,7 +7159,11 @@ function TaskDetailParamScreenOriginal() {
                   const gap = total - target;
                   return (
                     <View style={{ gap: 8 }}>
-                      <ExecZone label="LIGNES" big={String(total)} unit={todayN > 0 ? `· +${todayN} aujourd'hui` : undefined}
+                      <ExecZone label="LIGNES" big={String(total)} onPress={() => setNumberOrigin({
+                        label: "LIGNES", value: String(total),
+                        what: "Nombre total de lignes enregistrées pour cette Ling.",
+                        origin: [`${base} lignes déjà enregistrées`, `${countingRows.length} ajoutée${countingRows.length > 1 ? "s" : ""} dans cette exécution`, target > 0 ? `Cible : ${target} lignes · écart ${gap >= 0 ? "+" : "−"}${Math.abs(gap)}` : "Aucune cible définie"],
+                      })} unit={todayN > 0 ? `· +${todayN} aujourd'hui` : undefined}
                         percent={target > 0 ? (total / target) * 100 : undefined}
                         right={target > 0 ? <>{`Cible ${target} · `}<Text style={{ color: activePalette.primary }}>{`${gap >= 0 ? "+" : "−"}${Math.abs(gap)}`}</Text></> : undefined} />
                       <CompactCountingInput columns={countingColumns} step={countingStep} draft={countingDraft}

@@ -46,7 +46,8 @@ export function ExecBar({ title, onBack, dateLabel, onDate, proof, onPaste, onOp
 /** « 2026-12-19 » → « 19/12 » */
 export const shortDay = (key: string) => `${key.slice(8, 10)}/${key.slice(5, 7)}`;
 
-export function ExecZone({ label, big, unit, right, percent, tone, children }: {
+export function ExecZone({ label, big, unit, right, percent, tone, children, onPress }: {
+  onPress?: () => void;
   label: string;
   big: string;
   unit?: string;
@@ -56,7 +57,7 @@ export function ExecZone({ label, big, unit, right, percent, tone, children }: {
   children?: ReactNode;
 }) {
   return (
-    <View style={st.zone}>
+    <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityHint={onPress ? 'Voir d’où vient ce chiffre' : undefined} disabled={!onPress} onPress={onPress} style={st.zone}>
       <Text style={st.zk}>{label}</Text>
       <View style={st.zt}>
         <Text numberOfLines={1} style={{ flexShrink: 1 }}>
@@ -69,7 +70,7 @@ export function ExecZone({ label, big, unit, right, percent, tone, children }: {
         <View style={st.track}><View style={{ backgroundColor: tone ?? p.primary, height: 5, width: `${Math.max(0, Math.min(100, percent))}%` as `${number}%` }} /></View>
       ) : null}
       {children}
-    </View>
+    </Pressable>
   );
 }
 
