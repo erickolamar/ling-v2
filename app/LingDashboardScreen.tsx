@@ -5,7 +5,8 @@ import { remembered } from '@/utils/lingMemory';
 import { DateInput } from '@/components/kit/DateTimeInput';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { NumberOriginSheet, type NumberOrigin } from '@/components/NumberOriginSheet';
 import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AlivePressable as Pressable, AliveValue } from '@/components/kit/Alive';
@@ -89,6 +90,10 @@ function LingDashboardScreenOriginal() {
 }
 
 /** Vue complète des cinq pages d'une Ling (séparée de l'accès aux données, pour les aperçus). */
+/** « Tout chemin mène à Rome » : toucher un chiffre du tableau de bord en montre la provenance. */
+const OriginCtx = createContext<((o: NumberOrigin) => void) | null>(null);
+const OriginRows = createContext(0);
+
 export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboard', combos = [], onBack }: { task: Task; rows: Execution[]; initialPage?: LingPage; combos?: { id: string; name: string; count: number }[]; onBack: () => void }) {
   /* Calcul list : chaque exécution ne compte que ce qu'elle ajoute (jamais la liste entière recomptée). */
   const rows = useMemo(() => {
@@ -107,6 +112,7 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
   const { width: screenWidth } = useWindowDimensions();
   const [group, setGroup] = useState<{ id: string; membersCount: number } | null>(null);
   const [pager, setPager] = useState(0);
+  const [origin, setOrigin] = useState<NumberOrigin | null>(null);
   useEffect(() => subscribeGroups((groups) => {
     const found = groups.find((item) => item.sharedTaskId === task.id || item.id === task.groupId);
     setGroup(found ? { id: found.id, membersCount: found.membersCount } : null);
@@ -114,6 +120,7 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
   const current = LING_PAGES.find((x) => x.id === page)!;
   const execute = () => router.push(executionRoute(task, { openExecution: true, keyboard: true }) as never);
   return (
+    <OriginCtx.Provider value={setOrigin}><OriginRows.Provider value={rows.length}>
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={{ paddingHorizontal: 14 }}>
@@ -191,7 +198,11 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
             onPress={() => { setRhythmMenu(false); updateTaskFields(task.id, { rhythmCarry: o.carry }).catch((e) => Alert.alert('Enregistrement impossible', e instanceof Error ? e.message : 'Réessayez.')); }} />
         ))}
       </OptionsSheet>
+    <NumberOriginSheet data={origin} onClose={() => setOrigin(null)}
+      onSettings={() => router.push({ pathname: '/Parameters', params: { taskId: task.id } } as never)}
+      onReports={() => setPage('reports')} />
     </View>
+    </OriginRows.Provider></OriginCtx.Provider>
   );
 }
 
@@ -581,11 +592,18 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
     action: 'create' as never,
   };
 
+  const openOrigin = useContext(OriginCtx);
+  const openTotal = () => openOrigin?.({
+    label: isBudget ? 'BUDGET CONSOMMÉ' : 'TOTAL DE LA LISTE',
+    value: `${amount(total)}${isBudget ? ` sur ${amount(target)}` : ''}${u}`,
+    what: isBudget ? 'Total dépensé sur le budget retenu pour cette liste.' : 'Somme de toutes les lignes ajoutées par les exécutions de cette liste.',
+    origin: [`${rows.length} exécution${rows.length > 1 ? 's' : ''} prise${rows.length > 1 ? 's' : ''} en compte`, target > 0 ? `${isBudget ? 'Budget' : 'Objectif'} : ${amount(target)}${u}` : 'Aucun objectif défini', 'Chaque exécution n’ajoute que ses nouvelles lignes'],
+  });
   return (
     <>
       <QuoteInbox taskId={task.id} />
       <SinceReportCard task={task} rows={rows} cta />
-      <Enter><View style={[styles.card, styles.hero, accentStyle(task)]}>
+      <Enter><Pressable accessibilityRole="button" accessibilityHint="Voir d’où vient ce chiffre" onPress={openTotal} style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>{isBudget ? 'BUDGET CONSOMMÉ' : 'TOTAL DE LA LISTE'}</Text>
           <Text style={styles.big}>
@@ -601,7 +619,7 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
           </Text>
         </View>
         {hasRef ? <Ring value={percent} size={84} /> : null}
-      </View></Enter>
+      </Pressable></Enter>
 
       <Enter index={1}><View style={styles.tiles}>
         {isBudget ? <>
@@ -744,8 +762,19 @@ function PointageCalcDashboardPage({ task, rows }: { task: Task; rows: Execution
   );
 }
 
+function useOrigin(label: string, value: string, sub: string) {
+  const open = useContext(OriginCtx);
+  const n = useContext(OriginRows);
+  return open ? () => open({
+    label: label.toUpperCase(), value,
+    what: `${label} : chiffre calculé à partir des exécutions enregistrées de cette Ling.`,
+    origin: [sub || 'Pas de détail supplémentaire', `${n} exécution${n > 1 ? 's' : ''} prise${n > 1 ? 's' : ''} en compte`, 'Les exécutions annulées ou en attente ne comptent pas'],
+  }) : undefined;
+}
+
 function Tile({ label, value, sub, ok }: { label: string; value: string; sub: string; ok?: boolean }) {
-  return <View style={styles.tile}><Text style={styles.k}>{label}</Text><AliveValue value={value} style={styles.tileValue} /><Text style={[styles.tileSub, { color: ok ? p.success : p.warning }]}>{sub}</Text></View>;
+  const onOrigin = useOrigin(label, value, sub);
+  return <Pressable accessibilityRole={onOrigin ? 'button' : undefined} accessibilityHint="Voir d’où vient ce chiffre" disabled={!onOrigin} onPress={onOrigin} style={styles.tile}><Text style={styles.k}>{label}</Text><AliveValue value={value} style={styles.tileValue} /><Text style={[styles.tileSub, { color: ok ? p.success : p.warning }]}>{sub}</Text></Pressable>;
 }
 function Card({ title, children }: { title?: string; children: React.ReactNode }) {
   return <View style={styles.card}>{title ? <Text style={[styles.k, { marginBottom: 6 }]}>{title}</Text> : null}{children}</View>;
@@ -980,13 +1009,20 @@ function KpiRow({ items }: { items: { label: string; value: string; sub: string 
   return (
     <View style={{ flexDirection: 'row', gap: 7 }}>
       {items.map((it) => (
-        <View key={it.label} style={{ backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, flex: 1, paddingHorizontal: 9, paddingVertical: 8 }}>
+        <KpiCell key={it.label} it={it} />
+      ))}
+    </View>
+  );
+}
+
+function KpiCell({ it }: { it: { label: string; value: string; sub: string } }) {
+  const onOrigin = useOrigin(it.label, it.value, it.sub);
+  return (
+        <Pressable accessibilityRole={onOrigin ? 'button' : undefined} disabled={!onOrigin} onPress={onOrigin} style={{ backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, flex: 1, paddingHorizontal: 9, paddingVertical: 8 }}>
           <Text style={{ color: p.textMuted, fontSize: 9.5, fontWeight: '700' }}>{it.label}</Text>
           <Text numberOfLines={1} style={{ color: p.text, fontSize: 16, fontWeight: '800' }}>{it.value}</Text>
           <Text numberOfLines={1} style={{ color: p.textMuted, fontSize: 9.5, fontWeight: '700' }}>{it.sub}</Text>
-        </View>
-      ))}
-    </View>
+        </Pressable>
   );
 }
 
