@@ -3,7 +3,8 @@ import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { isRuleFrequency, ruleLabel, ruleSpec } from "@/utils/frequencyRules";
 import { realizedPointageLines, valuedPointageMetrics, valuedPointageLineValue } from '@/utils/pointageExecution';
 import { pointagePeriodStart } from '@/utils/pointageOccurrence';
-import { SequentialCountingInput } from '@/components/SequentialCountingInput';
+import { CompactCountingInput, SequentialCountingInput, parseCountingPaste } from '@/components/SequentialCountingInput';
+import { ExecBar, ExecLine, ExecLines, ExecZone, shortDay } from '@/components/ExecWindow';
 import { LingFocusOverview } from '@/components/reports/LingFocusOverview';
 import { ExecutionFocusDashboard } from '@/components/reports/ExecutionFocusDashboard';
 import { executionLateMinutes, hasFocusTracking, pointageCalculationUnit } from '@/utils/trackingFocus';
@@ -477,6 +478,12 @@ function TaskDetailParamScreenOriginal() {
   const pcCompact = normalizedTask?.trackingType === "pointage_calculation" && !pointageCalculationListSetupMode && !executionSaveSheetReadOnly;
   /** Calcul List : fenêtre d'exécution compacte (nom de la Ling, date, preuve et collage sur une ligne, note et détails dans les Options). */
   const lcCompact = normalizedTask?.trackingType === "list_calculated" && !executionSaveSheetReadOnly;
+  /* Design V2 commun aux fenêtres d'exécution : fond de l'écran, barre pleine largeur, pied en barre. */
+  const nbCompact = normalizedTask?.trackingType === "counting_list" && !executionSaveSheetReadOnly;
+  const mqWin = lcCompact || pcCompact || nbCompact;
+  const [nbOptionsOpen, setNbOptionsOpen] = useState(false);
+  const [nbPasteOpen, setNbPasteOpen] = useState(false);
+  const [nbPasteText, setNbPasteText] = useState("");
   useEffect(() => {
     if (!normalizedTask || !openExecutionRequested) return;
     if (!['chronocompta', 'chronometer', 'pointage', 'rechute'].includes(normalizedTask.trackingType)) return;
@@ -548,6 +555,7 @@ function TaskDetailParamScreenOriginal() {
     !isKeyboardVisible &&
     (normalizedTask?.trackingType === "list_calculated" ||
       normalizedTask?.trackingType === "pointage_calculation" ||
+      normalizedTask?.trackingType === "counting_list" ||
       normalizedTask?.trackingType === "evolution");
   const sharedAccessEntries = useMemo(
     () =>
@@ -6292,28 +6300,31 @@ function TaskDetailParamScreenOriginal() {
                   styles.saveModalCardPointage,
                 (normalizedTask.trackingType === "list_calculated" ||
                   normalizedTask.trackingType === "pointage_calculation" ||
-                  normalizedTask.trackingType === "evolution") &&
+                  normalizedTask.trackingType === "evolution" ||
+                  nbCompact) &&
                   styles.saveModalCardFullPage,
-                { paddingBottom: executionFloatingActionsBottom },
+                mqWin && { backgroundColor: activePalette.background, borderRadius: 0, gap: 0, paddingHorizontal: 12, paddingTop: 0 },
+                { paddingBottom: mqWin ? 59 + Math.max(insets.bottom, 0) : executionFloatingActionsBottom },
               ]}
             >
               <View
                 style={
                   normalizedTask.trackingType === "list_calculated" ||
                   normalizedTask.trackingType === "pointage_calculation" ||
-                  normalizedTask.trackingType === "evolution"
-                    ? { paddingTop: MODAL_TOP_SAFE_PADDING }
+                  normalizedTask.trackingType === "evolution" ||
+                  nbCompact
+                    ? mqWin ? { gap: 8, paddingTop: Platform.OS === "web" ? 0 : Math.max(insets.top, MODAL_TOP_SAFE_PADDING - 12) } : { paddingTop: MODAL_TOP_SAFE_PADDING }
                     : undefined
                 }
               >
                 {normalizedTask.trackingType !== "chronocompta" ? (
                   <>
                     {pcCompact ? (
-                      <View style={{ alignItems: "center", borderBottomColor: activePalette.border, borderBottomWidth: 1, flexDirection: "row", gap: 5, paddingBottom: 9 }}>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} onPress={leaveListWindow} style={{ marginRight: 2 }}>
-                          <Ionicons name="chevron-back" size={20} color={activePalette.textMuted} />
+                      <View style={{ alignItems: "center", borderBottomColor: activePalette.border, borderBottomWidth: 1, flexDirection: "row", gap: 5, marginBottom: 2, marginHorizontal: -12, paddingBottom: 9, paddingHorizontal: 10, paddingTop: 9 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} onPress={leaveListWindow} style={{ alignItems: "flex-start", width: 11 }}>
+                          <Ionicons name="chevron-back" size={18} color={activePalette.textMuted} style={{ marginLeft: -2 }} />
                         </Pressable>
-                        <Text numberOfLines={1} style={{ color: activePalette.text, flex: 1, fontSize: 16.5, fontWeight: "800", minWidth: 0 }}>{normalizedTask.title}</Text>
+                        <Text numberOfLines={1} style={{ color: activePalette.text, flex: 1, fontSize: 16.5, fontWeight: "800", lineHeight: 22, minWidth: 0 }}>{normalizedTask.title}</Text>
                         <Pressable accessibilityRole="button" accessibilityLabel="Date de l'exécution" onPress={openExecutionSaveDatePicker}
                           style={{ alignItems: "center", borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, height: 26, justifyContent: "center", paddingHorizontal: 6 }}>
                           <Text style={{ color: activePalette.textMuted, fontSize: 11, fontWeight: "700" }}>{`${executionSaveDate.slice(8, 10)}/${executionSaveDate.slice(5, 7)}`}</Text>
@@ -6329,12 +6340,17 @@ function TaskDetailParamScreenOriginal() {
                         </Pressable>
                       </View>
                     ) : null}
+                    {nbCompact ? (
+                      <ExecBar title={normalizedTask.title} onBack={closeExecutionSaveSheet} dateLabel={shortDay(executionSaveDate)} onDate={openExecutionSaveDatePicker}
+                        proof={<ExecutionProofPicker icon value={executionProofUri} onChange={setExecutionProofUri} disabled={executionSaving} />}
+                        onPaste={() => setNbPasteOpen(true)} onOptions={() => setNbOptionsOpen(true)} />
+                    ) : null}
                     {lcCompact ? (
-                      <View style={{ alignItems: "center", borderBottomColor: activePalette.border, borderBottomWidth: 1, flexDirection: "row", gap: 5, paddingBottom: 9 }}>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} onPress={lcGroupageOn && lcOpenGroup ? () => setLcOpenGroup(null) : leaveListWindow} style={{ marginRight: 2 }}>
-                          <Ionicons name="chevron-back" size={20} color={activePalette.textMuted} />
+                      <View style={{ alignItems: "center", borderBottomColor: activePalette.border, borderBottomWidth: 1, flexDirection: "row", gap: 5, marginBottom: 10, marginHorizontal: -12, paddingBottom: 9, paddingHorizontal: 10, paddingTop: 9 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} onPress={lcGroupageOn && lcOpenGroup ? () => setLcOpenGroup(null) : leaveListWindow} style={{ alignItems: "flex-start", width: 11 }}>
+                          <Ionicons name="chevron-back" size={18} color={activePalette.textMuted} style={{ marginLeft: -2 }} />
                         </Pressable>
-                        <Text numberOfLines={1} style={{ color: activePalette.text, flex: 1, fontSize: 16.5, fontWeight: "800", minWidth: 0 }}>{lcGroupageOn && lcOpenGroup ? `${lcOccLabel} › ${lcGroups.find((g) => g.id === lcOpenGroup)?.name ?? ""}` : normalizedTask.title}</Text>
+                        <Text numberOfLines={1} style={{ color: activePalette.text, flex: 1, fontSize: 16.5, fontWeight: "800", lineHeight: 22, minWidth: 0 }}>{lcGroupageOn && lcOpenGroup ? `${lcOccLabel} › ${lcGroups.find((g) => g.id === lcOpenGroup)?.name ?? ""}` : normalizedTask.title}</Text>
                         <Pressable accessibilityRole="button" accessibilityLabel="Date de l'exécution" onPress={openExecutionSaveDatePicker}
                           style={{ alignItems: "center", borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, height: 26, justifyContent: "center", paddingHorizontal: 6 }}>
                           <Text style={{ color: activePalette.textMuted, fontSize: 11, fontWeight: "700" }}>{`${executionSaveDate.slice(8, 10)}/${executionSaveDate.slice(5, 7)}`}</Text>
@@ -6352,7 +6368,7 @@ function TaskDetailParamScreenOriginal() {
                     ) : null}
                     <View
                       style={[
-                        (pcCompact || lcCompact) && { display: "none" },
+                        (pcCompact || lcCompact || nbCompact) && { display: "none" },
                         styles.saveModalHeader,
                         normalizedTask.trackingType === "pointage_calculation" &&
                           styles.saveModalHeaderCentered,
@@ -6435,7 +6451,7 @@ function TaskDetailParamScreenOriginal() {
                 {normalizedTask.trackingType !== "chronocompta" ? (
                   (normalizedTask.trackingType === "pointage_calculation" &&
                   !pointageCalculationListSetupMode) || (normalizedTask.trackingType as string) === "execution" || (normalizedTask.trackingType === "evolution" && !executionSaveSheetReadOnly) ||
-                  (normalizedTask.trackingType === "list_calculated" && !executionSaveSheetReadOnly) ? null : (
+                  (normalizedTask.trackingType === "list_calculated" && !executionSaveSheetReadOnly) || nbCompact ? null : (
                     <Text
                       style={[
                         styles.saveModalHint,
@@ -6457,7 +6473,7 @@ function TaskDetailParamScreenOriginal() {
                     </Text>
                   )
                 ) : null}
-                <View style={[{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }, lcCompact && { display: "none" }]}>
+                <View style={[{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }, (lcCompact || nbCompact) && { display: "none" }]}>
                 {!executionSaveSheetReadOnly && !pcCompact ? (
                   <Pressable
                     accessibilityLabel="Modifier la date du rapport"
@@ -6650,6 +6666,34 @@ function TaskDetailParamScreenOriginal() {
                     <Text style={styles.lcMemo}>Retenu pour cette Ling.</Text>
                   </OptionsSheet>
                 ) : null}
+                {nbCompact ? (
+                  <>
+                    <OptionsSheet visible={nbOptionsOpen} onClose={() => setNbOptionsOpen(false)} title="Options">
+                      <OptionLink icon="create-outline" label="Note de l'exécution"
+                        hint={executionSaveNote.trim() ? executionSaveNote.trim() : "Aucune note"}
+                        onPress={() => { setNbOptionsOpen(false); setExecutionSaveNoteVisible(true); }} />
+                      <OptionLink icon="calendar-outline" label="Date de l'exécution" hint={formatHumanDate(executionSaveDate)}
+                        onPress={() => { setNbOptionsOpen(false); openExecutionSaveDatePicker(); }} />
+                      <OptionLink icon="settings-outline" label="Réglages de la Ling"
+                        onPress={() => { setNbOptionsOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window" } } as never); }} />
+                    </OptionsSheet>
+                    <OptionsSheet visible={nbPasteOpen} onClose={() => setNbPasteOpen(false)} title="Coller plusieurs lignes">
+                      <Text style={{ color: activePalette.textMuted, fontSize: 12.5, fontWeight: "600" }}>
+                        {`Une ligne par enregistrement. Colonnes dans l'ordre : ${countingColumns.map((c) => c.label).join(", ")}. Séparez-les par une tabulation, « ; » ou « , ».`}
+                      </Text>
+                      <TextInput value={nbPasteText} onChangeText={setNbPasteText} multiline placeholder="Collez ici…" placeholderTextColor={activePalette.textMuted}
+                        style={{ backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 12, borderWidth: 1, color: activePalette.text, minHeight: 120, padding: 10, textAlignVertical: "top" }} />
+                      <Pressable accessibilityRole="button" onPress={() => {
+                        const rows = parseCountingPaste(nbPasteText, countingColumns);
+                        if (!rows.length) { Alert.alert("Rien à ajouter", "Aucune ligne complète n'a été reconnue."); return; }
+                        setCountingRows((current) => [...current, ...rows]);
+                        setNbPasteText(""); setNbPasteOpen(false);
+                      }} style={{ alignItems: "center", backgroundColor: activePalette.primary, borderRadius: 12, paddingVertical: 12 }}>
+                        <Text style={{ color: activePalette.primaryText, fontSize: 14, fontWeight: "800" }}>Ajouter les lignes</Text>
+                      </Pressable>
+                    </OptionsSheet>
+                  </>
+                ) : null}
                 {lcCompact ? (
                   <OptionsSheet visible={lcOptionsOpen} onClose={() => setLcOptionsOpen(false)} title="Options">
                     <OptionLink icon="eye-outline" label="Affichage de cette fenêtre"
@@ -6725,7 +6769,7 @@ function TaskDetailParamScreenOriginal() {
                   keyboardShouldPersistTaps="handled"
                   showsVerticalScrollIndicator={false}
                 >
-                  <View style={styles.saveModalListBlock}>
+                  <View style={[styles.saveModalListBlock, lcCompact && { gap: 8 }]}>
                     {(() => {
                       /* La zone de synthèse : chaque repère garde son écriture, en une ou deux lignes.
                          Un appui long l'ouvre aux réglages d'affichage. */
@@ -6781,13 +6825,13 @@ function TaskDetailParamScreenOriginal() {
                           delayLongPress={400}
                           style={{ backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1, paddingHorizontal: 11, paddingVertical: 8 }}
                         >
-                          <Text style={{ color: activePalette.textMuted, fontSize: 9.5, fontWeight: "800", letterSpacing: 0.7 }}>{label}</Text>
+                          <Text style={{ color: activePalette.textMuted, fontSize: 9.5, fontWeight: "800", letterSpacing: 0.7, lineHeight: 14 }}>{label}</Text>
                           <View style={{ alignItems: "baseline", flexDirection: "row", gap: 7, justifyContent: "space-between" }}>
                             <View style={{ alignItems: "baseline", flexDirection: "row", flexShrink: 1, gap: 4 }}>
                               <AliveValue
                                 value={String(showTotal ? listTotal : Math.abs(remaining))}
                                 format={(n) => formatTotalAmount(n, lcCompact ? lcAmountStyle : "full")}
-                                style={{ color: showTotal ? activePalette.text : accent, fontSize: lcCompact ? 36 : 19, fontWeight: "800", letterSpacing: lcCompact ? -0.5 : 0 }}
+                                style={{ color: showTotal ? activePalette.text : accent, fontSize: 19, fontWeight: "800", letterSpacing: 0, lineHeight: 29 }}
                               />
                               <Text numberOfLines={1} style={{ color: activePalette.textMuted, flexShrink: 1, fontSize: 12, fontWeight: "700" }}>
                                 {reference === "budget" && hasRef && showTotal ? `sur ${formatCashierAmount(listTarget)}${listCurrency ? ` ${listCurrency}` : ""}` : listCurrency ?? ""}
@@ -6893,13 +6937,13 @@ function TaskDetailParamScreenOriginal() {
                   </View>
                 </ScrollView>
               ) : normalizedTask.trackingType === "pointage_calculation" ? (
-                <View style={styles.saveModalPointageLayout}>
+                <View style={[styles.saveModalPointageLayout, pcCompact && { gap: 8 }]}>
                   <View style={styles.saveModalPointageStickyHeader}>
                     <View style={[styles.saveModalPointageSummaryCard, { gap: 3, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 13 }]}>
-                      <Text style={[styles.saveModalPointageSummaryLabel, { fontSize: 9.5, fontWeight: "800", letterSpacing: 0.7, textTransform: "uppercase" }]}>Score du contrôle</Text>
+                      <Text style={[styles.saveModalPointageSummaryLabel, { fontSize: 9.5, fontWeight: "800", letterSpacing: 0.7, lineHeight: 14, textTransform: "uppercase" }]}>Score du contrôle</Text>
                       <View style={{ alignItems: "baseline", flexDirection: "row", justifyContent: "space-between", gap: 7 }}>
                         <Text numberOfLines={1} style={{ fontVariant: ["tabular-nums"] }}>
-                          <Text style={[styles.saveModalPointageSummaryValuePrimary, { fontSize: 19, fontWeight: "800" }]}>{formatCashierAmount(executionPointageCalculationTotals.realized)}</Text>
+                          <Text style={[styles.saveModalPointageSummaryValuePrimary, { fontSize: 19, fontWeight: "800", lineHeight: 29 }]}>{formatCashierAmount(executionPointageCalculationTotals.realized)}</Text>
                           <Text style={[styles.saveModalPointageSummaryValueSecondary, { fontSize: 12, fontWeight: "700" }]}>{` / ${formatCashierAmount(executionPointageCalculationTotals.total)} ${pointageCalculationUnit(normalizedTask)}`}</Text>
                         </Text>
                         <Text style={{ color: activePalette.primary, fontSize: 11, fontWeight: "800" }}>{`${Math.round(executionPointageCalculationSummary?.completionPercent ?? 0)} %`}</Text>
@@ -6907,11 +6951,11 @@ function TaskDetailParamScreenOriginal() {
                       <View style={styles.saveModalPointageProgressTrack}>
                         <View style={[styles.saveModalPointageProgressFill, { width: `${Math.max(3, executionPointageCalculationSummary?.completionPercent ?? 0)}%` }]} />
                       </View>
-                      <View style={styles.saveModalPointageSummaryFooter}>
-                        <Text style={[styles.saveModalPointageSummaryFooterText, { fontSize: 11, fontWeight: "700" }]}>
+                      <View style={[styles.saveModalPointageSummaryFooter, { marginTop: 5 }]}>
+                        <Text style={[styles.saveModalPointageSummaryFooterText, { fontSize: 11, fontWeight: "700", lineHeight: 16.5 }]}>
                           {`${executionPointageCalculationSummary?.completeCount ?? 0} / ${executionPointageCalculationSummary?.totalPoints ?? 0} pointée${(executionPointageCalculationSummary?.completeCount ?? 0) > 1 ? "s" : ""}${(executionPointageCalculationSummary?.partialCount ?? 0) > 0 ? ` · ${executionPointageCalculationSummary?.partialCount} partielle${(executionPointageCalculationSummary?.partialCount ?? 0) > 1 ? "s" : ""}` : ""}`}
                         </Text>
-                        <Text style={[styles.saveModalPointageSummaryFooterText, { fontSize: 11, fontWeight: "700" }]}>
+                        <Text style={[styles.saveModalPointageSummaryFooterText, { fontSize: 11, fontWeight: "700", lineHeight: 16.5 }]}>
                           {`reste ${formatCashierAmount(Math.max(0, executionPointageCalculationTotals.total - executionPointageCalculationTotals.realized))}`}
                         </Text>
                       </View>
@@ -7082,6 +7126,39 @@ function TaskDetailParamScreenOriginal() {
                     })}
                   </View>
                 </ScrollView>
+              ) : nbCompact ? (
+                (() => {
+                  const base = executions.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
+                  const total = base + countingRows.length;
+                  const target = Math.max(0, normalizedTask.targetValue || 0);
+                  const todayN = executions.filter((item) => item.date === executionSaveDate).reduce((sum, item) => sum + (Number(item.value) || 0), 0) + countingRows.length;
+                  const gap = total - target;
+                  return (
+                    <View style={{ gap: 8 }}>
+                      <ExecZone label="LIGNES" big={String(total)} unit={todayN > 0 ? `· +${todayN} aujourd'hui` : undefined}
+                        percent={target > 0 ? (total / target) * 100 : undefined}
+                        right={target > 0 ? <>{`Cible ${target} · `}<Text style={{ color: activePalette.primary }}>{`${gap >= 0 ? "+" : "−"}${Math.abs(gap)}`}</Text></> : undefined} />
+                      <CompactCountingInput columns={countingColumns} step={countingStep} draft={countingDraft}
+                        onIssue={(title, message) => Alert.alert(title, message)}
+                        onChange={(draft, step, completed) => {
+                          setCountingDraft(draft);
+                          setCountingStep(step);
+                          if (completed) setCountingRows((current) => [...current, completed]);
+                        }} />
+                      {countingRows.length ? (
+                        <ExecLines>
+                          {countingRows.map((row, index) => ({ row, index })).reverse().map(({ row, index }, i) => (
+                            <ExecLine key={`${index}-${String(row[countingColumns[0]?.id] ?? "")}`} first={i === 0} circle={String(base + index + 1)}
+                              name={String(row[countingColumns[0]?.id] ?? "Ligne")}
+                              sub={countingColumns.slice(1).map((column) => String(row[column.id] ?? "")).filter(Boolean).join(" · ")}
+                              onLongPress={() => setCountingRows((current) => current.filter((_, rowIndex) => rowIndex !== index))} />
+                          ))}
+                        </ExecLines>
+                      ) : null}
+                      {countingRows.length ? <Text style={{ color: activePalette.textMuted, fontSize: 11, fontWeight: "600", textAlign: "center" }}>Appui long sur une ligne pour la retirer</Text> : null}
+                    </View>
+                  );
+                })()
               ) : normalizedTask.trackingType === "counting_list" ? (
                 <>
                   <View style={styles.countingListHeader}>
@@ -7235,7 +7312,7 @@ function TaskDetailParamScreenOriginal() {
                   />
                 </>
               )}
-              {!["chronocompta", "rechute"].includes(normalizedTask.trackingType) && !((normalizedTask.trackingType === "list_calculated" || normalizedTask.trackingType === "pointage_calculation" || normalizedTask.trackingType === "evolution") && !executionSaveSheetReadOnly) ? (
+              {!nbCompact && !["chronocompta", "rechute"].includes(normalizedTask.trackingType) && !((normalizedTask.trackingType === "list_calculated" || normalizedTask.trackingType === "pointage_calculation" || normalizedTask.trackingType === "evolution") && !executionSaveSheetReadOnly) ? (
                 <ExecutionProofPicker
                   value={executionProofUri}
                   onChange={setExecutionProofUri}
@@ -7351,6 +7428,7 @@ function TaskDetailParamScreenOriginal() {
                   </View>
                 ) : normalizedTask.trackingType === "list_calculated" ||
                   normalizedTask.trackingType === "pointage_calculation" ||
+                  nbCompact ||
                   normalizedTask.trackingType === "evolution" ? null : (
                   <View style={styles.saveModalActions}>
                     <Pressable
@@ -7398,7 +7476,9 @@ function TaskDetailParamScreenOriginal() {
                 styles.saveModalActions,
                 styles.saveModalActionsIconRight,
                 styles.saveModalActionsFloating,
-                { bottom: executionFloatingActionsBottom },
+                mqWin
+                  ? { backgroundColor: activePalette.background, borderTopColor: activePalette.border, borderTopWidth: 1, bottom: 0, left: 0, paddingBottom: Math.max(insets.bottom, 9), paddingHorizontal: 13, paddingTop: 9, right: 0 }
+                  : { bottom: executionFloatingActionsBottom },
               ]}
             >
               <Pressable
@@ -7407,10 +7487,11 @@ function TaskDetailParamScreenOriginal() {
                 style={[
                   styles.saveModalIconButton,
                   styles.saveModalIconButtonMuted,
+                  mqWin && { backgroundColor: "transparent", borderRadius: 20, height: 40, width: 40 },
                 ]}
                 onPress={closeExecutionSaveSheet}
               >
-                <Ionicons name="close" size={22} color={activePalette.text} />
+                <Ionicons name="close" size={mqWin ? 16 : 22} color={mqWin ? activePalette.textMuted : activePalette.text} />
               </Pressable>
               {normalizedTask.trackingType === "list_calculated" &&
               executionSaveSheetReadOnly ? null : (
@@ -7420,15 +7501,16 @@ function TaskDetailParamScreenOriginal() {
                   style={[
                     styles.saveModalIconButton,
                     styles.saveModalIconButtonAccent,
+                    mqWin && { borderRadius: 20, height: 40, width: 40 },
                     executionActionInProgress && styles.saveActionDisabled,
                   ]}
                   disabled={executionActionInProgress}
-                  onPress={handleListCalculatedExecutionConfirm}
+                  onPress={nbCompact ? () => { void handleExecutionSave(); } : handleListCalculatedExecutionConfirm}
                 >
                   {executionActionInProgress ? (
-                    <ActivityIndicator size="small" color={activePalette.background} />
+                    <ActivityIndicator size="small" color={activePalette.primaryText} />
                   ) : (
-                    <Ionicons name="checkmark" size={22} color={activePalette.background} />
+                    <Ionicons name="checkmark" size={mqWin ? 20 : 22} color={mqWin ? activePalette.primaryText : activePalette.background} />
                   )}
                 </Pressable>
               )}

@@ -3,7 +3,9 @@ import { TimeInput } from '@/components/kit/DateTimeInput';
 import { useExecutionParams } from '@/utils/embeddedExecution';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ExecBar, ExecChip, ExecField, ExecFoot, ExecLine, ExecLines, ExecZone, shortDay } from '@/components/ExecWindow';
 
 import { AliveCheck, AlivePressable as Pressable } from '@/components/kit/Alive';
 
@@ -33,6 +35,8 @@ export default function PointageScreen() {
   const navigation = useNavigation();
   const { user } = useAuth();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [newItem, setNewItem] = useState('');
   const { taskId } = useExecutionParams<{ taskId: string }>();
   const [executionDate] = useState(todayKey);
   const [executionsReady, setExecutionsReady] = useState(false);
@@ -66,7 +70,7 @@ export default function PointageScreen() {
       taskId,
       (data) => {
         setTask(data ?? null);
-        navigation.setOptions({ title: data?.title ?? 'Pointage' });
+        navigation.setOptions({ title: data?.title ?? 'Pointage', headerShown: false });
         setLoading(false);
       },
       (serviceError) => {
@@ -178,6 +182,15 @@ export default function PointageScreen() {
     setDetailsOpen(false);
   }
 
+  async function addItem() {
+    const text = newItem.trim();
+    if (!task || !text) return;
+    try {
+      await saveList(writePointageItems([...configuredRows, text]));
+      setNewItem('');
+    } catch { Alert.alert('Point non ajouté', 'Réessayez.'); }
+  }
+
   const handleSave = async () => {
     if (!task || !executionsReady || savingRef.current || !pointageItems.length || lockedOcc) return;
     if (requiresReason && !justification.trim()) {
@@ -283,102 +296,84 @@ export default function PointageScreen() {
     });
   };
 
+  const doneCount = effectivePointedCount;
+  const pct = totalPoints ? Math.min(100, Math.round((doneCount / totalPoints) * 100)) : 0;
+  const footBottom = Math.max(insets.bottom, 0);
   return (
-    <ScreenContainer scrollable={false}>
+    <View style={{ backgroundColor: activePalette.background, flex: 1, paddingHorizontal: 12, paddingTop: Platform.OS === 'web' ? 0 : insets.top }}>
+      <ExecBar title={task.title} onBack={() => router.back()} dateLabel={shortDay(executionDate)}
+        proof={<ExecutionProofPicker icon value={proofUri} onChange={setProofUri} />}
+        onOptions={() => setDetailsOpen(true)} />
       <ScrollView
         bounces={false}
         overScrollMode="never"
         style={{ flex: 1 }}
         automaticallyAdjustKeyboardInsets
-        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: 8, paddingBottom: 59 + footBottom + 12 }}
         showsVerticalScrollIndicator={false}
       >
-        {followMode === 'occurrence' && occs.length > 0 ? (
-          <View style={{ gap: 8 }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-              {occs.map((o) => {
+        <ExecZone label={distributionOnly ? 'RÉPONSES' : 'COCHÉS'} big={String(doneCount)} unit={distributionOnly ? undefined : `/ ${totalPoints}`}
+          percent={distributionOnly ? undefined : pct}
+          right={distributionOnly ? undefined : <>{`reste ${Math.max(0, totalPoints - doneCount)} · `}<Text style={{ color: activePalette.primary }}>{`${mode === 'percent' ? computedValue : pct} %`}</Text></>}>
+          {followMode === 'occurrence' && occs.length > 0 ? (
+            <View style={{ flexDirection: 'row', gap: 4, marginTop: 6 }}>
+              {occs.slice(-7).map((o) => {
                 const on = o.start === periodStart;
-                const sub = o.status === 'excluded' ? 'exclue' : o.status === 'future' ? 'à venir' : `${Math.min(o.checked, o.total)}/${o.total}`;
+                const sub = o.status === 'excluded' ? '—' : o.status === 'future' ? '—' : `${Math.min(o.checked, o.total)}/${o.total}`;
                 return (
                   <Pressable key={o.start} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Occurrence ${o.label}, ${sub}`} onPress={() => selectOcc(o.start)}
-                    style={{ alignItems: 'center', backgroundColor: on ? activePalette.primaryContainer : 'transparent', borderColor: on ? activePalette.primary : activePalette.border, borderRadius: 10, borderStyle: o.status === 'excluded' ? 'dashed' : 'solid', borderWidth: on ? 1 : StyleSheet.hairlineWidth, minWidth: 50, opacity: o.status === 'excluded' || o.status === 'future' ? 0.55 : 1, paddingHorizontal: 8, paddingVertical: 4 }}>
-                    <Text style={{ color: colors.subtleText, fontSize: 12, fontWeight: '600' }}>{o.label}</Text>
-                    <Text style={{ color: o.status === 'done' ? activePalette.success : o.status === 'late' ? activePalette.danger : colors.text, fontSize: 12, fontWeight: '700' }}>{sub}</Text>
+                    style={{ alignItems: 'center', backgroundColor: on ? activePalette.primaryContainer : activePalette.surfaceSecondary, borderRadius: 6, flex: 1, paddingVertical: 2 }}>
+                    <Text numberOfLines={1} style={{ color: on ? activePalette.primary : activePalette.textMuted, fontSize: 8.5, fontWeight: '700' }}>{o.label}</Text>
+                    <Text style={{ color: activePalette.primary, fontSize: 10, fontWeight: '800' }}>{sub}</Text>
                   </Pressable>
                 );
               })}
-            </ScrollView>
-            {task?.endDate ? (
-              <Text style={styles.checklistHint}>
-                Rythme réel : <Text style={{ fontWeight: '800' }}>{occRhythm.actual} / {occRhythm.expected}</Text>{occRhythm.late ? ` · ${occRhythm.late} de retard` : ''}
-                {occRhythm.excluded ? ` · ${occRhythm.excluded} exclue${occRhythm.excluded > 1 ? 's' : ''}` : ''}{occRhythm.exceptions ? ` · ${occRhythm.exceptions} exception${occRhythm.exceptions > 1 ? 's' : ''}` : ''}
-              </Text>
-            ) : <Text style={styles.checklistHint}>Ajoutez une période pour voir le rythme.</Text>}
-            {lockedOcc ? <Text style={styles.checklistHint}>{activeOcc?.status === 'excluded' ? 'Cette occurrence est exclue par vos règles : elle n’est pas comptée.' : 'Cette occurrence n’a pas encore commencé.'}</Text> : null}
-            {activeOcc?.exception ? <Text style={styles.checklistHint}>Une exception s’applique à cette occurrence.</Text> : null}
-          </View>
+            </View>
+          ) : null}
+        </ExecZone>
+        {followMode === 'occurrence' && occs.length > 0 ? (
+          <Text style={styles.checklistHint}>
+            {task?.endDate ? `Rythme réel : ${occRhythm.actual} / ${occRhythm.expected}${occRhythm.late ? ` · ${occRhythm.late} de retard` : ''}` : 'Ajoutez une période pour voir le rythme.'}
+            {lockedOcc ? (activeOcc?.status === 'excluded' ? ' · occurrence exclue par vos règles' : ' · occurrence à venir') : ''}
+          </Text>
         ) : null}
+        {late ? <Text style={{ color: activePalette.danger, fontSize: 12, fontWeight: '800' }}>Retard sur le rythme</Text> : null}
 
-        <View style={styles.heroCard}>
-          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
-            <Text numberOfLines={1} style={{ color: colors.text, flex: 1, fontSize: 14, fontWeight: '800' }}>
-              {followMode === 'occurrence' ? 'Occ. ' + formatHumanDate(periodStart) : formatHumanDate(executionDate)}
-              <Text style={{ color: colors.subtleText, fontWeight: '600' }}>
-                {' · '}{distributionOnly ? effectivePointedCount : effectivePointedCount + '/' + totalPoints}
-                {!distributionOnly && mode === 'percent' ? ' · ' + computedValue + ' %' : ''}
-                {totalPoints > 0 ? ' · reste ' + Math.max(0, totalPoints - effectivePointedCount) : ''}
-              </Text>
-            </Text>
-            {late ? <Text style={{ color: activePalette.danger, fontSize: 12, fontWeight: '800' }}>Retard</Text> : null}
-            <Pressable accessibilityRole="button" accessibilityLabel="Réglages de la Ling" hitSlop={8}
-              onPress={() => router.push({ pathname: '/Parameters', params: { taskId: task.id } })}>
-              <Ionicons name="settings-outline" size={20} color={colors.text} />
-            </Pressable>
-          </View>
-          <View style={styles.checklistProgressTrack}>
-            <View style={[styles.checklistProgressFill, { width: `${totalPoints ? Math.min(100, Math.round((effectivePointedCount / totalPoints) * 100)) : 0}%` }]} />
-          </View>
-        </View>
+        <ExecField plus onPlus={() => void addItem()}>
+          <TextInput value={newItem} onChangeText={setNewItem} onSubmitEditing={() => void addItem()} accessibilityLabel="Ajouter un point"
+            placeholder="Ajouter un point, puis Entrée" placeholderTextColor={activePalette.textMuted} returnKeyType="done"
+            // @ts-expect-error dataSet n'existe que sur react-native-web : règle CSS de la fenêtre compacte
+            dataSet={{ lingCompact: '1' }}
+            style={{ backgroundColor: 'transparent', borderWidth: 0, color: activePalette.text, flex: 1, fontSize: 16, fontWeight: '600', minHeight: 28, paddingHorizontal: 0, paddingVertical: 0 }} />
+        </ExecField>
 
         {pointageItems.length ? (
-          <View style={styles.checklistCard}>
-            <View style={styles.checklistHeader}>
-              <Text style={styles.sectionTitle}>Liste à suivre</Text>
-              <Text style={styles.checklistCount}>
-                {effectivePointedCount} / {pointageItems.length}
-              </Text>
-            </View>
-            {configuredRows.map((item) => {
-              if (item.startsWith('§ ')) return <Text key={item} style={styles.sectionTitle}>{item.slice(2)}</Text>;
+          <ExecLines>
+            {configuredRows.map((item, rowIndex) => {
+              if (item.startsWith('§ ')) return <Text key={item} style={{ color: activePalette.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.7, paddingHorizontal: 12, paddingTop: 8 }}>{item.slice(2).toUpperCase()}</Text>;
               const selected = selectedItems.includes(item);
               const comment = lineComments[item];
               const chosen = responseOptions.find((option) => option.id === responses[item]);
               const done = responseMode === 'three' ? !!chosen : selected;
               const stamp = formatItemStamp(itemDates[item]);
-              return <Pressable key={item} accessibilityRole="button" accessibilityLabel={responseMode === 'three' ? `Pointer ${item}` : `${done ? 'Décocher' : 'Cocher'} ${item}`}
-                accessibilityState={{ checked: done, disabled: lockedOcc }} style={[styles.focusItem, lockedOcc && { opacity: 0.5 }]}
-                onPress={() => { if (lockedOcc) return; if (responseMode === 'three') { if (!itemDates[item]) setItemDates((d) => ({ ...d, [item]: new Date().toISOString() })); setTimeDraft(''); setSheetItem(item); } else toggleItem(item); }}>
-                <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
-                  <View style={[styles.circle, done && styles.circleOn]}>{done ? <AliveCheck size={17} color="#FFFFFF" /> : null}</View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={[styles.checkItemLabel, done && { color: colors.subtleText, textDecorationLine: 'line-through' }]}>{item}</Text>
-                    {done && stamp ? (
-                      <Pressable accessibilityRole="button" accessibilityLabel={`Modifier la date de ${item}`} hitSlop={6} onPress={() => { setTimeDraft(''); setSheetItem(item); }}>
-                        <Text style={styles.checklistHint}>Pointé le <Text style={{ color: activePalette.primary, fontWeight: '800' }}>{stamp}</Text></Text>
-                      </Pressable>
-                    ) : null}
-                    {comment ? <Text style={[styles.checklistHint, { fontStyle: 'italic' }]}>« {comment} »</Text> : null}
-                  </View>
-                  {chosen ? <Text style={[styles.checkItemLabel, { color: chosen.color || activePalette.primary, flex: 0, fontSize: 13, fontWeight: '800' }]}>{chosen.label}</Text> : null}
+              const tone = chosen ? (chosen.countsAsDone ? 'ok' : chosen.id === 'non_ok' ? 'ko' : 'mo') : 'ok';
+              return (
+                <View key={item} style={lockedOcc ? { opacity: 0.5 } : undefined}>
+                  <ExecLine first={rowIndex === 0} circle={done ? '✓' : ''} circleTone={done ? 'ok' : 'none'} name={item}
+                    sub={done && stamp ? `Coché le ${stamp}` : comment ? `« ${comment} »` : undefined}
+                    right={chosen ? <ExecChip label={chosen.label} tone={tone} /> : undefined}
+                    onPress={() => { if (lockedOcc) return; if (responseMode === 'three') { if (!itemDates[item]) setItemDates((d) => ({ ...d, [item]: new Date().toISOString() })); setTimeDraft(''); setSheetItem(item); } else toggleItem(item); }}
+                    onLongPress={done ? () => { setTimeDraft(''); setSheetItem(item); } : undefined} />
                 </View>
-              </Pressable>;
+              );
             })}
-          </View>
+          </ExecLines>
         ) : (
           <View style={styles.emptyListCard}>
             <Ionicons name="list-outline" size={22} color={colors.primary} />
             <Text style={styles.emptyListTitle}>Liste à suivre vide</Text>
-            <Text style={styles.emptyListText}>Ajoutez un premier élément pour commencer le pointage.</Text>
+            <Text style={styles.emptyListText}>Ajoutez un premier point dans le champ ci-dessus pour commencer le pointage.</Text>
           </View>
         )}
 
@@ -389,11 +384,8 @@ export default function PointageScreen() {
             placeholder="Expliquez le retard…" placeholderTextColor={colors.subtleText} style={styles.justificationInput} />
         </View> : null}
         {saveMessage ? <Text accessibilityRole="alert" style={styles.checklistHint}>{saveMessage}</Text> : null}
-        <FocusButton label={pointageItems.length ? 'Plus · note, preuve et historique' : 'Ajouter un élément'} onPress={() => setDetailsOpen(true)} />
       </ScrollView>
-      <View style={styles.fixedAction}>
-        <FocusButton primary label={saving ? "Enregistrement…" : "Enregistrer le pointage"} disabled={saving || !pointageItems.length || lockedOcc} onPress={handleSave} />
-      </View>
+      <ExecFoot onCancel={() => router.back()} onOk={handleSave} busy={saving} disabled={!pointageItems.length || lockedOcc} bottomInset={footBottom} />
       <FocusDetails visible={detailsOpen} title="Liste à suivre et détails" onClose={() => { setDetailsOpen(false); setChecklistDraft(undefined); }}>
         {task.toolOnly?<FocusButton label="Options" onPress={()=>{setDetailsOpen(false);router.push({pathname:"/Parameters",params:{taskId:task.id,toolMode:"window"}});}} />:null}
         <View style={styles.justificationCard}>
@@ -494,7 +486,7 @@ export default function PointageScreen() {
         /> : null}
         <FocusButton primary label="Valider la note" onPress={() => setCommentingItem(null)} />
       </FocusDetails>
-    </ScreenContainer>
+    </View>
   );
 }
 

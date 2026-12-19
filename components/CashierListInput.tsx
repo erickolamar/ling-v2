@@ -696,7 +696,7 @@ export function CashierListInput({
                 <Text style={[styles.mqCircleText, (done || part) && { color: '#FFFFFF' }]}>{done ? '✓' : part ? '!' : ''}</Text>
               </View>
             </Pressable>
-            <Pressable accessibilityLabel={`Ouvrir la ligne ${item.rawText}`} disabled={readOnly} onPress={() => handleStartEditForItem(item)} style={[styles.mqText, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+            <Pressable accessibilityLabel={`Ouvrir la ligne ${item.rawText}`} disabled={readOnly} onPress={() => handleStartEditForItem(item)} style={[styles.mqText, { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: '100%' }]}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={2} style={styles.mqName}>{formatCashierProductLabel(item.product).trim() || buildLineTitleLabel(item)}</Text>
                 {sub ? <Text numberOfLines={1} style={[styles.mqSmall, part && { color: activePalette.warning, fontWeight: '700' }]}>{sub}</Text> : null}
@@ -861,9 +861,11 @@ export function CashierListInput({
                 placeholderTextColor={activePalette.textMuted}
                 returnKeyType="next"
                 style={styles.mqInput}
+                // @ts-expect-error dataSet n'existe que sur react-native-web : sert à la règle CSS de la fenêtre compacte
+                dataSet={{ lingCompact: "1" }}
               />
-              <Pressable accessibilityLabel="Ajouter la ligne" disabled={!parsedItem} onPress={handleAdd} style={[styles.mqPlus, !parsedItem && { opacity: 0.55 }]}>
-                <Ionicons name="add" size={19} color={activePalette.primaryText} />
+              <Pressable accessibilityLabel="Ajouter la ligne" disabled={!parsedItem} onPress={handleAdd} style={styles.mqPlus}>
+                <Text style={{ color: activePalette.primaryText, fontSize: 17, fontWeight: "700", lineHeight: 20 }}>+</Text>
               </Pressable>
             </View>
           ) : (
@@ -1443,20 +1445,20 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
   },
-  mqField: { alignItems: "center", backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1.5, flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingVertical: 7 },
+  mqField: { alignItems: "center", backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 13, borderWidth: 1.5, flexDirection: "row", gap: 8, minHeight: 52, paddingHorizontal: 12, paddingVertical: 10.5 },
   mqFieldOn: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.primary, elevation: 4, shadowColor: activePalette.primary, shadowOffset: { height: 8, width: 0 }, shadowOpacity: 0.3, shadowRadius: 10, transform: [{ translateY: -2 }] },
-  mqInput: { backgroundColor: "transparent", borderWidth: 0, color: activePalette.text, flex: 1, fontSize: 20, fontWeight: "700", minHeight: 34, paddingHorizontal: 0, paddingVertical: 0 },
+  mqInput: { backgroundColor: "transparent", borderWidth: 0, color: activePalette.text, flex: 1, fontSize: 16, fontWeight: "600", minHeight: 28, paddingHorizontal: 0, paddingVertical: 0 },
   mqPlus: { alignItems: "center", backgroundColor: activePalette.primary, borderRadius: 9, height: 28, justifyContent: "center", width: 28 },
   mqLines: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderRadius: 14, borderWidth: 1, overflow: "hidden" },
-  mqLine: { alignItems: "center", borderTopColor: activePalette.border, borderTopWidth: 1, flexDirection: "row", gap: 10, minHeight: 66, paddingHorizontal: 12, paddingVertical: 10 },
+  mqLine: { alignItems: "center", borderTopColor: activePalette.border, borderTopWidth: 1, flexDirection: "row", gap: 10, minHeight: 59, paddingHorizontal: 12, paddingVertical: 10 },
   mqText: { flex: 1, maxWidth: "78%", minWidth: 0 },
   mqValue: { alignItems: "flex-end", minWidth: "20%" },
   mqLineSub: { backgroundColor: activePalette.surfaceSecondary, borderTopColor: "transparent", minHeight: 48, paddingLeft: 28, paddingVertical: 7 },
   mqCircle: { alignItems: "center", backgroundColor: activePalette.primaryContainer, borderColor: activePalette.primaryContainer, borderRadius: 13, borderWidth: 2, height: 26, justifyContent: "center", width: 26 },
   mqCircleText: { color: activePalette.primary, fontSize: 11, fontWeight: "800" },
   mqSubMark: { color: activePalette.textMuted, fontSize: 12, width: 14 },
-  mqName: { color: activePalette.text, fontSize: 14.5, fontWeight: "800" },
-  mqSmall: { color: activePalette.textMuted, fontSize: 11, fontWeight: "600" },
+  mqName: { color: activePalette.text, fontSize: 14.5, fontWeight: "800", lineHeight: 22 },
+  mqSmall: { color: activePalette.textMuted, fontSize: 11, fontWeight: "600", lineHeight: 16.5 },
   mqAmount: { color: activePalette.text, fontSize: 14.5, fontVariant: ["tabular-nums"], fontWeight: "800" },
   mqSheet: { backgroundColor: activePalette.surface, borderColor: activePalette.border, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderTopWidth: 1, gap: 9, paddingBottom: 15, paddingHorizontal: 13, paddingTop: 11 },
   mqGrab: { alignSelf: "center", backgroundColor: activePalette.border, borderRadius: 3, height: 5, width: 42 },
