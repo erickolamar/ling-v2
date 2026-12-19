@@ -67,6 +67,9 @@ export default function CombinedExecutionScreen() {
   const [saveOpen, setSaveOpen] = useState(false);
   const [reportsOpen, setReportsOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [toast, setToast] = useState('');
+  const lastTap = useRef(0);
   const [started, setStarted] = useState(false);
   const [firstIdx, setFirstIdx] = useState(0);
   const [doneToday, setDoneToday] = useState<Record<string, number>>({});
@@ -126,6 +129,14 @@ export default function CombinedExecutionScreen() {
 
   const afterReports = () => { setReportsOpen(false); if (additions.length) setSaveOpen(true); else router.back(); };
   const finish = () => setReportsOpen(true);
+  // Information passagère : « 2/3 · titre » apparaît puis disparaît seule (superposée, sans décaler la fenêtre).
+  useEffect(() => {
+    if (pages.length < 2) return undefined;
+    setToast(`${index + 1}/${pages.length} · ${pages[index]?.title ?? ''}`);
+    const t = setTimeout(() => setToast(''), 1800);
+    return () => clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, pages.length]);
   const autoStarted = useRef(false);
   const hasTimersEarly = pages.some((t) => t.trackingType === 'chronometer' || t.trackingType === 'chronocompta' || (t.trackingType === 'simple' && t.valueConfig.intervalMode === 'time'));
   // Lancement d'une combinaison à chronos fusionnels : ils démarrent d'eux-mêmes (relancé une fois, le démarrage est idempotent).
@@ -203,28 +214,6 @@ export default function CombinedExecutionScreen() {
 
   return (
     <View style={s.root}>
-      {head}
-      {band}
-      {hasTimers && timerLink !== 'none' ? (
-        <View style={s.timers}>
-          <Text style={s.timersLabel}>⏱ Chronos</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Lancer tous les chronos" onPress={() => emitFusion('start')} style={s.timerBtn}><Text style={s.timerText}>▶ Tout lancer</Text></Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Arrêter tous les chronos" onPress={() => emitFusion('stop')} style={s.timerBtn}><Text style={s.timerText}>■ Tout arrêter</Text></Pressable>
-        </View>
-      ) : null}
-      {pages.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} style={{ flexGrow: 0 }}>
-          {pages.map((t, i) => {
-            const locked = i > maxIndex;
-            const done = !!doneToday[t.id];
-            return (
-              <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: i === index, disabled: locked }} disabled={locked} onPress={() => goTo(i)} style={[s.chip, i === index && s.chipOn, done && s.chipDone, locked && { opacity: 0.5 }]}>
-                <Text style={[s.chipText, i === index && { color: p.primary }, done && { color: p.success }]} numberOfLines={1}>{locked ? '🔒 ' : done ? '✓ ' : ''}{t.title}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      ) : null}
       <ScrollView ref={scroller} horizontal pagingEnabled scrollEnabled={!sequential} showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { const next = Math.round(e.nativeEvent.contentOffset.x / width); if (next !== index) setIndex(next); }} style={{ flex: 1 }}>
         {pages.map((task) => {
           const Page = pageFor(task);
@@ -243,6 +232,49 @@ export default function CombinedExecutionScreen() {
           );
         })}
       </ScrollView>
+      {/* Zone haute : double appui (ou poignée) → panneau flottant de la combinaison. Rien ne décale la fenêtre. */}
+      <Pressable accessibilityLabel="Afficher la combinaison (double appui)" onPress={() => { const now = Date.now(); if (now - lastTap.current < 350) setPanelOpen(true); lastTap.current = now; }}
+        style={{ height: Math.max(insets.top, 6), left: 0, position: 'absolute', right: 0, top: 0 }} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Combinaison : afficher le panneau" hitSlop={10} onPress={() => setPanelOpen(true)}
+        style={{ alignSelf: 'center', backgroundColor: p.border, borderRadius: 3, height: 5, position: 'absolute', top: Math.max(insets.top, 6) - 4 > 0 ? Math.max(insets.top, 6) - 4 : 1, width: 36 }} />
+      {toast && !panelOpen ? (
+        <View pointerEvents="none" style={[s.toast, { top: Math.max(insets.top, 8) + 6 }]}><Text style={s.toastT} numberOfLines={1}>{toast}</Text></View>
+      ) : null}
+      {panelOpen ? (
+        <View style={s.panelLayer}>
+          <Pressable accessibilityLabel="Fermer le panneau" onPress={() => setPanelOpen(false)} style={s.panelDim} />
+          <View style={[s.panel, { paddingTop: Math.max(insets.top, 8) + 6 }]}>
+            <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text numberOfLines={1} style={s.title}>{combination?.name ?? (pages.length > 1 ? 'Exécution commune' : origin?.title ?? 'Exécution')}</Text>
+                <Text numberOfLines={1} style={s.sub}>{pages.length > 1 ? `${index + 1}/${pages.length} · ` : ''}{doneCount} / {pages.length} faite{doneCount > 1 ? 's' : ''} aujourd’hui</Text>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="Options" onPress={() => { setPanelOpen(false); setOptionsOpen(true); }} style={s.ib}><Ionicons name="ellipsis-horizontal" size={22} color={p.text} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Terminer la séance" onPress={() => { setPanelOpen(false); finish(); }} style={s.ib}><Ionicons name="checkmark-done" size={22} color={p.primary} /></Pressable>
+            </View>
+            {hasTimers && timerLink !== 'none' ? (
+              <View style={s.timers}>
+                <Text style={s.timersLabel}>⏱ Chronos</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="Lancer tous les chronos" onPress={() => emitFusion('start')} style={s.timerBtn}><Text style={s.timerText}>▶ Tout lancer</Text></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Arrêter tous les chronos" onPress={() => emitFusion('stop')} style={s.timerBtn}><Text style={s.timerText}>■ Tout arrêter</Text></Pressable>
+              </View>
+            ) : null}
+            {pages.length > 1 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} style={{ flexGrow: 0 }}>
+                {pages.map((t, i) => {
+                  const locked = i > maxIndex;
+                  const done = !!doneToday[t.id];
+                  return (
+                    <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: i === index, disabled: locked }} disabled={locked} onPress={() => { goTo(i); setPanelOpen(false); }} style={[s.chip, i === index && s.chipOn, done && s.chipDone, locked && { opacity: 0.5 }]}>
+                      <Text style={[s.chipText, i === index && { color: p.primary }, done && { color: p.success }]} numberOfLines={1}>{locked ? '🔒 ' : done ? '✓ ' : ''}{t.title}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
       <OptionsSheet visible={optionsOpen} onClose={() => setOptionsOpen(false)} title="Options">
         <OptionLink icon="add-circle-outline" label="Ajouter une Ling" onPress={() => { setOptionsOpen(false); setAddOpen(true); }} />
       </OptionsSheet>
@@ -474,6 +506,11 @@ function SaveSheet({ sessionStartedAt, origin, additions, combination, existingC
 const s = StyleSheet.create({
   stepper: { flexDirection: 'row', gap: 5 },
   stepSeg: { backgroundColor: p.surfaceSecondary, borderRadius: 4, flex: 1, height: 7 },
+  toast: { alignSelf: 'center', backgroundColor: p.surface, borderColor: p.border, borderRadius: 99, borderWidth: 1, maxWidth: '70%', paddingHorizontal: 12, paddingVertical: 5, position: 'absolute' },
+  toastT: { color: p.text, fontSize: 12, fontWeight: '800' },
+  panelLayer: { ...StyleSheet.absoluteFillObject, zIndex: 60 },
+  panelDim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(10,12,20,0.45)' },
+  panel: { backgroundColor: p.background, borderBottomLeftRadius: 20, borderBottomRightRadius: 20, borderColor: p.border, borderWidth: 1, gap: 8, paddingBottom: 12, paddingHorizontal: 12 },
   band: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6, marginHorizontal: 12, backgroundColor: p.surface, borderColor: p.border, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 },
   bandT: { color: p.text, fontSize: 13.5, fontWeight: '800' },
   chips: { gap: 6, paddingBottom: 8, paddingHorizontal: 12 },

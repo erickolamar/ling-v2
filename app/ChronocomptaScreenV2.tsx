@@ -105,7 +105,7 @@ function createAction(
 export default function ChronocomptaScreenV2() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { taskId } = useExecutionParams<{ taskId: string }>();
 
   const [task, setTask] = useState<Task | null>(null);
@@ -478,7 +478,9 @@ export default function ChronocomptaScreenV2() {
     }
   };
 
-  const dialSize = Math.max(220, Math.min((width || 390) - 72, 320));
+  const dialSize = running
+    ? Math.max(240, Math.min((width || 390) - 32, (height || 760) * 0.5, 420))
+    : Math.max(220, Math.min((width || 390) - 72, 320));
   const center = dialSize / 2;
   const radius = center - 18;
   const circumference = 2 * Math.PI * radius;
@@ -547,7 +549,7 @@ export default function ChronocomptaScreenV2() {
         scrollEnabled={!running}
         bounces={false}
         overScrollMode="never"
-        contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 24) + 24 }]}
+        contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 24) + 24 }, running && { flexGrow: 1, justifyContent: 'center' }]}
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.todayLine}>
@@ -594,6 +596,7 @@ export default function ChronocomptaScreenV2() {
           </View>
         </View>
 
+        {running ? null : <>
         <View style={styles.adjustRow}>
           <Pressable
             style={styles.adjustButton}
@@ -629,6 +632,8 @@ export default function ChronocomptaScreenV2() {
           {progressPercent}% de la cible journalière · {formatDurationLabel(totalDurationSeconds)} converties
         </Text>
 
+        </>}
+
         <Pressable
           style={[styles.primaryButton, running ? styles.primaryPause : null]}
           onPress={handleStartPause}
@@ -636,6 +641,7 @@ export default function ChronocomptaScreenV2() {
           <Text style={styles.primaryLabel}>{primaryLabel}</Text>
         </Pressable>
 
+        {running ? null : <>
         <View style={styles.secondaryRow}>
           <Pressable style={styles.secondaryButton} onPress={handleReset}>
             <Ionicons name="refresh-outline" size={18} color={palette.textSecondary} />
@@ -663,6 +669,7 @@ export default function ChronocomptaScreenV2() {
             </View>
           ))
         )}
+        </>}
       </ScrollView>
 
       <Modal visible={pauseNoteVisible} transparent animationType="slide" onRequestClose={() => setPauseNoteVisible(false)}>

@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -15,6 +16,7 @@ const fmt = (v: number) => Math.round(v).toLocaleString('fr-FR').replace(/\s/g, 
 const C = { bg: '#F6F2E8', card: '#FFFFFF', line: '#E3DCCB', text: '#0A1530', mu: '#6F7A90', gold: '#DFA23C', ok: '#1E9E6A', no: '#C0392B', navy: '#0A1530' };
 
 export default function DevisScreen() {
+  const insets = useSafeAreaInsets();
   const { t } = useLocalSearchParams<{ t?: string }>();
   const token = Array.isArray(t) ? t[0] : t;
   const [quote, setQuote] = useState<Quote | null | undefined>(undefined);
@@ -53,7 +55,7 @@ export default function DevisScreen() {
   return (
     <View style={st.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={st.top}><View><Text style={st.brand}>LING</Text><Text style={st.sub}>{besoin ? 'LISTE DE BESOIN À VALIDER' : 'DEVIS À VALIDER'}</Text></View></View>
+      <View style={[st.top, { paddingTop: 14 + insets.top }]}><View><Text style={st.brand}>LING</Text><Text style={st.sub}>{besoin ? 'LISTE DE BESOIN À VALIDER' : 'DEVIS À VALIDER'}</Text></View></View>
       <ScrollView style={{ flex: 1, minHeight: 0 }} contentContainerStyle={{ padding: 16, gap: 10, maxWidth: 560, width: '100%', alignSelf: 'center', paddingBottom: 140 }}>
         <View style={st.card}>
           <Text style={st.k}>{besoin ? 'LISTE' : 'DEVIS'} N° {quote.number} · VALABLE {quote.validityDays} JOURS</Text>

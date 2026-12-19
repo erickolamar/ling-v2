@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { TimeInput } from '@/components/kit/DateTimeInput';
 import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
 import { subscribeFusion } from '@/utils/fusionClock';
-import { Alert, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { AlivePressable as Pressable } from '@/components/kit/Alive';
 
@@ -136,6 +136,7 @@ export default function IntervalExecutionScreen() {
   }
 
   const embedded = useIsEmbeddedExecution();
+  const { width: winW } = useWindowDimensions();
   const fusion = useRef({ ready: false, started: false, toggle: () => undefined as void, close: closeInterval });
   fusion.current = { ready: clock.ready, started: open, toggle: clock.toggle, close: closeInterval };
   useEffect(() => {
@@ -150,14 +151,15 @@ export default function IntervalExecutionScreen() {
   const allowed = !!task && task.valueConfig.intervalMode === 'time' && !!user &&
     (task.ownerId === user.uid || task.sharedWithWriteEmails?.includes(user.email?.toLowerCase() ?? ''));
   const target = Number(task?.targetValue) || 0;
+  const zoom = !!clock.session && clock.running;
   const stateLabel = clock.session ? (clock.session.finishedAt ? 'Clôture à confirmer' : clock.running ? 'En cours' : 'En pause') : 'Prêt';
   const preview = clock.session ? correctInterval({
     startedAt: clock.session.startedAt, finishedAt: clock.session.finishedAt ?? Date.now(), accumulatedMs: clock.seconds * 1000,
   }, startText || formatClockMs(clock.session.startedAt), endText || formatClockMs(Date.now())) : null;
 
   return (
-    <ScreenContainer>
-      <View style={styles.content}>
+    <ScreenContainer includeTopInset>
+      <View style={[styles.content, zoom && { flex: 1 }]}>
         <View style={styles.head}>
           {embedded ? null : (
             <Pressable accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} onPress={() => router.back()} style={styles.back}>
@@ -170,16 +172,16 @@ export default function IntervalExecutionScreen() {
           </View>
         </View>
 
-        <View style={styles.card}>
+        <View style={[styles.card, zoom && { flex: 1, justifyContent: 'center' }]}>
           <Text style={[styles.state, stateLabel === 'En pause' && { color: p.warning }]}>{stateLabel}</Text>
-          <Text style={styles.value}>{clock.session ? formatDuration(clock.seconds) : '00:00:00'}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.value, zoom && { fontSize: Math.round(Math.min(winW - 48, 360) * 0.26) }]}>{clock.session ? formatDuration(clock.seconds) : '00:00:00'}</Text>
           {clock.session ? <Text style={styles.label}>Début · {formatClockMs(clock.session.startedAt)}</Text> : null}
         </View>
 
-        <View style={styles.kpis}>
+        {zoom ? null : <View style={styles.kpis}>
           {target > 0 ? <View style={styles.kpi}><Text style={styles.kpiLabel}>Objectif</Text><Text style={styles.kpiValue}>{target} min</Text></View> : null}
           <View style={styles.kpi}><Text style={styles.kpiLabel}>Aujourd’hui</Text><Text style={styles.kpiValue}>{todayMinutes} min</Text></View>
-        </View>
+        </View>}
 
         {error || clock.error ? <Text accessibilityRole="alert" style={styles.label}>{error || clock.error}</Text> : null}
 

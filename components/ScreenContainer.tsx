@@ -14,10 +14,13 @@ export function ScreenContainer({
   children,
   scrollable = true,
   includeBottomInset = true,
-}: PropsWithChildren<{ scrollable?: boolean; includeBottomInset?: boolean }>) {
-  const safeAreaEdges: Edge[] = includeBottomInset
-    ? ['left', 'right', 'bottom']
-    : ['left', 'right'];
+  includeTopInset = false,
+}: PropsWithChildren<{ scrollable?: boolean; includeBottomInset?: boolean; includeTopInset?: boolean }>) {
+  const safeAreaEdges: Edge[] = [
+    'left', 'right',
+    ...(includeBottomInset ? (['bottom'] as Edge[]) : []),
+    ...(includeTopInset ? (['top'] as Edge[]) : []),
+  ];
 
   if (scrollable) {
     return (
