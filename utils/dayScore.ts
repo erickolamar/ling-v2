@@ -3,7 +3,7 @@ import { isTaskPlannedOnDate, plannedExecutionTimesOnDate, taskPlanningSlots } f
 import { programScheduledStart, type ProgramSessionV2 } from './reformV2';
 import { getExecutionEffectiveValue, type Execution, type Task } from './types';
 
-export type DayScoreSettings = { weights: Record<string, number>; excluded: string[]; restDays: number[]; closingTime: string };
+export type DayScoreSettings = { weights: Record<string, number>; excluded: string[]; restDays: number[]; closingTime: string; validThreshold?: number };
 export const defaultDayScoreSettings: DayScoreSettings = { weights: {}, excluded: [], restDays: [], closingTime: '24:00' };
 export type DayContribution = {
   taskId: string; title: string; category: string; actual: number; target: number;

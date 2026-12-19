@@ -211,6 +211,8 @@ export type Task = {
   /** Niveau de suivi propre à cette Ling (sinon niveau global de l'utilisateur). */
   trackingLevel?: 'simple' | 'equilibre' | 'rigoureux';
   /** Rattrapage du rythme : true = l'avance et le retard se cumulent, false = chaque jour est indépendant. Absent = comportement historique (deux indicateurs). */
+  /** Seuil de « jour validé » propre à cette Ling (en %). Absent = réglage général de Ma journée. */
+  dayThreshold?: number;
   rhythmCarry?: boolean;
   subGoals: string[];
   reporting: { frequency: string; notes: string; extraFields?: ReportExtraField[] };

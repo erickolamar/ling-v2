@@ -6,6 +6,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DateSheet } from '@/components/DateSheet';
+import { DaysValidatedCard, useLingDays } from '@/components/day/DaysValidated';
+import { useDaySettings } from '@/components/day/useDaySettings';
 import { WeekMarks } from '@/components/day/WeekMarks';
 import { Press } from '@/components/kit/Press';
 import { Ring } from '@/components/kit/Ring';
@@ -15,7 +17,8 @@ import { activePalette as p } from '@/utils/activePalette';
 import { addDays, formatHumanDate, todayKey } from '@/utils/date';
 import { executionRoute } from '@/utils/executionNavigation';
 import { keepsOwnDashboard } from '@/utils/lingActions';
-import { dayMark, weekDates, weekMarks, type DayMark } from '@/utils/simpleWeek';
+import { weekDates, type DayMark } from '@/utils/simpleWeek';
+import { hasDayScore } from '@/utils/dayValidation';
 import { useTrackingLevel } from '@/utils/trackingLevel';
 import type { Execution, Task, TrackingType } from '@/utils/types';
 
@@ -72,22 +75,24 @@ function SimpleLingDashboard({ task, executions, onDetails }: { task: Task; exec
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const today = todayKey();
+  const settings = useDaySettings();
+  const { days } = useLingDays(task, executions, settings);
+  const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
+  const scored = hasDayScore(days);
   const stats = useMemo(() => {
-    const now = new Date();
     const monthStart = `${today.slice(0, 7)}-01`;
-    const marks: DayMark[] = [];
-    for (let d = monthStart; d <= today; d = addDays(d, 1)) marks.push(dayMark([task], executions, d, today, now));
+    const marks: DayMark[] = days.filter((d) => d.date >= monthStart).map((d) => d.mark);
     const planned = marks.filter((m) => m === 'y' || m === 'o' || m === 'n').length;
     const kept = marks.filter((m) => m === 'y').length;
     // Meilleure série de jours tenus sur les 60 derniers jours.
     let best = 0, run = 0;
     for (let i = 59; i >= 0; i -= 1) {
-      const m = dayMark([task], executions, addDays(today, -i), today, now);
+      const m = byDate.get(addDays(today, -i))?.mark ?? '';
       if (m === 'y') { run += 1; best = Math.max(best, run); } else if (m === 'o' || m === 'n') run = 0;
     }
-    const weeks = [3, 2, 1, 0].map((k) => weekMarks([task], executions, addDays(today, -7 * k), now, today));
+    const weeks = [3, 2, 1, 0].map((k) => weekDates(addDays(today, -7 * k)).map((d): DayMark => (d > today ? '' : byDate.get(d)?.mark ?? '')));
     return { planned, kept, best, weeks };
-  }, [task, executions, today]);
+  }, [days, byDate, today]);
   const percent = stats.planned ? (stats.kept / stats.planned) * 100 : 0;
   const { showNumbers } = useComfort();
   const [dateOpen, setDateOpen] = useState<string | null>(null);
@@ -96,6 +101,7 @@ function SimpleLingDashboard({ task, executions, onDetails }: { task: Task; exec
       <DateSheet task={task} date={dateOpen} rows={executions} onClose={() => setDateOpen(null)} />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
         <Header title={task.title} />
+        {scored ? <DaysValidatedCard task={task} rows={executions} /> : (
         <View style={[styles.card, cardLook(1), { alignItems: 'center' }]}>
           <Text style={styles.eyebrow}>CE MOIS-CI</Text>
           <View style={styles.ringWrap}>
@@ -108,6 +114,7 @@ function SimpleLingDashboard({ task, executions, onDetails }: { task: Task; exec
           <Text style={styles.say}>{stats.planned ? (showNumbers ? `Vous avez tenu parole ${stats.kept} jour${stats.kept > 1 ? 's' : ''} sur ${stats.planned}.` : 'Voici votre mois en un coup d’œil.') : 'Rien d’attendu pour l’instant ce mois-ci.'}</Text>
           {stats.best > 1 && showNumbers ? <Text style={styles.saySub}>Votre meilleure série : {stats.best} jours.</Text> : null}
         </View>
+        )}
         <View style={[styles.card, cardLook(1), { gap: 10 }]}>
           <Text style={styles.eyebrow}>MES 4 DERNIÈRES SEMAINES</Text>
           {stats.weeks.map((marks, i) => <WeekMarks key={i} marks={marks} dates={weekDates(addDays(today, -7 * (3 - i)))} onDay={(d) => setDateOpen(d)} />)}

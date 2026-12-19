@@ -8,6 +8,9 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { NumberOriginSheet, type NumberOrigin } from '@/components/NumberOriginSheet';
 import { DateSheet } from '@/components/DateSheet';
+import { DaysValidatedCard, MonthSummary, useLingDays } from '@/components/day/DaysValidated';
+import { useDaySettings } from '@/components/day/useDaySettings';
+import { hasDayScore } from '@/utils/dayValidation';
 import { ObjectiveSheet } from '@/components/ObjectiveSheet';
 import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
@@ -143,6 +146,7 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
         onMomentumScrollEnd={(event) => setPager(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, screenWidth)))}
         style={{ flex: 1 }}>
       <ScrollView style={{ width: screenWidth }} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
+        {page === 'dashboard' ? <DaysValidatedCard task={task} rows={rows} onHistory={() => setPage('history')} /> : null}
         {page === 'dashboard' ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage_calculation' ? <PointageCalcDashboardPage task={task} rows={rows} /> : task.trackingType === 'list_calculated' ? <ListCalcDashboardPage task={task} rows={rows} go={setPage} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
         {page === 'history' ? (task.trackingType === 'list_calculated' ? <ListCalcHistoryPage task={task} rows={rows} /> : <HistoryPage task={task} rows={rows} />) : null}
         {page === 'calendar' ? (task.trackingType === 'list_calculated' ? <ListCalcCalendarPage task={task} rows={rows} /> : <CalendarPage task={task} rows={rows} />) : null}
@@ -882,6 +886,10 @@ function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
   }, [rows, task.trackingType]);
   const totalDays = Math.max(1, Math.round((Date.parse(`${task.endDate}T12:00:00Z`) - Date.parse(`${task.startDate}T12:00:00Z`)) / 86400000) + 1);
   const main = (task.targetValue || 0) / totalDays;
+  const daySettings = useDaySettings();
+  const { days: lingDaysAll } = useLingDays(task, rows, daySettings);
+  const scored = hasDayScore(lingDaysAll);
+  const lingDayOf = useMemo(() => new Map(lingDaysAll.map((x) => [x.date, x])), [lingDaysAll]);
   const first = `${month}-01`;
   const lead = (new Date(`${first}T12:00:00Z`).getUTCDay() + 6) % 7;
   const count = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
@@ -891,6 +899,14 @@ function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
     if (d < task.startDate || d > task.endDate) return 'out';
     const r = resolveDay(task.scheduleRules, d, main);
     if (r.source === 'exclusion') return 'excluded';
+    if (scored) {
+      // Règle unique « jour validé » : ✓ au-dessus du seuil, ◐ partiel, ✗ en dessous de 20 %.
+      if (d > today) return 'upcoming';
+      const day = lingDayOf.get(d);
+      if (day?.excluded) return 'excluded';
+      const mark = day?.mark ?? '';
+      return mark === 'y' ? 'done' : mark === 'o' ? 'partial' : mark === 'n' ? 'missed' : mark === 't' ? 'today' : 'out';
+    }
     if (task.trackingType === 'pointage_calculation') {
       const pc = pcByDay.get(d);
       if (d > today) return 'upcoming';
@@ -933,6 +949,7 @@ function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
               </View> : null}</Press>;
           })}</View>
       </View>
+      <MonthSummary task={task} rows={rows} month={month} />
       {task.trackingType === 'pointage_calculation' ? (() => {
         const d = sel ?? today;
         const pc = pcByDay.get(d);
@@ -960,7 +977,7 @@ function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
         </View>;
       })()}
       <View style={styles.legend}>
-        <Pill label="Atteint" tone="ok" /><Pill label="Partiel" tone="warn" /><Pill label="Manqué" tone="late" /><Pill label="À venir" tone="up" /><Pill label="Exclu" tone="neutral" />
+        <Pill label={scored ? 'Validé' : 'Atteint'} tone="ok" /><Pill label="Partiel" tone="warn" /><Pill label={scored ? 'Raté' : 'Manqué'} tone="late" /><Pill label="À venir" tone="up" /><Pill label="Exclu" tone="neutral" />
       </View>
     </>
   );

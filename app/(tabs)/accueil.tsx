@@ -29,13 +29,14 @@ import { activePalette as p } from '@/utils/activePalette';
 import { classifyDailyTasks } from '@/utils/dailyProgress';
 import { addDays, formatHumanDate, todayKey } from '@/utils/date';
 import { calculateDayScore, defaultDayScoreSettings } from '@/utils/dayScore';
+import { useDaySettings } from '@/components/day/useDaySettings';
+import { globalThreshold, isValidated } from '@/utils/dayValidation';
 import { executionRoute } from '@/utils/executionNavigation';
 import { unpinWindow, usePinnedWindows, useRecentWindows, windowTarget } from '@/utils/pinnedWindows';
 import { logAppError } from '@/utils/logger';
 import type { Execution, Task } from '@/utils/types';
 
 const BANNER_KEY = '@ling_day_banner';
-const GOAL = 80;
 const COVER_H = 132;
 const GOOD = '#2E8B57';
 const BAD = '#C23B4E';
@@ -52,6 +53,8 @@ export default function AccueilScreen() {
   const [now, setNow] = useState(() => new Date());
   const [todayTasks, setTodayTasks] = useState<Task[]>([]);
   const [allTasks, setAllTasks] = useState<Task[]>([]);
+  const daySettings = useDaySettings();
+  const GOAL = globalThreshold(daySettings);
   const [executions, setExecutions] = useState<Execution[]>([]);
   const [reports, setReports] = useState<LingReportItem[]>([]);
   const [, setOpenedTick] = useState(0);
@@ -169,7 +172,7 @@ export default function AccueilScreen() {
 
   const goTo = (c: (typeof classified)[number]) => router.push(executionRoute(c.task, { openExecution: true }) as never);
   const simple = displayLevel === 'simple';
-  const week = useMemo(() => (simple ? weekMarks(allTasks, executions, today, new Date(minute * 60000)) : []), [simple, allTasks, executions, today, minute]);
+  const week = useMemo(() => (simple ? weekMarks(allTasks, executions, today, new Date(minute * 60000), today, GOAL) : []), [simple, allTasks, executions, today, minute, GOAL]);
   const cap = (v: number | null) => (v == null ? '—' : `${v} %`);
 
   // Affichage « Widgets » : série de jours tenus et barres des 7 derniers jours, calculées depuis les scores.
@@ -177,7 +180,7 @@ export default function AccueilScreen() {
   const streak = (() => {
     let count = 0;
     for (let index = dayValues.length - 1; index >= 0; index -= 1) {
-      if (dayValues[index] >= GOAL) count += 1; else break;
+      if (isValidated(dayValues[index], GOAL)) count += 1; else break;
     }
     return count;
   })();
@@ -373,7 +376,7 @@ export default function AccueilScreen() {
           <Text style={styles.eyebrow}>14 derniers jours</Text>
           <View style={styles.heat}>
             {series.map((v, i) => (
-              <View key={i} style={[styles.heatCell, { backgroundColor: v == null ? p.surfaceSecondary : v >= GOAL ? GOOD : v >= 50 ? p.primary : BAD, opacity: v == null ? 1 : 0.35 + Math.min(1, v / 100) * 0.65 }]} />
+              <View key={i} style={[styles.heatCell, { backgroundColor: v == null ? p.surfaceSecondary : isValidated(v, GOAL) ? GOOD : v >= 50 ? p.primary : BAD, opacity: v == null ? 1 : 0.35 + Math.min(1, v / 100) * 0.65 }]} />
             ))}
           </View>
         </View>

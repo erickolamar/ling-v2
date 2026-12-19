@@ -1,3 +1,5 @@
+import { useDaySettings } from '@/components/day/useDaySettings';
+import { globalThreshold } from '@/utils/dayValidation';
 import { useComfort } from '@/utils/comfort';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -23,7 +25,8 @@ export function SimpleBilan() {
     return () => { a(); b(); };
   }, [user]);
   const { showNumbers } = useComfort();
-  const marks = useMemo(() => weekMarks(tasks, executions, todayKey(), new Date()), [tasks, executions]);
+  const daySettings = useDaySettings();
+  const marks = useMemo(() => weekMarks(tasks, executions, todayKey(), new Date(), todayKey(), globalThreshold(daySettings)), [tasks, executions, daySettings]);
   const done = marks.filter((m) => m === 'y').length;
   const total = marks.filter((m) => m === 'y' || m === 'o' || m === 'n').length;
   const text = !total ? 'Pas encore de bilan cette semaine.' : (showNumbers ? `Vous avez tenu ${done} ${done > 1 ? 'jours' : 'jour'} sur ${total}.` : done === total ? 'Vous avez tenu parole toute la semaine.' : 'Voici votre semaine.');

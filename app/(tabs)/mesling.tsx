@@ -1,3 +1,5 @@
+import { useDaySettings } from '@/components/day/useDaySettings';
+import { thresholdOf } from '@/utils/dayValidation';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { FocusButton, FocusDetails, FocusGrid } from '@/components/FocusLayout';
 import { isLingClosed } from '@/utils/lingOutcome';
@@ -131,6 +133,7 @@ export default function MesLingScreen() {
   const insets = useSafeAreaInsets();
   const { width: winW } = useWindowDimensions();
   const [pagerPage, setPagerPage] = useState(0);
+  const daySettings = useDaySettings();
   const pagerRef = useRef<ScrollView | null>(null);
   useEffect(() => { pagerRef.current?.scrollTo({ x: pagerPage * winW, animated: true }); }, [pagerPage, winW]);
   const { loading: authLoading, user } = useAuth();
@@ -455,7 +458,7 @@ export default function MesLingScreen() {
         ) : (
           displayLevel === 'simple' ? (
             <View style={{ gap: 10 }}>{visibleTasks.map((task) => (
-              <SimpleLing key={task.id} task={task} marks={weekMarks([task], executionsByTask.get(task.id) ?? [], todayKeyForWeek(), new Date())} onPress={() => openSummary(task)} onLongPress={() => openLingFiche(task.id)} onNamePress={() => openLingFiche(task.id)} />
+              <SimpleLing key={task.id} task={task} marks={weekMarks([task], executionsByTask.get(task.id) ?? [], todayKeyForWeek(), new Date(), todayKeyForWeek(), thresholdOf(task, daySettings))} onPress={() => openSummary(task)} onLongPress={() => openLingFiche(task.id)} onNamePress={() => openLingFiche(task.id)} />
             ))}</View>
           ) : viewMode === 'list' ? (
             <View style={{ gap: 8 }}>{visibleTasks.map((task) => (

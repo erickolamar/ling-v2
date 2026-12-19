@@ -9,6 +9,7 @@ import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { Ionicons } from '@expo/vector-icons';
 import { PinButton } from '@/components/PinButton';
 import { DayCards, DayDetail, MonthGrid, WeekRows, periodLabel } from '@/components/calendar/CalendarViews';
+import { PeriodBilan } from '@/components/calendar/PeriodBilan';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FocusButton, FocusDetails } from '@/components/FocusLayout';
 import { useAuth } from '@/providers/AuthProvider';
@@ -149,6 +150,7 @@ export default function LingCalendarScreen() {
       {period==='day'&&(compact?<DayCards groups={groups} onOpen={setSelected} />:<DayDetail rows={entries.filter((row)=>row.state!=='cancelled')} onOpen={setSelected} />)}
       {period==='week'?<WeekRows from={from} rows={entries} onDay={drill} />:null}
       {period==='month'?<MonthGrid from={from} through={through} rows={entries} onDay={drill} onWeek={drillWeek} />:null}
+      {period!=='day'?<PeriodBilan tasks={tasks} executions={executions.filter((row)=>row.ownerId===user?.uid)} programs={programs} from={from} through={through} />:null}
     </ScrollView>
     <FocusDetails visible={!!selected} title={selected?.[0]?.task.title||'Occurrences'} onClose={()=>setSelected(undefined)}>
       {selected?.map((row)=><View key={row.id} style={styles.card}>
