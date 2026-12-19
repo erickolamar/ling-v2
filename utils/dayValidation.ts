@@ -128,3 +128,21 @@ export function isoWeek(date: string) {
 
 /** Phrase courte d'un total : « 13 jours sur 18 ». */
 export const tallyText = (t: DayTally) => t.counted ? `${t.validated} jour${t.validated > 1 ? 's' : ''} sur ${t.counted}` : 'Pas encore de jour fini';
+
+/** Ce que représente un ✓ pour une Ling : une journée, une occurrence (chaque semaine, mois, règle…) ou toute la période. */
+export type ValidationUnit = { kind: 'day' | 'occurrence' | 'period'; many: string; one: string; sentence: string };
+
+export function validationUnitOf(task: Pick<Task, 'reporting' | 'trackingType'>): ValidationUnit {
+  const f = task.reporting?.frequency ?? 'daily';
+  if (f === 'once' || f.startsWith('duration:')) {
+    return { kind: 'period', many: 'périodes validées', one: 'période', sentence: 'Pour cette Ling, un ✓ se juge sur toute la période, pas jour par jour.' };
+  }
+  if (f === 'daily' || f === 'weekdays' || f.startsWith('weekdays:') || !f) {
+    return { kind: 'day', many: 'jours validés', one: 'jour', sentence: task.trackingType === 'execution'
+      ? 'Pour cette Ling, un ✓ est une journée. Si elle a plusieurs créneaux, chacun compte dans le pourcentage du jour.'
+      : 'Pour cette Ling, un ✓ est une journée.' };
+  }
+  return { kind: 'occurrence', many: 'occurrences validées', one: 'occurrence', sentence: 'Pour cette Ling, un ✓ est une occurrence : chaque jour prévu (chaque semaine, chaque mois ou selon la règle choisie) se juge seul.' };
+}
+
+export const SPAN_SENTENCE = 'Un ✓ de semaine ou de mois veut dire : plus du seuil des jours (ou occurrences) de la période sont validés.';

@@ -62,3 +62,9 @@ assert.equal(V.tallyDays(budget).counted, 0);
 const weeks = V.weeksOf(V.monthDates('2026-12'));
 assert.deepEqual(weeks.map((w) => [w.number, w.from, w.to, w.dates.length]), [[49, '2026-12-01', '2026-12-06', 6], [50, '2026-12-07', '2026-12-13', 7], [51, '2026-12-14', '2026-12-20', 7], [52, '2026-12-21', '2026-12-27', 7], [53, '2026-12-28', '2026-12-31', 4]]);
 console.log('day validation OK');
+// ce que représente un ✓ selon la fréquence
+const unit = (f, t = 'counter') => V.validationUnitOf({ reporting: { frequency: f }, trackingType: t }).kind;
+assert.equal(unit('daily'), 'day'); assert.equal(unit('weekdays:1,3'), 'day');
+assert.equal(unit('weekly'), 'occurrence'); assert.equal(unit('monthly'), 'occurrence'); assert.equal(unit('rule:nth:1:dim'), 'occurrence');
+assert.equal(unit('once'), 'period'); assert.equal(unit('duration:7'), 'period');
+console.log('validation unit OK');

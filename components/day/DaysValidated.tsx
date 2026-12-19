@@ -11,10 +11,10 @@ import { useComfort } from '@/utils/comfort';
 import { addDays, dateKeyToDate, todayKey } from '@/utils/date';
 import type { DayScoreSettings } from '@/utils/dayScore';
 import {
-  LOW_LIMIT, hasDayScore, lingDays, monthDates, monthKeyOf, tallyDays, tallyText, thresholdOf, weeksOf, type DayMark, type DayTally, type LingDay,
+  LOW_LIMIT, SPAN_SENTENCE, hasDayScore, lingDays, monthDates, monthKeyOf, tallyDays, tallyText, thresholdOf, validationUnitOf, weeksOf, type DayMark, type DayTally, type LingDay,
 } from '@/utils/dayValidation';
 import { trackingLevelOf, useTrackingLevel, type TrackingLevel } from '@/utils/trackingLevel';
-import type { Execution, Task } from '@/utils/types';
+import { getRhythmDailyTarget, type Execution, type Task } from '@/utils/types';
 
 const GLYPH: Record<DayMark, string> = { y: '✓', o: '◐', n: '✗', t: '…', '': '·' };
 const colorOf = (mark: DayMark) => mark === 'y' ? p.success : mark === 'o' ? p.warning : mark === 'n' ? p.danger : p.textMuted;
@@ -70,11 +70,11 @@ function Legend({ threshold }: { threshold: number }) {
   );
 }
 
-function TallyBig({ tally, showNumbers }: { tally: DayTally; showNumbers: boolean }) {
+function TallyBig({ tally, showNumbers, noun = 'jours validés' }: { tally: DayTally; showNumbers: boolean; noun?: string }) {
   const color = colorOf(tally.mark || 't');
   if (!showNumbers) return <Text style={[st.say, { color }]}>{tally.counted ? (tally.validated >= tally.counted ? 'Tous les jours tenus' : tally.validated > 0 ? 'Une partie des jours tenue' : 'Aucun jour tenu pour l’instant') : 'Pas encore de jour fini'}</Text>;
   return tally.counted
-    ? <View style={st.bigRow}><Text style={[st.big, { color }]}>{tally.validated}</Text><Text style={st.bigSub}>/{tally.counted}</Text><Text style={st.bigCap}>jours validés</Text></View>
+    ? <View style={st.bigRow}><Text style={[st.big, { color }]}>{tally.validated}</Text><Text style={st.bigSub}>/{tally.counted}</Text><Text style={st.bigCap}>{noun}</Text></View>
     : <Text style={st.say}>Pas encore de jour fini</Text>;
 }
 
@@ -104,6 +104,7 @@ export function PeriodSheet({ task, rows, visible, onClose, startAt, startMonth,
   const level = useLingLevel(task);
   const { showNumbers } = useComfort();
   const { days, threshold, today } = useLingDays(task, rows, settings);
+  const unit = validationUnitOf(task);
   const months = useMemo(() => Array.from(new Set(days.map((d) => monthKeyOf(d.date)))).reverse(), [days]);
   const [view, setView] = useState<View_ | null>(null);
   const [dateOpen, setDateOpen] = useState<string | null>(null);
@@ -118,7 +119,7 @@ export function PeriodSheet({ task, rows, visible, onClose, startAt, startMonth,
     const all = tallyOf(days, threshold);
     title = 'Toute la période';
     body = <>
-      <TallyBig tally={all} showNumbers={showNumbers} />
+      <TallyBig tally={all} showNumbers={showNumbers} noun={unit.many} />
       {months.map((m) => { const t = tallyOf(inMonth(m), threshold); return (
         <Press key={m} accessibilityRole="button" onPress={() => setView({ kind: 'month', month: m })} style={st.dayRow}>
           <Text style={st.dayName}>{monthLabel(m)}</Text>
@@ -132,7 +133,7 @@ export function PeriodSheet({ task, rows, visible, onClose, startAt, startMonth,
     title = monthLabel(current.month);
     back = months.length > 1 ? () => setView({ kind: 'months' }) : undefined;
     body = <>
-      <TallyBig tally={t} showNumbers={showNumbers} />
+      <TallyBig tally={t} showNumbers={showNumbers} noun={unit.many} />
       {!simple && t.percent != null && showNumbers ? <Text style={st.sub}>{Math.round(t.percent)} % des jours</Text> : null}
       {weeks.map((w) => { const wt = tallyOf(list.filter((d) => w.dates.includes(d.date)), threshold); return (
         <Press key={w.key} accessibilityRole="button" onPress={() => setView({ kind: 'week', month: current.month, week: w.key })} style={st.dayRow}>
@@ -148,7 +149,7 @@ export function PeriodSheet({ task, rows, visible, onClose, startAt, startMonth,
     title = week ? `Semaine ${week.number}` : 'Semaine';
     back = () => setView({ kind: 'month', month: current.month });
     body = <>
-      <TallyBig tally={t} showNumbers={showNumbers} />
+      <TallyBig tally={t} showNumbers={showNumbers} noun={unit.many} />
       {week ? <Text style={st.sub}>{shortRange(week.from, week.to)}</Text> : null}
       {weekDays.map((d) => <DayRow key={d.date} task={task} day={d} level={level} showNumbers={showNumbers} onPress={() => setDateOpen(d.date)} />)}
     </>;
@@ -160,6 +161,7 @@ export function PeriodSheet({ task, rows, visible, onClose, startAt, startMonth,
           {back ? <Press accessibilityRole="button" onPress={back}><Text style={st.back}>‹ Retour</Text></Press> : null}
           {body}
           {!simple ? <Legend threshold={threshold} /> : null}
+          <Text style={st.sub}>{unit.sentence}{current.kind !== 'week' ? ` ${SPAN_SENTENCE}` : ''}</Text>
         </View>
       </OptionsSheet>
       <DateSheet task={task} date={dateOpen} rows={rows} onClose={() => setDateOpen(null)} />
@@ -173,6 +175,7 @@ export function MonthSummary({ task, rows, month }: { task: Task; rows: Executio
   const level = useLingLevel(task);
   const { showNumbers } = useComfort();
   const { days, threshold } = useLingDays(task, rows, settings);
+  const unit = validationUnitOf(task);
   const [open, setOpen] = useState<string | null | false>(false);
   if (!hasDayScore(days)) return null;
   const list = days.filter((d) => monthKeyOf(d.date) === month);
@@ -182,8 +185,8 @@ export function MonthSummary({ task, rows, month }: { task: Task; rows: Executio
   return (
     <View style={st.card}>
       <PeriodSheet task={task} rows={rows} visible={open !== false} onClose={() => setOpen(false)} startMonth={month} startWeek={open || undefined} />
-      <Text style={st.k}>JOURS VALIDÉS · {monthLabel(month).toUpperCase()}</Text>
-      <TallyBig tally={tally} showNumbers={showNumbers} />
+      <Text style={st.k}>{unit.many.toUpperCase()} · {monthLabel(month).toUpperCase()}</Text>
+      <TallyBig tally={tally} showNumbers={showNumbers} noun={unit.many} />
       {level !== 'simple' && tally.percent != null && showNumbers ? <Text style={st.sub}>{Math.round(tally.percent)} % des jours</Text> : null}
       {weeks.map((w) => { const wt = tallyOf(list.filter((d) => w.dates.includes(d.date)), threshold); return (
         <Press key={w.key} accessibilityRole="button" onPress={() => setOpen(w.key)} style={st.dayRow}>
@@ -199,16 +202,19 @@ export function WhySheet({ task, visible, onClose, onThreshold, onHistory }: { t
   const settings = useDaySettings();
   const level = useLingLevel(task);
   const threshold = thresholdOf(task, settings);
-  const target = Number(task.targetValue) > 0 && task.reporting.frequency === 'daily' ? Number(task.targetValue) : 0;
+  const target = task.reporting.frequency === 'daily' ? getRhythmDailyTarget(task) : 0;
   const minimum = target ? (threshold >= 100 ? target : Math.min(target, Math.floor(threshold * target / 100 + 1e-9) + 1)) : 0;
+  const kindUnit = validationUnitOf(task);
   const unit = task.trackingType === 'chronometer' ? ' min' : task.valueConfig.valueUnit?.trim() ? ` ${task.valueConfig.valueUnit.trim()}` : '';
   return (
     <OptionsSheet visible={visible} onClose={onClose} title="Pourquoi ?">
       <View style={{ gap: 9 }}>
         <View style={st.card}>
+          <Text style={st.t}>{kindUnit.sentence}</Text>
           <Text style={st.t}>Un jour est <Text style={st.b}>validé</Text> quand tu dépasses {threshold} % de ce qui est prévu ce jour-là{target && minimum ? ` : pour ${fmt(target)}${unit}, il faut ${fmt(minimum)}${unit}` : ''}.</Text>
           <Text style={st.t}>Entre {LOW_LIMIT} % et {threshold} %, le jour est <Text style={st.b}>partiel</Text>. En dessous de {LOW_LIMIT} %, il est <Text style={st.b}>raté</Text>. Le jour en cours reste « en cours » jusqu’à la fin du jour.</Text>
         </View>
+        <View style={st.card}><Text style={st.k}>UNE SEMAINE, UN MOIS</Text><Text style={st.t}>{SPAN_SENTENCE}</Text></View>
         {level !== 'simple' ? <View style={st.card}><Text style={st.k}>LE RYTHME</Text><Text style={st.t}>L’avance ou le retard se mesure à part, selon le réglage « Rattrapage ». Il ne change jamais un ✓ ou un ✗.</Text></View> : null}
         <View style={st.row}>
           <Press accessibilityRole="button" onPress={() => { onClose(); setTimeout(onThreshold, 250); }} style={st.tile}><Text style={st.tileT}>Régler le seuil</Text><Text style={st.tileH}>{threshold} % pour cette Ling</Text></Press>
@@ -233,6 +239,7 @@ export function DaysValidatedCard({ task, rows, onHistory }: { task: Task; rows:
   const [thr, setThr] = useState(false);
   if (!hasDayScore(days)) return null;
   const todayDay = days.find((d) => d.date === today);
+  const unitKind = validationUnitOf(task);
   const simple = level === 'simple';
   const partial = days.filter((d) => d.closed && d.mark === 'o').length;
   const missed = days.filter((d) => d.closed && d.mark === 'n').length;
@@ -243,8 +250,8 @@ export function DaysValidatedCard({ task, rows, onHistory }: { task: Task; rows:
       <PeriodSheet task={task} rows={rows} visible={list} onClose={() => setList(false)} startAt="months" />
       <WhySheet task={task} visible={why} onClose={() => setWhy(false)} onThreshold={() => setThr(true)} onHistory={onHistory} />
       <Press accessibilityRole="button" accessibilityLabel="Voir les jours" onPress={() => setList(true)} style={st.card}>
-        <Text style={st.k}>RESPECT DU RYTHME · JOURS VALIDÉS</Text>
-        <TallyBig tally={tally} showNumbers={showNumbers} />
+        <Text style={st.k}>RESPECT DU RYTHME · {unitKind.many.toUpperCase()}</Text>
+        <TallyBig tally={tally} showNumbers={showNumbers} noun={unitKind.many} />
         {tally.counted && !simple ? <Text style={st.sub}>{[partial ? `${partial} jour${partial > 1 ? 's' : ''} partiel${partial > 1 ? 's' : ''}` : '', missed ? `${missed} jour${missed > 1 ? 's' : ''} raté${missed > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ') || 'Tous les jours sont validés.'}</Text> : null}
         {tally.counted && simple && showNumbers ? <Text style={st.sub}>{tally.validated >= tally.counted ? 'Parole tenue chaque jour.' : `Vous avez tenu parole ${tallyText(tally)}.`}</Text> : null}
         {!simple ? <Legend threshold={threshold} /> : null}

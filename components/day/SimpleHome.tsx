@@ -13,8 +13,8 @@ export type SimpleHomeItem = { id: string; title: string; timeLabel: string };
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
 
 /** Accueil au niveau « Simple » : un cercle « parole tenue », une phrase, la semaine en ✓ ✗ et les prochaines actions. */
-export function SimpleHome({ done, total, next, todo, week, weekDone, weekTotal, onOpen, onAll }: {
-  done: number; total: number; next?: SimpleHomeItem; todo: SimpleHomeItem[]; week: DayMark[]; weekDone: number; weekTotal: number;
+export function SimpleHome({ done, total, next, todo, week, weekDates: dates, onDay, weekDone, weekTotal, onOpen, onAll }: {
+  done: number; total: number; next?: SimpleHomeItem; todo: SimpleHomeItem[]; week: DayMark[]; weekDates?: string[]; onDay?: (date: string) => void; weekDone: number; weekTotal: number;
   onOpen: (id: string) => void; onAll: () => void;
 }) {
   const { showNumbers } = useComfort();
@@ -43,7 +43,7 @@ export function SimpleHome({ done, total, next, todo, week, weekDone, weekTotal,
 
       <View style={[styles.card, cardLook(1)]}>
         <Text style={styles.eyebrow}>MA SEMAINE</Text>
-        <WeekMarks marks={week} />
+        <WeekMarks marks={week} dates={dates} onDay={onDay} />
         {weekTotal && showNumbers ? <Text style={styles.weekSub}>{weekDone} {plural(weekDone, 'jour tenu', 'jours tenus')} sur {weekTotal}</Text> : null}
       </View>
 

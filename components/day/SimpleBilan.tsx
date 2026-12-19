@@ -10,7 +10,8 @@ import { useAuth } from '@/providers/AuthProvider';
 import { subscribeAllExecutions, subscribeTasks } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { todayKey } from '@/utils/date';
-import { weekMarks } from '@/utils/simpleWeek';
+import { weekDates, weekMarks } from '@/utils/simpleWeek';
+import { DayBreakdownSheet } from '@/components/day/DayBreakdownSheet';
 import type { Execution, Task } from '@/utils/types';
 
 /** Bilan en une phrase : « Vous avez tenu 5 jours sur 7 », puis la semaine en ✓ ✗. */
@@ -26,6 +27,7 @@ export function SimpleBilan() {
   }, [user]);
   const { showNumbers } = useComfort();
   const daySettings = useDaySettings();
+  const [openDay, setOpenDay] = useState<string | null>(null);
   const marks = useMemo(() => weekMarks(tasks, executions, todayKey(), new Date(), todayKey(), globalThreshold(daySettings)), [tasks, executions, daySettings]);
   const done = marks.filter((m) => m === 'y').length;
   const total = marks.filter((m) => m === 'y' || m === 'o' || m === 'n').length;
@@ -36,7 +38,8 @@ export function SimpleBilan() {
       <Text style={styles.eyebrow}>CETTE SEMAINE</Text>
       <Text style={styles.big}>{text}</Text>
       <Text style={styles.sub}>{sub}</Text>
-      <WeekMarks marks={marks} />
+      <WeekMarks marks={marks} dates={weekDates(todayKey())} onDay={setOpenDay} />
+      <DayBreakdownSheet date={openDay} tasks={tasks} executions={executions} onClose={() => setOpenDay(null)} />
     </View>
   );
 }

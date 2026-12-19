@@ -58,7 +58,8 @@ import { PinButton } from '@/components/PinButton';
 import { QuickAddFab } from '@/components/QuickAddFab';
 import { SimpleLing } from '@/components/day/SimpleLing';
 import { useTrackingLevel } from '@/utils/trackingLevel';
-import { weekMarks } from '@/utils/simpleWeek';
+import { weekDates, weekMarks } from '@/utils/simpleWeek';
+import { DateSheet } from '@/components/DateSheet';
 import { todayKey as todayKeyForWeek } from '@/utils/date';
 import { AlertsSheet, type AlertItem } from '@/components/AlertsSheet';
 import { rhythmBadge, urgencyOf } from '@/components/LingWidget';
@@ -134,6 +135,7 @@ export default function MesLingScreen() {
   const { width: winW } = useWindowDimensions();
   const [pagerPage, setPagerPage] = useState(0);
   const daySettings = useDaySettings();
+  const [dateTarget, setDateTarget] = useState<{ task: Task; date: string } | null>(null);
   const pagerRef = useRef<ScrollView | null>(null);
   useEffect(() => { pagerRef.current?.scrollTo({ x: pagerPage * winW, animated: true }); }, [pagerPage, winW]);
   const { loading: authLoading, user } = useAuth();
@@ -458,7 +460,7 @@ export default function MesLingScreen() {
         ) : (
           displayLevel === 'simple' ? (
             <View style={{ gap: 10 }}>{visibleTasks.map((task) => (
-              <SimpleLing key={task.id} task={task} marks={weekMarks([task], executionsByTask.get(task.id) ?? [], todayKeyForWeek(), new Date(), todayKeyForWeek(), thresholdOf(task, daySettings))} onPress={() => openSummary(task)} onLongPress={() => openLingFiche(task.id)} onNamePress={() => openLingFiche(task.id)} />
+              <SimpleLing key={task.id} task={task} dates={weekDates(todayKeyForWeek())} onDay={(date) => setDateTarget({ task, date })} marks={weekMarks([task], executionsByTask.get(task.id) ?? [], todayKeyForWeek(), new Date(), todayKeyForWeek(), thresholdOf(task, daySettings))} onPress={() => openSummary(task)} onLongPress={() => openLingFiche(task.id)} onNamePress={() => openLingFiche(task.id)} />
             ))}</View>
           ) : viewMode === 'list' ? (
             <View style={{ gap: 8 }}>{visibleTasks.map((task) => (
@@ -789,6 +791,7 @@ export default function MesLingScreen() {
         </View>
       </Modal>
 
+      {dateTarget ? <DateSheet task={dateTarget.task} date={dateTarget.date} rows={executionsByTask.get(dateTarget.task.id) ?? []} onClose={() => setDateTarget(null)} /> : null}
       <Modal visible={calendarVisible} transparent animationType="slide" onRequestClose={() => setCalendarVisible(false)}>
         <View style={styles.sheetOverlay}>
           <Pressable style={styles.backdrop} onPress={() => setCalendarVisible(false)} />

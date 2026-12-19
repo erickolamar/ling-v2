@@ -8,7 +8,7 @@ import { updateTaskFields } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { defaultDayScoreSettings, type DayScoreSettings } from '@/utils/dayScore';
 import { DEFAULT_THRESHOLD, LOW_LIMIT, defaultThresholdFor, globalThreshold, thresholdOf } from '@/utils/dayValidation';
-import type { Task } from '@/utils/types';
+import { getRhythmDailyTarget, type Task } from '@/utils/types';
 
 const PRESETS = [{ label: 'Souple', value: 50 }, { label: 'Normal', value: 80 }, { label: 'Strict', value: 100 }];
 
@@ -37,7 +37,7 @@ function Presets({ value, onChange }: { value: number; onChange: (value: number)
 
 /** Exemple concret : combien faut-il pour valider un jour avec ce seuil ? */
 function Example({ task, threshold }: { task: Task; threshold: number }) {
-  const target = Number(task.targetValue) > 0 && task.reporting.frequency === 'daily' ? Number(task.targetValue) : 0;
+  const target = task.reporting.frequency === 'daily' ? getRhythmDailyTarget(task) : 0;
   if (!target || target > 200) return <Text style={st.sub}>Un jour est validé quand tu dépasses {threshold} % de ce qui est prévu ce jour-là (100 % le valide toujours).</Text>;
   const minimum = threshold >= 100 ? target : Math.min(target, Math.floor(threshold * target / 100 + 1e-9) + 1);
   const unit = task.trackingType === 'chronometer' ? 'min' : task.valueConfig.valueUnit?.trim() ?? '';

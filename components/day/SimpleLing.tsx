@@ -23,14 +23,14 @@ export function simpleFrequency(task: Pick<Task, 'reporting' | 'executionTime'>)
 }
 
 /** Mes Ling au niveau « Simple » : le nom, le rythme et la semaine en ✓ ✗. */
-export function SimpleLing({ task, marks, onPress, onLongPress, onNamePress }: { task: Task; marks: DayMark[]; onPress: () => void; onLongPress?: () => void; onNamePress?: () => void }) {
+export function SimpleLing({ task, marks, dates, onDay, onPress, onLongPress, onNamePress }: { task: Task; marks: DayMark[]; dates?: string[]; onDay?: (date: string) => void; onPress: () => void; onLongPress?: () => void; onNamePress?: () => void }) {
   return (
     <Press accessibilityRole="button" accessibilityLabel={task.title} onPress={onPress} onLongPress={onLongPress} style={[styles.card, cardLook(1), lingAccent(task) ? { borderLeftColor: lingAccent(task), borderLeftWidth: 5 } : null]}>
       <View>
         {onNamePress ? <Pressable accessibilityRole="link" accessibilityLabel={'Fiche de ' + task.title} onPress={onNamePress}><Text numberOfLines={2} style={styles.name}>{task.title}</Text></Pressable> : <Text numberOfLines={2} style={styles.name}>{task.title}</Text>}
         <Text style={styles.sub}>{simpleFrequency(task)}</Text>
       </View>
-      <WeekMarks marks={marks} />
+      <WeekMarks marks={marks} dates={dates} onDay={onDay} />
     </Press>
   );
 }

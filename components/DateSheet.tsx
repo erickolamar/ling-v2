@@ -15,6 +15,8 @@ import { addDays, todayKey } from '@/utils/date';
 import { executionRoute } from '@/utils/executionNavigation';
 import { addRule, describeRule, findOverlaps, resolveDay, validateRule, type ScheduleRule } from '@/utils/scheduleRules';
 import { trackingLevelOf, useTrackingLevel } from '@/utils/trackingLevel';
+import { useDaySettings } from '@/components/day/useDaySettings';
+import { lingDays, validationUnitOf } from '@/utils/dayValidation';
 import { getExecutionEffectiveValue, getRhythmDailyTarget, type Execution, type Task } from '@/utils/types';
 
 type Icon = ComponentProps<typeof Ionicons>['name'];
@@ -80,23 +82,35 @@ export function DateSheet({ task, date, rows, onClose, onReport }: { task: Task;
     return { main, resolved, done, wd, okDirect, target };
   }, [date, rows, task, today]);
 
+  const daySettings = useDaySettings();
+  const ld = useMemo(() => (date ? lingDays(task, rows, [date], daySettings, new Date())[0] : undefined), [date, task, rows, daySettings]);
   if (!date || !info) return <OptionsSheet visible={false} onClose={onClose} title="" />;
   const { resolved, done, wd, okDirect, target } = info;
   const excluded = resolved.source === 'exclusion';
   const planned = resolved.value;
   const future = date > today;
   const isToday = date === today;
-  const kept = perDay ? planned > 0 && done >= planned - 1e-9 : done > 0;
+  // Même règle que partout : ✓ au-dessus du seuil de la Ling, ◐ partiel, ✗ sous 20 %.
+  const scoredDay = !!ld && ld.progress != null && !excluded && !future;
+  const kept = scoredDay ? ld!.mark === 'y' : perDay ? planned > 0 && done >= planned - 1e-9 : done > 0;
+  const pct = scoredDay ? Math.round(ld!.progress!) : null;
+  const unitKind = validationUnitOf(task);
+  const occ = unitKind.kind === 'occurrence';
+  const noun = occ ? 'Occurrence' : unitKind.kind === 'period' ? 'Période' : 'Jour';
   const step = Math.max(1, Math.round(planned / 10) || 1);
   const shown = value ?? Math.max(0, Math.round(planned));
   const missing = Math.max(0, planned - done);
 
   const status = excluded ? 'Ce jour ne compte pas.'
     : future ? 'Pas encore arrivé.'
+    : scoredDay && ld!.mark === 'y' ? `${noun} validé${occ ? 'e' : ''} ✓`
+    : scoredDay && ld!.mark === 'o' ? `${noun} partiel${occ ? 'le' : ''} ◐`
+    : scoredDay && ld!.mark === 'n' ? `${noun} raté${occ ? 'e' : ''} ✗`
+    : scoredDay && ld!.mark === 't' ? 'En cours · pas encore validé'
     : kept ? (simple ? 'Fait ✓' : 'Objectif du jour tenu.')
     : perDay && done > 0 ? (simple ? 'Fait à moitié.' : numbers ? `Il manque ${fmt(missing)}${unit ? ' ' + unit : ''} ce jour-là.` : 'Pas tout à fait fait.')
     : isToday ? 'À faire aujourd’hui.' : 'Pas fait ce jour-là.';
-  const tone = excluded || future ? p.textSecondary : kept ? p.success : isToday ? p.text : p.warning;
+  const tone = excluded || future ? p.textSecondary : kept ? p.success : scoredDay && ld!.mark === 'n' ? p.danger : isToday ? p.text : p.warning;
   const tips: string[] = [];
   if (!simple && !excluded && !future && !kept) {
     tips.push(isToday ? 'Il reste de la journée : déclare ton exécution.' : 'Ce jour est passé : l’historique reste tel quel. Ajuste la suite avec une exception.');
@@ -130,7 +144,9 @@ export function DateSheet({ task, date, rows, onClose, onReport }: { task: Task;
   const head = (
     <View style={{ gap: 3 }}>
       <Text style={[st.status, { color: tone }]}>{status}</Text>
+      {pct != null && !kidMode && showNumbers ? <Text style={st.sub}>{pct} % de l’objectif du jour · {ld!.mark === 'y' ? `validé au-dessus de ${ld!.threshold} %` : ld!.mark === 'n' ? 'raté sous 20 %' : `validé au-dessus de ${ld!.threshold} %, raté sous 20 %`}</Text> : null}
       {numbers && !excluded && !future ? <Text style={st.big}>{fmt(done)} <Text style={st.bigSub}>/ {fmt(planned)}{unit ? ` ${unit}` : ''}</Text></Text> : null}
+      {scoredDay && !simple ? <Text style={st.sub}>{unitKind.sentence}</Text> : null}
       {complete && !future ? <Text style={st.sub}>Limite de clôture : {closureLimitHour()} h 00</Text> : null}
     </View>
   );

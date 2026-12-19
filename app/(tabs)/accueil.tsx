@@ -21,7 +21,8 @@ import { WidgetAction, WidgetBars, WidgetCard, WidgetHint, WidgetLabel, WidgetRi
 import { showsWidgets } from '@/utils/homeLayout';
 import { SimpleHome } from '@/components/day/SimpleHome';
 import { useTrackingLevel } from '@/utils/trackingLevel';
-import { weekMarks } from '@/utils/simpleWeek';
+import { weekDates, weekMarks } from '@/utils/simpleWeek';
+import { DayBreakdownSheet } from '@/components/day/DayBreakdownSheet';
 import { useAuth } from '@/providers/AuthProvider';
 import { isReportOpened, subscribeLingReports, subscribeOpenedReports, type LingReportItem } from '@/services/reportsInboxService';
 import { subscribeAllExecutions, subscribeTasks, subscribeTasksForDate } from '@/services/tasksService';
@@ -54,6 +55,7 @@ export default function AccueilScreen() {
   const [todayTasks, setTodayTasks] = useState<Task[]>([]);
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const daySettings = useDaySettings();
+  const [breakdownDay, setBreakdownDay] = useState<string | null>(null);
   const GOAL = globalThreshold(daySettings);
   const [executions, setExecutions] = useState<Execution[]>([]);
   const [reports, setReports] = useState<LingReportItem[]>([]);
@@ -197,17 +199,22 @@ export default function AccueilScreen() {
         contentContainerStyle={{ paddingTop: COVER_H + insets.top + 12, paddingBottom: insets.bottom + 150, paddingHorizontal: 14, gap: 12 }}
       >
         {simple ? (
+          <>
           <SimpleHome
             done={counts.done}
             total={classified.length}
             next={nextItem ? { id: nextItem.task.id, title: nextItem.task.title, timeLabel: clock(nextItem.scheduleDate) } : undefined}
             todo={classified.filter((c) => c.statusKind !== 'done').slice(0, 2).map((c) => ({ id: c.task.id, title: c.task.title, timeLabel: clock(c.scheduleDate) }))}
             week={week}
+            weekDates={weekDates(today)}
+            onDay={setBreakdownDay}
             weekDone={week.filter((m) => m === 'y').length}
             weekTotal={week.filter((m) => m === 'y' || m === 'o' || m === 'n').length}
             onOpen={(id) => { const c = classified.find((x) => x.task.id === id); if (c) goTo(c); }}
             onAll={() => router.push('/(tabs)/journee' as never)}
           />
+          <DayBreakdownSheet date={breakdownDay} tasks={allTasks} executions={executions} onClose={() => setBreakdownDay(null)} />
+          </>
         ) : <>
         {showsWidgets ? (
           <>
