@@ -641,7 +641,7 @@ export default function MesLingScreen() {
           } else if (task.trackingType === 'counter') {
             router.push({ pathname: '/LingWizardScreen', params: { taskId: task.id, mode: 'settings' } } as never);
           } else if (task.trackingType === 'counting_list') {
-            router.push({ pathname: '/CountingListSettingsScreen', params: { taskId: task.id } } as never);
+            router.push({ pathname: '/LingWizardScreen', params: { taskId: task.id, mode: 'settings' } } as never);
           } else if (task.trackingType === 'list_calculated') {
             router.push({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'settings' } } as never);
           } else {

@@ -627,7 +627,7 @@ export default function EngagementPlanScreen() {
       return;
     }
     if (task.trackingType === 'counting_list') {
-      router.push({ pathname: '/CountingListSettingsScreen', params: { taskId: task.id } } as never);
+      router.push({ pathname: '/LingWizardScreen', params: { taskId: task.id, mode: 'settings' } } as never);
       return;
     }
     router.push({ pathname: '/Parameters', params: { taskId: task.id, toolMode: 'window' } } as never);

@@ -50,7 +50,7 @@ export function NativeToolOptions() {
    <Text style={styles.text}>{formatHumanDate(todayKey())} · Ce que tu as réglé pendant l’exécution préremplira le paramétrage.</Text>
    {error?<Text accessibilityRole="alert" style={[styles.text,{color:p.danger}]}>{error}</Text>:null}
    <FocusButton primary label="Garder comme Ling" disabled={busy}
-    onPress={()=>{const id=ask.id;setAsk(undefined);router.push({pathname:'/Parameters',params:{taskId:id,toolMode:'follow'}} as never);}} />
+    onPress={()=>{const id=ask.id;setAsk(undefined);router.push({pathname:'/LingWizardScreen',params:{taskId:id,mode:'follow'}} as never);}} />
    <View style={{flexDirection:'row',gap:8}}>
     <View style={{flex:1}}><FocusButton label={busy?'…':'Garder le résultat'} disabled={busy}
      onPress={()=>void run(()=>updateTaskFields(ask.id,{archived:true}).then(()=>undefined),'Archivage impossible.')} /></View>

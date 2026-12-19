@@ -26,7 +26,7 @@ import { getTrackingIconName } from '@/utils/trackingIcons';
 import { lingIconKeys, lingIcons, type LingIconKey } from '@/utils/lingIcons';
 import { getLingParameterSchema, getMissingRequiredParameters, type LingParameterDefinition } from '@/utils/lingParameterSchemas';
 import { addDays, createId, formatHumanDate, todayKey } from '@/utils/date';
-import { deleteTask, getTaskById, saveTask, updateTaskEngagement } from '@/services/tasksService';
+import { deleteTask, getTaskById, saveTask, updateTaskEngagement, updateTaskFields } from '@/services/tasksService';
 import { logTaskChanges } from '@/services/taskChangeLogService';
 import { subscribeGroups } from '@/services/groupsService';
 import { dashboardRoute } from '@/utils/lingActions';
@@ -369,6 +369,8 @@ export default function LingWizardScreen() {
     setSaving(true);
     try {
       const saved = await saveTask({ ...form, id: taskId || undefined });
+      // Un outil gardé « comme Ling » cesse d'être un simple outil.
+      if (taskId && entryMode === 'follow') await updateTaskFields(saved.id, { toolOnly: false } as never);
       if (!taskId && user?.uid) await removeLingDraft(user.uid, draftId).catch(() => {});
       if (taskId) {
         await updateTaskEngagement(saved.id, {
@@ -387,7 +389,7 @@ export default function LingWizardScreen() {
       } else if (!taskId) {
         // Une Ling créée s'ouvre aussitôt (son tableau de bord).
         router.replace(dashboardRoute(saved) as never);
-      } else if (entryMode === 'settings' && router.canGoBack()) {
+      } else if ((entryMode === 'settings' || entryMode === 'follow') && router.canGoBack()) {
         router.back();
       } else {
         router.replace('/(tabs)/mesling' as never);

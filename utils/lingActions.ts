@@ -47,7 +47,7 @@ export const LING_PAGES: { id: LingPage; label: string; short: string; icon: 'gr
 export function settingsRoute(task: Pick<Task, 'id' | 'trackingType'>) {
   if (task.trackingType === 'program') return { pathname: '/ProgramCreateScreen', params: { taskId: task.id, afterSave: 'back' } };
   if (task.trackingType === 'counter') return { pathname: '/LingWizardScreen', params: { taskId: task.id, mode: 'settings' } };
-  if (task.trackingType === 'counting_list') return { pathname: '/CountingListSettingsScreen', params: { taskId: task.id } };
+  if (task.trackingType === 'counting_list') return { pathname: '/LingWizardScreen', params: { taskId: task.id, mode: 'settings' } };
   return { pathname: '/Parameters', params: { taskId: task.id, toolMode: 'window' } };
 }
 

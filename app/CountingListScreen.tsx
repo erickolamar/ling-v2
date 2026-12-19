@@ -658,8 +658,8 @@ export default function CountingListScreen() {
       setSheet(null);
       if (action === 'settings') {
         router.push({
-          pathname: '/CountingListSettingsScreen',
-          params: { taskId: task.id },
+          pathname: '/LingWizardScreen',
+          params: { taskId: task.id, mode: 'settings' },
         } as never);
         return;
       }
