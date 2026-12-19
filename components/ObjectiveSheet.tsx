@@ -11,7 +11,7 @@ import { useComfort } from '@/utils/comfort';
 import { addDays, todayKey } from '@/utils/date';
 import { addRule, describeRule, type ScheduleRule } from '@/utils/scheduleRules';
 import { trackingLevelOf, useTrackingLevel } from '@/utils/trackingLevel';
-import { getExecutionEffectiveValue, type Execution, type Task } from '@/utils/types';
+import { getExecutionEffectiveValue, getRhythmDailyTarget, type Execution, type Task } from '@/utils/types';
 
 type Icon = ComponentProps<typeof Ionicons>['name'];
 const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -68,15 +68,18 @@ export function ObjectiveSheet({ task, rows, visible, onClose }: { task: Task; r
     const done = rows.filter((e) => e.status !== 'not_done').reduce((s, e) => s + valueOf(task, e), 0);
     return { totalDays, remainingDays, done };
   }, [rows, task, tomorrow]);
-  const perDayBefore = current / calc.totalDays;
-  const perDayAfter = value / calc.totalDays;
-  const reached = calc.done >= value && value > 0;
+  // Objectif « par jour » (durée d'un jour) : la valeur saisie est déjà celle d'un jour, elle n'est pas répartie sur la période.
+  const perDayMode = task.valueConfig.durationDays === 1 && calc.totalDays > 1;
+  const perDayBefore = getRhythmDailyTarget(task);
+  const perDayAfter = getRhythmDailyTarget({ ...task, targetValue: value });
+  const doneNow = perDayMode ? rows.filter((e) => e.date === today && e.status !== 'not_done').reduce((sum, e) => sum + valueOf(task, e), 0) : calc.done;
+  const reached = doneNow >= value && value > 0;
 
   const status = current <= 0 ? 'Aucun objectif défini.'
     : reached ? (simple ? 'Parole tenue.' : 'Déjà atteint avec cette valeur.')
-    : calc.done >= current * 0.5 ? (simple ? 'Ça avance bien.' : 'Atteignable à ton rythme.')
+    : doneNow >= current * 0.5 ? (simple ? 'Ça avance bien.' : 'Atteignable à ton rythme.')
     : (simple ? 'Il reste du chemin.' : 'Ambitieux : il reste du chemin.');
-  const tone = reached || calc.done >= current * 0.5 ? p.success : p.warning;
+  const tone = reached || doneNow >= current * 0.5 ? p.success : p.warning;
 
   const setPct = (pct: number) => setNext(Math.max(0, Math.round(current * (1 + pct / 100))));
   const reset = () => { setNext(null); setWhy(''); };
@@ -128,7 +131,7 @@ export function ObjectiveSheet({ task, rows, visible, onClose }: { task: Task; r
         <View style={st.card}>
           <Text style={st.k}>AVANT → APRÈS</Text>
           <Text style={st.t}>Par jour : {fmt(perDayBefore)} → {fmt(perDayAfter)}{unit ? ` ${unit}` : ''}</Text>
-          {scope === 'tomorrow' ? <Text style={st.t}>Il restera {fmt(Math.max(0, value - calc.done))}{unit ? ` ${unit}` : ''} sur {calc.remainingDays} jour{calc.remainingDays > 1 ? 's' : ''}</Text> : null}
+          {scope === 'tomorrow' && !perDayMode ? <Text style={st.t}>Il restera {fmt(Math.max(0, value - calc.done))}{unit ? ` ${unit}` : ''} sur {calc.remainingDays} jour{calc.remainingDays > 1 ? 's' : ''}</Text> : null}
         </View>
       ) : null}
       <Text style={st.sub}>{scope === 'tomorrow' && daily ? 'Ajoute une exception sur le reste de la période : visible dans Paramétrage, modifiable ou supprimable.' : 'Ton historique est recalculé avec le nouvel objectif.'}</Text>

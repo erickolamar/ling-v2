@@ -8,6 +8,7 @@ import { NumberOriginSheet, type NumberOrigin } from "@/components/NumberOriginS
 import { ExecBar, ExecLine, ExecLines, ExecZone, shortDay } from '@/components/ExecWindow';
 import { LingFocusOverview } from '@/components/reports/LingFocusOverview';
 import { ExecutionFocusDashboard } from '@/components/reports/ExecutionFocusDashboard';
+import { DaysValidatedCard } from '@/components/day/DaysValidated';
 import { executionLateMinutes, hasFocusTracking, pointageCalculationUnit } from '@/utils/trackingFocus';
 import { uploadExecutionProofImage } from '@/services/taskAssetService';
 import { executionRoute } from '@/utils/executionNavigation';
@@ -3649,6 +3650,7 @@ function TaskDetailParamScreenOriginal() {
         {activeTab === "graphs" ? (
           <View style={styles.graphsPane}>
             {hasFocusTracking(normalizedTask.trackingType) && normalizedTask.trackingType !== 'program' ? <>
+              {isSpontaneousExecution(normalizedTask) ? null : <DaysValidatedCard task={normalizedTask} rows={executions} />}
               {isSpontaneousExecution(normalizedTask) ? (
                 <View style={{ borderWidth: 1, borderColor: activePalette.border, backgroundColor: activePalette.surface, borderRadius: 16, padding: 16, gap: 10 }}>
                   <Text style={{ color: activePalette.primary, fontWeight: '800', fontSize: 13 }}>EXÉCUTION SPONTANÉE</Text>

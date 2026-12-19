@@ -1,3 +1,4 @@
+import { DaysValidatedCard } from '@/components/day/DaysValidated';
 import { LingFocusOverview } from '@/components/reports/LingFocusOverview';
 import { settingsRoute } from '@/utils/lingActions';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
@@ -339,6 +340,7 @@ function ValeurSimpleScreenOriginal() {
         contentContainerStyle={[styles.content, { paddingBottom: 110 }]}
         showsVerticalScrollIndicator={false}
       >
+        <DaysValidatedCard task={task} rows={executions} />
         <LingFocusOverview task={task} executions={executions} />
         <FocusButton label={moreDashboard ? 'Masquer le détail' : 'Plus · tableau détaillé'} onPress={() => setMoreDashboard((open) => !open)} />
         {moreDashboard ? <>

@@ -55,7 +55,7 @@ import { QUOTE_STATUS_LABEL, type Quote } from '@/utils/quote';
 import { subscribeGroups } from '@/services/groupsService';
 import { useWindowDimensions } from 'react-native';
 import { chronoStats, fmtMin, fmtSignedMin } from '@/utils/chronoStats';
-import { getElapsedRhythmTarget, getExecutionEffectiveValue, getTrackingTypeLabel, type Combination, type Execution, type Task } from '@/utils/types';
+import { getElapsedRhythmTarget, getExecutionEffectiveValue, getRhythmDailyTarget, getTrackingTypeLabel, type Combination, type Execution, type Task } from '@/utils/types';
 
 const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 const hhmm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '');
@@ -884,8 +884,7 @@ function CalendarPage({ task, rows }: { task: Task; rows: Execution[] }) {
     rows.filter((e) => e.trackingType === 'pointage_calculation' && (e.cashierItems?.length ?? 0) > 0).sort((a, b) => `${a.date}${a.createdAt ?? ''}`.localeCompare(`${b.date}${b.createdAt ?? ''}`)).forEach((e) => m.set(e.date, pcStat(e)));
     return m;
   }, [rows, task.trackingType]);
-  const totalDays = Math.max(1, Math.round((Date.parse(`${task.endDate}T12:00:00Z`) - Date.parse(`${task.startDate}T12:00:00Z`)) / 86400000) + 1);
-  const main = (task.targetValue || 0) / totalDays;
+  const main = getRhythmDailyTarget(task);
   const daySettings = useDaySettings();
   const { days: lingDaysAll } = useLingDays(task, rows, daySettings);
   const scored = hasDayScore(lingDaysAll);
@@ -1436,7 +1435,7 @@ function RuleForm({ kind, task, rules, unit, onClose, onSave }: { kind: 'excepti
   const overlaps = check.ok ? findOverlaps(rules, draft) : [];
   const preview = check.ok ? Array.from({ length: Math.min(7, Math.round((Date.parse(`${end}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86400000) + 1) }, (_, i) => {
     const d = addDays(start, i);
-    const main = (task.targetValue || 0) / Math.max(1, Math.round((Date.parse(`${task.endDate}T12:00:00Z`) - Date.parse(`${task.startDate}T12:00:00Z`)) / 86400000) + 1);
+    const main = getRhythmDailyTarget(task);
     return { d, r: resolveDay(addRule(rules, draft), d, main), before: resolveDay(rules, d, main).value };
   }) : [];
   return (

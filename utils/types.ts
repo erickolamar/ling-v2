@@ -1388,7 +1388,8 @@ export function computeChronocomptaTargetCount(
     : 0;
 }
 
-function getRhythmDailyTarget(task: Task) {
+/** Objectif d'un jour : le total réparti sur la durée de la Ling (durée d'une journée = objectif par jour). */
+export function getRhythmDailyTarget(task: Task) {
   const durationDays = Math.max(
     1,
     task.valueConfig.durationDays ??

@@ -15,7 +15,7 @@ import { addDays, todayKey } from '@/utils/date';
 import { executionRoute } from '@/utils/executionNavigation';
 import { addRule, describeRule, findOverlaps, resolveDay, validateRule, type ScheduleRule } from '@/utils/scheduleRules';
 import { trackingLevelOf, useTrackingLevel } from '@/utils/trackingLevel';
-import { getExecutionEffectiveValue, type Execution, type Task } from '@/utils/types';
+import { getExecutionEffectiveValue, getRhythmDailyTarget, type Execution, type Task } from '@/utils/types';
 
 type Icon = ComponentProps<typeof Ionicons>['name'];
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -70,8 +70,7 @@ export function DateSheet({ task, date, rows, onClose, onReport }: { task: Task;
 
   const info = useMemo(() => {
     if (!date) return null;
-    const totalDays = Math.max(1, Math.round((Date.parse(`${task.endDate}T12:00:00Z`) - Date.parse(`${task.startDate}T12:00:00Z`)) / 86400000) + 1);
-    const main = (task.targetValue || 0) / totalDays;
+    const main = getRhythmDailyTarget(task);
     const resolved = resolveDay(task.scheduleRules, date, main);
     const done = rows.filter((e) => e.date === date && e.status !== 'not_done').reduce((s, e) => s + valueOf(task, e), 0);
     const wd = new Date(`${date}T12:00:00`).getDay();
