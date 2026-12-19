@@ -623,7 +623,7 @@ export default function EngagementPlanScreen() {
       return;
     }
     if (task.trackingType === 'counter') {
-      router.push({ pathname: '/CounterSettingsScreen', params: { taskId: task.id } } as never);
+      router.push({ pathname: '/LingWizardScreen', params: { taskId: task.id, mode: 'settings' } } as never);
       return;
     }
     if (task.trackingType === 'counting_list') {

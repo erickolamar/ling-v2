@@ -152,7 +152,9 @@ export default function LingWizardScreen() {
     smartStartDate,
     smartReference,
     resumeDraft,
+    mode: entryMode,
   } = useLocalSearchParams<{
+    mode?: string;
     taskId?: string;
     smartTitle?: string;
     smartTarget?: string;
@@ -385,6 +387,8 @@ export default function LingWizardScreen() {
       } else if (!taskId) {
         // Une Ling créée s'ouvre aussitôt (son tableau de bord).
         router.replace(dashboardRoute(saved) as never);
+      } else if (entryMode === 'settings' && router.canGoBack()) {
+        router.back();
       } else {
         router.replace('/(tabs)/mesling' as never);
       }
@@ -556,7 +560,23 @@ export default function LingWizardScreen() {
             {['simple', 'execution', 'counter'].includes(form.trackingType) ? (
               <>
                 <FormField label={form.objectiveMode === 'avoid' ? 'Maximum autorisé' : 'Objectif'} value={form.targetValue} onChangeText={(value) => update('targetValue', value)} keyboardType="numeric" placeholder="10" />
+                {form.trackingType === 'counter' ? (
+                  <>
+                    <FormField label="Valeur initiale" value={form.counterInitialValue} onChangeText={(value) => update('counterInitialValue', value)} keyboardType="numeric" placeholder="0" />
+                    <FormField label="Pas du compteur" value={form.counterStep} onChangeText={(value) => update('counterStep', value)} keyboardType="numeric" placeholder="1" />
+                    <Text style={styles.sectionMini}>SENS DU COMPTAGE</Text>
+                    <View style={styles.chips}>
+                      {([['up', 'Croissant'], ['down', 'Décroissant']] as const).map(([value, label]) => (
+                        <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: form.counterDirection === value }} onPress={() => update('counterDirection', value)}
+                          style={[styles.chip, form.counterDirection === value && styles.chipActive]}>
+                          <Text style={[styles.chipText, form.counterDirection === value && styles.chipTextActive]}>{label}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </>
+                ) : (
                 <FormField label="Valeur de départ" value={form.simpleStartValue} onChangeText={(value) => update('simpleStartValue', value)} keyboardType="numeric" placeholder="0" />
+                )}
                 <FormField label="Unité" value={form.valueUnit} onChangeText={(value) => update('valueUnit', value)} placeholder="unités, km, kg…" />
               </>
             ) : null}
@@ -1031,6 +1051,11 @@ export default function LingWizardScreen() {
             style={styles.secondaryButton}
           >
             <Text style={styles.secondaryText}>Retour</Text>
+          </Pressable>
+        ) : null}
+        {step < 6 && hasChosenType && (taskId || step > 1) ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Enregistrer maintenant" disabled={saving} onPress={() => void save(false)} style={styles.secondaryButton}>
+            {saving ? <ActivityIndicator color={activePalette.text} /> : <Text style={styles.secondaryText}>Enregistrer</Text>}
           </Pressable>
         ) : null}
         {step < 6 ? (

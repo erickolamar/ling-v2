@@ -405,8 +405,8 @@ export default function CounterExecutionScreen() {
   const openSettings = () => {
     // Route Counter* ajoutée à _layout ; les types Expo Router seront régénérés au build.
     router.push({
-      pathname: '/CounterSettingsScreen',
-      params: { taskId: task.id },
+      pathname: '/LingWizardScreen',
+      params: { taskId: task.id, mode: 'settings' },
     } as never);
   };
 
