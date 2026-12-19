@@ -319,8 +319,11 @@ export default function PointageScreen() {
           percent={distributionOnly ? undefined : pct}
           onPress={() => setNumberOrigin({
             label: distributionOnly ? 'RÉPONSES' : 'COCHÉS', value: distributionOnly ? String(doneCount) : `${doneCount} / ${totalPoints}`,
-            what: responseMode === 'three' ? 'Nombre de points auxquels tu as répondu, avec leur appréciation.' : 'Nombre de points de la liste que tu as cochés.',
-            origin: [`${totalPoints} point${totalPoints > 1 ? 's' : ''} dans la liste à suivre`, `${doneCount} coché${doneCount > 1 ? 's' : ''} pour ${followMode === 'occurrence' ? 'cette occurrence' : 'ce jour'}`, mode === 'percent' ? `Valeur enregistrée : ${computedValue} %` : `Valeur enregistrée : ${computedValue}`],
+            tone: totalPoints > 0 && doneCount >= totalPoints ? 'ok' : late ? 'warn' : 'plain',
+            status: totalPoints === 0 ? 'Ta liste est vide' : doneCount >= totalPoints ? 'Tout est fait, bravo' : `${doneCount} sur ${totalPoints} · il reste ${totalPoints - doneCount}${late ? ' · tu es en retard sur le rythme' : ''}`,
+            tips: totalPoints === 0 ? ['Ajoute des points dans le champ du haut pour commencer.']
+              : doneCount < totalPoints ? ['Coche d’abord ce qui est déjà fait, puis traite le reste.', 'Un point qui ne sert plus ? Retire-le de la liste dans les réglages.'] : [],
+            settingsHint: 'la liste',
           })}
           right={distributionOnly ? undefined : <>{`reste ${Math.max(0, totalPoints - doneCount)} · `}<Text style={{ color: activePalette.primary }}>{`${mode === 'percent' ? computedValue : pct} %`}</Text></>}>
           {followMode === 'occurrence' && occs.length > 0 ? (
@@ -394,7 +397,7 @@ export default function PointageScreen() {
       </ScrollView>
       <NumberOriginSheet data={numberOrigin} onClose={() => setNumberOrigin(null)}
         onSettings={() => router.push({ pathname: '/Parameters', params: { taskId: task.id } } as never)}
-        onReports={() => router.push({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'reports' } } as never)} />
+        onReports={() => router.push({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'history' } } as never)} />
       <ExecFoot onCancel={() => router.back()} onOk={handleSave} busy={saving} disabled={!pointageItems.length || lockedOcc} bottomInset={footBottom} />
       <FocusDetails visible={detailsOpen} title="Liste à suivre et détails" onClose={() => { setDetailsOpen(false); setChecklistDraft(undefined); }}>
         {task.toolOnly?<FocusButton label="Options" onPress={()=>{setDetailsOpen(false);router.push({pathname:"/Parameters",params:{taskId:task.id,toolMode:"window"}});}} />:null}

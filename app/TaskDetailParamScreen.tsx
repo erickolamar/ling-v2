@@ -6678,7 +6678,7 @@ function TaskDetailParamScreenOriginal() {
                 ) : null}
                 <NumberOriginSheet data={numberOrigin} onClose={() => setNumberOrigin(null)}
                   onSettings={() => { closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id } } as never); }}
-                  onReports={() => { closeExecutionSaveSheet(); router.push({ pathname: "/LingDashboardScreen", params: { taskId: normalizedTask.id, page: "reports" } } as never); }} />
+                  onReports={() => { closeExecutionSaveSheet(); router.push({ pathname: "/LingDashboardScreen", params: { taskId: normalizedTask.id, page: "history" } } as never); }} />
                 {nbCompact ? (
                   <>
                     <OptionsSheet visible={nbOptionsOpen} onClose={() => setNbOptionsOpen(false)} title="Options">
@@ -6837,12 +6837,18 @@ function TaskDetailParamScreenOriginal() {
                           onPress={() => setNumberOrigin({
                             label,
                             value: `${formatCashierAmount(listTotal)}${listCurrency ? ` ${listCurrency}` : ""}`,
-                            what: reference === "budget" ? "Total des lignes de cette liste, comparé au budget retenu." : "Somme des montants des lignes de cette liste.",
-                            origin: [
-                              `${executionCashierItems.length} ligne${executionCashierItems.length > 1 ? "s" : ""} saisie${executionCashierItems.length > 1 ? "s" : ""} dans cette exécution`,
-                              hasRef ? `${reference === "budget" ? "Budget" : "Objectif"} : ${formatCashierAmount(listTarget)}${listCurrency ? ` ${listCurrency}` : ""} · ${Math.round(listPercent)} % atteint` : "Aucun objectif défini pour cette liste",
-                              "Les nouvelles lignes s’ajoutent aux précédentes selon la règle de la liste",
-                            ],
+                            tone: over ? "warn" : hasRef ? "ok" : "plain",
+                            status: over
+                              ? `${reference === "budget" ? "Budget" : "Objectif"} dépassé de ${money(-remaining)}`
+                              : hasRef
+                                ? `${Math.round(listPercent)} % de ${reference === "budget" ? "ton budget" : "ton objectif"} · il reste ${money(remaining)}`
+                                : `${executionCashierItems.length} ligne${executionCashierItems.length > 1 ? "s" : ""} saisie${executionCashierItems.length > 1 ? "s" : ""}, sans objectif`,
+                            tips: over
+                              ? ["Relis les dernières lignes : une erreur ou un doublon est vite arrivé.", "Si la dépense est voulue, révise le budget pour garder un suivi juste."]
+                              : near
+                                ? ["Tu approches de la limite : garde un œil sur les prochaines lignes."]
+                                : !hasRef ? ["Fixe un objectif ou un budget pour savoir si tu le respectes."] : [],
+                            settingsHint: reference === "budget" ? "le budget" : "l’objectif",
                           })}
                           onLongPress={lcCompact ? () => setLcDisplayOpen(true) : undefined}
                           delayLongPress={400}
@@ -6962,16 +6968,21 @@ function TaskDetailParamScreenOriginal() {
               ) : normalizedTask.trackingType === "pointage_calculation" ? (
                 <View style={[styles.saveModalPointageLayout, pcCompact && { gap: 8 }]}>
                   <View style={styles.saveModalPointageStickyHeader}>
-                    <Pressable accessibilityRole="button" accessibilityHint="Voir d’où vient ce chiffre" onPress={() => setNumberOrigin({
-                      label: "SCORE DU CONTRÔLE",
-                      value: `${formatCashierAmount(executionPointageCalculationTotals.realized)} / ${formatCashierAmount(executionPointageCalculationTotals.total)} ${pointageCalculationUnit(normalizedTask)}`,
-                      what: "Points obtenus sur le total des points de la liste, ligne par ligne.",
-                      origin: [
-                        `${executionPointageCalculationSummary?.completeCount ?? 0} ligne(s) pointée(s) sur ${executionPointageCalculationSummary?.totalPoints ?? 0}`,
-                        `${executionPointageCalculationSummary?.partialCount ?? 0} ligne(s) partielle(s)`,
-                        `Reste ${formatCashierAmount(Math.max(0, executionPointageCalculationTotals.total - executionPointageCalculationTotals.realized))} à pointer`,
-                      ],
-                    })} style={[styles.saveModalPointageSummaryCard, { gap: 3, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 13 }]}>
+                    <Pressable accessibilityRole="button" accessibilityHint="Voir d’où vient ce chiffre" onPress={() => {
+                      const sm = executionPointageCalculationSummary;
+                      const left = Math.max(0, executionPointageCalculationTotals.total - executionPointageCalculationTotals.realized);
+                      setNumberOrigin({
+                        label: "SCORE DU CONTRÔLE",
+                        value: `${formatCashierAmount(executionPointageCalculationTotals.realized)} / ${formatCashierAmount(executionPointageCalculationTotals.total)} ${pointageCalculationUnit(normalizedTask)}`,
+                        tone: left === 0 ? "ok" : "warn",
+                        status: left === 0 ? "Contrôle complet : tout est pointé" : `${sm?.completeCount ?? 0} ligne(s) pointée(s) sur ${sm?.totalPoints ?? 0} · il reste ${formatCashierAmount(left)}`,
+                        tips: [
+                          ...((sm?.partialCount ?? 0) > 0 ? [`${sm?.partialCount} ligne(s) partielle(s) : termine-les pour gagner les points restants.`] : []),
+                          ...(left > 0 && !sm?.partialCount ? ["Pointe les lignes restantes une à une pour finir le contrôle."] : []),
+                        ],
+                        settingsHint: "la liste",
+                      });
+                    }} style={[styles.saveModalPointageSummaryCard, { gap: 3, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 13 }]}>
                       <Text style={[styles.saveModalPointageSummaryLabel, { fontSize: 9.5, fontWeight: "800", letterSpacing: 0.7, lineHeight: 14, textTransform: "uppercase" }]}>Score du contrôle</Text>
                       <View style={{ alignItems: "baseline", flexDirection: "row", justifyContent: "space-between", gap: 7 }}>
                         <Text numberOfLines={1} style={{ fontVariant: ["tabular-nums"] }}>
@@ -7169,8 +7180,10 @@ function TaskDetailParamScreenOriginal() {
                     <View style={{ gap: 8 }}>
                       <ExecZone label="LIGNES" big={String(total)} onPress={() => setNumberOrigin({
                         label: "LIGNES", value: String(total),
-                        what: "Nombre total de lignes enregistrées pour cette Ling.",
-                        origin: [`${base} lignes déjà enregistrées`, `${countingRows.length} ajoutée${countingRows.length > 1 ? "s" : ""} dans cette exécution`, target > 0 ? `Cible : ${target} lignes · écart ${gap >= 0 ? "+" : "−"}${Math.abs(gap)}` : "Aucune cible définie"],
+                        tone: target > 0 ? (gap >= 0 ? "ok" : "warn") : "plain",
+                        status: target > 0 ? (gap >= 0 ? `Cible atteinte (${target} lignes)` : `Il manque ${Math.abs(gap)} ligne${Math.abs(gap) > 1 ? "s" : ""} pour atteindre ${target}`) : `${total} ligne${total > 1 ? "s" : ""} enregistrée${total > 1 ? "s" : ""}, sans cible`,
+                        tips: target > 0 && gap < 0 ? ["Colle plusieurs lignes d’un coup pour avancer plus vite."] : target === 0 ? ["Fixe une cible de lignes pour mesurer ton avancement."] : [],
+                        settingsHint: "la liste",
                       })} unit={todayN > 0 ? `· +${todayN} aujourd'hui` : undefined}
                         percent={target > 0 ? (total / target) * 100 : undefined}
                         right={target > 0 ? <>{`Cible ${target} · `}<Text style={{ color: activePalette.primary }}>{`${gap >= 0 ? "+" : "−"}${Math.abs(gap)}`}</Text></> : undefined} />

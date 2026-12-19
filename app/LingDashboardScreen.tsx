@@ -200,7 +200,7 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
       </OptionsSheet>
     <NumberOriginSheet data={origin} onClose={() => setOrigin(null)}
       onSettings={() => router.push({ pathname: '/Parameters', params: { taskId: task.id } } as never)}
-      onReports={() => setPage('reports')} />
+      onReports={() => setPage('history')} />
     </View>
     </OriginRows.Provider></OriginCtx.Provider>
   );
@@ -284,7 +284,7 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
   const router = useRouter();
   return (
     <>
-      <Enter><HeroHit label={String(task.trackingType === 'chronometer' ? 'Durée réalisée' : 'Réalisé')} value={`${fmt(total)}${target > 0 ? ` / ${fmt(target)}` : ''}${u}`} what={'Cumul de tout ce que tu as réalisé depuis le début de cette Ling.'} origin={[`${rows.length} exécution${rows.length > 1 ? 's' : ''} enregistrée${rows.length > 1 ? 's' : ''}`, target > 0 ? `Objectif : ${fmt(target)}${u} · ${Math.round(percent)} % atteint` : 'Aucun objectif défini', expectedGlobal > 0 ? `Attendu à ce jour : ${fmt(expectedGlobal)}${u}` : 'Pas de rythme attendu']} style={[styles.card, styles.hero, accentStyle(task)]}>
+      <Enter><HeroHit label={String(task.trackingType === 'chronometer' ? 'Durée réalisée' : 'Réalisé')} value={`${fmt(total)}${target > 0 ? ` / ${fmt(target)}` : ''}${u}`} tone={target > 0 ? (expectedGlobal > 0 && total < expectedGlobal ? 'warn' : 'ok') : 'plain'} status={target > 0 ? `${Math.round(percent)} % de ton objectif${expectedGlobal > 0 ? (total >= expectedGlobal ? ' · tu es dans le rythme' : ` · il te manque ${fmt(expectedGlobal - total)}${u} pour être dans le rythme`) : ''}` : `${rows.length} exécution${rows.length > 1 ? 's' : ''}, sans objectif`} tips={target === 0 ? ['Fixe un objectif pour mesurer ton respect.'] : expectedGlobal > 0 && total < expectedGlobal ? ['Une exécution aujourd’hui te remet dans le rythme.'] : []} settingsHint="l’objectif" style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>{task.trackingType === 'chronometer' ? 'Durée réalisée' : 'Réalisé'}</Text>
           <Text style={styles.big}>{fmt(total)}{target > 0 ? <Text style={styles.bigSub}> / {fmt(target)}{u}</Text> : u}</Text>
@@ -361,7 +361,7 @@ function ChecklistDashboardPage({ task, rows, go }: { task: Task; rows: Executio
   };
   return (
     <>
-      <Enter><HeroHit label={String(occurrence ? 'Occurrences complètes' : 'Progression de la période')} value={occurrence ? `${completeOcc} / ${done.length}` : `${checkedNow} / ${total}`} what={occurrence ? 'Nombre d’occurrences où tout a été coché.' : 'Points cochés lors de la dernière exécution, sur le total de la liste.'} origin={[`${total} point${total > 1 ? 's' : ''} dans la liste à suivre`, occurrence ? `${done.length} occurrence${done.length > 1 ? 's' : ''} enregistrée${done.length > 1 ? 's' : ''}` : `${checkedNow} coché${checkedNow > 1 ? 's' : ''} à la dernière exécution`, `${pct} % de progression`]} style={[styles.card, styles.hero, accentStyle(task)]}>
+      <Enter><HeroHit label={String(occurrence ? 'Occurrences complètes' : 'Progression de la période')} value={occurrence ? `${completeOcc} / ${done.length}` : `${checkedNow} / ${total}`} tone={pct >= 100 ? 'ok' : 'warn'} status={pct >= 100 ? 'Tout est coché, bravo' : `${pct} % · il reste ${Math.max(0, total - checkedNow)} point${total - checkedNow > 1 ? 's' : ''} à cocher`} tips={pct >= 100 ? [] : ['Reprends ta liste et coche ce qui est déjà fait.', 'Un point qui ne sert plus ? Retire-le dans les réglages.']} settingsHint="la liste" style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>{occurrence ? 'Occurrences complètes' : 'Progression de la période'}</Text>
           <Text style={styles.big}>{occurrence ? completeOcc : checkedNow}<Text style={styles.bigSub}> / {occurrence ? done.length : total}</Text></Text>
@@ -432,7 +432,7 @@ function ChronoDashboardPage({ task, rows, go, combos }: { task: Task; rows: Exe
   const reachedOf = (e: Execution) => hasObj && (st.dayTotalsMin.get(e.date) ?? 0) >= st.objectiveMin;
   return (
     <>
-      <Enter><HeroHit label={String('Aujourd’hui')} value={`${fmtMin(st.doneTodayMin)}${hasObj ? ` / ${fmtMin(st.objectiveMin)}` : ''}`} what={'Durée réalisée aujourd’hui, comparée à l’objectif du jour.'} origin={[`${done.length} exécution${done.length > 1 ? 's' : ''} enregistrée${done.length > 1 ? 's' : ''} au total`, hasObj ? `Objectif du jour : ${fmtMin(st.objectiveMin)}` : 'Aucun objectif du jour', hasObj ? `Attendu à cette heure : ${fmtMin(st.expectedTodayMin)}` : 'Pas de rythme attendu']} style={[styles.card, styles.hero, accentStyle(task)]}>
+      <Enter><HeroHit label={String('Aujourd’hui')} value={`${fmtMin(st.doneTodayMin)}${hasObj ? ` / ${fmtMin(st.objectiveMin)}` : ''}`} tone={hasObj ? (st.doneTodayMin >= st.expectedTodayMin ? 'ok' : 'warn') : 'plain'} status={hasObj ? (st.doneTodayMin >= st.expectedTodayMin ? 'Tu es dans le rythme du jour' : `Il te manque ${fmtMin(st.expectedTodayMin - st.doneTodayMin)} pour être dans le rythme`) : 'Pas d’objectif du jour'} tips={!hasObj ? ['Fixe un objectif par jour pour mesurer ton respect.'] : st.doneTodayMin < st.expectedTodayMin ? ['Lance le chrono maintenant : chaque minute compte.'] : []} settingsHint="l’objectif du jour" style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>Aujourd’hui</Text>
           <Text style={styles.big}>{fmtMin(st.doneTodayMin)}{hasObj ? <Text style={styles.bigSub}> / {fmtMin(st.objectiveMin)}</Text> : null}</Text>
@@ -596,8 +596,12 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
   const openTotal = () => openOrigin?.({
     label: isBudget ? 'BUDGET CONSOMMÉ' : 'TOTAL DE LA LISTE',
     value: `${amount(total)}${isBudget ? ` sur ${amount(target)}` : ''}${u}`,
-    what: isBudget ? 'Total dépensé sur le budget retenu pour cette liste.' : 'Somme de toutes les lignes ajoutées par les exécutions de cette liste.',
-    origin: [`${rows.length} exécution${rows.length > 1 ? 's' : ''} prise${rows.length > 1 ? 's' : ''} en compte`, target > 0 ? `${isBudget ? 'Budget' : 'Objectif'} : ${amount(target)}${u}` : 'Aucun objectif défini', 'Chaque exécution n’ajoute que ses nouvelles lignes'],
+    tone: target > 0 ? (total > target && isBudget ? 'warn' : 'ok') : 'plain',
+    status: target > 0
+      ? (isBudget ? (total > target ? `Budget dépassé de ${amount(total - target)}${u}` : `${Math.round((total / target) * 100)} % du budget utilisé · il reste ${amount(target - total)}${u}`) : `${Math.round((total / target) * 100)} % de ton objectif · il reste ${amount(Math.max(0, target - total))}${u}`)
+      : `${rows.length} exécution${rows.length > 1 ? 's' : ''}, sans objectif`,
+    tips: target === 0 ? ['Fixe un objectif ou un budget pour mesurer ton respect.'] : isBudget && total > target ? ['Regarde tes dernières exécutions pour repérer ce qui a fait dépasser.', 'Si la dépense est voulue, révise le budget.'] : [],
+    settingsHint: isBudget ? 'le budget' : 'l’objectif',
   });
   return (
     <>
@@ -702,7 +706,7 @@ function PointageCalcDashboardPage({ task, rows }: { task: Task; rows: Execution
   const k = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return (
     <>
-      <Enter><HeroHit label={String(last.date === todayKey() ? 'Aujourd’hui' : formatHumanDate(last.date))} value={`${k(last.value)} / ${k(last.planned)} ${unit}`} what={'Points obtenus lors de la dernière exécution, sur le total prévu de la liste.'} origin={[`${last.done} terminée${last.done > 1 ? 's' : ''}, ${last.partial} partielle${last.partial > 1 ? 's' : ''}, ${last.pending} en attente`, `Total prévu : ${k(last.planned)} ${unit}`, 'Une ligne partielle compte pour la part pointée']} style={[styles.card, styles.hero, accentStyle(task)]}>
+      <Enter><HeroHit label={String(last.date === todayKey() ? 'Aujourd’hui' : formatHumanDate(last.date))} value={`${k(last.value)} / ${k(last.planned)} ${unit}`} tone={last.partial + last.pending === 0 ? 'ok' : 'warn'} status={last.partial + last.pending === 0 ? 'Contrôle complet' : `${last.done} terminée${last.done > 1 ? 's' : ''} · ${last.partial} partielle${last.partial > 1 ? 's' : ''} · ${last.pending} en attente`} tips={last.partial + last.pending > 0 ? ['Reprends les lignes partielles ou en attente pour gagner les points restants.'] : []} settingsHint="la liste" style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>{last.date === todayKey() ? 'Aujourd’hui' : formatHumanDate(last.date)}</Text>
           <Text style={styles.big}>{k(last.value)}<Text style={styles.bigSub}> / {k(last.planned)} {unit}</Text></Text>
@@ -762,11 +766,11 @@ function PointageCalcDashboardPage({ task, rows }: { task: Task; rows: Execution
   );
 }
 
-function HeroHit({ label, value, what, origin, style, children }: { label: string; value: string; what: string; origin: string[]; style: unknown; children: React.ReactNode }) {
+function HeroHit({ label, value, status, tone, tips, settingsHint, style, children }: { label: string; value: string; status: string; tone?: 'ok' | 'warn' | 'plain'; tips?: string[]; settingsHint?: string; style: unknown; children: React.ReactNode }) {
   const open = useContext(OriginCtx);
   return (
     <Pressable accessibilityRole={open ? 'button' : undefined} accessibilityHint="Voir d’où vient ce chiffre" disabled={!open}
-      onPress={() => open?.({ label: label.toUpperCase(), value, what, origin })} style={style as never}>
+      onPress={() => open?.({ label: label.toUpperCase(), value, status, tone, tips, settingsHint })} style={style as never}>
       {children}
     </Pressable>
   );
@@ -774,12 +778,15 @@ function HeroHit({ label, value, what, origin, style, children }: { label: strin
 
 function useOrigin(label: string, value: string, sub: string) {
   const open = useContext(OriginCtx);
-  const n = useContext(OriginRows);
-  return open ? () => open({
+  if (!open) return undefined;
+  const late = /retard|manque|dépass/i.test(sub);
+  const good = /avance|rythme|atteint|complète|✓/i.test(sub);
+  return () => open({
     label: label.toUpperCase(), value,
-    what: `${label} : chiffre calculé à partir des exécutions enregistrées de cette Ling.`,
-    origin: [sub || 'Pas de détail supplémentaire', `${n} exécution${n > 1 ? 's' : ''} prise${n > 1 ? 's' : ''} en compte`, 'Les exécutions annulées ou en attente ne comptent pas'],
-  }) : undefined;
+    status: sub || label,
+    tone: late ? 'warn' : good ? 'ok' : 'plain',
+    tips: late ? ['Fais une exécution aujourd’hui pour rattraper, ou ajuste le rythme si l’objectif est trop haut.'] : [],
+  });
 }
 
 function Tile({ label, value, sub, ok }: { label: string; value: string; sub: string; ok?: boolean }) {

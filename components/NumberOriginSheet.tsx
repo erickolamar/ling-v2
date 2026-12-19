@@ -8,15 +8,18 @@ export type NumberOrigin = {
   label: string;
   /** Le chiffre tel qu'affiché. */
   value: string;
-  /** Ce que c'est, en une phrase. */
-  what: string;
-  /** D'où il vient : 2 ou 3 lignes (règle de calcul, nombre d'éléments, objectif). */
-  origin: string[];
+  /** Où tu en es, en une phrase concrète (respect de l'objectif, retard, avance…). */
+  status: string;
+  tone?: 'ok' | 'warn' | 'plain';
+  /** Pistes pour s'améliorer : 0 à 2 phrases concrètes. */
+  tips?: string[];
+  /** Ce que « Régler » modifie : « l'objectif », « le budget », « la liste »… */
+  settingsHint?: string;
 };
 
 /**
- * « Tout chemin mène à Rome » : toucher un chiffre dit ce que c'est, d'où il vient,
- * et propose de le modifier (réglages) ou de voir le détail (rapports).
+ * « Tout chemin mène à Rome » : toucher un chiffre dit où tu en es, comment t'améliorer,
+ * et mène aux exécutions ou au réglage concerné. Pas de formules.
  */
 export function NumberOriginSheet({ data, onClose, onSettings, onReports }: {
   data: NumberOrigin | null;
@@ -24,25 +27,26 @@ export function NumberOriginSheet({ data, onClose, onSettings, onReports }: {
   onSettings: () => void;
   onReports: () => void;
 }) {
+  const tone = data?.tone === 'ok' ? p.success : data?.tone === 'warn' ? p.warning : p.text;
   return (
     <OptionsSheet visible={!!data} onClose={onClose} title={data?.label ?? ''}>
       <Text style={st.value}>{data?.value}</Text>
-      <View style={st.block}>
-        <Text style={st.k}>CE QUE C’EST</Text>
-        <Text style={st.t}>{data?.what}</Text>
-      </View>
-      <View style={st.block}>
-        <Text style={st.k}>D’OÙ ÇA VIENT</Text>
-        {(data?.origin ?? []).slice(0, 3).map((line) => <Text key={line} style={st.t}>{`• ${line}`}</Text>)}
-      </View>
-      <OptionLink icon="settings-outline" label="Modifier dans les réglages" hint="objectif, unité, règle" onPress={() => { onClose(); onSettings(); }} />
-      <OptionLink icon="document-text-outline" label="Corriger dans le rapport" hint="lignes et exécutions" onPress={() => { onClose(); onReports(); }} />
+      <Text style={[st.status, { color: tone }]}>{data?.status}</Text>
+      {data?.tips?.length ? (
+        <View style={st.block}>
+          <Text style={st.k}>POUR T’AMÉLIORER</Text>
+          {data.tips.slice(0, 2).map((line) => <Text key={line} style={st.t}>{`• ${line}`}</Text>)}
+        </View>
+      ) : null}
+      <OptionLink icon="time-outline" label="Voir mes exécutions" hint="le détail, le corriger" onPress={() => { onClose(); onReports(); }} />
+      <OptionLink icon="settings-outline" label={`Régler ${data?.settingsHint ?? 'cette Ling'}`} hint="modifier le paramétrage" onPress={() => { onClose(); onSettings(); }} />
     </OptionsSheet>
   );
 }
 
 const st = StyleSheet.create({
   value: { color: p.text, fontSize: 28, fontWeight: '800' },
+  status: { fontSize: 14.5, fontWeight: '800', lineHeight: 20 },
   block: { gap: 3 },
   k: { color: p.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.7 },
   t: { color: p.text, fontSize: 13.5, fontWeight: '600', lineHeight: 19 },
