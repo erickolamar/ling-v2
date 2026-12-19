@@ -43,7 +43,7 @@ import { addDays, formatDuration, formatHumanDate, todayKey } from '@/utils/date
 import { isTaskPlannedOnDate } from '@/utils/dailyProgress';
 import { focusExecutionTimes } from '@/utils/trackingFocus';
 import { executionRoute } from '@/utils/executionNavigation';
-import { dashboardRoute, type LingPage } from '@/utils/lingActions';
+import { dashboardRoute, settingsRoute, type LingPage } from '@/utils/lingActions';
 import { ficheProgress } from '@/utils/lingFiche';
 import { openLingFiche } from '@/components/LingFicheSheet';
 import { createLingShareLink, type ShareRight } from '@/services/lingShareService';
@@ -645,7 +645,7 @@ export default function MesLingScreen() {
           } else if (task.trackingType === 'list_calculated') {
             router.push({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'settings' } } as never);
           } else {
-            router.push({ pathname: '/Parameters', params: { taskId: task.id, toolMode: 'window' } } as never);
+            router.push(settingsRoute(task) as never);
           }
         }}
         onFinalReport={() => { if (!summaryTask) return; const taskId = summaryTask.id; setSummaryTask(null); router.push({ pathname: '/LingFinalReportScreen', params: { taskId } } as never); }}

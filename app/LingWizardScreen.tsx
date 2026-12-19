@@ -231,13 +231,14 @@ export default function LingWizardScreen() {
         });
         setEngagement(task.engagementState ?? 'active');
         setTypeLocked(true);
-        setStep(1);
+        // Réglages d'une Ling existante : on arrive sur le résumé (tout est visible, chaque ligne mène à son étape).
+        setStep(entryMode === 'settings' ? 6 : 1);
       })
       .catch((error) =>
         Alert.alert('Chargement impossible', error instanceof Error ? error.message : 'Réessayez.'),
       )
       .finally(() => setLoading(false));
-  }, [smartTarget, taskId]);
+  }, [entryMode, smartTarget, taskId]);
 
   useEffect(() => {
     if (!resumeDraft || !user?.uid) return;
@@ -404,7 +405,7 @@ export default function LingWizardScreen() {
   const summaryRows = [
     { label: 'Type', value: getTrackingTypeLabel(form.trackingType), step: 1 as Step },
     { label: 'Nom', value: form.title || 'Sans titre', step: 2 as Step },
-    { label: 'Objectif', value: form.targetValue || 'Non défini', step: 3 as Step },
+    { label: form.trackingType === 'rechute' ? 'Départ' : 'Objectif', value: form.trackingType === 'rechute' ? `Temps sans rechute depuis le ${form.startDate}` : form.targetValue || 'Non défini', step: 3 as Step },
     { label: 'Planning', value: form.startDate === form.endDate ? formatHumanDate(form.startDate) : `${formatHumanDate(form.startDate)} → ${formatHumanDate(form.endDate)}`, step: 4 as Step },
     {
       label: 'Reporting',

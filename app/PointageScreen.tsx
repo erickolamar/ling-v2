@@ -1,4 +1,5 @@
 import { FocusButton, FocusDetails } from '@/components/FocusLayout';
+import { settingsRoute } from '@/utils/lingActions';
 import { TimeInput } from '@/components/kit/DateTimeInput';
 import { useExecutionParams } from '@/utils/embeddedExecution';
 import { Ionicons } from '@expo/vector-icons';
@@ -396,7 +397,7 @@ export default function PointageScreen() {
         {saveMessage ? <Text accessibilityRole="alert" style={styles.checklistHint}>{saveMessage}</Text> : null}
       </ScrollView>
       <NumberOriginSheet data={numberOrigin} onClose={() => setNumberOrigin(null)}
-        onSettings={() => router.push({ pathname: '/Parameters', params: { taskId: task.id } } as never)}
+        onSettings={() => router.push(settingsRoute(task) as never)}
         onReports={() => router.push({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'history' } } as never)} />
       <ExecFoot onCancel={() => router.back()} onOk={handleSave} busy={saving} disabled={!pointageItems.length || lockedOcc} bottomInset={footBottom} />
       <FocusDetails visible={detailsOpen} title="Liste à suivre et détails" onClose={() => { setDetailsOpen(false); setChecklistDraft(undefined); }}>

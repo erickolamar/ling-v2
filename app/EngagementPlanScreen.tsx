@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { settingsRoute } from '@/utils/lingActions';
 import { MultiTimeField } from '@/components/kit/MultiDateField';
 import { useFocusEffect } from '@react-navigation/native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -630,7 +631,7 @@ export default function EngagementPlanScreen() {
       router.push({ pathname: '/LingWizardScreen', params: { taskId: task.id, mode: 'settings' } } as never);
       return;
     }
-    router.push({ pathname: '/Parameters', params: { taskId: task.id, toolMode: 'window' } } as never);
+    router.push(settingsRoute(task) as never);
   }
 
   if (loading) {

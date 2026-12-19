@@ -1,4 +1,5 @@
 import { LingFocusOverview } from '@/components/reports/LingFocusOverview';
+import { settingsRoute } from '@/utils/lingActions';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { useExecutionParams } from '@/utils/embeddedExecution';
 import { FocusButton } from '@/components/FocusLayout';
@@ -325,7 +326,7 @@ function ValeurSimpleScreenOriginal() {
         </View>
         <Pressable
           onPress={() =>
-            router.push({ pathname: '/Parameters', params: { taskId: task.id } })
+            router.push(settingsRoute(task) as never)
           }
           style={styles.headerButton}
         >

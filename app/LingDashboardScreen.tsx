@@ -203,7 +203,7 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
       </OptionsSheet>
     <ObjectiveSheet task={task} rows={rows} visible={objOpen} onClose={() => setObjOpen(false)} />
     <NumberOriginSheet data={origin} onClose={() => setOrigin(null)} onObjective={task.targetValue > 0 ? () => setObjOpen(true) : undefined}
-      onSettings={() => router.push({ pathname: '/Parameters', params: { taskId: task.id } } as never)}
+      onSettings={() => router.push(settingsRoute(task) as never)}
       onReports={() => setPage('history')} />
     </View>
     </OriginRows.Provider></OriginCtx.Provider>
