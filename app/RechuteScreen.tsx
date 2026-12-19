@@ -1,5 +1,6 @@
 import { FocusButton, FocusGrid } from '@/components/FocusLayout';
 import { DateInput } from '@/components/kit/DateTimeInput';
+import { OptionLink, OptionsSheet, OptionTab } from '@/components/kit/OptionsSheet';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
@@ -171,6 +172,7 @@ export default function RechuteScreen() {
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [pointOpen, setPointOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [pointType, setPointType] = useState<PointEvent>('continue');
   const [pointDate, setPointDate] = useState(todayKey());
   const [pointNote, setPointNote] = useState('');
@@ -446,14 +448,28 @@ export default function RechuteScreen() {
           {task.title}
         </Text>
         <Pressable
-          onPress={() =>
-            router.push({ pathname: '/Parameters', params: { taskId: task.id } })
-          }
+          accessibilityLabel="Réglages de la Rechute"
+          onPress={() => setSettingsOpen(true)}
           style={styles.headerButton}
         >
           <Ionicons name="settings-outline" size={20} color={activePalette.text} />
         </Pressable>
       </View>}
+
+      <OptionsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} title="Réglages de la Rechute">
+        <OptionTab label="Souvent">
+          <OptionLink icon="refresh-circle-outline" label="Faire le point" hint="continue, rechute ou reprise" onPress={() => { setSettingsOpen(false); setPointOpen(true); }} />
+          <OptionLink icon="flag-outline" label="Point zéro" hint={`depuis le ${formatHumanDate(task.startDate)}${(task.startTime ?? '00:00') !== '00:00' ? ` à ${task.startTime}` : ''}`}
+            onPress={() => { setSettingsOpen(false); router.push({ pathname: '/LingWizardScreen', params: { taskId: task.id, mode: 'settings' } } as never); }} />
+        </OptionTab>
+        <OptionTab label="Parfois">
+          <OptionLink icon="calendar-outline" label="Calendrier" hint="les jours sans rechute" onPress={() => { setSettingsOpen(false); router.push({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'calendar' } } as never); }} />
+          <OptionLink icon="time-outline" label="Historique" hint="les points faits" onPress={() => { setSettingsOpen(false); router.push({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'history' } } as never); }} />
+        </OptionTab>
+        <OptionTab label="Rarement">
+          <OptionLink icon="settings-outline" label="Tous les réglages" hint="nom, rappels, couleur" onPress={() => { setSettingsOpen(false); router.push({ pathname: '/LingWizardScreen', params: { taskId: task.id, mode: 'settings' } } as never); }} />
+        </OptionTab>
+      </OptionsSheet>
 
       <ScrollView
         style={{ flex: 1 }}
