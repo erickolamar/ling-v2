@@ -3602,7 +3602,7 @@ function TaskDetailParamScreenOriginal() {
         {canEditSettings ? (
           <Pressable
             onPress={() =>
-              router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id } })
+              router.push(settingsRoute(normalizedTask) as never)
             }
             hitSlop={6}
             style={[styles.topBarIconButton, { marginRight: 4 }]}
@@ -6677,7 +6677,7 @@ function TaskDetailParamScreenOriginal() {
                   </OptionsSheet>
                 ) : null}
                 <NumberOriginSheet data={numberOrigin} onClose={() => setNumberOrigin(null)}
-                  onSettings={() => { closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id } } as never); }}
+                  onSettings={() => { closeExecutionSaveSheet(); router.push(settingsRoute(normalizedTask) as never); }}
                   onReports={() => { closeExecutionSaveSheet(); router.push({ pathname: "/LingDashboardScreen", params: { taskId: normalizedTask.id, page: "history" } } as never); }} />
                 {nbCompact ? (
                   <>
@@ -6733,7 +6733,7 @@ function TaskDetailParamScreenOriginal() {
                       onPress={() => { setPcOptionsOpen(false); openExecutionSaveDatePicker(); }} />
                     <ExecutionProofPicker value={executionProofUri} onChange={setExecutionProofUri} disabled={executionSaving} />
                     <OptionLink icon="settings-outline" label="Autres options de la liste"
-                      onPress={() => { setPcOptionsOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id } } as never); }} />
+                      onPress={() => { setPcOptionsOpen(false); closeExecutionSaveSheet(); router.push(settingsRoute(normalizedTask) as never); }} />
                   </OptionsSheet>
                 ) : null}
                 {executionSaveDatePickerVisible ? (
