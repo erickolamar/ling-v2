@@ -21,11 +21,13 @@ export type NumberOrigin = {
  * « Tout chemin mène à Rome » : toucher un chiffre dit où tu en es, comment t'améliorer,
  * et mène aux exécutions ou au réglage concerné. Pas de formules.
  */
-export function NumberOriginSheet({ data, onClose, onSettings, onReports }: {
+export function NumberOriginSheet({ data, onClose, onSettings, onReports, onObjective }: {
   data: NumberOrigin | null;
   onClose: () => void;
   onSettings: () => void;
   onReports: () => void;
+  /** Revoir l'objectif sur place (feuille Objectif), proposé quand le chiffre touché dépend de l'objectif. */
+  onObjective?: () => void;
 }) {
   const tone = data?.tone === 'ok' ? p.success : data?.tone === 'warn' ? p.warning : p.text;
   return (
@@ -39,6 +41,7 @@ export function NumberOriginSheet({ data, onClose, onSettings, onReports }: {
         </View>
       ) : null}
       <OptionLink icon="time-outline" label="Voir mes exécutions" hint="le détail, le corriger" onPress={() => { onClose(); onReports(); }} />
+      {onObjective && /objectif|budget/i.test(data?.settingsHint ?? '') ? <OptionLink icon="flag-outline" label="Revoir l’objectif" hint="plus haut, plus bas, depuis quand" onPress={() => { onClose(); onObjective(); }} /> : null}
       <OptionLink icon="settings-outline" label={`Régler ${data?.settingsHint ?? 'cette Ling'}`} hint="modifier le paramétrage" onPress={() => { onClose(); onSettings(); }} />
     </OptionsSheet>
   );

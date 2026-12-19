@@ -8,6 +8,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { NumberOriginSheet, type NumberOrigin } from '@/components/NumberOriginSheet';
 import { DateSheet } from '@/components/DateSheet';
+import { ObjectiveSheet } from '@/components/ObjectiveSheet';
 import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AlivePressable as Pressable, AliveValue } from '@/components/kit/Alive';
@@ -114,6 +115,7 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
   const [group, setGroup] = useState<{ id: string; membersCount: number } | null>(null);
   const [pager, setPager] = useState(0);
   const [origin, setOrigin] = useState<NumberOrigin | null>(null);
+  const [objOpen, setObjOpen] = useState(false);
   useEffect(() => subscribeGroups((groups) => {
     const found = groups.find((item) => item.sharedTaskId === task.id || item.id === task.groupId);
     setGroup(found ? { id: found.id, membersCount: found.membersCount } : null);
@@ -199,7 +201,8 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
             onPress={() => { setRhythmMenu(false); updateTaskFields(task.id, { rhythmCarry: o.carry }).catch((e) => Alert.alert('Enregistrement impossible', e instanceof Error ? e.message : 'Réessayez.')); }} />
         ))}
       </OptionsSheet>
-    <NumberOriginSheet data={origin} onClose={() => setOrigin(null)}
+    <ObjectiveSheet task={task} rows={rows} visible={objOpen} onClose={() => setObjOpen(false)} />
+    <NumberOriginSheet data={origin} onClose={() => setOrigin(null)} onObjective={task.targetValue > 0 ? () => setObjOpen(true) : undefined}
       onSettings={() => router.push({ pathname: '/Parameters', params: { taskId: task.id } } as never)}
       onReports={() => setPage('history')} />
     </View>
