@@ -13,6 +13,7 @@ import type { DayScoreSettings } from '@/utils/dayScore';
 import {
   LOW_LIMIT, SPAN_SENTENCE, hasDayScore, lingDays, monthDates, monthKeyOf, tallyDays, tallyText, thresholdOf, validationUnitOf, weeksOf, type DayMark, type DayTally, type LingDay,
 } from '@/utils/dayValidation';
+import { clockLabel, countText, realisationDays, tallyRealisations, type RealDay, type Realisation, type RealTally } from '@/utils/realisations';
 import { trackingLevelOf, useTrackingLevel, type TrackingLevel } from '@/utils/trackingLevel';
 import { getRhythmDailyTarget, type Execution, type Task } from '@/utils/types';
 
@@ -43,10 +44,10 @@ export function useLingDays(task: Task, rows: readonly Execution[], settings: Da
     const from = start < addDays(today, -399) ? addDays(today, -399) : start;
     const dates: string[] = [];
     for (let d = from; d <= today; d = addDays(d, 1)) dates.push(d);
-    return lingDays(task, rows, dates, settings, new Date());
+    return realisationDays(task, rows, dates, settings, new Date());
   }, [task, rows, settings, today]);
   const threshold = days[days.length - 1]?.threshold ?? thresholdOf(task, settings);
-  return { days, threshold, tally: useMemo(() => tallyDays(days, threshold), [days, threshold]), today };
+  return { days, threshold, tally: useMemo(() => tallyDays(days, threshold), [days, threshold]), real: useMemo(() => tallyRealisations(days, threshold), [days, threshold]), today };
 }
 
 const tallyOf = (days: readonly LingDay[], threshold: number) => tallyDays(days, threshold);
@@ -70,8 +71,9 @@ function Legend({ threshold }: { threshold: number }) {
   );
 }
 
-function TallyBig({ tally, showNumbers, noun = 'jours validés' }: { tally: DayTally; showNumbers: boolean; noun?: string }) {
-  const color = colorOf(tally.mark || 't');
+function TallyBig({ tally, showNumbers, noun = 'jours validés', real }: { tally: DayTally; showNumbers: boolean; noun?: string; real?: RealTally }) {
+  const color = colorOf((real ? real.mark : tally.mark) || 't');
+  if (real && real.due > 0 && showNumbers) return <View style={st.bigRow}><Text style={[st.big, { color }]}>{real.done}</Text><Text style={st.bigSub}>/{real.due}</Text><Text style={st.bigCap}>réalisations</Text></View>;
   if (!showNumbers) return <Text style={[st.say, { color }]}>{tally.counted ? (tally.validated >= tally.counted ? 'Tous les jours tenus' : tally.validated > 0 ? 'Une partie des jours tenue' : 'Aucun jour tenu pour l’instant') : 'Pas encore de jour fini'}</Text>;
   return tally.counted
     ? <View style={st.bigRow}><Text style={[st.big, { color }]}>{tally.validated}</Text><Text style={st.bigSub}>/{tally.counted}</Text><Text style={st.bigCap}>{noun}</Text></View>
@@ -96,9 +98,44 @@ function DayRow({ task, day, level, showNumbers, onPress }: { task: Task; day: L
   );
 }
 
-type View_ = { kind: 'months' } | { kind: 'month'; month: string } | { kind: 'week'; month: string; week: string };
+type View_ = { kind: 'months' } | { kind: 'month'; month: string } | { kind: 'week'; month: string; week: string } | { kind: 'day'; month: string; week: string; date: string };
 
-/** Mois → semaines → jours, avec la même règle partout. */
+/** Total d'un groupe de jours : « 75/90 » en réalisations, ou « 13/18 » en jours quand la Ling se compte en quantité. */
+export function aggOf(list: readonly RealDay[], threshold: number) {
+  const r = tallyRealisations(list, threshold);
+  const t = tallyOf(list, threshold);
+  const real = r.unit === 'realisations' && r.due > 0;
+  const text = real ? countText(r) : t.counted ? `${t.validated}/${t.counted}` : 'en cours';
+  return { r, t, real, text, mark: (real ? r.mark : t.mark) as DayMark, noun: real ? 'réalisations' : '' };
+}
+
+function NodeRow({ title, sub, text, mark, onPress, indent = 0 }: { title: string; sub?: string; text?: string; mark: DayMark; onPress?: () => void; indent?: number }) {
+  const body = (
+    <>
+      <View style={{ flex: 1, paddingLeft: indent }}><Text style={st.dayName}>{title}</Text>{sub ? <Text style={st.sub}>{sub}</Text> : null}</View>
+      <View style={st.dayRight}>{text ? <Text style={st.dayQty}>{text}</Text> : null}<Mark mark={mark} />{onPress ? <Text style={st.chev}>›</Text> : null}</View>
+    </>
+  );
+  return onPress
+    ? <Press accessibilityRole="button" onPress={onPress} style={st.dayRow}>{body}</Press>
+    : <View style={st.dayRow}>{body}</View>;
+}
+
+const ITEM_MARK: Record<Realisation['status'], DayMark> = { y: 'y', late: 'o', n: 'n', todo: 't' };
+function ItemRow({ item, indent = 0 }: { item: Realisation; indent?: number }) {
+  const color = item.status === 'late' ? p.warning : item.status === 'n' ? p.danger : item.status === 'y' ? p.success : p.textMuted;
+  return (
+    <View style={st.dayRow}>
+      <View style={{ flex: 1, paddingLeft: indent }}>
+        <Text style={st.dayName}>{item.time ? `${clockLabel(item.time)} · ` : ''}{item.label}</Text>
+        {item.note ? <Text style={st.sub}>{item.note}</Text> : null}
+      </View>
+      <Text style={{ color, fontSize: 15, fontWeight: '800', minWidth: 22, textAlign: 'center' }}>{item.status === 'late' ? '⏱' : item.status === 'todo' ? '…' : item.status === 'y' ? '✓' : '✗'}</Text>
+    </View>
+  );
+}
+
+/** Arborescence : mois → semaines → jours → réalisations. Même ligne à chaque niveau : nom · X/Y · marque. */
 export function PeriodSheet({ task, rows, visible, onClose, startAt, startMonth, startWeek }: { task: Task; rows: Execution[]; visible: boolean; onClose: () => void; startAt?: 'months' | 'month'; startMonth?: string; startWeek?: string }) {
   const settings = useDaySettings();
   const level = useLingLevel(task);
@@ -107,61 +144,98 @@ export function PeriodSheet({ task, rows, visible, onClose, startAt, startMonth,
   const unit = validationUnitOf(task);
   const months = useMemo(() => Array.from(new Set(days.map((d) => monthKeyOf(d.date)))).reverse(), [days]);
   const [view, setView] = useState<View_ | null>(null);
+  const [flat, setFlat] = useState(false);
   const [dateOpen, setDateOpen] = useState<string | null>(null);
   const current: View_ = view ?? (startWeek && startMonth ? { kind: 'week', month: startMonth, week: startWeek } : startAt === 'months' && months.length > 1 ? { kind: 'months' } : { kind: 'month', month: startMonth ?? monthKeyOf(today) });
   const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
-  const inMonth = (month: string) => monthDates(month).map((d) => byDate.get(d)).filter((d): d is LingDay => !!d);
+  const inMonth = (month: string) => monthDates(month).map((d) => byDate.get(d)).filter((d): d is RealDay => !!d);
   const simple = level === 'simple';
-  const close = () => { setView(null); onClose(); };
+  const close = () => { setView(null); setFlat(false); onClose(); };
+  const go = (v: View_) => { setFlat(false); setView(v); };
+  const txt = (a: { text: string }) => (showNumbers ? a.text : undefined);
 
-  let body: React.ReactNode; let title = 'Les jours'; let back: (() => void) | undefined;
+  let body: React.ReactNode; let title = 'Les jours';
+  const crumbs: { label: string; go: () => void }[] = [];
+  if (months.length > 1) crumbs.push({ label: 'Tout', go: () => go({ kind: 'months' }) });
+  const dayList = (list: RealDay[], indent: number) => list.map((d) => {
+    const label = dayLabel(d.date);
+    return (
+      <View key={d.date}>
+        <NodeRow title={label} sub={d.excluded ? 'exclu' : undefined} text={d.countable ? (showNumbers ? `${d.done}/${d.due}` : undefined) : showNumbers ? unitText(task, d) : undefined}
+          mark={d.mark} onPress={() => (flat ? setDateOpen(d.date) : go({ kind: 'day', month: monthKeyOf(d.date), week: weeksOf(monthDates(monthKeyOf(d.date))).find((w) => w.dates.includes(d.date))?.key ?? '', date: d.date }))} indent={indent} />
+        {flat ? d.items.map((it) => <ItemRow key={it.key} item={it} indent={indent + 16} />) : null}
+      </View>
+    );
+  });
+  const flatToggle = (
+    <Press accessibilityRole="button" onPress={() => setFlat((v) => !v)}><Text style={st.link}>{flat ? 'Revenir à l’arborescence' : 'Tout le détail d’un coup'}</Text></Press>
+  );
   if (current.kind === 'months') {
-    const all = tallyOf(days, threshold);
+    const all = aggOf(days, threshold);
     title = 'Toute la période';
     body = <>
-      <TallyBig tally={all} showNumbers={showNumbers} noun={unit.many} />
-      {months.map((m) => { const t = tallyOf(inMonth(m), threshold); return (
-        <Press key={m} accessibilityRole="button" onPress={() => setView({ kind: 'month', month: m })} style={st.dayRow}>
-          <Text style={st.dayName}>{monthLabel(m)}</Text>
-          <View style={st.dayRight}>{showNumbers ? <Text style={st.dayQty}>{t.counted ? `${t.validated}/${t.counted}` : '—'}</Text> : null}<Mark mark={t.mark} /><Text style={st.chev}>›</Text></View>
-        </Press>); })}
+      <TallyBig tally={all.t} showNumbers={showNumbers} noun={unit.many} real={all.real ? all.r : undefined} />
+      {months.map((m) => { const a = aggOf(inMonth(m), threshold); return <NodeRow key={m} title={monthLabel(m)} text={txt(a)} mark={a.mark} onPress={() => go({ kind: 'month', month: m })} />; })}
     </>;
   } else if (current.kind === 'month') {
     const list = inMonth(current.month);
-    const t = tallyOf(list, threshold);
+    const a = aggOf(list, threshold);
     const weeks = weeksOf(list.map((d) => d.date));
     title = monthLabel(current.month);
-    back = months.length > 1 ? () => setView({ kind: 'months' }) : undefined;
+    crumbs.push({ label: monthLabel(current.month).split(' ')[0].replace(/^./, (c) => c.toUpperCase()), go: () => go({ kind: 'month', month: current.month }) });
     body = <>
-      <TallyBig tally={t} showNumbers={showNumbers} noun={unit.many} />
-      {!simple && t.percent != null && showNumbers ? <Text style={st.sub}>{Math.round(t.percent)} % des jours</Text> : null}
-      {weeks.map((w) => { const wt = tallyOf(list.filter((d) => w.dates.includes(d.date)), threshold); return (
-        <Press key={w.key} accessibilityRole="button" onPress={() => setView({ kind: 'week', month: current.month, week: w.key })} style={st.dayRow}>
-          <View><Text style={st.dayName}>Semaine {w.number}</Text><Text style={st.sub}>{shortRange(w.from, w.to)}</Text></View>
-          <View style={st.dayRight}>{showNumbers ? <Text style={st.dayQty}>{wt.counted ? `${wt.validated}/${wt.counted}` : 'en cours'}</Text> : null}<Mark mark={wt.mark} /><Text style={st.chev}>›</Text></View>
-        </Press>); })}
+      <TallyBig tally={a.t} showNumbers={showNumbers} noun={unit.many} real={a.real ? a.r : undefined} />
+      {!simple && a.r.percent != null && showNumbers ? <Text style={st.sub}>{Math.round(a.r.percent)} % {a.real ? 'des réalisations' : 'des jours'}</Text> : null}
+      {flat ? dayList(list, 0) : weeks.map((w) => { const wa = aggOf(list.filter((d) => w.dates.includes(d.date)), threshold);
+        return <NodeRow key={w.key} title={`Semaine ${w.number}`} sub={shortRange(w.from, w.to)} text={txt(wa)} mark={wa.mark} onPress={() => go({ kind: 'week', month: current.month, week: w.key })} />; })}
+      {flatToggle}
     </>;
   } else {
     const list = inMonth(current.month);
     const week = weeksOf(list.map((d) => d.date)).find((w) => w.key === current.week);
     const weekDays = list.filter((d) => week?.dates.includes(d.date));
-    const t = tallyOf(weekDays, threshold);
-    title = week ? `Semaine ${week.number}` : 'Semaine';
-    back = () => setView({ kind: 'month', month: current.month });
-    body = <>
-      <TallyBig tally={t} showNumbers={showNumbers} noun={unit.many} />
-      {week ? <Text style={st.sub}>{shortRange(week.from, week.to)}</Text> : null}
-      {weekDays.map((d) => <DayRow key={d.date} task={task} day={d} level={level} showNumbers={showNumbers} onPress={() => setDateOpen(d.date)} />)}
-    </>;
+    const a = aggOf(weekDays, threshold);
+    crumbs.push({ label: monthLabel(current.month).split(' ')[0].replace(/^./, (c) => c.toUpperCase()), go: () => go({ kind: 'month', month: current.month }) });
+    if (week) crumbs.push({ label: `Semaine ${week.number}`, go: () => go({ kind: 'week', month: current.month, week: current.week }) });
+    if (current.kind === 'week') {
+      title = week ? `Semaine ${week.number}` : 'Semaine';
+      body = <>
+        <TallyBig tally={a.t} showNumbers={showNumbers} noun={unit.many} real={a.real ? a.r : undefined} />
+        {week ? <Text style={st.sub}>{shortRange(week.from, week.to)}</Text> : null}
+        {dayList(weekDays, 0)}
+        {flatToggle}
+      </>;
+    } else {
+      const d = byDate.get(current.date);
+      title = d ? dayLabel(d.date) : 'Jour';
+      if (d) crumbs.push({ label: dayLabel(d.date), go: () => undefined });
+      body = d ? <>
+        {d.countable
+          ? <View style={st.bigRow}><Text style={[st.big, { color: colorOf(d.mark || 't') }]}>{d.done}</Text><Text style={st.bigSub}>/{d.due}</Text><Text style={st.bigCap}>réalisations</Text></View>
+          : <Text style={st.say}>{unitText(task, d) || '—'}</Text>}
+        {d.countable && !d.closed ? <Text style={st.sub}>{d.dueNow} attendues à cette heure</Text> : null}
+        {d.items.map((it) => <ItemRow key={it.key} item={it} />)}
+        <Press accessibilityRole="button" onPress={() => setDateOpen(d.date)}><Text style={st.link}>Voir et modifier ce jour ›</Text></Press>
+      </> : null;
+    }
   }
   return (
     <>
       <OptionsSheet visible={visible} onClose={close} title={title}>
         <View style={{ gap: 8 }}>
-          {back ? <Press accessibilityRole="button" onPress={back}><Text style={st.back}>‹ Retour</Text></Press> : null}
+          {crumbs.length > 1 ? (
+            <View style={{ alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap' }}>
+              {crumbs.map((c, i) => (
+                <View key={`${c.label}${i}`} style={{ alignItems: 'center', flexDirection: 'row' }}>
+                  {i > 0 ? <Text style={st.sub}> › </Text> : null}
+                  {i < crumbs.length - 1 ? <Press accessibilityRole="button" onPress={c.go}><Text style={st.back}>{c.label}</Text></Press> : <Text style={st.dayName}>{c.label}</Text>}
+                </View>
+              ))}
+            </View>
+          ) : null}
           {body}
           {!simple ? <Legend threshold={threshold} /> : null}
-          <Text style={st.sub}>{unit.sentence}{current.kind !== 'week' ? ` ${SPAN_SENTENCE}` : ''}</Text>
+          <Text style={st.sub}>{unit.sentence}{current.kind === 'months' || current.kind === 'month' ? ` ${SPAN_SENTENCE}` : ''}</Text>
         </View>
       </OptionsSheet>
       <DateSheet task={task} date={dateOpen} rows={rows} onClose={() => setDateOpen(null)} />
@@ -180,25 +254,23 @@ export function MonthSummary({ task, rows, month }: { task: Task; rows: Executio
   if (!hasDayScore(days)) return null;
   const list = days.filter((d) => monthKeyOf(d.date) === month);
   if (!list.length) return null;
-  const tally = tallyOf(list, threshold);
+  const ma = aggOf(list, threshold);
+  const tally = ma.t;
   const weeks = weeksOf(list.map((d) => d.date));
   return (
     <View style={st.card}>
       <PeriodSheet task={task} rows={rows} visible={open !== false} onClose={() => setOpen(false)} startMonth={month} startWeek={open || undefined} />
       <Text style={st.k}>{unit.many.toUpperCase()} · {monthLabel(month).toUpperCase()}</Text>
-      <TallyBig tally={tally} showNumbers={showNumbers} noun={unit.many} />
-      {level !== 'simple' && tally.percent != null && showNumbers ? <Text style={st.sub}>{Math.round(tally.percent)} % des jours</Text> : null}
-      {weeks.map((w) => { const wt = tallyOf(list.filter((d) => w.dates.includes(d.date)), threshold); return (
-        <Press key={w.key} accessibilityRole="button" onPress={() => setOpen(w.key)} style={st.dayRow}>
-          <View><Text style={st.dayName}>Semaine {w.number}</Text><Text style={st.sub}>{shortRange(w.from, w.to)}</Text></View>
-          <View style={st.dayRight}>{showNumbers ? <Text style={st.dayQty}>{wt.counted ? `${wt.validated}/${wt.counted}` : 'en cours'}</Text> : null}<Mark mark={wt.mark} /><Text style={st.chev}>›</Text></View>
-        </Press>); })}
+      <TallyBig tally={tally} showNumbers={showNumbers} noun={unit.many} real={ma.real ? ma.r : undefined} />
+      {level !== 'simple' && ma.r.percent != null && showNumbers ? <Text style={st.sub}>{Math.round(ma.r.percent)} % {ma.real ? 'des réalisations' : 'des jours'}</Text> : null}
+      {weeks.map((w) => { const wa = aggOf(list.filter((d) => w.dates.includes(d.date)), threshold); return (
+        <NodeRow key={w.key} title={`Semaine ${w.number}`} sub={shortRange(w.from, w.to)} text={showNumbers ? wa.text : undefined} mark={wa.mark} onPress={() => setOpen(w.key)} />); })}
     </View>
   );
 }
 
 /** Explication facultative : pourquoi ce jour est validé, partiel ou raté. */
-export function WhySheet({ task, visible, onClose, onThreshold, onHistory }: { task: Task; visible: boolean; onClose: () => void; onThreshold: () => void; onHistory?: () => void }) {
+export function WhySheet({ task, visible, onClose, onThreshold, onHistory, onTree }: { task: Task; visible: boolean; onClose: () => void; onThreshold: () => void; onHistory?: () => void; onTree?: () => void }) {
   const settings = useDaySettings();
   const level = useLingLevel(task);
   const threshold = thresholdOf(task, settings);
@@ -216,6 +288,7 @@ export function WhySheet({ task, visible, onClose, onThreshold, onHistory }: { t
         </View>
         <View style={st.card}><Text style={st.k}>UNE SEMAINE, UN MOIS</Text><Text style={st.t}>{SPAN_SENTENCE}</Text></View>
         {level !== 'simple' ? <View style={st.card}><Text style={st.k}>LE RYTHME</Text><Text style={st.t}>L’avance ou le retard se mesure à part, selon le réglage « Rattrapage ». Il ne change jamais un ✓ ou un ✗.</Text></View> : null}
+        {onTree ? <Press accessibilityRole="button" onPress={() => { onClose(); setTimeout(onTree, 250); }} style={st.tile}><Text style={st.tileT}>Du mois aux réalisations</Text><Text style={st.tileH}>mois › semaines › jours › réalisations</Text></Press> : null}
         <View style={st.row}>
           <Press accessibilityRole="button" onPress={() => { onClose(); setTimeout(onThreshold, 250); }} style={st.tile}><Text style={st.tileT}>Régler le seuil</Text><Text style={st.tileH}>{threshold} % pour cette Ling</Text></Press>
           {onHistory ? <Press accessibilityRole="button" onPress={() => { onClose(); onHistory(); }} style={st.tile}><Text style={st.tileT}>Voir mes exécutions</Text><Text style={st.tileH}>le détail</Text></Press> : null}
@@ -233,7 +306,7 @@ export function DaysValidatedCard({ task, rows, onHistory }: { task: Task; rows:
   const settings = useDaySettings();
   const level = useLingLevel(task);
   const { showNumbers } = useComfort();
-  const { days, threshold, tally, today } = useLingDays(task, rows, settings);
+  const { days, threshold, tally, real, today } = useLingDays(task, rows, settings);
   const [list, setList] = useState(false);
   const [why, setWhy] = useState(false);
   const [thr, setThr] = useState(false);
@@ -244,26 +317,47 @@ export function DaysValidatedCard({ task, rows, onHistory }: { task: Task; rows:
   const partial = days.filter((d) => d.closed && d.mark === 'o').length;
   const missed = days.filter((d) => d.closed && d.mark === 'n').length;
   const bar = todayDay?.progress != null ? Math.min(100, todayDay.progress) : null;
+  const counted = real.unit === 'realisations' && real.due > 0 && showNumbers;
+  const carry = !!task.rhythmCarry;
+  const toRecover = Math.max(0, real.due - real.done);
+  const nextTime = todayDay?.items.find((i) => i.status === 'todo' && i.time && i.time > new Date().toTimeString().slice(0, 5))?.time;
+  const dayLine = todayDay?.countable && !todayDay.closed
+    ? `${todayDay.done}/${todayDay.dueNow} attendues à cette heure · ${todayDay.due} en tout aujourd’hui${nextTime ? ` · prochain ${clockLabel(nextTime)}` : ''}` : '';
+  const dayFirst = counted && !carry && !!dayLine;
+  const markColor = colorOf((real.mark || tally.mark) || 't');
   return (
     <View style={st.wrap}>
       <ThresholdSheet task={task} settings={settings} visible={thr} onClose={() => setThr(false)} />
       <PeriodSheet task={task} rows={rows} visible={list} onClose={() => setList(false)} startAt="months" />
-      <WhySheet task={task} visible={why} onClose={() => setWhy(false)} onThreshold={() => setThr(true)} onHistory={onHistory} />
-      <Press accessibilityRole="button" accessibilityLabel="Voir les jours" onPress={() => setList(true)} style={st.card}>
-        <Text style={st.k}>RESPECT DU RYTHME · {unitKind.many.toUpperCase()}</Text>
-        <TallyBig tally={tally} showNumbers={showNumbers} noun={unitKind.many} />
-        {tally.counted && !simple ? <Text style={st.sub}>{[partial ? `${partial} jour${partial > 1 ? 's' : ''} partiel${partial > 1 ? 's' : ''}` : '', missed ? `${missed} jour${missed > 1 ? 's' : ''} raté${missed > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ') || 'Tous les jours sont validés.'}</Text> : null}
+      <WhySheet task={task} visible={why} onClose={() => setWhy(false)} onThreshold={() => setThr(true)} onHistory={onHistory} onTree={() => setList(true)} />
+      <Press accessibilityRole="button" accessibilityLabel="Voir le détail" onPress={() => setList(true)} style={st.card}>
+        <Text style={st.k}>{counted ? (dayFirst ? 'AUJOURD’HUI · AU RYTHME' : 'RÉALISATIONS') : `RESPECT DU RYTHME · ${unitKind.many.toUpperCase()}`}</Text>
+        {dayFirst && todayDay ? (
+          <>
+            <View style={st.bigRow}><Text style={[st.big, { color: colorOf(todayDay.done >= todayDay.dueNow ? 'y' : 'o') }]}>{todayDay.done}</Text><Text style={st.bigSub}>/{todayDay.dueNow}</Text><Text style={st.bigCap}>attendues à cette heure</Text></View>
+            <Text style={st.sub}>{todayDay.due} en tout aujourd’hui{nextTime ? ` · prochain ${clockLabel(nextTime)}` : ''}</Text>
+            <Text style={st.t}>Total <Text style={st.b}>{real.done}/{real.due}</Text> · un jour raté reste raté</Text>
+          </>
+        ) : (
+          <>
+            <TallyBig tally={tally} showNumbers={showNumbers} noun={unitKind.many} real={counted ? real : undefined} />
+            {counted && carry && toRecover > 0 ? <Text style={[st.sub, { color: markColor }]}>{toRecover} à rattraper</Text> : null}
+            {counted && carry && dayLine ? <Text style={st.t}>Aujourd’hui : {dayLine}</Text> : null}
+            {counted && !carry && !dayLine ? <Text style={st.sub}>un jour raté reste raté</Text> : null}
+          </>
+        )}
+        {tally.counted && !simple ? <Text style={st.sub}>{counted ? `Jours validés ${tally.validated}/${tally.counted}` : ''}{counted && (partial || missed) ? ' · ' : ''}{[partial ? `${partial} jour${partial > 1 ? 's' : ''} partiel${partial > 1 ? 's' : ''}` : '', missed ? `${missed} jour${missed > 1 ? 's' : ''} raté${missed > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ') || (counted ? '' : 'Tous les jours sont validés.')}</Text> : null}
         {tally.counted && simple && showNumbers ? <Text style={st.sub}>{tally.validated >= tally.counted ? 'Parole tenue chaque jour.' : `Vous avez tenu parole ${tallyText(tally)}.`}</Text> : null}
         {!simple ? <Legend threshold={threshold} /> : null}
-        {todayDay && todayDay.progress != null && !todayDay.closed ? (
+        {todayDay && todayDay.progress != null && !todayDay.closed && !dayFirst && !counted ? (
           <View style={{ gap: 5, marginTop: 4 }}>
-            <View style={st.todayRow}><Text style={st.todayT}>Aujourd’hui · {todayDay.mark === 'y' ? 'validé' : 'en cours'}</Text>{showNumbers && todayDay.target ? <Text style={st.todayT}>{unitText(task, todayDay)}</Text> : null}</View>
+            <View style={st.todayRow}><Text style={st.todayT}>Aujourd’hui · {todayDay.mark === 'y' ? 'validé' : 'en cours'}</Text>{showNumbers && todayDay.target ? <Text style={st.todayT}>{todayDay.countable ? `${todayDay.done}/${todayDay.due}` : unitText(task, todayDay)}</Text> : null}</View>
             {bar != null ? <View style={st.track}><View style={[st.fill, { width: `${bar}%`, backgroundColor: todayDay.mark === 'y' ? p.success : p.primary }]} /></View> : null}
           </View>
         ) : null}
       </Press>
       <View style={st.row}>
-        <Press accessibilityRole="button" onPress={() => setList(true)}><Text style={st.link}>Voir les jours ›</Text></Press>
+        <Press accessibilityRole="button" onPress={() => setList(true)}><Text style={st.link}>Voir le détail ›</Text></Press>
         <Press accessibilityRole="button" onPress={() => setWhy(true)}><Text style={st.link}>Pourquoi ? ›</Text></Press>
       </View>
       {level === 'rigoureux' ? (

@@ -8,7 +8,8 @@ import { activePalette as p } from '@/utils/activePalette';
 import { useComfort } from '@/utils/comfort';
 import { addDays, todayKey } from '@/utils/date';
 import { calculateDayScore } from '@/utils/dayScore';
-import { globalThreshold, hasDayScore, lingDays, markOf, tallyDays, thresholdOf, type DayMark } from '@/utils/dayValidation';
+import { globalThreshold, hasDayScore, markOf, tallyDays, thresholdOf, type DayMark } from '@/utils/dayValidation';
+import { countText, realisationDays, tallyRealisations } from '@/utils/realisations';
 import type { ProgramSessionV2 } from '@/utils/reformV2';
 import type { Execution, Task } from '@/utils/types';
 
@@ -34,10 +35,13 @@ export function PeriodBilan({ tasks, executions, programs, from, through }: { ta
     const whole = { validated: wholeValid, counted: closed.length, mark: closed.length ? markOf(wholeValid / closed.length * 100, true, general) : '' as DayMark };
     const lings = tasks.filter((t) => !t.archived && !t.toolOnly && !t.consultationOnly).flatMap((task) => {
       const own = executions.filter((e) => e.taskId === task.id);
-      const days = lingDays(task, own, dates, settings, now, programs);
+      const days = realisationDays(task, own, dates, settings, now, programs);
       if (!hasDayScore(days)) return [];
-      const tally = tallyDays(days, thresholdOf(task, settings));
-      return tally.counted ? [{ task, tally }] : [];
+      const threshold = thresholdOf(task, settings);
+      const tally = tallyDays(days, threshold);
+      const real = tallyRealisations(days, threshold);
+      const counted = real.unit === 'realisations' && real.due > 0;
+      return tally.counted || counted ? [{ task, tally: counted ? { ...tally, mark: real.mark } : tally, text: counted ? countText(real) : `${tally.validated}/${tally.counted}` }] : [];
     }).sort((a, b) => a.task.title.localeCompare(b.task.title)).slice(0, 12);
     return { whole, lings };
   }, [tasks, executions, programs, settings, from, last]);
@@ -48,10 +52,10 @@ export function PeriodBilan({ tasks, executions, programs, from, through }: { ta
       <Text style={st.k}>MA JOURNÉE · TOUTES LES LING</Text>
       <Text style={[st.big, { color: colorOf(whole.mark) }]}>{showNumbers ? `${whole.validated}/${whole.counted} journées validées` : whole.validated >= whole.counted ? 'Toutes les journées tenues' : 'Journées partiellement tenues'}</Text>
       {lings.length ? <Text style={[st.k, { marginTop: 6 }]}>PAR LING</Text> : null}
-      {lings.map(({ task, tally }) => (
+      {lings.map(({ task, tally, text }) => (
         <Press key={task.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/TaskDetailParamScreen', params: { taskId: task.id } } as never)} style={st.row}>
           <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={st.name}>{task.title}</Text></View>
-          {showNumbers ? <Text style={st.qty}>{tally.validated}/{tally.counted}</Text> : null}
+          {showNumbers ? <Text style={st.qty}>{text}</Text> : null}
           <Text style={[st.mark, { color: colorOf(tally.mark) }]}>{GLYPH[tally.mark]}</Text>
         </Press>
       ))}

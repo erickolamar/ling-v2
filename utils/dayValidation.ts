@@ -50,7 +50,7 @@ export function markOf(progress: number | null, closed: boolean, threshold = DEF
   return progress < LOW_LIMIT ? 'n' : 'o';
 }
 
-export type LingDay = { date: string; progress: number | null; closed: boolean; mark: DayMark; actual: number; target: number; unit: string; threshold: number; excluded?: boolean };
+export type LingDay = { date: string; progress: number | null; closed: boolean; mark: DayMark; actual: number; target: number; unit: string; threshold: number; expected: number; late: boolean; excluded?: boolean };
 
 /** Jours d'une seule Ling (le « Ma journée » mélange toutes les Ling ; ici chaque Ling se juge seule). */
 export function lingDays(
@@ -72,12 +72,12 @@ export function lingDays(
     if (task.scheduleRules?.length && entry) {
       const rule = resolveDay(task.scheduleRules, date, entry.target);
       if (rule.source === 'exclusion' || (rule.source === 'exception' && rule.value <= 0)) {
-        return { date, progress: null, closed: score.closed, mark: '' as DayMark, actual: entry.actual, target: 0, unit: entry.unit, threshold, excluded: true };
+        return { date, progress: null, closed: score.closed, mark: '' as DayMark, actual: entry.actual, target: 0, unit: entry.unit, threshold, expected: 0, late: false, excluded: true };
       }
       if (rule.source === 'exception') { target = rule.value; progress = Math.min(100, entry.actual / rule.value * 100); }
     }
     return { date, progress, closed: score.closed, mark: markOf(progress, score.closed, threshold),
-      actual: entry?.actual ?? 0, target, unit: entry?.unit ?? '', threshold };
+      actual: entry?.actual ?? 0, target, unit: entry?.unit ?? '', threshold, expected: entry?.expected ?? 0, late: entry?.late ?? false };
   });
 }
 

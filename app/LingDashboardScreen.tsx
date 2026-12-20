@@ -8,7 +8,8 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { NumberOriginSheet, type NumberOrigin } from '@/components/NumberOriginSheet';
 import { DateSheet } from '@/components/DateSheet';
-import { DaysValidatedCard, MonthSummary, useLingDays } from '@/components/day/DaysValidated';
+import { DaysValidatedCard, MonthSummary, useLingDays, useLingLevel } from '@/components/day/DaysValidated';
+import { StatusCurve } from '@/components/day/StatusCurve';
 import { useDaySettings } from '@/components/day/useDaySettings';
 import { hasDayScore } from '@/utils/dayValidation';
 import { ObjectiveSheet } from '@/components/ObjectiveSheet';
@@ -290,6 +291,7 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
     action: 'create' as never,
   };
   const router = useRouter();
+  const level = useLingLevel(task);
   return (
     <>
       <Enter><HeroHit label={String(task.trackingType === 'chronometer' ? 'Durée réalisée' : 'Réalisé')} value={`${fmt(total)}${target > 0 ? ` / ${fmt(target)}` : ''}${u}`} tone={target > 0 ? (expectedGlobal > 0 && total < expectedGlobal ? 'warn' : 'ok') : 'plain'} status={target > 0 ? `${Math.round(percent)} % de ton objectif${expectedGlobal > 0 ? (total >= expectedGlobal ? ' · tu es dans le rythme' : ` · il te manque ${fmt(expectedGlobal - total)}${u} pour être dans le rythme`) : ''}` : `${rows.length} exécution${rows.length > 1 ? 's' : ''}, sans objectif`} tips={target === 0 ? ['Fixe un objectif pour mesurer ton respect.'] : expectedGlobal > 0 && total < expectedGlobal ? ['Une exécution aujourd’hui te remet dans le rythme.'] : []} settingsHint="l’objectif" style={[styles.card, styles.hero, accentStyle(task)]}>
@@ -309,7 +311,9 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
       </View></Enter>
       {/* La carte « Mon rythme » dit déjà l'état : le conseil ne reste que s'il y a quelque chose à rattraper. */}
       {task.rhythmCarry !== undefined && rhythmGlobal != null && gap >= 0 ? null : <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true }) as never)} />}
-      <Card title="Évolution · réel et attendu"><Curve task={task} dayTotals={dayTotals} scale={scale} /></Card>
+      {level === 'rigoureux'
+        ? <StatusCurve task={task} rows={rows} curve={<Curve task={task} dayTotals={dayTotals} scale={scale} />} />
+        : <Card title="Évolution · réel et attendu"><Curve task={task} dayTotals={dayTotals} scale={scale} /></Card>}
       <View style={styles.sec}><Text style={styles.h3}>Dernières exécutions</Text>
         {sorted.length > 5 ? <Press onPress={() => go('history')}><Text style={styles.link}>Voir tout ({sorted.length})</Text></Press> : null}</View>
       <View style={[styles.card, { paddingVertical: 4 }]}>
