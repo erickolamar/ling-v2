@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { DayBreakdownSheet } from '@/components/day/DayBreakdownSheet';
 import { Press } from '@/components/kit/Press';
 import { useDaySettings } from '@/components/day/useDaySettings';
 import { activePalette as p } from '@/utils/activePalette';
@@ -63,7 +64,28 @@ export function PeriodBilan({ tasks, executions, programs, from, through }: { ta
   );
 }
 
+/** Jour de l'agenda : « Ma journée » en une ligne ; la toucher ouvre le pourcentage exact et les Ling qui composent le jour. */
+export function DayBilanChip({ tasks, executions, programs, date }: { tasks: Task[]; executions: Execution[]; programs: Record<string, readonly ProgramSessionV2[]>; date: string }) {
+  const settings = useDaySettings();
+  const { showNumbers } = useComfort();
+  const [open, setOpen] = useState(false);
+  const score = useMemo(() => calculateDayScore(tasks, executions, date, { ...settings, excluded: [] }, new Date(), programs), [tasks, executions, programs, settings, date]);
+  if (score.possible <= 0 || score.progress == null) return null;
+  const mark = markOf(score.progress, score.closed, globalThreshold(settings));
+  return (
+    <>
+      <Press accessibilityRole="button" accessibilityLabel="Voir de quoi se compose la journée" onPress={() => setOpen(true)} style={[st.card, st.chip]}>
+        <View style={{ flex: 1 }}><Text style={st.k}>MA JOURNÉE · TOUTES LES LING</Text>
+          <Text style={[st.big, { color: colorOf(mark) }]}>{GLYPH[mark]} {showNumbers ? `${Math.round(score.progress)} %` : mark === 'y' ? 'Journée tenue' : mark === 't' ? 'En cours' : 'Journée partielle'}</Text></View>
+        <Text style={st.qty}>Détail ›</Text>
+      </Press>
+      {open ? <DayBreakdownSheet date={date} tasks={tasks} executions={executions} programs={programs} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
 const st = StyleSheet.create({
+  chip: { alignItems: 'center', flexDirection: 'row' },
   card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1, gap: 5, padding: 14 },
   k: { color: p.textMuted, fontSize: 11, fontWeight: '800', letterSpacing: 0.7 },
   big: { fontSize: 18, fontWeight: '800' },

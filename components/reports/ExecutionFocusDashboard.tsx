@@ -9,6 +9,7 @@ import { activePalette as p } from '@/utils/activePalette';
 import { isTaskPlannedOnDate } from '@/utils/dailyProgress';
 import { dateKeyToDate, dateToKey, formatHumanDate } from '@/utils/date';
 import { buildFocusSummary, focusExecutionTimes } from '@/utils/trackingFocus';
+import { DateSheet } from '@/components/DateSheet';
 import { useLingDays } from '@/components/day/DaysValidated';
 import { useDaySettings } from '@/components/day/useDaySettings';
 import { hasDayScore } from '@/utils/dayValidation';
@@ -36,6 +37,7 @@ export function ExecutionFocusDashboard({ task, executions, onDeclare, onReport,
   const scored = hasDayScore(lingDaysAll);
   const lingDayOf = useMemo(() => new Map(lingDaysAll.map((x) => [x.date, x])), [lingDaysAll]);
   const [extra, setExtra] = useState(false);
+  const [dateOpen, setDateOpen] = useState<string | null>(null);
   const [month, setMonth] = useState(() => dateKeyToDate(today));
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 15000);
@@ -87,15 +89,21 @@ export function ExecutionFocusDashboard({ task, executions, onDeclare, onReport,
     const glyph = mark === 'y' ? (day.state === 'late' ? '⏱' : '✓') : mark === 'o' ? '◐' : mark === 'n' ? '✕'
       : filled ? (day.state === 'late' ? '⏱' : '✓') : day.state === 'missed' ? '✕' : Number(day.date.slice(-2));
     return <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={formatHumanDate(day.date) + ' · ' + (mark === 'y' ? 'Jour validé' : mark === 'o' ? 'Jour partiel' : mark === 'n' ? 'Jour raté' : captions[day.state])}
-      disabled={off || (!reportId && !canDeclare)} delayLongPress={450}
-      onPress={() => reportId ? onReport(reportId) : onDeclare(day.date, open?.time || undefined)}
+      disabled={off || (!reportId && !canDeclare && !(scored && day.date <= today))} delayLongPress={450}
+      onPress={() => (scored && day.date <= today && !off ? setDateOpen(day.date) : reportId ? onReport(reportId) : onDeclare(day.date, open?.time || undefined))}
       onLongPress={canMark ? () => onQuickMark!(day.date, open?.time || undefined) : undefined}
       style={[styles.day, { backgroundColor: filled ? tint : p.surface, borderColor: off ? p.borderLight : tint }, day.state === 'future' && styles.future, day.date === today && styles.today]}>
       <Text style={[styles.dayText, { color: filled ? p.background : off ? p.textMuted : p.text }]}>{glyph}</Text>
     </Pressable>;
   };
 
+  const openDay = dateOpen ? days.find((x) => x.date === dateOpen) : undefined;
+  const openReport = openDay?.rows.find((slot) => slot.point?.source.executionId)?.point?.source.executionId;
+  const openTime = openDay ? (openDay.rows.find((slot) => slot.state === 'pending') ?? openDay.rows[0])?.time : undefined;
   return <View style={styles.content}>
+    <DateSheet task={task} date={dateOpen} rows={executions} onClose={() => setDateOpen(null)}
+      onReport={openReport ? () => onReport(openReport) : undefined}
+      onDeclareDay={canDeclare && dateOpen ? () => onDeclare(dateOpen, openTime || undefined) : undefined} />
     <View style={styles.card}>
       <View style={styles.pair}>
         <Pressable accessibilityLabel="Mois précédent" hitSlop={8} onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1, 12))}><Text style={styles.heading}>‹</Text></Pressable>

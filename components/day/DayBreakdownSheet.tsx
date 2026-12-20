@@ -60,7 +60,7 @@ export function DayBreakdownSheet({ date, tasks, executions, programs = {}, onCl
             <Press key={entry.taskId} accessibilityRole="button" accessibilityLabel={`${entry.title}, ouvrir`} onPress={() => { onClose(); router.push({ pathname: '/LingDashboardScreen', params: { taskId: entry.taskId } } as never); }} style={st.row}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={2} style={st.name}>{entry.title}</Text>
-                {numbers && entry.target ? <Text style={st.sub}>{tag} · {fmt(entry.actual)} / {fmt(entry.target)}{entry.unit && entry.unit !== 'fois' ? ` ${entry.unit}` : ''}{entry.impact > 0.5 ? ` · −${fmt(entry.impact)} pt` : ''}</Text> : null}
+                {numbers && entry.target ? <Text style={st.sub}>{tag} · {fmt(entry.actual)} / {fmt(entry.target)}{task?.trackingType === 'chronometer' ? ' min' : entry.unit && entry.unit !== 'fois' ? ` ${entry.unit}` : ''}{entry.impact > 0.5 ? ` · −${fmt(entry.impact)} pt` : ''}</Text> : null}
               </View>
               {numbers ? <Text style={st.pct}>{Math.round(part)} %</Text> : null}
               <Text style={[st.mark, { color: colorOf(m) }]}>{GLYPH[m]}</Text>

@@ -52,7 +52,7 @@ const Grid = ({ children }: { children: React.ReactNode }) => <View style={st.gr
  * donc pour un jour passé la règle vise le prochain même jour. Trois niveaux d'affichage :
  * Simple (fait / pas fait), Détaillé (chiffres), Complet (écart, clôture, justification).
  */
-export function DateSheet({ task, date, rows, onClose, onReport }: { task: Task; date: string | null; rows: Execution[]; onClose: () => void; onReport?: () => void }) {
+export function DateSheet({ task, date, rows, onClose, onReport, onDeclareDay }: { task: Task; date: string | null; rows: Execution[]; onClose: () => void; onReport?: () => void; onDeclareDay?: () => void }) {
   const router = useRouter();
   const { level: globalLevel } = useTrackingLevel();
   const { kidMode, showNumbers } = useComfort();
@@ -146,7 +146,7 @@ export function DateSheet({ task, date, rows, onClose, onReport }: { task: Task;
     <View style={{ gap: 3 }}>
       <Text style={[st.status, { color: tone }]}>{status}</Text>
       {pct != null && !kidMode && showNumbers ? <Text style={st.sub}>{pct} % de l’objectif du jour · {ld!.level === 'libre' ? 'sans jugement (suivi libre)' : ld!.mark === 'y' ? `validé au-dessus de ${ld!.threshold} %` : ld!.mark === 'n' ? 'raté sous 20 %' : `validé au-dessus de ${ld!.threshold} %, raté sous 20 %`}</Text> : null}
-      {numbers && !excluded && !future ? <Text style={st.big}>{fmt(done)} <Text style={st.bigSub}>/ {fmt(planned)}{unit ? ` ${unit}` : ''}</Text></Text> : null}
+      {numbers && !excluded && !future && planned > 0 ? <Text style={st.big}>{fmt(done)} <Text style={st.bigSub}>/ {fmt(planned)}{unit ? ` ${unit}` : ''}</Text></Text> : null}
       {scoredDay && !simple ? <Text style={st.sub}>{unitKind.sentence}</Text> : null}
       {complete && !future ? <Text style={st.sub}>Limite de clôture : {closureLimitHour()} h 00</Text> : null}
     </View>
@@ -186,6 +186,7 @@ export function DateSheet({ task, date, rows, onClose, onReport }: { task: Task;
   const actions = (
     <Grid>
       {isToday ? <Tile icon="checkmark-circle-outline" label={simple ? 'Marquer fait' : 'Déclarer'} hint="ouvre l’exécution" on onPress={declare} /> : null}
+      {onDeclareDay && !isToday && !future ? <Tile icon="create-outline" label="Déclarer ce jour" hint="rattraper une réalisation" onPress={() => { close(); onDeclareDay(); }} /> : null}
       {!simple ? <Tile icon="swap-vertical-outline" label="Exception" hint="l’objectif change" onPress={() => setMode('exception')} /> : null}
       <Tile icon="remove-circle-outline" label={simple ? 'Ce jour ne compte pas' : 'Exclusion'} hint={simple ? undefined : 'ne compte pas'} onPress={() => setMode('exclusion')} />
       {onReport ? <Tile icon="document-text-outline" label="Voir le rapport" hint="le détail du jour" onPress={() => { close(); onReport(); }} /> : null}
