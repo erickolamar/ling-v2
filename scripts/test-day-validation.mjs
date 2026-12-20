@@ -26,7 +26,7 @@ const dates = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-
 const task = (id, type, target, extra = {}) => ({ id, ownerId: 'd', title: id, startDate: '2026-12-01', endDate: '2026-12-31', trackingType: type,
   valueConfig: {}, targetValue: target, reporting: { frequency: 'daily', notes: '' }, executionTime: '08:00', ...extra });
 let n = 0;
-const rowsOf = (t, values) => values.flatMap((v, i) => v == null ? [] : [{ id: 'r' + n++, taskId: t.id, date: dates[i], status: 'done', value: v, trackingType: t.trackingType, createdAt: dates[i] + 'T09:00:00.000Z' }]);
+const rowsOf = (t, values) => values.flatMap((v, i) => v == null ? [] : [{ id: 'r' + n++, taskId: t.id, date: dates[i], status: 'done', value: t.trackingType === 'chronometer' ? v * 60 : v, ...(t.trackingType === 'chronometer' ? { durationSeconds: v * 60 } : {}), trackingType: t.trackingType, createdAt: dates[i] + 'T09:00:00.000Z' }]);
 const marks = (t, values, settings) => V.lingDays(t, rowsOf(t, values), dates, settings, now).map((d) => d.mark).join('');
 
 // seuils : 80 pile reste partiel, 20 pile reste partiel
@@ -137,3 +137,16 @@ const pace = P.computePace({ expectedAt, doneByDay, startKey: '2026-12-14', now:
 assert.equal(pace.lateCount, 4); // 3 jours passés + aujourd'hui (0 fait à 9 h)
 assert.deepEqual(pace.lateDays.slice(0, 3), ['2026-12-14', '2026-12-16', '2026-12-18']);
 console.log('pace OK');
+// chronomètre : la durée est enregistrée en secondes, l'objectif en minutes
+const chr = V.lingDays(task('chr', 'chronometer', 60), rowsOf(task('chr', 'chronometer', 60), [25]), [dates[0]], undefined, now)[0];
+assert.equal(chr.actual, 25);
+assert.equal(Math.round(chr.progress), 42);
+// niveau commun (Ma journée) : une Ling sans niveau propre le suit ; un niveau propre l'emporte
+const sLibre = { weights: {}, excluded: [], restDays: [], closingTime: '24:00', defaultFollowLevel: 'libre' };
+assert.equal(F.followLevelOf({}, 'libre'), 'libre');
+assert.equal(F.followLevelOf({ followLevel: 'rigoureux' }, 'libre'), 'rigoureux');
+assert.deepEqual(V.lingDays(task('cm', 'counter', 4), rowsOf(task('cm', 'counter', 4), vals), dates, sLibre, now).map((d) => d.mark), ['', '', '', 'y', 'y', 't']);
+assert.equal(V.lingDays({ ...task('cm2', 'counter', 4), followLevel: 'vigilant' }, rowsOf(task('cm2', 'counter', 4), vals), dates, sLibre, now)[0].mark, 'o');
+assert.equal(F.followPeriodOf({ followPeriod: 'week' }), 'week');
+assert.equal(F.followPeriodOf({ followPeriod: null }), undefined);
+console.log('default level OK');

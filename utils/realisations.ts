@@ -1,7 +1,7 @@
 import { dateKeyToDate } from './date';
 import { plannedExecutionTimesOnDate } from './dailyProgress';
 import { computeDiscipline, type DisciplineSlot } from './engagementPlan';
-import { followLevelOf, timeToleranceOf } from './followLevel';
+import { timeToleranceOf } from './followLevel';
 import { type DayScoreSettings } from './dayScore';
 import { isValidated, lingDays, markOf, type DayMark, type LingDay } from './dayValidation';
 import type { ProgramSessionV2 } from './reformV2';
@@ -44,7 +44,7 @@ export function isCountable(task: Task, target: number) {
 export function dayItems(task: Task, rows: readonly Execution[], day: LingDay, now: Date): Realisation[] {
   const target = Math.round(day.target);
   if (!isCountable(task, day.target)) return [];
-  const level = followLevelOf(task);
+  const level = day.level;
   const tolerance = timeToleranceOf(task);
   const localToday = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const today = localToday === day.date;
@@ -146,8 +146,8 @@ export const countText = (t: Pick<RealTally, 'done' | 'due'>) => `${t.done}/${t.
  * Barème de discipline (ponctualité, régularité) : réservé au suivi Vigilant et Rigoureux, jamais en Libre.
  * Les créneaux à venir ne comptent pas ; « hors plage » et « en retard » valent un demi-point de ponctualité.
  */
-export function disciplineOf(task: Task, days: readonly RealDay[]) {
-  const level = followLevelOf(task);
+export function disciplineOf(_task: Task, days: readonly RealDay[]) {
+  const level = days[0]?.level ?? 'vigilant';
   if (level === 'libre') return null;
   const map: Partial<Record<RealisationStatus, DisciplineSlot['status']>> = { y: 'on_time', late: 'late', off: 'off_window', n: 'missed' };
   const slots: DisciplineSlot[] = days.flatMap((d) => d.items.flatMap((item) => {

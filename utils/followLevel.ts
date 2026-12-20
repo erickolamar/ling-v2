@@ -20,7 +20,18 @@ export const FOLLOW_LEVELS: { id: FollowLevel; label: string; effect: string; ex
 ];
 
 export const isFollowLevel = (value: unknown): value is FollowLevel => value === 'libre' || value === 'vigilant' || value === 'rigoureux';
-export const followLevelOf = (task: Pick<Task, 'followLevel'> | null | undefined): FollowLevel => (isFollowLevel(task?.followLevel) ? task!.followLevel! : DEFAULT_FOLLOW_LEVEL);
+/** Niveau de la Ling, sinon celui choisi pour toutes les Ling (Ma journée), sinon Vigilant. */
+export const followLevelOf = (task: Pick<Task, 'followLevel'> | null | undefined, fallback?: FollowLevel): FollowLevel =>
+  (isFollowLevel(task?.followLevel) ? task!.followLevel! : isFollowLevel(fallback) ? fallback : DEFAULT_FOLLOW_LEVEL);
+
+export type FollowPeriod = 'day' | 'week' | 'month';
+export const FOLLOW_PERIODS: { id: FollowPeriod; label: string; title: string }[] = [
+  { id: 'day', label: 'Jour', title: 'AUJOURD’HUI' },
+  { id: 'week', label: 'Semaine', title: 'CETTE SEMAINE' },
+  { id: 'month', label: 'Mois', title: 'CE MOIS' },
+];
+export const followPeriodOf = (task: Pick<Task, 'followPeriod'> | null | undefined): FollowPeriod | undefined =>
+  task?.followPeriod === 'day' || task?.followPeriod === 'week' || task?.followPeriod === 'month' ? task.followPeriod : undefined;
 export const timeToleranceOf = (task: Pick<Task, 'timeToleranceMin'> | null | undefined) => {
   const value = Number(task?.timeToleranceMin);
   return Number.isFinite(value) && value >= 0 && value <= 180 ? Math.round(value) : DEFAULT_TIME_TOLERANCE;

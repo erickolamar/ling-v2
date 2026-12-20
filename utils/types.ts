@@ -211,6 +211,8 @@ export type Task = {
   /** Niveau de suivi propre à cette Ling (sinon niveau global de l'utilisateur). */
   /** Niveau de suivi (ce qu'on juge) : Libre, Vigilant (défaut) ou Rigoureux. Distinct de l'affichage. */
   followLevel?: 'libre' | 'vigilant' | 'rigoureux';
+  /** Période sur laquelle on se juge (bilan en tête de carte) : jour, semaine ou mois. */
+  followPeriod?: 'day' | 'week' | 'month';
   /** Tolérance d'heure autour d'un créneau inscrit, en minutes (30 par défaut). */
   timeToleranceMin?: number;
   /** Affichage propre à la Ling. « rigoureux » est l'ancienne valeur de « complet ». */

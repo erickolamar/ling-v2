@@ -53,7 +53,7 @@ export function DayBreakdownSheet({ date, tasks, executions, programs = {}, onCl
           const part = entry.weight > 0 ? entry.points / entry.weight * 100 : 0;
           const task = tasks.find((t) => t.id === entry.taskId);
           const m0 = markOf(part, score.closed, threshold);
-          const m = followLevelOf(task) === 'libre' && (m0 === 'o' || m0 === 'n') ? '' as typeof m0 : m0;
+          const m = followLevelOf(task, settings.defaultFollowLevel) === 'libre' && (m0 === 'o' || m0 === 'n') ? '' as typeof m0 : m0;
           const kind = task ? validationUnitOf(task).kind : 'day';
           const tag = kind === 'occurrence' ? 'occurrence' : kind === 'period' ? 'période' : entry.target > 1 && entry.unit === 'fois' ? `${fmt(entry.target)} créneaux` : 'jour';
           return (

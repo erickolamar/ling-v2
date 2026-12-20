@@ -6,15 +6,16 @@ import { useDaySettings } from '@/components/day/useDaySettings';
 import { OptionsSheet } from '@/components/kit/OptionsSheet';
 import { Press } from '@/components/kit/Press';
 import { ThresholdSheet } from '@/components/ThresholdSheet';
+import { WindowSheet, windowsText } from '@/components/WindowSheet';
 import { activePalette as p } from '@/utils/activePalette';
 import { useComfort } from '@/utils/comfort';
 import { addDays, dateKeyToDate, formatHumanDate, todayKey } from '@/utils/date';
 import type { DayScoreSettings } from '@/utils/dayScore';
 import {
-  LOW_LIMIT, SPAN_SENTENCE, hasDayScore, lingDays, monthDates, monthKeyOf, tallyDays, tallyText, thresholdOf, validationUnitOf, weeksOf, type DayMark, type DayTally, type LingDay,
+  LOW_LIMIT, SPAN_SENTENCE, hasDayScore, monthDates, monthKeyOf, tallyDays, tallyText, thresholdOf, validationUnitOf, weeksOf, type DayMark, type DayTally, type LingDay,
 } from '@/utils/dayValidation';
 import { clockLabel, countText, disciplineOf, realisationDays, tallyRealisations, type RealDay, type Realisation, type RealTally } from '@/utils/realisations';
-import { followLevelOf } from '@/utils/followLevel';
+import { FOLLOW_PERIODS, followLevelOf, followPeriodOf } from '@/utils/followLevel';
 import { computePace } from '@/utils/rhythmPace';
 import { getElapsedRhythmTarget } from '@/utils/types';
 import { trackingLevelOf, useTrackingLevel, type TrackingLevel } from '@/utils/trackingLevel';
@@ -81,24 +82,6 @@ function TallyBig({ tally, showNumbers, noun = 'jours validés', real }: { tally
   return tally.counted
     ? <View style={st.bigRow}><Text style={[st.big, { color }]}>{tally.validated}</Text><Text style={st.bigSub}>/{tally.counted}</Text><Text style={st.bigCap}>{noun}</Text></View>
     : <Text style={st.say}>Pas encore de jour fini</Text>;
-}
-
-/** Une ligne par jour : marque, quantité, pourcentage (Détaillé), écart (Complet). */
-function DayRow({ task, day, level, showNumbers, onPress }: { task: Task; day: LingDay; level: TrackingLevel; showNumbers: boolean; onPress: () => void }) {
-  const simple = level === 'simple';
-  const gap = day.closed && day.target ? day.actual - day.target : null;
-  return (
-    <Press accessibilityRole="button" accessibilityLabel={`${dayLabel(day.date)}, ${day.mark === 'y' ? 'validé' : day.mark === 'n' ? 'raté' : day.mark === 't' ? 'en cours' : 'partiel'}`} onPress={onPress} style={st.dayRow}>
-      <Text style={st.dayName}>{dayLabel(day.date)}</Text>
-      <View style={st.dayRight}>
-        {showNumbers && day.target ? <Text style={st.dayQty}>{unitText(task, day)}</Text> : null}
-        {!simple && showNumbers && day.progress != null ? <Text style={st.dayPct}>{Math.round(day.progress)} %</Text> : null}
-        {level === 'complet' && showNumbers && gap != null && Math.abs(gap) > 1e-9 ? <Text style={[st.dayGap, { color: gap < 0 ? p.warning : p.success }]}>{gap > 0 ? '+' : '−'}{fmt(Math.abs(gap))}</Text> : null}
-        {day.mark === 't' ? <Text style={st.dayQty}>en cours</Text> : <Mark mark={day.mark} />}
-        <Text style={st.chev}>›</Text>
-      </View>
-    </Press>
-  );
 }
 
 type View_ = { kind: 'months' } | { kind: 'month'; month: string } | { kind: 'week'; month: string; week: string } | { kind: 'day'; month: string; week: string; date: string };
@@ -279,7 +262,7 @@ export function WhySheet({ task, visible, onClose, onThreshold, onHistory, onTre
   const target = task.reporting.frequency === 'daily' ? getRhythmDailyTarget(task) : 0;
   const minimum = target ? (threshold >= 100 ? target : Math.min(target, Math.floor(threshold * target / 100 + 1e-9) + 1)) : 0;
   const kindUnit = validationUnitOf(task);
-  const follow = followLevelOf(task);
+  const follow = followLevelOf(task, settings.defaultFollowLevel);
   const unit = task.trackingType === 'chronometer' ? ' min' : task.valueConfig.valueUnit?.trim() ? ` ${task.valueConfig.valueUnit.trim()}` : '';
   return (
     <OptionsSheet visible={visible} onClose={onClose} title="Pourquoi ?">
@@ -314,18 +297,29 @@ export function DaysValidatedCard({ task, rows, onHistory }: { task: Task; rows:
   const [list, setList] = useState(false);
   const [why, setWhy] = useState(false);
   const [thr, setThr] = useState(false);
-  if (!hasDayScore(days)) return null;
   const todayDay = days.find((d) => d.date === today);
   const unitKind = validationUnitOf(task);
   const simple = level === 'simple';
   const partial = days.filter((d) => d.closed && d.mark === 'o').length;
   const missed = days.filter((d) => d.closed && d.mark === 'n').length;
   const bar = todayDay?.progress != null ? Math.min(100, todayDay.progress) : null;
-  const counted = real.unit === 'realisations' && real.due > 0 && showNumbers;
   const carry = task.rhythmCarry === true;
   const noCarry = task.rhythmCarry === false;
-  const follow = followLevelOf(task);
+  const follow = followLevelOf(task, settings.defaultFollowLevel);
   const libre = follow === 'libre';
+  const periodId = followPeriodOf(task);
+  const periodDates = useMemo(() => {
+    if (!periodId) return null;
+    if (periodId === 'day') return [today];
+    if (periodId === 'month') return monthDates(monthKeyOf(today));
+    const dow = (dateKeyToDate(today).getDay() + 6) % 7;
+    return Array.from({ length: 7 }, (_, i) => addDays(today, i - dow));
+  }, [periodId, today]);
+  const pList = useMemo(() => (periodDates ? days.filter((d) => periodDates.includes(d.date)) : days), [periodDates, days]);
+  const hTally = useMemo(() => (periodDates ? tallyDays(pList, threshold) : tally), [periodDates, pList, threshold, tally]);
+  const hReal = useMemo(() => (periodDates ? tallyRealisations(pList, threshold) : real), [periodDates, pList, threshold, real]);
+  const counted = hReal.unit === 'realisations' && hReal.due > 0 && showNumbers;
+  const [windowOpen, setWindowOpen] = useState(false);
   const discipline = useMemo(() => (follow === 'rigoureux' && !simple ? disciplineOf(task, days) : null), [follow, simple, task, days]);
   const [lateOpen, setLateOpen] = useState(false);
   const pace = useMemo(() => {
@@ -334,28 +328,33 @@ export function DaysValidatedCard({ task, rows, onHistory }: { task: Task; rows:
     const scale = task.trackingType === 'chronometer' ? 1 / 60 : 1;
     return computePace({ expectedAt: (d) => getElapsedRhythmTarget(task, d) * scale, doneByDay, startKey: task.startDate || today, now: new Date(), carry: false });
   }, [noCarry, days, task, today]);
-  const toRecover = Math.max(0, real.due - real.done);
+  const toRecover = Math.max(0, hReal.due - hReal.done);
   const nextTime = todayDay?.items.find((i) => i.status === 'todo' && i.time && i.time > new Date().toTimeString().slice(0, 5))?.time;
   const dayLine = todayDay?.countable && !todayDay.closed
     ? `${todayDay.done}/${todayDay.dueNow} attendues à cette heure · ${todayDay.due} en tout aujourd’hui${nextTime ? ` · prochain ${clockLabel(nextTime)}` : ''}` : '';
   const dayFirst = counted && noCarry && !!dayLine;
-  const markColor = colorOf((real.mark || tally.mark) || 't');
+  const markColor = colorOf((hReal.mark || hTally.mark) || 't');
+  if (!hasDayScore(days)) return null;
   return (
     <View style={st.wrap}>
       <ThresholdSheet task={task} settings={settings} visible={thr} onClose={() => setThr(false)} />
-      <PeriodSheet task={task} rows={rows} visible={list} onClose={() => setList(false)} startAt="months" />
+      <WindowSheet task={task} visible={windowOpen} onClose={() => setWindowOpen(false)} />
+      <PeriodSheet task={task} rows={rows} visible={list} onClose={() => setList(false)} startAt={periodId ? 'month' : 'months'}
+        startMonth={periodId ? monthKeyOf(today) : undefined}
+        startWeek={periodId === 'week' || periodId === 'day' ? weeksOf(monthDates(monthKeyOf(today))).find((w) => w.dates.includes(today))?.key : undefined} />
       <WhySheet task={task} visible={why} onClose={() => setWhy(false)} onThreshold={() => setThr(true)} onHistory={onHistory} onTree={() => setList(true)} />
       <Press accessibilityRole="button" accessibilityLabel="Voir le détail" onPress={() => setList(true)} style={st.card}>
-        <Text style={st.k}>{libre ? `BILAN EN COURS · ${unitKind.many.toUpperCase()}` : counted ? (dayFirst ? 'AUJOURD’HUI · AU RYTHME' : 'RÉALISATIONS') : `RESPECT DU RYTHME · ${unitKind.many.toUpperCase()}`}</Text>
+        <Text style={st.k}>{periodId ? `${FOLLOW_PERIODS.find((x) => x.id === periodId)?.title} · ${libre ? 'BILAN EN COURS' : 'RÉALISATIONS'}` : libre ? `BILAN EN COURS · ${unitKind.many.toUpperCase()}` : counted ? (dayFirst ? 'AUJOURD’HUI · AU RYTHME' : 'RÉALISATIONS') : `RESPECT DU RYTHME · ${unitKind.many.toUpperCase()}`}</Text>
         {dayFirst && todayDay ? (
           <>
             <View style={st.bigRow}><Text style={[st.big, { color: colorOf(todayDay.done >= todayDay.dueNow ? 'y' : 'o') }]}>{todayDay.done}</Text><Text style={st.bigSub}>/{todayDay.dueNow}</Text><Text style={st.bigCap}>attendues à cette heure</Text></View>
             <Text style={st.sub}>{todayDay.due} en tout aujourd’hui{nextTime ? ` · prochain ${clockLabel(nextTime)}` : ''}</Text>
-            <Text style={st.t}>Total <Text style={st.b}>{real.done}/{real.due}</Text> · un jour raté reste raté</Text>
+            <Text style={st.t}>{periodId ? 'Depuis le début' : 'Total'} <Text style={st.b}>{real.done}/{real.due}</Text> · un jour raté reste raté</Text>
           </>
         ) : (
           <>
-            <TallyBig tally={tally} showNumbers={showNumbers} noun={unitKind.many} real={counted ? real : undefined} />
+            <TallyBig tally={hTally} showNumbers={showNumbers} noun={unitKind.many} real={counted ? hReal : undefined} />
+            {periodId && counted ? <Text style={st.sub}>Depuis le début {real.done}/{real.due}</Text> : null}
             {counted && carry && toRecover > 0 ? <Text style={[st.sub, { color: markColor }]}>{toRecover} à rattraper</Text> : null}
             {counted && carry && dayLine ? <Text style={st.t}>Aujourd’hui : {dayLine}</Text> : null}
             {counted && !carry && !dayLine ? <Text style={st.sub}>un jour raté reste raté</Text> : null}
@@ -390,6 +389,7 @@ export function DaysValidatedCard({ task, rows, onHistory }: { task: Task; rows:
       {!simple ? (
         <View style={st.row}>
           <Press accessibilityRole="button" onPress={() => setThr(true)} style={st.tile}><Text style={st.tileT}>Suivi et seuil</Text><Text style={st.tileH}>{follow === 'libre' ? 'Libre' : follow === 'rigoureux' ? 'Rigoureux' : 'Vigilant'}{libre ? '' : ` · ${threshold} %`}</Text></Press>
+          <Press accessibilityRole="button" onPress={() => setWindowOpen(true)} style={st.tile}><Text style={st.tileT}>Quand ?</Text><Text style={st.tileH}>{windowsText(task)}</Text></Press>
         </View>
       ) : null}
     </View>

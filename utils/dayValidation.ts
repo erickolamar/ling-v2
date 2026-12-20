@@ -64,7 +64,7 @@ export function lingDays(
   // Objectif d'un jour (le plus récent connu) : il décide du seuil par défaut d'une grande quantité.
   const dayTarget = [...scores].reverse().map((score) => score.entries[0]?.target ?? 0).find((value) => value > 0) ?? 0;
   const threshold = thresholdOf(task, settings, dayTarget);
-  const level = followLevelOf(task);
+  const level = followLevelOf(task, settings.defaultFollowLevel);
   return dates.map((date, index) => {
     const score = scores[index];
     const entry = score.entries[0];

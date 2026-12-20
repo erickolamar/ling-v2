@@ -369,7 +369,7 @@ export async function updateTaskValueConfig(
 
 export async function updateTaskFields(
   taskId: string,
-  patch: Partial<Pick<Task, 'groupId' | 'pinned' | 'category' | 'archived' | 'toolOnly' | 'targetValue' | 'hourTracking' | 'trackingLevel' | 'dayThreshold' | 'followLevel' | 'timeToleranceMin' | 'rhythmCarry' | 'appearance'>>
+  patch: Partial<Pick<Task, 'groupId' | 'pinned' | 'category' | 'archived' | 'toolOnly' | 'targetValue' | 'hourTracking' | 'trackingLevel' | 'dayThreshold' | 'followLevel' | 'timeToleranceMin' | 'followPeriod' | 'scheduleWindows' | 'rhythmCarry' | 'appearance'>>
 ) {
   const task = await getTaskById(taskId);
   if (!task) {

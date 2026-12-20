@@ -3,7 +3,7 @@ import { isTaskPlannedOnDate, plannedExecutionTimesOnDate, taskPlanningSlots } f
 import { programScheduledStart, type ProgramSessionV2 } from './reformV2';
 import { getExecutionEffectiveValue, type Execution, type Task } from './types';
 
-export type DayScoreSettings = { weights: Record<string, number>; excluded: string[]; restDays: number[]; closingTime: string; validThreshold?: number };
+export type DayScoreSettings = { weights: Record<string, number>; excluded: string[]; restDays: number[]; closingTime: string; validThreshold?: number; defaultFollowLevel?: 'libre' | 'vigilant' | 'rigoureux' };
 export const defaultDayScoreSettings: DayScoreSettings = { weights: {}, excluded: [], restDays: [], closingTime: '24:00' };
 export type DayContribution = {
   taskId: string; title: string; category: string; actual: number; target: number;
@@ -95,7 +95,7 @@ export function calculateDayScore(
     const times = plannedExecutionTimesOnDate(task,date);
     const latest = [...rows].sort((a,b) => (b.pointageValidatedAt ?? b.createdAt ?? '').localeCompare(a.pointageValidatedAt ?? a.createdAt ?? ''))[0];
     const actual = sessions.length ? doneSessions.length : task.trackingType === 'pointage' ? (latest ? getExecutionEffectiveValue(latest) : 0)
-      : sum(rows, getExecutionEffectiveValue);
+      : sum(rows, (row) => task.trackingType === 'chronometer' ? (row.durationSeconds ?? getExecutionEffectiveValue(row)) / 60 : getExecutionEffectiveValue(row));
     const fraction = windowFraction(task, date, minute);
     const time=task.calendarMoves?taskPlanningSlots(task,date)[0]?.time:task.executionTime;
     const scheduledTime = time && time !== '08:00' && validTime(time) ? hm(time) : closing;
