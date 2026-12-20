@@ -1,3 +1,5 @@
+import { RhythmSheet } from '@/components/RhythmSheet';
+import { RhythmBlock } from '@/components/RhythmBlock';
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -58,6 +60,7 @@ export function LingFicheBody({
   const [view, setView] = useState<View_>('main');
   const [grain, setGrain] = useState<'week' | 'month'>('week');
   const [moreTab, setMoreTab] = useState(0);
+  const [rhy, setRhy] = useState(false);
   const today = todayKey();
   const rows: FicheExec[] = useMemo(
     () => executions.map((e) => ({ id: e.id, date: e.date, value: getExecutionEffectiveValue(e), status: e.status, reportStatus: e.reportStatus, plannedTime: e.plannedTime })),
@@ -201,6 +204,8 @@ export function LingFicheBody({
   const visible = compact ? menu.filter((m) => ['progress', 'evolution', 'echeances'].includes(m.id)) : menu;
   return (
     <View style={{ gap: 8 }}>
+      <RhythmBlock task={task} unit={unit} onPress={() => setRhy(true)} />
+      <RhythmSheet task={task} visible={rhy} onClose={() => setRhy(false)} onSaved={() => undefined} />
       {next ? <Text style={styles.hint}>Prochaine : {formatHumanDate(next.date)}{next.time ? ` · ${next.time}` : ''}</Text> : null}
       {compact ? null : <View style={styles.actions}>
         <Pressable onPress={onExecute} style={[styles.act, styles.actPrimary]}><Ionicons name="play" size={16} color={p.primaryText} /><Text numberOfLines={1} style={[styles.actText, { color: p.primaryText }]}>Exécuter</Text></Pressable>

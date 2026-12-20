@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
+import { RhythmSheet } from '@/components/RhythmSheet';
+import { RhythmBlock } from '@/components/RhythmBlock';
 import { TimeInput } from '@/components/kit/DateTimeInput';
 import { entryMemoryKey } from '@/utils/entryMemory';
 import { amountOf, defaultValueOf, ENTRY_TYPES, entryTimesOf, entryTypeOf, openMinOf, presentationOf, pulseShapeOf, PRESENTATIONS, type EntryPresentation, type EntryType, type PulseShape } from '@/utils/programmedEntry';
@@ -51,6 +53,7 @@ export function WindowOptionsHost() {
   const [task, setTask] = useState<Task | null>(null);
   const [thr, setThr] = useState(false);
   const [when, setWhen] = useState(false);
+  const [rhy, setRhy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(1);
   const [initial, setInitial] = useState(0);
@@ -107,10 +110,12 @@ export function WindowOptionsHost() {
     <>
       <ThresholdSheet task={task} settings={settings} visible={thr} onClose={() => setThr(false)} />
       <WindowSheet task={task} visible={when} onClose={() => setWhen(false)} />
-      <OptionsSheet visible={!thr && !when} onClose={close} title="Options de la fenêtre">
+      <RhythmSheet task={task} visible={rhy} onClose={() => setRhy(false)} onSaved={() => { void getTaskById(task.id).then((t) => t && setTask(t)); }} />
+      <OptionsSheet visible={!thr && !when && !rhy} onClose={close} title="Options de la fenêtre">
         <OptionTab label="Souvent">
           <View style={{ gap: 10 }}>
             <Text style={st.sub}>{task.title}</Text>
+            <RhythmBlock task={task} unit={task.valueConfig?.valueUnit} onPress={() => setRhy(true)} />
             {type === 'counter' ? <>
               <Stepper label="PAS DU COMPTEUR" value={step} step={1} min={1} onChange={setStep} />
               <View style={{ gap: 4 }}><Text style={st.k}>UNITÉ</Text><TextInput accessibilityLabel="Unité du compteur" value={unit} onChangeText={setUnit} placeholder="verres, pompes…" placeholderTextColor={p.textMuted} style={st.input} /></View>

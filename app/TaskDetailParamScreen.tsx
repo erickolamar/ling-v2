@@ -24,6 +24,8 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import * as Print from "expo-print";
 import { plannedExecutionTimesOnDate } from '@/utils/dailyProgress';
+import { RhythmBlock } from '@/components/RhythmBlock';
+import { RhythmSheet } from '@/components/RhythmSheet';
 import { ProgrammedEntry } from '@/components/ProgrammedEntry';
 import { EntrySwitch } from '@/components/EntrySwitch';
 import { useEntryChoice } from '@/utils/entryMemory';
@@ -76,6 +78,7 @@ import {
     updateExecution,
     updateTaskValueConfig,
 } from "@/services/tasksService";
+import { getTaskById } from "@/services/tasksService";
 import {
     buildListCalculatedExecutionPrintHtml,
     buildListCalculatedExecutionShareText,
@@ -842,6 +845,7 @@ function TaskDetailParamScreenOriginal() {
     executionSaving || pointageCalculationListInitializing;
   const { choice: execEntry, set: setExecEntry } = useEntryChoice(normalizedTask);
   const [execFree, setExecFree] = useState(false);
+  const [rhythmOpen, setRhythmOpen] = useState(false);
   const programmedSlots = useMemo(() => (normalizedTask && normalizedTask.trackingType === 'execution' && execEntry.type === 'programmee' ? entryTimesOf(normalizedTask) : []), [normalizedTask, execEntry.type]);
   const programmedActive = programmedSlots.length > 0 && !execFree;
   const doneSlotsToday = useMemo(() => doneTimesOn(executions, todayKey()), [executions]);
@@ -4062,6 +4066,11 @@ function TaskDetailParamScreenOriginal() {
 
         {activeTab === "settings" && canEditSettings ? (
           <>
+            <View style={{ marginBottom: 12 }}>
+              <RhythmBlock task={normalizedTask} unit={normalizedTask.valueConfig?.valueUnit} onPress={() => setRhythmOpen(true)} />
+              <RhythmSheet task={normalizedTask} visible={rhythmOpen} onClose={() => setRhythmOpen(false)}
+                onSaved={() => { void getTaskById(normalizedTask.id).then((t) => { if (t) setTask(normalizeTask(t)); }); }} />
+            </View>
             <View style={[styles.sectionBlock, styles.hiddenBlock]}>
               <Text style={styles.sectionTitleLarge}>Parametres de suivi</Text>
               <View style={styles.settingGroup}>
