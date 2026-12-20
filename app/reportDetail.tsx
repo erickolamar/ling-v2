@@ -607,6 +607,8 @@ function ReportDetailScreenOriginal() {
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
       <ScrollView
+        style={{ flex: 1 }}
+        nestedScrollEnabled
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={[
           styles.content,

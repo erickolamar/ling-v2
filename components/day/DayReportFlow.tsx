@@ -270,7 +270,7 @@ export function DayReportFlow({ tasks, executions, date, onDate }: {
       <View style={{ flex: 1 }}><Text accessibilityRole="header" style={styles.title}>Bilan de Ma journée</Text>
         <Text style={styles.muted}>{formatHumanDate(date)}</Text></View>
     </View>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+    <ScrollView style={{ flex: 1 }} nestedScrollEnabled keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <FocusDetails visible={reportOptions} title="Options du bilan" onClose={()=>setReportOptions(false)}>
         <FocusButton label="Jour précédent" onPress={() => {setReportOptions(false);onDate(addDays(date, -1));}} />
         <FocusButton label="Jour suivant" disabled={date >= todayKey()} onPress={() => {setReportOptions(false);onDate(addDays(date, 1));}} />

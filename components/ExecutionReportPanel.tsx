@@ -271,6 +271,8 @@ export function ExecutionReportPanel({
       </View>
 
       <ScrollView
+        style={{ flex: 1 }}
+        nestedScrollEnabled
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }]}
         showsVerticalScrollIndicator={false}
       >
