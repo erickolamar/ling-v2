@@ -857,10 +857,13 @@ function HistoryPage({ task, rows }: { task: Task; rows: Execution[] }) {
   const sorted = rows.filter(isDone).sort((a, b) => `${b.date}${b.createdAt ?? ''}`.localeCompare(`${a.date}${a.createdAt ?? ''}`));
   const groups = new Map<string, Execution[]>();
   sorted.forEach((e) => groups.set(e.date, [...(groups.get(e.date) ?? []), e]));
+  const [dateOpen, setDateOpen] = useState<string | null>(null);
   if (!sorted.length) return <Text style={styles.muted}>Aucune exécution pour le moment.</Text>;
-  return <>{Array.from(groups.entries()).map(([date, list]) => (
+  return <>
+  <DateSheet task={task} date={dateOpen} rows={rows} onClose={() => setDateOpen(null)} />
+  {Array.from(groups.entries()).map(([date, list]) => (
     <View key={date}>
-      <Text style={[styles.k, { marginVertical: 6 }]}>{formatHumanDate(date)} · {list.length}</Text>
+      <Press accessibilityRole="button" accessibilityLabel={`${formatHumanDate(date)}, voir le jour`} onPress={() => setDateOpen(date)}><Text style={[styles.k, { marginVertical: 6 }]}>{formatHumanDate(date)} · {list.length}  ›</Text></Press>
       <View style={[styles.card, { paddingVertical: 4 }]}>{list.map((e) => (
         <Press key={e.id} onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} style={styles.line}>
           <View style={{ flex: 1, minWidth: 0 }}>

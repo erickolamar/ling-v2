@@ -1,4 +1,5 @@
 import { DaysValidatedCard } from '@/components/day/DaysValidated';
+import { openWindowOptions } from '@/utils/windowOptionsBus';
 import { LingFocusOverview } from '@/components/reports/LingFocusOverview';
 import { settingsRoute } from '@/utils/lingActions';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
@@ -486,7 +487,7 @@ function ValeurSimpleScreenOriginal() {
                 <Ionicons name="trending-up-outline" size={22} color={activePalette.primaryText}/>
               </View>
               <View style={{ flex: 1 }}>
-                {task.toolOnly?<FocusButton label="Options" onPress={()=>{setExecuteOpen(false);router.push({pathname:"/Parameters",params:{taskId:task.id,toolMode:"window"}});}} />:null}
+                {task.toolOnly?<FocusButton label="Options" onPress={()=>{setExecuteOpen(false);openWindowOptions(task.id);}} />:null}
                 <Text style={styles.sheetTitle}>{data.mode === 'realized' ? 'Ajouter une valeur' : 'Relever la valeur actuelle'}</Text>
                 <Text style={styles.sheetSubtitle}>{task.title}</Text>
               </View>

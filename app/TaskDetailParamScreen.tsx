@@ -1,4 +1,5 @@
 import { areCashierItemsEqual, buildCashierDraftDelta, buildCashierActionHistory, buildCashierReportLines, buildExecutionNoteWithReportLines } from '@/utils/cashierMovements';
+import { openWindowOptions } from '@/utils/windowOptionsBus';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { isRuleFrequency, ruleLabel, ruleSpec } from "@/utils/frequencyRules";
 import { realizedPointageLines, valuedPointageMetrics, valuedPointageLineValue } from '@/utils/pointageExecution';
@@ -6396,7 +6397,7 @@ function TaskDetailParamScreenOriginal() {
                         </Pressable>
                       ) : null}
                       {normalizedTask.toolOnly?<Pressable accessibilityRole="button" accessibilityLabel="Options" style={{padding:8,flexShrink:0}} onPress={()=>{
-                        closeExecutionSaveSheet();router.push({pathname:'/Parameters',params:{taskId:normalizedTask.id,toolMode:'window'}});
+                        closeExecutionSaveSheet();openWindowOptions(normalizedTask.id);
                       }}><Text style={{color:activePalette.primary,fontWeight:'700'}}>Options</Text></Pressable>:null}
                     </View>
                     {normalizedTask.trackingType === "execution" && !executionSaveSheetReadOnly ? (() => {
@@ -6669,7 +6670,7 @@ function TaskDetailParamScreenOriginal() {
                         <Text style={styles.lcChipTitle}>Note</Text>
                         <Text style={styles.lcChipHint} numberOfLines={1}>{executionSaveNote.trim() || "de l'exécution"}</Text>
                       </Pressable>
-                      <Pressable accessibilityRole="button" style={styles.lcChip} onPress={() => { setLcDisplayOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window" } } as never); }}>
+                      <Pressable accessibilityRole="button" style={styles.lcChip} onPress={() => { setLcDisplayOpen(false); closeExecutionSaveSheet(); openWindowOptions(normalizedTask.id); }}>
                         <Text style={styles.lcChipTitle}>Réglages</Text>
                         <Text style={styles.lcChipHint}>de la Ling</Text>
                       </Pressable>
@@ -6690,7 +6691,7 @@ function TaskDetailParamScreenOriginal() {
                       <OptionLink icon="calendar-outline" label="Date de l'exécution" hint={formatHumanDate(executionSaveDate)}
                         onPress={() => { setNbOptionsOpen(false); openExecutionSaveDatePicker(); }} />
                       <OptionLink icon="settings-outline" label="Réglages de la Ling"
-                        onPress={() => { setNbOptionsOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window" } } as never); }} />
+                        onPress={() => { setNbOptionsOpen(false); closeExecutionSaveSheet(); openWindowOptions(normalizedTask.id); }} />
                     </OptionsSheet>
                     <OptionsSheet visible={nbPasteOpen} onClose={() => setNbPasteOpen(false)} title="Coller plusieurs lignes">
                       <Text style={{ color: activePalette.textMuted, fontSize: 12.5, fontWeight: "600" }}>
@@ -6720,7 +6721,7 @@ function TaskDetailParamScreenOriginal() {
                     <OptionLink icon="calendar-outline" label="Date de l'exécution" hint={formatHumanDate(executionSaveDate)}
                       onPress={() => { setLcOptionsOpen(false); openExecutionSaveDatePicker(); }} />
                     <OptionLink icon="settings-outline" label="Réglages de la Ling"
-                      onPress={() => { setLcOptionsOpen(false); closeExecutionSaveSheet(); router.push({ pathname: "/Parameters", params: { taskId: normalizedTask.id, toolMode: "window" } } as never); }} />
+                      onPress={() => { setLcOptionsOpen(false); closeExecutionSaveSheet(); openWindowOptions(normalizedTask.id); }} />
                   </OptionsSheet>
                 ) : null}
                 {normalizedTask.trackingType === "execution" && !executionSaveSheetReadOnly && plannedExecutionTimesOnDate(normalizedTask,executionSaveDate).length > 0 ? (

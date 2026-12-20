@@ -1,4 +1,5 @@
 import { FocusButton, FocusDetails } from '@/components/FocusLayout';
+import { openWindowOptions } from '@/utils/windowOptionsBus';
 import { settingsRoute } from '@/utils/lingActions';
 import { TimeInput } from '@/components/kit/DateTimeInput';
 import { useExecutionParams } from '@/utils/embeddedExecution';
@@ -401,7 +402,7 @@ export default function PointageScreen() {
         onReports={() => router.push({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'history' } } as never)} />
       <ExecFoot onCancel={() => router.back()} onOk={handleSave} busy={saving} disabled={!pointageItems.length || lockedOcc} bottomInset={footBottom} />
       <FocusDetails visible={detailsOpen} title="Liste à suivre et détails" onClose={() => { setDetailsOpen(false); setChecklistDraft(undefined); }}>
-        {task.toolOnly?<FocusButton label="Options" onPress={()=>{setDetailsOpen(false);router.push({pathname:"/Parameters",params:{taskId:task.id,toolMode:"window"}});}} />:null}
+        {task.toolOnly?<FocusButton label="Options" onPress={()=>{setDetailsOpen(false);openWindowOptions(task.id);}} />:null}
         <View style={styles.justificationCard}>
           <Text style={styles.checklistHint}>{distributionOnly ? 'Réponses saisies' : getPointageModeLabel(mode)} · {effectivePointedCount} sur {totalPoints} · valeur {computedValue}{!distributionOnly && mode === 'percent' ? ' %' : ''}</Text>
           {variation != null ? <Text style={styles.variationText}>Variation {variation >= 0 ? '+' : ''}{variation} sur cette exécution</Text> : null}

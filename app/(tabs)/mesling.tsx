@@ -801,7 +801,9 @@ export default function MesLingScreen() {
             <ScrollView showsVerticalScrollIndicator={false}>
               {[...tasks].sort((a, b) => a.endDate.localeCompare(b.endDate)).map((task) => (
                 <Pressable key={task.id} onPress={() => { setCalendarVisible(false); openSummary(task); }} style={styles.calendarRow}>
-                  <Text style={styles.calendarDate}>{formatHumanDate(task.endDate)}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Échéance du ${formatHumanDate(task.endDate)}, voir le jour`} hitSlop={6} onPress={() => { setCalendarVisible(false); setDateTarget({ task, date: task.endDate }); }}>
+                    <Text style={[styles.calendarDate, { textDecorationLine: 'underline' }]}>{formatHumanDate(task.endDate)}</Text>
+                  </Pressable>
                   <Text style={styles.calendarTitle} numberOfLines={1}>{task.title}</Text>
                   <Ionicons name="chevron-forward" size={14} color={dayColors.textMuted} />
                 </Pressable>

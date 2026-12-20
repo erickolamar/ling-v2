@@ -1,4 +1,5 @@
 import '@/utils/largeText';
+import { WindowOptionsHost } from '@/components/WindowOptionsHost';
 import { LingFicheHost } from '@/components/LingFicheSheet';
 import { NativeToolOptions } from '@/components/NativeToolOptions';
 import { AddLingOverlay } from '@/components/AddLingOverlay';
@@ -283,6 +284,7 @@ function RootNavigator() {
       <Stack.Screen name="reportDetail" options={{ headerShown: false }} />
     </Stack>
     <LingFicheHost />
+    {user ? <WindowOptionsHost /> : null}
     <AddLingOverlay />
     <FloatingChrono />
     {user && postLoginSplashVisible && !appReady && (pathname === "/" || pathname.includes("journee")) ? (

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { openWindowOptions } from '@/utils/windowOptionsBus';
 import { DateInput } from '@/components/kit/DateTimeInput';
 import { useExecutionParams } from '@/utils/embeddedExecution';
 import { dashboardRoute } from '@/utils/lingActions';
@@ -664,10 +665,7 @@ export default function CountingListScreen() {
         return;
       }
       if (action === 'advanced') {
-        router.push({
-          pathname: '/Parameters',
-          params: { taskId: task.id, toolMode: 'window' },
-        });
+        openWindowOptions(task.id);
         return;
       }
       if (action === 'history') {
