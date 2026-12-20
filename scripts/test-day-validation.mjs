@@ -84,3 +84,56 @@ const rq = R.realisationDays(etude2, rowsOf(etude2, [60, 50, 30, 10, 75, 20]), d
 assert.equal(rq[0].countable, false);
 assert.equal(R.tallyRealisations(rq, 100).unit, 'jours');
 console.log('realisations OK');
+// ── niveaux de suivi : Libre / Vigilant / Rigoureux (ce qu'on juge), indépendants de l'affichage ──
+const F = load('utils/followLevel.ts');
+assert.equal(F.followLevelOf({}), 'vigilant');
+assert.equal(F.followLevelOf({ followLevel: 'libre' }), 'libre');
+assert.equal(F.followLevelOf({ followLevel: 'n’importe quoi' }), 'vigilant');
+assert.equal(F.timeToleranceOf({}), 30);
+assert.equal(F.timeToleranceOf({ timeToleranceMin: 0 }), 0);
+const vals = [2, 1, 0, 4, 4, 3];
+const byLevel = (level) => ({ ...task('lv' + level, 'counter', 4), followLevel: level });
+// Vigilant et Rigoureux : mêmes marques indicatives ; Libre : seuls les jours validés se marquent
+assert.equal(marks(byLevel('vigilant'), vals), 'oonyyt');
+assert.equal(marks(byLevel('rigoureux'), vals), 'oonyyt');
+assert.deepEqual(V.lingDays(byLevel('libre'), rowsOf(byLevel('libre'), vals), dates, undefined, now).map((d) => d.mark), ['', '', '', 'y', 'y', 't']);
+// Libre : le bilan de la période reste « en cours » (t) tant que la période n'est pas finie, jugé ensuite
+const libreDays = V.lingDays(byLevel('libre'), rowsOf(byLevel('libre'), vals), dates, undefined, now);
+assert.equal(V.tallyDays(libreDays, 80).mark, 't');
+const libreClosed = libreDays.filter((d) => d.closed);
+assert.notEqual(V.tallyDays(libreClosed, 80).mark, 't');
+// le niveau de suivi ne change jamais le calcul du pourcentage
+assert.deepEqual(libreDays.map((d) => d.progress), V.lingDays(byLevel('vigilant'), rowsOf(byLevel('vigilant'), vals), dates, undefined, now).map((d) => d.progress));
+// réalisations d'un jour d'exécution à heures inscrites : à l'heure, en retard, ratée, selon la tolérance de la Ling
+const exe = (level, tol) => ({ ...task('ex' + level, 'execution', 2), followLevel: level, timeToleranceMin: tol,
+  valueConfig: { executionPreciseTimeEnabled: true, executionTimes: ['08:00', '12:00'] } });
+const exRow = (t, time, planned) => ({ id: 'e' + n++, taskId: t.id, date: '2026-12-18', status: 'done', value: 1, plannedTime: planned, createdAt: `2026-12-18T${time}:00`, actualEndAt: `2026-12-18T${time}:00`, trackingType: 'execution' });
+const statuses = (level, tol, rows) => { const t = exe(level, tol); const r = R.realisationDays(t, rows(t), ['2026-12-18'], undefined, now)[0]; return r.items.map((i) => i.status).join(','); };
+assert.equal(statuses('vigilant', 30, (t) => [exRow(t, '08:10', '08:00'), exRow(t, '12:20', '12:00')]), 'y,y');
+assert.equal(statuses('vigilant', 15, (t) => [exRow(t, '08:10', '08:00'), exRow(t, '12:20', '12:00')]), 'y,late');
+assert.equal(statuses('vigilant', 30, (t) => [exRow(t, '08:05', '08:00')]), 'y,n');
+assert.equal(statuses('libre', 30, (t) => [exRow(t, '08:05', '08:00')]), 'y,skip');
+assert.equal(statuses('libre', 0, (t) => [exRow(t, '08:40', '08:00'), exRow(t, '12:20', '12:00')]), 'y,y');
+// plage de réalisation : fait en dehors de la plage = « hors plage » (½ point), sauf en Libre
+const win = (level) => ({ ...exe(level, 30), scheduleWindows: [{ id: 'w', startTime: '07:00', endTime: '13:00' }] });
+const offStatus = (level) => { const t = win(level); return R.realisationDays(t, [exRow(t, '08:00', '08:00'), exRow(t, '15:30', '12:00')], ['2026-12-18'], undefined, now)[0].items.map((i) => i.status).join(','); };
+assert.equal(offStatus('vigilant'), 'y,off');
+assert.equal(offStatus('libre'), 'y,y');
+// barème de discipline : seulement Vigilant/Rigoureux, jamais Libre ; ponctualité ½ point pour retard/hors plage
+const dd = (level, rows) => { const t = { ...win(level) }; const days = R.realisationDays(t, rows(t), ['2026-12-18'], undefined, now); return R.disciplineOf(t, days); };
+assert.equal(dd('libre', (t) => [exRow(t, '08:00', '08:00')]), null);
+const dr = dd('rigoureux', (t) => [exRow(t, '08:00', '08:00'), exRow(t, '15:30', '12:00')]);
+assert.equal(dr.applicable, true);
+assert.equal(dr.punctuality, 75);
+assert.equal(dr.regularity, 100);
+const dm = dd('rigoureux', (t) => [exRow(t, '08:00', '08:00')]);
+assert.equal(dm.regularity, 50);
+console.log('follow levels OK');
+// « N fois sous le rythme » sans rattrapage : chaque jour compte seul
+const P = load('utils/rhythmPace.ts');
+const expectedAt = (d) => { const start = new Date('2026-12-14T00:00:00').getTime(); return Math.max(0, (d.getTime() - start) / 86400000 * 4); };
+const doneByDay = new Map([['2026-12-14', 2], ['2026-12-15', 4], ['2026-12-16', 0], ['2026-12-17', 4], ['2026-12-18', 1]]);
+const pace = P.computePace({ expectedAt, doneByDay, startKey: '2026-12-14', now: new Date('2026-12-19T09:00:00'), carry: false });
+assert.equal(pace.lateCount, 4); // 3 jours passés + aujourd'hui (0 fait à 9 h)
+assert.deepEqual(pace.lateDays.slice(0, 3), ['2026-12-14', '2026-12-16', '2026-12-18']);
+console.log('pace OK');

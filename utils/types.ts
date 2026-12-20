@@ -209,7 +209,12 @@ export type Task = {
   reminders: string[];
   hourTracking?: HourTracking;
   /** Niveau de suivi propre à cette Ling (sinon niveau global de l'utilisateur). */
-  trackingLevel?: 'simple' | 'equilibre' | 'rigoureux';
+  /** Niveau de suivi (ce qu'on juge) : Libre, Vigilant (défaut) ou Rigoureux. Distinct de l'affichage. */
+  followLevel?: 'libre' | 'vigilant' | 'rigoureux';
+  /** Tolérance d'heure autour d'un créneau inscrit, en minutes (30 par défaut). */
+  timeToleranceMin?: number;
+  /** Affichage propre à la Ling. « rigoureux » est l'ancienne valeur de « complet ». */
+  trackingLevel?: 'simple' | 'equilibre' | 'complet' | 'rigoureux';
   /** Rattrapage du rythme : true = l'avance et le retard se cumulent, false = chaque jour est indépendant. Absent = comportement historique (deux indicateurs). */
   /** Seuil de « jour validé » propre à cette Ling (en %). Absent = réglage général de Ma journée. */
   dayThreshold?: number;

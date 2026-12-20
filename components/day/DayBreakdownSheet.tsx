@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useDaySettings } from '@/components/day/useDaySettings';
+import { followLevelOf } from '@/utils/followLevel';
 import { OptionsSheet } from '@/components/kit/OptionsSheet';
 import { Press } from '@/components/kit/Press';
 import { activePalette as p } from '@/utils/activePalette';
@@ -50,8 +51,9 @@ export function DayBreakdownSheet({ date, tasks, executions, programs = {}, onCl
         {rows.length ? <Text style={st.k}>LES LING DE CE JOUR</Text> : null}
         {rows.map((entry) => {
           const part = entry.weight > 0 ? entry.points / entry.weight * 100 : 0;
-          const m = markOf(part, score.closed, threshold);
           const task = tasks.find((t) => t.id === entry.taskId);
+          const m0 = markOf(part, score.closed, threshold);
+          const m = followLevelOf(task) === 'libre' && (m0 === 'o' || m0 === 'n') ? '' as typeof m0 : m0;
           const kind = task ? validationUnitOf(task).kind : 'day';
           const tag = kind === 'occurrence' ? 'occurrence' : kind === 'period' ? 'période' : entry.target > 1 && entry.unit === 'fois' ? `${fmt(entry.target)} créneaux` : 'jour';
           return (

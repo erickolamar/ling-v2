@@ -54,7 +54,7 @@ function SettingsScreen() {
   const [open, setOpen] = useState<null | 'appearance' | 'tracking' | 'comfort' | 'account' | 'about'>(null);
   const rows: { id: 'appearance' | 'tracking' | 'comfort' | 'account' | 'about'; label: string; value: string; icon: IconName; keywords: string }[] = [
     { id: 'appearance', label: 'Apparence', value: `${themeChoice === 'auto' ? 'Automatique' : appPalettes[themeChoice].label} · ${uiStyleLabels[chosenStyle].label} · ${homeLayoutLabels[chosenLayout].label}`, icon: 'color-palette-outline', keywords: 'Apparence thème clair sombre système style cartes effets' },
-    { id: 'tracking', label: 'Affichage du suivi', value: TRACKING_LEVELS.find((l) => l.id === displayLevel)?.label ?? '', icon: 'options-outline', keywords: 'Affichage suivi simple détaillé complet niveau' },
+    { id: 'tracking', label: 'Affichage', value: TRACKING_LEVELS.find((l) => l.id === displayLevel)?.label ?? '', icon: 'options-outline', keywords: 'Affichage suivi simple détaillé complet niveau' },
     { id: 'comfort', label: 'Confort', value: [comfort.largeText && 'Grands caractères', comfort.kidMode && 'Mode enfant', !comfort.showNumbers && 'Sans chiffres'].filter(Boolean).join(' · ') || 'Aucune option', icon: 'accessibility-outline', keywords: 'Confort grands caractères mode enfant chiffres' },
     { id: 'account', label: 'Compte', value: user?.email || user?.displayName || 'Mon compte', icon: 'person-outline', keywords: `Compte profil déconnexion ${user?.displayName ?? ''} ${user?.email ?? ''}` },
     { id: 'about', label: 'À propos', value: 'Aide, version', icon: 'information-circle-outline', keywords: 'Aide guide utilisation objectifs Ling propos version recharger' },
@@ -192,14 +192,14 @@ function SettingsScreen() {
         </OptionTab>
       </OptionsSheet>
 
-      <OptionsSheet visible={open === 'tracking'} onClose={() => setOpen(null)} title="Affichage du suivi">
+      <OptionsSheet visible={open === 'tracking'} onClose={() => setOpen(null)} title="Affichage">
         <View style={styles.tiles}>
           {TRACKING_LEVELS.map((lvl) => (
             <Tile key={lvl.id} selected={displayLevel === lvl.id} label={lvl.label} hint={lvl.hint} onPress={() => setDisplayLevel(lvl.id)} />
           ))}
         </View>
         <Text style={[styles.caption, { color: colors.textSecondary }]}>« Simple » s’applique à Ma journée, Accueil, Mes Ling, Rapports et au tableau de bord. Les chiffres restent enregistrés.</Text>
-        {displayLevel === 'rigoureux' ? (
+        {displayLevel === 'complet' ? (
           <View style={{ gap: 6 }}>
             <Text style={[styles.sectionLabel, { color: colors.textSecondary, paddingHorizontal: 0 }]}>NIVEAU COMPLET · CLÔTURE</Text>
             <Text style={[styles.caption, { color: colors.textSecondary }]}>Ling insiste pour que chaque journée soit clôturée et mesure la clôture à temps, avant l’heure limite.</Text>

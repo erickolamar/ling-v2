@@ -5,18 +5,18 @@ import type { Task } from '@/utils/types';
 
 /**
  * Niveau d'affichage (Simple / Détaillé / Complet) : ce que l'utilisateur veut voir.
- * À ne pas confondre avec le niveau de suivi du plan d'engagement (Libre / Vigilant / Rigoureux).
+ * À ne pas confondre avec le niveau de suivi du plan d'engagement (Libre / Vigilant / Rigoureux), qui décide de ce qu'on JUGE.
  * - simple : fait / pas fait (« ai-je fait ce que j'avais dit ? »)
  * - equilibre : progression et rythme (affichage historique)
- * - rigoureux : écarts, tolérance d'heure, justifications, preuves
+ * - complet : écarts, tolérance d'heure, justifications, preuves
  * Les données restent complètes ; seul l'affichage change.
  */
-export type TrackingLevel = 'simple' | 'equilibre' | 'rigoureux';
+export type TrackingLevel = 'simple' | 'equilibre' | 'complet';
 
 export const TRACKING_LEVELS: { id: TrackingLevel; label: string; hint: string }[] = [
   { id: 'simple', label: 'Simple', hint: 'Fait ou pas fait' },
   { id: 'equilibre', label: 'Détaillé', hint: 'Progression et rythme' },
-  { id: 'rigoureux', label: 'Complet', hint: 'Écarts, heures, justifications' },
+  { id: 'complet', label: 'Complet', hint: 'Écarts, heures, justifications' },
 ];
 
 export const DEFAULT_TRACKING_LEVEL: TrackingLevel = 'equilibre';
@@ -29,14 +29,20 @@ let loading: Promise<void> | null = null;
 const listeners = new Set<(level: TrackingLevel) => void>();
 
 export function isTrackingLevel(value: unknown): value is TrackingLevel {
-  return value === 'simple' || value === 'equilibre' || value === 'rigoureux';
+  return value === 'simple' || value === 'equilibre' || value === 'complet';
+}
+
+/** Anciennes valeurs enregistrées : « rigoureux » désignait l'affichage Complet. Elles restent lues, jamais réécrites d'office. */
+export function normalizeTrackingLevel(value: unknown): TrackingLevel | undefined {
+  if (value === 'rigoureux') return 'complet';
+  return isTrackingLevel(value) ? value : undefined;
 }
 
 function load(): Promise<void> {
   if (loaded) return Promise.resolve();
   if (!loading) {
     loading = AsyncStorage.getItem(KEY)
-      .then((raw) => { if (isTrackingLevel(raw)) current = raw; })
+      .then((raw) => { const level = normalizeTrackingLevel(raw); if (level) current = level; })
       .catch(() => undefined)
       .finally(() => { loaded = true; listeners.forEach((fn) => fn(current)); });
   }
@@ -52,7 +58,7 @@ export function setGlobalTrackingLevel(level: TrackingLevel) {
 
 /** Niveau effectif d'une Ling : son réglage propre, sinon le niveau global. */
 export function trackingLevelOf(task: Pick<Task, 'trackingLevel'> | null | undefined, global: TrackingLevel): TrackingLevel {
-  return isTrackingLevel(task?.trackingLevel) ? task!.trackingLevel! : global;
+  return normalizeTrackingLevel(task?.trackingLevel) ?? global;
 }
 
 export function useTrackingLevel() {
@@ -64,5 +70,5 @@ export function useTrackingLevel() {
     return () => { listeners.delete(setLevel); };
   }, []);
   const update = useCallback((next: TrackingLevel) => setGlobalTrackingLevel(next), []);
-  return { level, setLevel: update, ready, isSimple: level === 'simple', isRigorous: level === 'rigoureux' };
+  return { level, setLevel: update, ready, isSimple: level === 'simple', isComplete: level === 'complet' };
 }

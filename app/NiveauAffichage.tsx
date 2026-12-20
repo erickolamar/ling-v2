@@ -11,10 +11,10 @@ import { LEVEL_CHOSEN_KEY, setGlobalTrackingLevel, TRACKING_LEVELS, type Trackin
 const TEXT: Record<TrackingLevel, { title: string; short: string; body: string; sample: string }> = {
   simple: { title: 'Simple', short: 'Fait / à faire', body: 'Je veux juste savoir : ai-je fait ce que j’avais dit ?', sample: 'Prière du matin · Fait ✓   ·   Étude 14h00 · à faire' },
   equilibre: { title: 'Détaillé', short: 'Chiffres et rythme', body: 'Un peu de chiffres : progression et rythme.', sample: 'Étude · 0 / 60 min · rythme +8 %' },
-  rigoureux: { title: 'Complet', short: 'Tout mesurer', body: 'Je veux tout mesurer : écarts, heures, justifications.', sample: 'Étude · écart −20 min · justification' },
+  complet: { title: 'Complet', short: 'Tout mesurer', body: 'Je veux tout mesurer : écarts, heures, justifications.', sample: 'Étude · écart −20 min · justification' },
 };
 
-/** Question d'entrée : « Comment voulez-vous suivre vos engagements ? » Une seule fois, modifiable à tout moment dans Paramètres. */
+/** Question d'entrée : « Comment voulez-vous voir vos engagements ? » Une seule fois, modifiable à tout moment dans Paramètres. */
 export default function NiveauAffichage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -28,7 +28,7 @@ export default function NiveauAffichage() {
     <View style={styles.overlay}>
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.grab} />
-        <Text accessibilityRole="header" style={styles.title}>Comment suivre vos engagements ?</Text>
+        <Text accessibilityRole="header" style={styles.title}>Comment voulez-vous voir vos engagements ?</Text>
         <View style={styles.tiles}>
           {TRACKING_LEVELS.map((l) => {
             const on = level === l.id;

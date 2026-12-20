@@ -1,15 +1,19 @@
+import { dateKeyToDate } from './date';
 import { plannedExecutionTimesOnDate } from './dailyProgress';
+import { computeDiscipline, type DisciplineSlot } from './engagementPlan';
+import { followLevelOf, timeToleranceOf } from './followLevel';
 import { type DayScoreSettings } from './dayScore';
 import { isValidated, lingDays, markOf, type DayMark, type LingDay } from './dayValidation';
 import type { ProgramSessionV2 } from './reformV2';
 import { getExecutionEffectiveValue, type Execution, type Task } from './types';
 
-/** Tolérance d'une réalisation à heure inscrite : au-delà, elle est « en retard » ; sans rien fait, elle est « ratée ». */
-export const TOLERANCE_MIN = 30;
 const MAX_COUNTABLE = 20;
 
-export type RealisationStatus = 'y' | 'late' | 'n' | 'todo';
-export type Realisation = { key: string; time: string | null; label: string; status: RealisationStatus; doneAt?: string; note?: string };
+/** y fait · late fait en retard · off fait hors de la plage · n ratée · skip non faite (suivi Libre, sans reproche) · todo à venir */
+export type RealisationStatus = 'y' | 'late' | 'off' | 'n' | 'skip' | 'todo';
+export type Realisation = {
+  /** Statut brut (avant adoucissement du suivi Libre), pour le barème de discipline. */
+  raw?: RealisationStatus; key: string; time: string | null; label: string; status: RealisationStatus; doneAt?: string; note?: string };
 export type RealDay = LingDay & {
   /** Vrai si la journée se compte en réalisations (7/10) ; sinon en quantité (45/60 min). */
   countable: boolean;
@@ -23,6 +27,14 @@ const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padSt
 export const clockLabel = (value: string) => { const [h, m] = value.split(':'); return `${Number(h)} h ${m}`; };
 const clockOfIso = (iso?: string) => { if (!iso) return undefined; const d = new Date(iso); return Number.isNaN(d.getTime()) ? undefined : hhmm(d.getHours() * 60 + d.getMinutes()); };
 
+/** Plages de réalisation du jour (heures de début et de fin, en minutes). */
+export function windowsOn(task: Task, date: string) {
+  const weekday = dateKeyToDate(date).getDay();
+  return (task.scheduleWindows ?? [])
+    .filter((w) => (!w.days?.length || w.days.includes(weekday)) && /^\d{1,2}:\d{2}$/.test(w.startTime ?? '') && /^\d{1,2}:\d{2}$/.test(w.endTime ?? ''))
+    .map((w) => { const start = minutesOf(w.startTime); const end = minutesOf(w.endTime); return { start, end: end > start ? end : end + 1440 }; });
+}
+
 /** Une Ling se compte en réalisations quand son objectif d'un jour est un petit nombre entier (verres, prises, créneaux). */
 export function isCountable(task: Task, target: number) {
   return ['execution', 'counter', 'pointage', 'simple'].includes(task.trackingType as string) && Number.isInteger(target) && target > 0 && target <= MAX_COUNTABLE;
@@ -32,42 +44,52 @@ export function isCountable(task: Task, target: number) {
 export function dayItems(task: Task, rows: readonly Execution[], day: LingDay, now: Date): Realisation[] {
   const target = Math.round(day.target);
   if (!isCountable(task, day.target)) return [];
-  const today = now.toISOString().slice(0, 10) === day.date || new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10) === day.date;
+  const level = followLevelOf(task);
+  const tolerance = timeToleranceOf(task);
+  const localToday = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = localToday === day.date;
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const mine = rows.filter((row) => row.taskId === task.id && row.date === day.date && row.status !== 'not_done')
     .sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
   const unitWord = task.trackingType === 'execution' ? 'Réalisation' : (task.valueConfig?.valueUnit?.trim() || 'Réalisation').replace(/s$/, '');
   const word = unitWord.charAt(0).toUpperCase() + unitWord.slice(1);
   const times = task.trackingType === 'execution' ? [...plannedExecutionTimesOnDate(task, day.date)].sort() : [];
+  const windows = windowsOn(task, day.date);
   const slots = Math.max(target, times.length);
-  const used = new Set<string>();
-  const items: Realisation[] = [];
-  // Les mouvements faits, ramenés à des unités : une ligne de valeur 3 vaut 3 réalisations.
-  const units: { time?: string; plannedTime?: string; delay?: number; rowId: string }[] = [];
+  const used = new Set<number>();
+  const units: { time?: string; plannedTime?: string; delay?: number }[] = [];
   for (const row of mine) {
     const count = Math.max(1, Math.round(getExecutionEffectiveValue(row) || 1));
     for (let i = 0; i < count && units.length < slots + 5; i += 1) {
-      units.push({ time: clockOfIso(row.actualEndAt ?? row.createdAt), plannedTime: row.plannedTime, delay: row.executionDelayMinutes, rowId: row.id });
+      units.push({ time: clockOfIso(row.actualEndAt ?? row.createdAt), plannedTime: row.plannedTime, delay: row.executionDelayMinutes });
     }
   }
+  const items: Realisation[] = [];
   for (let index = 0; index < slots; index += 1) {
     const time = times[index] ?? null;
-    let match = time ? units.findIndex((u, i) => !used.has(String(i)) && u.plannedTime === time) : -1;
-    if (match < 0) match = units.findIndex((_, i) => !used.has(String(i)));
-    const label = `${word} ${index + 1}`;
+    let match = time ? units.findIndex((u, i) => !used.has(i) && u.plannedTime === time) : -1;
+    if (match < 0) match = units.findIndex((_, i) => !used.has(i));
+    const base = { key: `${day.date}-${index}`, time, label: `${word} ${index + 1}` };
+    let raw: RealisationStatus; let note: string; let doneAt: string | undefined;
     if (match >= 0) {
-      used.add(String(match));
+      used.add(match);
       const u = units[match];
+      doneAt = u.time;
       const delay = u.delay ?? (time && u.time ? minutesOf(u.time) - minutesOf(time) : 0);
-      items.push({ key: `${day.date}-${index}`, time, label, status: time && delay > TOLERANCE_MIN ? 'late' : 'y', doneAt: u.time,
-        note: u.time ? `fait à ${clockLabel(u.time)}` : 'fait' });
-    } else if (day.date < (today ? '0000' : day.date) || (!today && day.closed)) {
-      items.push({ key: `${day.date}-${index}`, time, label, status: 'n', note: 'ratée' });
-    } else if (time && today && nowMin > minutesOf(time) + TOLERANCE_MIN) {
-      items.push({ key: `${day.date}-${index}`, time, label, status: 'n', note: `ratée · ${clockLabel(hhmm(minutesOf(time) + TOLERANCE_MIN))}` });
+      const at = u.time ? minutesOf(u.time) : null;
+      const outside = at != null && windows.length > 0 && !windows.some((w) => (at >= w.start && at <= w.end + tolerance) || (at + 1440 >= w.start && at + 1440 <= w.end + tolerance));
+      raw = outside ? 'off' : time && delay > tolerance ? 'late' : 'y';
+      note = !u.time ? 'fait' : raw === 'off' ? `fait à ${clockLabel(u.time)} · hors de la plage` : `fait à ${clockLabel(u.time)}`;
+    } else if (day.closed) {
+      raw = 'n'; note = 'ratée';
+    } else if (time && today && nowMin > minutesOf(time) + tolerance) {
+      raw = 'n'; note = `ratée · après ${clockLabel(hhmm(minutesOf(time) + tolerance))}`;
     } else {
-      items.push({ key: `${day.date}-${index}`, time, label, status: 'todo', note: index < day.expected ? 'attendue' : 'à venir' });
+      raw = 'todo'; note = index < day.expected ? 'attendue' : 'à venir';
     }
+    // Libre : aucune faute en route. Le retard et le hors-plage comptent comme faits, le manqué reste neutre.
+    const status: RealisationStatus = level === 'libre' ? (raw === 'late' || raw === 'off' ? 'y' : raw === 'n' ? 'skip' : raw) : raw;
+    items.push({ ...base, raw, status, doneAt, note: level === 'libre' && raw === 'n' ? 'pas faite' : note });
   }
   return items;
 }
@@ -111,10 +133,27 @@ export function tallyRealisations(days: readonly RealDay[], threshold: number): 
     due = closed.reduce((s, d) => s + d.due, 0) + (today ? today.dueNow : 0);
   } else { done = daysValidated; due = daysCounted; }
   const percent = due > 0 ? Math.min(100, done / due * 100) : null;
-  return { unit: countable ? 'realisations' : 'jours', done, due, mark: percent == null ? '' : markOf(percent, true, threshold), percent,
+  const waiting = scored.some((d) => d.level === 'libre') && scored.some((d) => !d.closed);
+  return { unit: countable ? 'realisations' : 'jours', done, due, mark: percent == null ? '' : waiting ? 't' : markOf(percent, true, threshold), percent,
     daysValidated, daysCounted,
     todayDone: today?.done ?? 0, todayDueNow: today?.dueNow ?? 0, todayDue: today?.due ?? 0, hasToday: !!today && today.countable };
 }
 
 /** « 7/10 » : réalisations faites sur prévues (ou jours, pour une quantité). */
 export const countText = (t: Pick<RealTally, 'done' | 'due'>) => `${t.done}/${t.due}`;
+
+/**
+ * Barème de discipline (ponctualité, régularité) : réservé au suivi Vigilant et Rigoureux, jamais en Libre.
+ * Les créneaux à venir ne comptent pas ; « hors plage » et « en retard » valent un demi-point de ponctualité.
+ */
+export function disciplineOf(task: Task, days: readonly RealDay[]) {
+  const level = followLevelOf(task);
+  if (level === 'libre') return null;
+  const map: Partial<Record<RealisationStatus, DisciplineSlot['status']>> = { y: 'on_time', late: 'late', off: 'off_window', n: 'missed' };
+  const slots: DisciplineSlot[] = days.flatMap((d) => d.items.flatMap((item) => {
+    const status = map[item.raw ?? item.status];
+    return status ? [{ id: item.key, target: 1, realized: status === 'missed' ? 0 : 1, status }] : [];
+  }));
+  if (!slots.length) return null;
+  return computeDiscipline({ slots, mode: 'due', level });
+}

@@ -1,6 +1,7 @@
 import { addDays, dateKeyToDate } from './date';
 import { calculateDayScore, defaultDayScoreSettings, type DayScoreSettings } from './dayScore';
 import type { ProgramSessionV2 } from './reformV2';
+import { followLevelOf, type FollowLevel } from '@/utils/followLevel';
 import { resolveDay } from './scheduleRules';
 import type { Execution, Task } from './types';
 
@@ -50,7 +51,7 @@ export function markOf(progress: number | null, closed: boolean, threshold = DEF
   return progress < LOW_LIMIT ? 'n' : 'o';
 }
 
-export type LingDay = { date: string; progress: number | null; closed: boolean; mark: DayMark; actual: number; target: number; unit: string; threshold: number; expected: number; late: boolean; excluded?: boolean };
+export type LingDay = { date: string; progress: number | null; closed: boolean; mark: DayMark; actual: number; target: number; unit: string; threshold: number; expected: number; late: boolean; excluded?: boolean; level?: FollowLevel };
 
 /** Jours d'une seule Ling (le « Ma journée » mélange toutes les Ling ; ici chaque Ling se juge seule). */
 export function lingDays(
@@ -63,6 +64,7 @@ export function lingDays(
   // Objectif d'un jour (le plus récent connu) : il décide du seuil par défaut d'une grande quantité.
   const dayTarget = [...scores].reverse().map((score) => score.entries[0]?.target ?? 0).find((value) => value > 0) ?? 0;
   const threshold = thresholdOf(task, settings, dayTarget);
+  const level = followLevelOf(task);
   return dates.map((date, index) => {
     const score = scores[index];
     const entry = score.entries[0];
@@ -72,12 +74,15 @@ export function lingDays(
     if (task.scheduleRules?.length && entry) {
       const rule = resolveDay(task.scheduleRules, date, entry.target);
       if (rule.source === 'exclusion' || (rule.source === 'exception' && rule.value <= 0)) {
-        return { date, progress: null, closed: score.closed, mark: '' as DayMark, actual: entry.actual, target: 0, unit: entry.unit, threshold, expected: 0, late: false, excluded: true };
+        return { date, progress: null, closed: score.closed, mark: '' as DayMark, actual: entry.actual, target: 0, unit: entry.unit, threshold, expected: 0, late: false, excluded: true, level };
       }
       if (rule.source === 'exception') { target = rule.value; progress = Math.min(100, entry.actual / rule.value * 100); }
     }
-    return { date, progress, closed: score.closed, mark: markOf(progress, score.closed, threshold),
-      actual: entry?.actual ?? 0, target, unit: entry?.unit ?? '', threshold, expected: entry?.expected ?? 0, late: entry?.late ?? false };
+    // Libre : « sans reproche intermédiaire ». Un jour validé se félicite, un jour partiel ou raté ne se marque pas.
+    const raw = markOf(progress, score.closed, threshold);
+    const mark = level === 'libre' && (raw === 'o' || raw === 'n') ? '' as DayMark : raw;
+    return { date, progress, closed: score.closed, mark,
+      actual: entry?.actual ?? 0, target, unit: entry?.unit ?? '', threshold, expected: entry?.expected ?? 0, late: entry?.late ?? false, level };
   });
 }
 
@@ -88,7 +93,9 @@ export function tallyDays(days: readonly LingDay[], threshold = DEFAULT_THRESHOL
   const counted = days.filter((day) => day.closed && day.progress != null);
   const validated = counted.filter((day) => isValidated(day.progress, threshold)).length;
   const percent = counted.length ? validated / counted.length * 100 : null;
-  return { validated, counted: counted.length, percent, mark: percent == null ? '' : markOf(percent, true, threshold),
+  // Libre : le bilan se juge à l'échéance ; tant que la période n'est pas finie, il reste « en cours ».
+  const waiting = days.some((day) => day.level === 'libre') && days.some((day) => !day.closed && day.progress != null);
+  return { validated, counted: counted.length, percent, mark: percent == null ? '' : waiting ? 't' : markOf(percent, true, threshold),
     pending: days.some((day) => !day.closed && day.progress != null) };
 }
 

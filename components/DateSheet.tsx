@@ -58,7 +58,7 @@ export function DateSheet({ task, date, rows, onClose, onReport }: { task: Task;
   const { kidMode, showNumbers } = useComfort();
   const level = kidMode ? 'simple' : trackingLevelOf(task, globalLevel);
   const simple = level === 'simple';
-  const complete = level === 'rigoureux';
+  const complete = level === 'complet';
   const perDay = task.trackingType !== 'list_calculated' && task.trackingType !== 'pointage_calculation';
   const numbers = !simple && showNumbers && perDay;
   const unit = unitOf(task);
@@ -107,6 +107,7 @@ export function DateSheet({ task, date, rows, onClose, onReport }: { task: Task;
     : scoredDay && ld!.mark === 'o' ? `${noun} partiel${occ ? 'le' : ''} ◐`
     : scoredDay && ld!.mark === 'n' ? `${noun} raté${occ ? 'e' : ''} ✗`
     : scoredDay && ld!.mark === 't' ? 'En cours · pas encore validé'
+    : scoredDay && ld!.level === 'libre' ? (numbers ? 'Suivi libre : ce jour ne se juge pas, le bilan se fait à l’échéance.' : 'Suivi libre : pas de jugement ce jour-là.')
     : kept ? (simple ? 'Fait ✓' : 'Objectif du jour tenu.')
     : perDay && done > 0 ? (simple ? 'Fait à moitié.' : numbers ? `Il manque ${fmt(missing)}${unit ? ' ' + unit : ''} ce jour-là.` : 'Pas tout à fait fait.')
     : isToday ? 'À faire aujourd’hui.' : 'Pas fait ce jour-là.';
@@ -144,7 +145,7 @@ export function DateSheet({ task, date, rows, onClose, onReport }: { task: Task;
   const head = (
     <View style={{ gap: 3 }}>
       <Text style={[st.status, { color: tone }]}>{status}</Text>
-      {pct != null && !kidMode && showNumbers ? <Text style={st.sub}>{pct} % de l’objectif du jour · {ld!.mark === 'y' ? `validé au-dessus de ${ld!.threshold} %` : ld!.mark === 'n' ? 'raté sous 20 %' : `validé au-dessus de ${ld!.threshold} %, raté sous 20 %`}</Text> : null}
+      {pct != null && !kidMode && showNumbers ? <Text style={st.sub}>{pct} % de l’objectif du jour · {ld!.level === 'libre' ? 'sans jugement (suivi libre)' : ld!.mark === 'y' ? `validé au-dessus de ${ld!.threshold} %` : ld!.mark === 'n' ? 'raté sous 20 %' : `validé au-dessus de ${ld!.threshold} %, raté sous 20 %`}</Text> : null}
       {numbers && !excluded && !future ? <Text style={st.big}>{fmt(done)} <Text style={st.bigSub}>/ {fmt(planned)}{unit ? ` ${unit}` : ''}</Text></Text> : null}
       {scoredDay && !simple ? <Text style={st.sub}>{unitKind.sentence}</Text> : null}
       {complete && !future ? <Text style={st.sub}>Limite de clôture : {closureLimitHour()} h 00</Text> : null}

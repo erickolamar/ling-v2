@@ -98,6 +98,8 @@ export async function saveEngagementPlanVersion(input: {
   batch.update(taskRef, {
     engagementPlanVersionId: savedId,
     engagementPlanVersion: savedVersion,
+    // Le niveau de suivi du plan pilote aussi les tableaux de bord (lu sur la Ling, sans relire le plan).
+    ...(input.config.disciplineLevel ? { followLevel: input.config.disciplineLevel } : {}),
     updatedAt: now,
   });
   await batch.commit();

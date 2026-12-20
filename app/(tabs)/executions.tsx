@@ -221,7 +221,7 @@ export default function ExecutionsScreen() {
         </View>
 
         {displayLevel === 'simple' ? <SimpleBilan /> : null}
-        {displayLevel === 'rigoureux' ? <ClosureCard /> : null}
+        {displayLevel === 'complet' ? <ClosureCard /> : null}
         {showsWidgets ? (
           <View style={{ gap: 10, marginBottom: 12 }}>
             <View style={{ flexDirection: 'row', gap: 10 }}>

@@ -47,7 +47,7 @@ export function ObjectiveSheet({ task, rows, visible, onClose }: { task: Task; r
   const { kidMode, showNumbers } = useComfort();
   const level = kidMode ? 'simple' : trackingLevelOf(task, globalLevel);
   const simple = level === 'simple';
-  const complete = level === 'rigoureux';
+  const complete = level === 'complet';
   const numbers = !simple && showNumbers;
   const unit = unitOf(task);
   const current = task.targetValue || 0;

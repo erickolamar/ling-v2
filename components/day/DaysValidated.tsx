@@ -8,12 +8,15 @@ import { Press } from '@/components/kit/Press';
 import { ThresholdSheet } from '@/components/ThresholdSheet';
 import { activePalette as p } from '@/utils/activePalette';
 import { useComfort } from '@/utils/comfort';
-import { addDays, dateKeyToDate, todayKey } from '@/utils/date';
+import { addDays, dateKeyToDate, formatHumanDate, todayKey } from '@/utils/date';
 import type { DayScoreSettings } from '@/utils/dayScore';
 import {
   LOW_LIMIT, SPAN_SENTENCE, hasDayScore, lingDays, monthDates, monthKeyOf, tallyDays, tallyText, thresholdOf, validationUnitOf, weeksOf, type DayMark, type DayTally, type LingDay,
 } from '@/utils/dayValidation';
-import { clockLabel, countText, realisationDays, tallyRealisations, type RealDay, type Realisation, type RealTally } from '@/utils/realisations';
+import { clockLabel, countText, disciplineOf, realisationDays, tallyRealisations, type RealDay, type Realisation, type RealTally } from '@/utils/realisations';
+import { followLevelOf } from '@/utils/followLevel';
+import { computePace } from '@/utils/rhythmPace';
+import { getElapsedRhythmTarget } from '@/utils/types';
 import { trackingLevelOf, useTrackingLevel, type TrackingLevel } from '@/utils/trackingLevel';
 import { getRhythmDailyTarget, type Execution, type Task } from '@/utils/types';
 
@@ -53,7 +56,7 @@ export function useLingDays(task: Task, rows: readonly Execution[], settings: Da
 const tallyOf = (days: readonly LingDay[], threshold: number) => tallyDays(days, threshold);
 const unitText = (task: Task, day: LingDay) => {
   if (!day.target) return '';
-  const unit = day.unit && day.unit !== 'fois' && day.unit !== 'points' ? ` ${day.unit}` : '';
+  const unit = task.trackingType === 'chronometer' ? ' min' : day.unit && day.unit !== 'fois' && day.unit !== 'points' ? ` ${day.unit}` : '';
   return `${fmt(day.actual)}/${fmt(day.target)}${unit}`;
 };
 
@@ -90,7 +93,7 @@ function DayRow({ task, day, level, showNumbers, onPress }: { task: Task; day: L
       <View style={st.dayRight}>
         {showNumbers && day.target ? <Text style={st.dayQty}>{unitText(task, day)}</Text> : null}
         {!simple && showNumbers && day.progress != null ? <Text style={st.dayPct}>{Math.round(day.progress)} %</Text> : null}
-        {level === 'rigoureux' && showNumbers && gap != null && Math.abs(gap) > 1e-9 ? <Text style={[st.dayGap, { color: gap < 0 ? p.warning : p.success }]}>{gap > 0 ? '+' : '−'}{fmt(Math.abs(gap))}</Text> : null}
+        {level === 'complet' && showNumbers && gap != null && Math.abs(gap) > 1e-9 ? <Text style={[st.dayGap, { color: gap < 0 ? p.warning : p.success }]}>{gap > 0 ? '+' : '−'}{fmt(Math.abs(gap))}</Text> : null}
         {day.mark === 't' ? <Text style={st.dayQty}>en cours</Text> : <Mark mark={day.mark} />}
         <Text style={st.chev}>›</Text>
       </View>
@@ -121,16 +124,15 @@ function NodeRow({ title, sub, text, mark, onPress, indent = 0 }: { title: strin
     : <View style={st.dayRow}>{body}</View>;
 }
 
-const ITEM_MARK: Record<Realisation['status'], DayMark> = { y: 'y', late: 'o', n: 'n', todo: 't' };
 function ItemRow({ item, indent = 0 }: { item: Realisation; indent?: number }) {
-  const color = item.status === 'late' ? p.warning : item.status === 'n' ? p.danger : item.status === 'y' ? p.success : p.textMuted;
+  const color = item.status === 'late' || item.status === 'off' ? p.warning : item.status === 'n' ? p.danger : item.status === 'y' ? p.success : p.textMuted;
   return (
     <View style={st.dayRow}>
       <View style={{ flex: 1, paddingLeft: indent }}>
         <Text style={st.dayName}>{item.time ? `${clockLabel(item.time)} · ` : ''}{item.label}</Text>
         {item.note ? <Text style={st.sub}>{item.note}</Text> : null}
       </View>
-      <Text style={{ color, fontSize: 15, fontWeight: '800', minWidth: 22, textAlign: 'center' }}>{item.status === 'late' ? '⏱' : item.status === 'todo' ? '…' : item.status === 'y' ? '✓' : '✗'}</Text>
+      <Text style={{ color, fontSize: 15, fontWeight: '800', minWidth: 22, textAlign: 'center' }}>{item.status === 'late' ? '⏱' : item.status === 'off' ? '◔' : item.status === 'skip' ? '–' : item.status === 'todo' ? '…' : item.status === 'y' ? '✓' : '✗'}</Text>
     </View>
   );
 }
@@ -277,6 +279,7 @@ export function WhySheet({ task, visible, onClose, onThreshold, onHistory, onTre
   const target = task.reporting.frequency === 'daily' ? getRhythmDailyTarget(task) : 0;
   const minimum = target ? (threshold >= 100 ? target : Math.min(target, Math.floor(threshold * target / 100 + 1e-9) + 1)) : 0;
   const kindUnit = validationUnitOf(task);
+  const follow = followLevelOf(task);
   const unit = task.trackingType === 'chronometer' ? ' min' : task.valueConfig.valueUnit?.trim() ? ` ${task.valueConfig.valueUnit.trim()}` : '';
   return (
     <OptionsSheet visible={visible} onClose={onClose} title="Pourquoi ?">
@@ -286,11 +289,12 @@ export function WhySheet({ task, visible, onClose, onThreshold, onHistory, onTre
           <Text style={st.t}>Un jour est <Text style={st.b}>validé</Text> quand tu dépasses {threshold} % de ce qui est prévu ce jour-là{target && minimum ? ` : pour ${fmt(target)}${unit}, il faut ${fmt(minimum)}${unit}` : ''}.</Text>
           <Text style={st.t}>Entre {LOW_LIMIT} % et {threshold} %, le jour est <Text style={st.b}>partiel</Text>. En dessous de {LOW_LIMIT} %, il est <Text style={st.b}>raté</Text>. Le jour en cours reste « en cours » jusqu’à la fin du jour.</Text>
         </View>
+        {follow !== 'vigilant' ? <View style={st.card}><Text style={st.k}>NIVEAU DE SUIVI · {follow.toUpperCase()}</Text><Text style={st.t}>{follow === 'libre' ? 'Suivi libre : aucun jour n’est marqué raté ou partiel en route. Le bilan se fait à l’échéance de la période.' : 'Suivi rigoureux : en plus des marques, la ponctualité (à l’heure, dans la plage) et la régularité sont mesurées.'}</Text></View> : null}
         <View style={st.card}><Text style={st.k}>UNE SEMAINE, UN MOIS</Text><Text style={st.t}>{SPAN_SENTENCE}</Text></View>
         {level !== 'simple' ? <View style={st.card}><Text style={st.k}>LE RYTHME</Text><Text style={st.t}>L’avance ou le retard se mesure à part, selon le réglage « Rattrapage ». Il ne change jamais un ✓ ou un ✗.</Text></View> : null}
         {onTree ? <Press accessibilityRole="button" onPress={() => { onClose(); setTimeout(onTree, 250); }} style={st.tile}><Text style={st.tileT}>Du mois aux réalisations</Text><Text style={st.tileH}>mois › semaines › jours › réalisations</Text></Press> : null}
         <View style={st.row}>
-          <Press accessibilityRole="button" onPress={() => { onClose(); setTimeout(onThreshold, 250); }} style={st.tile}><Text style={st.tileT}>Régler le seuil</Text><Text style={st.tileH}>{threshold} % pour cette Ling</Text></Press>
+          <Press accessibilityRole="button" onPress={() => { onClose(); setTimeout(onThreshold, 250); }} style={st.tile}><Text style={st.tileT}>Suivi et seuil</Text><Text style={st.tileH}>{follow === 'libre' ? 'Libre' : `${threshold} % pour cette Ling`}</Text></Press>
           {onHistory ? <Press accessibilityRole="button" onPress={() => { onClose(); onHistory(); }} style={st.tile}><Text style={st.tileT}>Voir mes exécutions</Text><Text style={st.tileH}>le détail</Text></Press> : null}
         </View>
       </View>
@@ -318,12 +322,23 @@ export function DaysValidatedCard({ task, rows, onHistory }: { task: Task; rows:
   const missed = days.filter((d) => d.closed && d.mark === 'n').length;
   const bar = todayDay?.progress != null ? Math.min(100, todayDay.progress) : null;
   const counted = real.unit === 'realisations' && real.due > 0 && showNumbers;
-  const carry = !!task.rhythmCarry;
+  const carry = task.rhythmCarry === true;
+  const noCarry = task.rhythmCarry === false;
+  const follow = followLevelOf(task);
+  const libre = follow === 'libre';
+  const discipline = useMemo(() => (follow === 'rigoureux' && !simple ? disciplineOf(task, days) : null), [follow, simple, task, days]);
+  const [lateOpen, setLateOpen] = useState(false);
+  const pace = useMemo(() => {
+    if (!noCarry) return null;
+    const doneByDay = new Map(days.map((d) => [d.date, d.actual] as [string, number]));
+    const scale = task.trackingType === 'chronometer' ? 1 / 60 : 1;
+    return computePace({ expectedAt: (d) => getElapsedRhythmTarget(task, d) * scale, doneByDay, startKey: task.startDate || today, now: new Date(), carry: false });
+  }, [noCarry, days, task, today]);
   const toRecover = Math.max(0, real.due - real.done);
   const nextTime = todayDay?.items.find((i) => i.status === 'todo' && i.time && i.time > new Date().toTimeString().slice(0, 5))?.time;
   const dayLine = todayDay?.countable && !todayDay.closed
     ? `${todayDay.done}/${todayDay.dueNow} attendues à cette heure · ${todayDay.due} en tout aujourd’hui${nextTime ? ` · prochain ${clockLabel(nextTime)}` : ''}` : '';
-  const dayFirst = counted && !carry && !!dayLine;
+  const dayFirst = counted && noCarry && !!dayLine;
   const markColor = colorOf((real.mark || tally.mark) || 't');
   return (
     <View style={st.wrap}>
@@ -331,7 +346,7 @@ export function DaysValidatedCard({ task, rows, onHistory }: { task: Task; rows:
       <PeriodSheet task={task} rows={rows} visible={list} onClose={() => setList(false)} startAt="months" />
       <WhySheet task={task} visible={why} onClose={() => setWhy(false)} onThreshold={() => setThr(true)} onHistory={onHistory} onTree={() => setList(true)} />
       <Press accessibilityRole="button" accessibilityLabel="Voir le détail" onPress={() => setList(true)} style={st.card}>
-        <Text style={st.k}>{counted ? (dayFirst ? 'AUJOURD’HUI · AU RYTHME' : 'RÉALISATIONS') : `RESPECT DU RYTHME · ${unitKind.many.toUpperCase()}`}</Text>
+        <Text style={st.k}>{libre ? `BILAN EN COURS · ${unitKind.many.toUpperCase()}` : counted ? (dayFirst ? 'AUJOURD’HUI · AU RYTHME' : 'RÉALISATIONS') : `RESPECT DU RYTHME · ${unitKind.many.toUpperCase()}`}</Text>
         {dayFirst && todayDay ? (
           <>
             <View style={st.bigRow}><Text style={[st.big, { color: colorOf(todayDay.done >= todayDay.dueNow ? 'y' : 'o') }]}>{todayDay.done}</Text><Text style={st.bigSub}>/{todayDay.dueNow}</Text><Text style={st.bigCap}>attendues à cette heure</Text></View>
@@ -346,9 +361,11 @@ export function DaysValidatedCard({ task, rows, onHistory }: { task: Task; rows:
             {counted && !carry && !dayLine ? <Text style={st.sub}>un jour raté reste raté</Text> : null}
           </>
         )}
-        {tally.counted && !simple ? <Text style={st.sub}>{counted ? `Jours validés ${tally.validated}/${tally.counted}` : ''}{counted && (partial || missed) ? ' · ' : ''}{[partial ? `${partial} jour${partial > 1 ? 's' : ''} partiel${partial > 1 ? 's' : ''}` : '', missed ? `${missed} jour${missed > 1 ? 's' : ''} raté${missed > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ') || (counted ? '' : 'Tous les jours sont validés.')}</Text> : null}
+        {libre ? <Text style={st.sub}>Suivi libre : le bilan se fait à l’échéance, sans reproche en route. {counted ? '' : tally.counted ? `Jours validés ${tally.validated}/${tally.counted}.` : ''}</Text> : null}
+        {!libre && tally.counted && !simple ? <Text style={st.sub}>{counted ? `Jours validés ${tally.validated}/${tally.counted}` : ''}{counted && (partial || missed) ? ' · ' : ''}{[partial ? `${partial} jour${partial > 1 ? 's' : ''} partiel${partial > 1 ? 's' : ''}` : '', missed ? `${missed} jour${missed > 1 ? 's' : ''} raté${missed > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ') || (counted ? '' : 'Tous les jours sont validés.')}</Text> : null}
         {tally.counted && simple && showNumbers ? <Text style={st.sub}>{tally.validated >= tally.counted ? 'Parole tenue chaque jour.' : `Vous avez tenu parole ${tallyText(tally)}.`}</Text> : null}
-        {!simple ? <Legend threshold={threshold} /> : null}
+        {discipline && discipline.applicable && discipline.punctuality != null && showNumbers ? <Text style={st.sub}>Ponctualité {Math.round(discipline.punctuality)} % · Régularité {Math.round(discipline.regularity ?? 0)} %{discipline.alerts.includes('discipline_critique') ? ' · discipline à reprendre' : ''}</Text> : null}
+        {!simple && !libre ? <Legend threshold={threshold} /> : null}
         {todayDay && todayDay.progress != null && !todayDay.closed && !dayFirst && !counted ? (
           <View style={{ gap: 5, marginTop: 4 }}>
             <View style={st.todayRow}><Text style={st.todayT}>Aujourd’hui · {todayDay.mark === 'y' ? 'validé' : 'en cours'}</Text>{showNumbers && todayDay.target ? <Text style={st.todayT}>{todayDay.countable ? `${todayDay.done}/${todayDay.due}` : unitText(task, todayDay)}</Text> : null}</View>
@@ -356,13 +373,23 @@ export function DaysValidatedCard({ task, rows, onHistory }: { task: Task; rows:
           </View>
         ) : null}
       </Press>
+      {pace && pace.state !== 'none' && !libre ? (
+        <View style={st.card}>
+          <Press accessibilityRole="button" accessibilityState={{ expanded: lateOpen }} disabled={pace.lateCount === 0} onPress={() => setLateOpen((v) => !v)} style={st.todayRow}>
+            <Text style={[st.t, { color: pace.lateCount ? p.warning : p.success }]}>{pace.lateCount === 0 ? 'Jamais sous le rythme' : `${pace.lateCount} fois sous le rythme`}</Text>
+            {pace.lateCount > 0 ? <Text style={st.link}>{lateOpen ? 'Masquer' : 'Voir les dates'}</Text> : null}
+          </Press>
+          {lateOpen ? pace.lateDays.slice().reverse().slice(0, 12).map((k) => <Text key={k} style={st.sub}>{formatHumanDate(k)}{k === today ? ' · en cours' : ''}</Text>) : null}
+          <Text style={st.sub}>Sans rattrapage : chaque jour compte seul.</Text>
+        </View>
+      ) : null}
       <View style={st.row}>
         <Press accessibilityRole="button" onPress={() => setList(true)}><Text style={st.link}>Voir le détail ›</Text></Press>
         <Press accessibilityRole="button" onPress={() => setWhy(true)}><Text style={st.link}>Pourquoi ? ›</Text></Press>
       </View>
-      {level === 'rigoureux' ? (
+      {!simple ? (
         <View style={st.row}>
-          <Press accessibilityRole="button" onPress={() => setThr(true)} style={st.tile}><Text style={st.tileT}>Régler le seuil</Text><Text style={st.tileH}>{threshold} % pour cette Ling</Text></Press>
+          <Press accessibilityRole="button" onPress={() => setThr(true)} style={st.tile}><Text style={st.tileT}>Suivi et seuil</Text><Text style={st.tileH}>{follow === 'libre' ? 'Libre' : follow === 'rigoureux' ? 'Rigoureux' : 'Vigilant'}{libre ? '' : ` · ${threshold} %`}</Text></Press>
         </View>
       ) : null}
     </View>

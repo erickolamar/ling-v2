@@ -311,7 +311,7 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
       </View></Enter>
       {/* La carte « Mon rythme » dit déjà l'état : le conseil ne reste que s'il y a quelque chose à rattraper. */}
       {task.rhythmCarry !== undefined && rhythmGlobal != null && gap >= 0 ? null : <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true }) as never)} />}
-      {level === 'rigoureux'
+      {level === 'complet'
         ? <StatusCurve task={task} rows={rows} curve={<Curve task={task} dayTotals={dayTotals} scale={scale} />} />
         : <Card title="Évolution · réel et attendu"><Curve task={task} dayTotals={dayTotals} scale={scale} /></Card>}
       <View style={styles.sec}><Text style={styles.h3}>Dernières exécutions</Text>

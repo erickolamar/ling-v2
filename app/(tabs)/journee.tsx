@@ -225,7 +225,7 @@ export default function JourneeScreen() {
   const reportReady=weightedScore.closed?closingReport.ready&&!closingReport.validated:
     previousReport?.date===yesterday&&!previousReport.validated;
   // Niveau Complet : le bilan insiste (rappel reporté 3 fois au plus, puis bannière jusqu'à la clôture).
-  const strictClosure=displayLevel==='rigoureux';
+  const strictClosure=displayLevel==='complet';
   const [closureTick,setClosureTick]=useState(0);
   const [excuseMode,setExcuseMode]=useState(false);
   const [excuseNote,setExcuseNote]=useState('');
