@@ -37,7 +37,13 @@ export function windowsOn(task: Task, date: string) {
 
 /** Une Ling se compte en réalisations quand son objectif d'un jour est un petit nombre entier (verres, prises, créneaux). */
 export function isCountable(task: Task, target: number) {
-  return ['execution', 'counter', 'pointage', 'simple'].includes(task.trackingType as string) && Number.isInteger(target) && target > 0 && target <= MAX_COUNTABLE;
+  if (!['execution', 'counter', 'pointage', 'simple'].includes(task.trackingType as string)) return false;
+  if (!(Number.isInteger(target) && target > 0 && target <= MAX_COUNTABLE)) return false;
+  if (task.trackingType !== 'counter') return true;
+  // Un compteur se compte en réalisations quand chaque pas vaut 1 (verres, prises) ; pas pour des minutes, des kilos ou des pas de 5.
+  const step = Number(task.valueConfig?.counterStep ?? 1) || 1;
+  const unit = (task.valueConfig?.valueUnit ?? '').trim().toLowerCase();
+  return step === 1 && !/^(min|minutes?|h|heures?|sec|secondes?|kg|g|km|m|l|litres?|%)$/.test(unit);
 }
 
 /** Les réalisations d'un jour, avec leur heure inscrite : faite, faite en retard, ratée ou à venir. */

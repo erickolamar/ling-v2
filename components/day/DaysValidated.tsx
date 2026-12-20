@@ -219,7 +219,7 @@ export function PeriodSheet({ task, rows, visible, onClose, startAt, startMonth,
             </View>
           ) : null}
           {body}
-          {!simple ? <Legend threshold={threshold} /> : null}
+          {!simple && followLevelOf(task, settings.defaultFollowLevel) !== 'libre' ? <Legend threshold={threshold} /> : null}
           <Text style={st.sub}>{unit.sentence}{current.kind === 'months' || current.kind === 'month' ? ` ${SPAN_SENTENCE}` : ''}</Text>
         </View>
       </OptionsSheet>

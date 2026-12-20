@@ -150,3 +150,8 @@ assert.equal(V.lingDays({ ...task('cm2', 'counter', 4), followLevel: 'vigilant' 
 assert.equal(F.followPeriodOf({ followPeriod: 'week' }), 'week');
 assert.equal(F.followPeriodOf({ followPeriod: null }), undefined);
 console.log('default level OK');
+// un compteur en minutes ou à pas de 5 ne se compte pas en réalisations
+assert.equal(R.isCountable(task('c1', 'counter', 4, { valueConfig: { counterStep: 1, valueUnit: 'verres' } }), 4), true);
+assert.equal(R.isCountable(task('c2', 'counter', 15, { valueConfig: { counterStep: 5, valueUnit: 'min' } }), 15), false);
+assert.equal(R.isCountable(task('c3', 'counter', 4, { valueConfig: { counterStep: 1, valueUnit: 'min' } }), 4), false);
+console.log('countable OK');

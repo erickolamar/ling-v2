@@ -10,6 +10,7 @@ import { NumberOriginSheet, type NumberOrigin } from '@/components/NumberOriginS
 import { DateSheet } from '@/components/DateSheet';
 import { DaysValidatedCard, MonthSummary, useLingDays, useLingLevel } from '@/components/day/DaysValidated';
 import { StatusCurve } from '@/components/day/StatusCurve';
+import { followLevelOf } from '@/utils/followLevel';
 import { useDaySettings } from '@/components/day/useDaySettings';
 import { hasDayScore } from '@/utils/dayValidation';
 import { ObjectiveSheet } from '@/components/ObjectiveSheet';
@@ -220,7 +221,10 @@ const accentStyle = (t: Task) => (lingAccent(t) ? { borderLeftColor: lingAccent(
 /* ── Rythme selon le réglage « Rattrapage » : l'avance se cumule (oui) ou chaque jour est indépendant (non) ── */
 function RhythmCard({ task, doneByDay, scale, unit, minutesUnit }: { task: Task; doneByDay: Map<string, number>; scale: number; unit: string; minutesUnit?: boolean }) {
   const [open, setOpen] = useState(false);
+  const daySettings = useDaySettings();
   if (task.rhythmCarry === undefined) return null;
+  // Suivi libre : « sans reproche en route », donc ni retard ni compteur de retards.
+  if (followLevelOf(task, daySettings.defaultFollowLevel) === 'libre') return null;
   const carry = task.rhythmCarry;
   const now = new Date();
   const pace = computePace({ expectedAt: (d) => getElapsedRhythmTarget(task, d) * scale, doneByDay, startKey: task.startDate || todayKey(), now, carry });
@@ -292,6 +296,7 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
   };
   const router = useRouter();
   const level = useLingLevel(task);
+  const daySettings = useDaySettings();
   return (
     <>
       <Enter><HeroHit label={String(task.trackingType === 'chronometer' ? 'Durée réalisée' : 'Réalisé')} value={`${fmt(total)}${target > 0 ? ` / ${fmt(target)}` : ''}${u}`} tone={target > 0 ? (expectedGlobal > 0 && total < expectedGlobal ? 'warn' : 'ok') : 'plain'} status={target > 0 ? `${Math.round(percent)} % de ton objectif${expectedGlobal > 0 ? (total >= expectedGlobal ? ' · tu es dans le rythme' : ` · il te manque ${fmt(expectedGlobal - total)}${u} pour être dans le rythme`) : ''}` : `${rows.length} exécution${rows.length > 1 ? 's' : ''}, sans objectif`} tips={target === 0 ? ['Fixe un objectif pour mesurer ton respect.'] : expectedGlobal > 0 && total < expectedGlobal ? ['Une exécution aujourd’hui te remet dans le rythme.'] : []} settingsHint="l’objectif" style={[styles.card, styles.hero, accentStyle(task)]}>
@@ -305,7 +310,7 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
       <HourDashboardBlock task={task} rows={rows} today={today} />
       <RhythmCard task={task} doneByDay={dayTotals} scale={scale} unit={task.trackingType === 'chronometer' ? '' : unit} minutesUnit={task.trackingType === 'chronometer'} />
       <Enter index={1}><View style={styles.tiles}>
-        <Tile label="Rythme du jour" value={rhythmDay == null ? '—' : `${fmt(doneToday)}/${fmt(expectedDay)}`} sub={rhythmDay == null ? 'Aucun attendu' : rhythmDay >= 100 ? 'Au rythme' : `Retard ${fmt(expectedDay - doneToday)}`} ok={rhythmDay != null && rhythmDay >= 100} />
+        <Tile label="Rythme du jour" value={rhythmDay == null ? '—' : `${fmt(doneToday)}/${fmt(expectedDay)}`} sub={rhythmDay == null ? 'Aucun attendu' : rhythmDay >= 100 ? 'Au rythme' : followLevelOf(task, daySettings.defaultFollowLevel) === 'libre' ? 'Indicatif' : `Retard ${fmt(expectedDay - doneToday)}`} ok={rhythmDay != null && rhythmDay >= 100} />
         {task.rhythmCarry !== undefined ? null : <Tile label="Rythme global" value={rhythmGlobal == null ? '—' : `${rhythmGlobal} %`} sub={rhythmGlobal == null ? 'Aucun attendu' : gap >= 0 ? `Avance ${fmt(gap)}` : `Retard ${fmt(Math.abs(gap))}`} ok={rhythmGlobal != null && gap >= 0} />}
         <Tile label="Aujourd’hui" value={fmt(doneToday)} sub={u.trim() || 'valeur'} ok />
       </View></Enter>
