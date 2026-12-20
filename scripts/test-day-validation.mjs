@@ -174,3 +174,25 @@ const dayRows = [...rowsOf(normal, [4]), ...rowsOf(outil, [0])].map((r) => ({ ..
 const dsc = DS.calculateDayScore([normal, outil], dayRows, dates[0], undefined, now);
 assert.deepEqual(dsc.entries.map((e) => e.taskId), ['nrm']);
 console.log('sans suivi OK');
+// Rapport d'exécution (enregistré) / rapport de suivi (consolidé, exigible, supervision)
+const FR = load('utils/followReport.ts');
+const ex = (id, date, v, status, extra = {}) => ({ id, taskId: 't', ownerId: 'd', date, status: 'done', value: v, trackingType: 'counter', reportStatus: status, createdAt: `${date}T0${id.length}:30:00`, ...extra });
+const rowsF = [ex('a', '2026-12-14', 3, 'saved'), ex('bb', '2026-12-14', 2, 'saved'), ex('ccc', '2026-12-15', 4, 'saved'), ex('d', '2026-12-13', 9, 'sent', { reportKind: 'reporting', reportSnapshot: { at: '2026-12-13', total: 9, lines: [] } }), ex('e', '2026-12-16', 1, 'awaiting')];
+const pend = FR.pendingForFollow(rowsF);
+assert.equal(pend.length, 3, 'seuls les rapports d’exécution enregistrés sont à consolider');
+const lastF = FR.lastFollowReport(rowsF);
+assert.equal(lastF.id, 'd');
+const sumF = FR.summarizeFollow(pend, lastF);
+assert.equal(sumF.count, 3); assert.equal(sumF.added, 9); assert.equal(sumF.previousTotal, 9);
+assert.deepEqual(sumF.days.map((d) => [d.date, d.count, d.value]), [['2026-12-14', 2, 5], ['2026-12-15', 1, 4]]);
+const tk = (dueTime) => ({ reporting: { frequency: 'daily', notes: '', dueTime } });
+assert.equal(FR.followDue(tk('20:00'), 3, new Date('2026-12-19T15:00:00')), false, 'pas exigible avant l’heure');
+assert.equal(FR.followDue(tk('20:00'), 3, new Date('2026-12-19T20:05:00')), true);
+assert.equal(FR.followDue(tk('20:00'), 0, new Date('2026-12-19T21:00:00')), false, 'rien à consolider');
+assert.equal(FR.followDue(tk(undefined), 2, new Date('2026-12-19T08:00:00')), true);
+const after = { reporting: { supervision: 'afterReport' } }, live = { reporting: { supervision: 'live' } };
+assert.deepEqual(FR.supervisorSees(after, { reportStatus: 'saved' }), { data: true, reportText: false }, 'données dès l’enregistrement, pas le texte du rapport d’exécution');
+assert.deepEqual(FR.supervisorSees(after, { reportStatus: 'awaiting' }), { data: false, reportText: false });
+assert.deepEqual(FR.supervisorSees(after, { reportStatus: 'sent' }), { data: true, reportText: true }, 'suivi visible après envoi');
+assert.deepEqual(FR.supervisorSees(live, { reportStatus: 'awaiting' }), { data: true, reportText: true }, 'temps réel');
+console.log('rapports exécution / suivi OK');

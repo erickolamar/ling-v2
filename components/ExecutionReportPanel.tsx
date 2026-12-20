@@ -1,4 +1,5 @@
-﻿import { Ionicons } from '@expo/vector-icons';
+﻿import { trackingLevelOf, useTrackingLevel } from '@/utils/trackingLevel';
+import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useMemo, useState } from 'react';
 import { Alert, ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -132,6 +133,8 @@ export function ExecutionReportPanel({
   onBack: () => void;
 }) {
   const router = useRouter();
+  const { level: globalLevel } = useTrackingLevel();
+  const lvl = trackingLevelOf(task, globalLevel);
   const insets = useSafeAreaInsets();
   const [markingSent, setMarkingSent] = useState(false);
   const unit = unitFor(task);
@@ -202,6 +205,7 @@ export function ExecutionReportPanel({
         target,
         cumulAfterOverride: computed.isRechute || computed.isEvolution ? undefined : computed.cumulative,
         rhythmApplies: computed.hasRhythm,
+        single: execution.reportKind !== 'reporting',
       }),
     [computed, execution, executions, target],
   );
@@ -294,11 +298,12 @@ export function ExecutionReportPanel({
               </Text>
             </>
           ) : (
-            <Row label="Depuis le dernier rapport envoyé" value={addedText} />
+            <Row label="Valeur ajoutée par cette exécution" value={addedText} />
           )}
-          <Row label="Statut du rapport" value={model.alreadySent ? 'Envoyé' : 'Enregistré, pas encore envoyé'} />
+          <Row label="Statut du rapport" value={execution.reportStatus === 'sent' ? 'Consolidé dans un rapport de suivi envoyé' : execution.reportStatus === 'saved' ? 'Enregistré (non envoyé)' : 'Pas encore enregistré'} />
         </RubricCard>
 
+        {lvl !== 'simple' ? (<>
         <RubricCard
           index="02"
           title="Impact sur mon résultat"
@@ -341,7 +346,9 @@ export function ExecutionReportPanel({
             </>
           )}
         </RubricCard>
+        </>) : null}
 
+        {lvl === 'complet' ? (<>
         <RubricCard index="03" title="Détail des ajouts" status={hasDetail || model.multi ? 'present' : 'partiel'}>
           {model.multi
             ? model.batch.map((item) => (
@@ -366,7 +373,9 @@ export function ExecutionReportPanel({
             </Text>
           ) : null}
         </RubricCard>
+        </>) : null}
 
+        {lvl !== 'simple' ? (<>
         {task.trackingType === 'valeur_simple' ? (
           <RubricCard index="06" title="Détail de la valeur" status="present">
             <Row
@@ -385,6 +394,7 @@ export function ExecutionReportPanel({
             <Row label="Objectif" value={`${number(task.targetValue)} ${unitForValue(task.targetValue, unit)}`} />
           </RubricCard>
         ) : null}
+        </>) : null}
 
         <RubricCard index="04" title="Observation" status={execution.note?.trim() ? 'present' : 'absent'}>
           <Text style={execution.note?.trim() ? styles.noteText : styles.naText}>
@@ -392,6 +402,7 @@ export function ExecutionReportPanel({
           </Text>
         </RubricCard>
 
+        {lvl !== 'simple' ? (<>
         {task.trackingType === 'list_calculated' ? (
           <RubricCard index="06" title="Lignes de cette occurrence" status={execution.cashierItems?.length ? 'present' : 'absent'}>
             {execution.cashierItems?.length ? (
@@ -484,6 +495,7 @@ export function ExecutionReportPanel({
             )}
           </RubricCard>
         ) : null}
+        </>) : null}
 
         {execution.reportStatus === 'awaiting' || execution.reportStatus === 'draft' ? (
           <Pressable
@@ -491,18 +503,18 @@ export function ExecutionReportPanel({
             onPress={async () => {
               setMarkingSent(true);
               try {
-                await updateExecution(task.id, execution.id, { reportStatus: 'sent' });
-                Alert.alert('Rapport envoyé', 'Le rapport est maintenant visible dans la boîte Rapports.');
+                await updateExecution(task.id, execution.id, { reportStatus: 'saved' });
+                Alert.alert('Rapport d’exécution enregistré', 'Il sera consolidé dans le prochain rapport de suivi.');
               } catch (error) {
-                Alert.alert('Envoi impossible', error instanceof Error ? error.message : 'Réessayez.');
+                Alert.alert('Enregistrement impossible', error instanceof Error ? error.message : 'Réessayez.');
               } finally {
                 setMarkingSent(false);
               }
             }}
             style={styles.sendButton}
           >
-            {markingSent ? <ActivityIndicator size="small" color={activePalette.background} /> : <Ionicons name="send-outline" size={15} color={activePalette.background} />}
-            <Text style={styles.sendButtonText}>{markingSent ? 'Envoi…' : 'Marquer le rapport comme envoyé'}</Text>
+            {markingSent ? <ActivityIndicator size="small" color={activePalette.background} /> : <Ionicons name="save-outline" size={15} color={activePalette.background} />}
+            <Text style={styles.sendButtonText}>{markingSent ? 'Enregistrement…' : 'Enregistrer le rapport d’exécution'}</Text>
           </Pressable>
         ) : null}
 

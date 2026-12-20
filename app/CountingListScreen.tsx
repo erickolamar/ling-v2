@@ -559,7 +559,7 @@ export default function CountingListScreen() {
           value: rows.length,
           status,
           note: comment,
-          reportStatus: 'sent',
+          reportStatus: 'saved',
         });
         todayExecutionRef.current = { ...base, note: comment };
       } else {
@@ -570,13 +570,13 @@ export default function CountingListScreen() {
           countedRows: rows,
           status,
           trackingType: 'counting_list',
-          reportStatus: 'sent',
+          reportStatus: 'saved',
         });
         todayExecutionRef.current = { id: saved.id, rows, note: comment };
       }
       commentDirtyRef.current = false;
       setSheet(null);
-      showToast('Rapport envoyé.');
+      showToast('Rapport d’exécution enregistré.');
     } catch (sendError) {
       logAppError('CountingListScreen.sendReport', sendError);
       Alert.alert(

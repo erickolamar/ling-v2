@@ -115,7 +115,7 @@ export function LingFicheHost() {
             unit={unit}
             paramRows={paramRows}
             onExecute={() => go(executionRoute(task))}
-            onReport={() => go(dashboardRoute(task, 'reports'))}
+            onReport={() => go({ pathname: '/LingFollowReportScreen', params: { taskId: task.id } })}
             onEditParams={() => go(settingsRoute(task))}
             onOpenReports={() => go(dashboardRoute(task, 'reports'))}
             onOpenExecution={(executionId) => go({ pathname: '/reportDetail', params: { taskId: task.id, executionId } })}

@@ -38,6 +38,7 @@ import { addDays, formatHumanDate, todayKey } from '@/utils/date';
 import { executionRoute } from '@/utils/executionNavigation';
 import { actionLabel, LING_PAGES, settingsRoute, type LingPage } from '@/utils/lingActions';
 import { ficheReporting } from '@/utils/lingFiche';
+import { reportPillOf } from '@/utils/followReport';
 import {
   addRule, describeRule, findOverlaps, moveRule, resolveDay, validateRule,
   type RuleLogEntry, type ScheduleRule,
@@ -329,7 +330,7 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
               {e.note ? <Text numberOfLines={1} style={styles.muted}>{e.note}</Text> : null}
             </View>
             <Text style={styles.strong}>{fmt(valueOf(task, e))}{u}</Text>
-            <Pill label={e.reportStatus === 'sent' ? 'Envoyé' : 'À envoyer'} tone={e.reportStatus === 'sent' ? 'ok' : 'warn'} />
+            <Pill label={reportPillOf(e).label} tone={reportPillOf(e).ok ? 'ok' : 'warn'} />
           </Press>
         ))}
       </View>
@@ -411,7 +412,7 @@ function ChecklistDashboardPage({ task, rows, go }: { task: Task; rows: Executio
           <Press key={e.id} onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} style={styles.line}>
             <View style={{ flex: 1, minWidth: 0 }}><Text style={styles.strong}>{formatHumanDate(e.date)}{e.createdAt ? ` · ${hhmm(e.createdAt)}` : ''}</Text></View>
             <Text style={styles.strong}>{countOf(e)}/{total}</Text>
-            <Pill label={e.reportStatus === 'sent' ? 'Envoyé' : 'À envoyer'} tone={e.reportStatus === 'sent' ? 'ok' : 'warn'} />
+            <Pill label={reportPillOf(e).label} tone={reportPillOf(e).ok ? 'ok' : 'warn'} />
           </Press>
         ))}
       </View>
@@ -871,7 +872,7 @@ function HistoryPage({ task, rows }: { task: Task; rows: Execution[] }) {
             {e.note ? <Text numberOfLines={1} style={styles.muted}>{e.note}</Text> : null}
           </View>
           <Text style={styles.strong}>{fmt(valueOf(task, e))}{u}</Text>
-          <Pill label={e.reportStatus === 'sent' ? 'Envoyé' : 'À envoyer'} tone={e.reportStatus === 'sent' ? 'ok' : 'warn'} />
+          <Pill label={reportPillOf(e).label} tone={reportPillOf(e).ok ? 'ok' : 'warn'} />
         </Press>
       ))}</View>
     </View>
@@ -1155,7 +1156,7 @@ function ListCalcHistoryPage({ task, rows }: { task: Task; rows: Execution[] }) 
                   <RunLine key={e.id} first={i === 0} tone={incomplete ? 'wa' : 'ok'} mark={incomplete ? '!' : '✓'}
                     title={multiLists && name ? name : when}
                     sub={[multiLists && name ? when : name, isGroupedExec(e) ? `${new Set((e.cashierItems ?? []).map((it) => it.groupeId).filter(Boolean)).size} sous-listes · solde ${amount(valueOf(task, e))}` : lines ? `${lines} ligne${lines > 1 ? 's' : ''}` : null, incomplete ? 'Liste à compléter' : null].filter(Boolean).join(' · ') || undefined}
-                    right={<Pill label={incomplete ? 'À compléter' : e.reportStatus === 'sent' ? 'Envoyé' : '✉ Envoyer'} tone={incomplete || e.reportStatus !== 'sent' ? 'warn' : 'ok'} />}
+                    right={<Pill label={incomplete ? 'À compléter' : reportPillOf(e).label} tone={incomplete || !reportPillOf(e).ok ? 'warn' : 'ok'} />}
                     onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} />
                 );
               }) : (
@@ -1279,6 +1280,7 @@ function ReportsPage({ task, rows }: { task: Task; rows: Execution[] }) {
   const latest = rows.filter(isDone).sort((a, b) => `${b.date}${b.createdAt ?? ''}`.localeCompare(`${a.date}${a.createdAt ?? ''}`))[0];
   const toList = (period?: 'day' | 'week' | 'month') => router.push({ pathname: '/LingReportsScreen', params: period ? { taskId: task.id, period } : { taskId: task.id } } as never);
   const items: { icon: keyof typeof Ionicons.glyphMap; title: string; hint: string; onPress: () => void }[] = [
+    { icon: 'paper-plane-outline', title: 'Rapport de suivi', hint: rep.saved ? `${rep.saved} à envoyer${task.reporting?.dueTime ? ` · exigible à ${task.reporting.dueTime}` : ''}` : 'Rien à consolider', onPress: () => router.push({ pathname: '/LingFollowReportScreen', params: { taskId: task.id } } as never) },
     { icon: 'document-text-outline', title: 'Rapport d’exécution', hint: latest ? `Dernier : ${formatHumanDate(latest.date)}` : 'Aucune exécution', onPress: () => latest ? router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: latest.id } } as never) : toList() },
     { icon: 'sunny-outline', title: 'Rapport du jour', hint: 'Aujourd’hui', onPress: () => toList('day') },
     { icon: 'calendar-outline', title: 'Rapport de la semaine', hint: 'Semaine en cours', onPress: () => toList('week') },
@@ -1289,9 +1291,9 @@ function ReportsPage({ task, rows }: { task: Task; rows: Execution[] }) {
     <>
       {task.trackingType === 'list_calculated' ? <SinceReportCard task={task} rows={rows} cta /> : null}
       <View style={styles.tiles}>
-        <Tile label="Envoyés" value={String(rep.sent)} sub="rapports" ok />
-        <Tile label="Brouillons" value={String(rep.draft)} sub="à finir" ok={rep.draft === 0} />
-        <Tile label="À envoyer" value={String(rep.awaiting)} sub="en attente" ok={rep.awaiting === 0} />
+        <Tile label="Enregistrés" value={String(rep.saved)} sub="à envoyer au suivi" ok={rep.saved === 0} />
+        <Tile label="Dans un suivi" value={String(rep.sent)} sub="envoyés" ok />
+        <Tile label="À enregistrer" value={String(rep.awaiting + rep.draft)} sub="rapports d’exécution" ok={rep.awaiting + rep.draft === 0} />
       </View>
       <View style={[styles.card, { paddingVertical: 4 }]}>{items.map((it) => (
         <Press key={it.title} onPress={it.onPress} style={styles.line}>

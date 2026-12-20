@@ -939,7 +939,7 @@ function QuickLingModal({ task, stats, executions, folder, latestExecution, onCl
     !nextOccurrence && task.endDate && !closed ? (stats.remainingDays < 0 ? 'Échéance dépassée' : stats.remainingDays === 0 ? 'Aujourd’hui' : stats.remainingDays + ' j restants') : undefined;
   const doneRows = executions.filter((e) => e.status !== 'pending');
   const doneCount = doneRows.length;
-  const toSendCount = executions.filter((e) => e.status === 'done' && e.reportStatus !== 'sent').length;
+  const toSendCount = executions.filter((e) => e.status === 'done' && e.reportStatus === 'saved').length;
   const lastDone = doneRows.slice().sort((x, y) => `${y.date}${y.createdAt ?? ''}`.localeCompare(`${x.date}${x.createdAt ?? ''}`))[0];
   const prog = ficheProgress(task, executions.map((e) => ({ id: e.id, date: e.date, value: getExecutionEffectiveValue(e), status: e.status, reportStatus: e.reportStatus, plannedTime: e.plannedTime })), todayKey());
   const miniBars = Array.from({ length: 12 }, (_, i) => { const d = addDays(todayKey(), i - 11); return doneRows.filter((e) => e.date === d).reduce((n, e) => n + getExecutionEffectiveValue(e), 0); });

@@ -1,3 +1,4 @@
+import { supervisorSees } from '@/utils/followReport';
 import { FocusButton, FocusDetails } from '@/components/FocusLayout';
 import { useAuth } from '@/providers/AuthProvider';
 import { consolidateSources } from '@/utils/collectiveReport';
@@ -104,7 +105,7 @@ export default function GroupReportsScreen() {
       Object.values(byTask).flat()
         .filter((execution) => {
           if (!group || !admitted || !linkedTaskIds.includes(execution.taskId) || execution.date < group.startDate || execution.date > group.endDate ||
-            execution.reportStatus === 'draft' || execution.reportStatus === 'awaiting') return false;
+            !supervisorSees(tasks.find((item) => item.id === execution.taskId), execution).data) return false;
           const member = members.find((item) => item.userId === execution.ownerId || item.email === execution.ownerEmail);
           if (execution.ownerId !== group.ownerId && (!member || member.status === 'invited' || member.status === 'declined' ||
             !!member.joinedAt && execution.date < member.joinedAt.slice(0,10))) return false;
@@ -115,7 +116,7 @@ export default function GroupReportsScreen() {
             `${left.date}${left.createdAt ?? ''}`,
           ),
         ),
-    [byTask, linkedTaskIds, admitted, group, members, supervisor, user?.uid],
+    [byTask, linkedTaskIds, admitted, group, members, supervisor, user?.uid, tasks],
   );
 
   const contributions = useMemo(() => {
@@ -211,6 +212,7 @@ export default function GroupReportsScreen() {
             return (
               <View key={execution.taskId + ':' + execution.id}>
               <Pressable
+                disabled={execution.ownerId !== user?.uid && !supervisorSees(task, execution).reportText}
                 onPress={() =>
                   router.push({
                     pathname: '/reportDetail',

@@ -7,7 +7,7 @@ export type FicheExec = {
   date: string;
   value: number; // valeur effective
   status: 'pending' | 'done' | 'not_done';
-  reportStatus?: 'awaiting' | 'draft' | 'sent';
+  reportStatus?: 'awaiting' | 'draft' | 'saved' | 'sent';
   plannedTime?: string;
 };
 export type FicheTask = { startDate: string; endDate: string; targetValue: number };
@@ -80,5 +80,7 @@ export function ficheReporting(execs: FicheExec[]) {
   const sent = execs.filter((e) => e.reportStatus === 'sent').length;
   const draft = execs.filter((e) => e.reportStatus === 'draft').length;
   const awaiting = execs.filter((e) => e.status === 'done' && (!e.reportStatus || e.reportStatus === 'awaiting')).length;
-  return { sent, draft, awaiting, total: execs.length };
+  const saved = execs.filter((e) => e.status === 'done' && e.reportStatus === 'saved').length;
+  // saved = rapports d'exécution enregistrés, à consolider dans un rapport de suivi (c'est ce qui reste « à envoyer »).
+  return { sent, draft, awaiting, saved, total: execs.length };
 }

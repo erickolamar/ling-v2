@@ -369,7 +369,7 @@ export async function updateTaskValueConfig(
 
 export async function updateTaskFields(
   taskId: string,
-  patch: Partial<Pick<Task, 'groupId' | 'pinned' | 'category' | 'archived' | 'toolOnly' | 'targetValue' | 'hourTracking' | 'trackingLevel' | 'dayThreshold' | 'followLevel' | 'timeToleranceMin' | 'followPeriod' | 'scheduleWindows' | 'rhythmCarry' | 'appearance'>>
+  patch: Partial<Pick<Task, 'groupId' | 'pinned' | 'category' | 'archived' | 'toolOnly' | 'targetValue' | 'hourTracking' | 'trackingLevel' | 'dayThreshold' | 'followLevel' | 'timeToleranceMin' | 'followPeriod' | 'scheduleWindows' | 'rhythmCarry' | 'appearance' | 'reporting'>>
 ) {
   const task = await getTaskById(taskId);
   if (!task) {
@@ -700,7 +700,7 @@ async function withPointageRevision(task: Task, previous: Execution, changes: (s
 export async function sendPointageReport(task: Task, report: Execution) {
   await withPointageRevision(task, report, (current) => {
     if (current.justificationRequired && !current.justification?.trim()) throw new Error('Le motif du retard est requis.');
-    return { reportStatus: 'sent' };
+    return { reportStatus: 'saved' };
   });
 }
 

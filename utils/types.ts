@@ -104,7 +104,8 @@ export type TaskSuspension = {
 };
 export type ExecutionStatus = 'pending' | 'done' | 'not_done';
 export type ExecutionSource = 'manual' | 'text' | 'voice' | 'tap' | 'batch' | 'group';
-export type ExecutionReportStatus = 'awaiting' | 'draft' | 'sent';
+/** awaiting = à faire · draft = brouillon · saved = rapport d'exécution enregistré (jamais envoyé) · sent = consolidé dans un rapport de suivi envoyé. */
+export type ExecutionReportStatus = 'awaiting' | 'draft' | 'saved' | 'sent';
 export type ExecutionActionType = 'start' | 'pause' | 'reset' | 'milestone' | 'save' | 'adjust';
 
 export type CountingColumn = { id: string; label: string; type: 'text' | 'number' | 'boolean' | 'select'; required?: boolean; options?: string[] };
@@ -222,7 +223,8 @@ export type Task = {
   dayThreshold?: number;
   rhythmCarry?: boolean;
   subGoals: string[];
-  reporting: { frequency: string; notes: string; extraFields?: ReportExtraField[] };
+  /** dueTime : heure à laquelle le rapport de suivi est exigible. supervision : ce que voit la supervision (par défaut : les données après enregistrement, le rapport de suivi après envoi). */
+  reporting: { frequency: string; notes: string; extraFields?: ReportExtraField[]; dueTime?: string; supervision?: 'afterReport' | 'live' };
   requireJustificationOnLate?: boolean;
   trackingType: TrackingType;
   valueConfig: TaskValueConfig;

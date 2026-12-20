@@ -240,7 +240,7 @@ export default function ChronometerScreen() {
       return;
     }
     try {
-      await updateExecution(task.id, last.id, { note: comment.trim() || last.note, reportStatus: 'sent' });
+      await updateExecution(task.id, last.id, { note: comment.trim() || last.note, reportStatus: 'saved' });
       setSentAt(formatClockTime(new Date().toISOString()).slice(0, 5));
       setReportOpen(false);
     } catch (e) {

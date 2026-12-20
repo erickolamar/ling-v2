@@ -239,7 +239,7 @@ export function DayReportFlow({ tasks, executions, date, onDate }: {
       if(note!==(reportRow.note??''))await updateExecution(task.id,reportRow.id,{note});
       const updated={...reportRow,note};
       if(reportRow.trackingType==='pointage')await sendPointageReport(task,updated);
-      else await updateExecution(task.id,reportRow.id,{reportStatus:'sent'});
+      else await updateExecution(task.id,reportRow.id,{reportStatus:'saved'});
       setReportRow(undefined);
     }catch{setReportError('Le rapport reste à traiter. Réessayez.');}
     finally{setBusy(false);lock.current=false;}

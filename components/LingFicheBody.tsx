@@ -140,11 +140,11 @@ export function LingFicheBody({
             <>
               <View style={styles.grid}>
                 <Tile label="Rythme" value={task.reporting?.frequency || 'À chaque exécution'} />
-                <Tile label="Envoyés" value={String(rep.sent)} />
-                <Tile label="Brouillons" value={String(rep.draft)} />
-                <Tile label="À envoyer" value={String(rep.awaiting)} warn={rep.awaiting > 0} />
+                <Tile label="Enregistrés" value={String(rep.saved)} sub="pour le prochain suivi" warn={rep.saved > 0} />
+                <Tile label="Dans un suivi envoyé" value={String(rep.sent)} />
+                <Tile label="À enregistrer" value={String(rep.awaiting + rep.draft)} />
               </View>
-              <Text style={styles.hint}>Envoyé et validé sont deux états distincts.</Text>
+              <Text style={styles.hint}>Le rapport d’exécution est enregistré ; le rapport de suivi consolide et envoie.</Text>
               <Pressable onPress={onOpenReports} style={styles.linkBtn}><Text style={styles.linkText}>Ouvrir les rapports d’exécution</Text></Pressable>
             </>
           ) : null}
@@ -194,7 +194,7 @@ export function LingFicheBody({
     { id: 'progress', icon: 'trending-up-outline', value: `${fmt(prog.done)} / ${fmt(prog.target)}${u}` },
     { id: 'evolution', icon: 'stats-chart-outline', value: 'Réalisé / attendu' },
     { id: 'echeances', icon: 'calendar-outline', value: `${counts.past} passées · ${counts.upcoming} à venir` },
-    { id: 'reporting', icon: 'document-text-outline', value: rep.awaiting ? `${rep.awaiting} à envoyer` : `${rep.sent} envoyé${rep.sent > 1 ? 's' : ''}` },
+    { id: 'reporting', icon: 'document-text-outline', value: rep.saved ? `${rep.saved} à envoyer (suivi)` : `${rep.sent} consolidé${rep.sent > 1 ? 's' : ''}` },
     { id: 'params', icon: 'options-outline', value: 'Récapitulatif' },
     { id: 'history', icon: 'time-outline', value: `${executions.length} exécution${executions.length > 1 ? 's' : ''}` },
   ];

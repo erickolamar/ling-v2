@@ -10,7 +10,7 @@ export type ReportExec = {
   date: string;
   createdAt?: string;
   status?: string;
-  reportStatus?: 'awaiting' | 'draft' | 'sent';
+  reportStatus?: 'awaiting' | 'draft' | 'saved' | 'sent';
 };
 
 export type Appreciation = 'avance' | 'au_rythme' | 'retard' | 'na';
@@ -53,6 +53,8 @@ export function buildExecutionReport(input: {
   /** Cumul imposé (types où le cumul n'est pas la somme, ex. valeur simple cumulée). */
   cumulAfterOverride?: number;
   rhythmApplies?: boolean;
+  /** Rapport d'exécution : une seule exécution (le regroupement est le rôle du rapport de suivi). */
+  single?: boolean;
 }): ExecutionReportModel {
   const { execution, executions, valueOf, expected, target, rhythmApplies = true } = input;
   const ordered = executions.filter(counts).slice().sort((a, b) => key(a).localeCompare(key(b)));
@@ -62,6 +64,7 @@ export function buildExecutionReport(input: {
   const startKey = prevSent ? key(prevSent) : '';
   let batch = upto.filter((e) => key(e) > startKey && (e.id === execution.id || e.reportStatus !== 'sent'));
   if (!batch.some((e) => e.id === execution.id)) batch = [...batch, execution];
+  if (input.single) batch = [execution];
   const thisValue = valueOf(execution);
   const addedValue = batch.reduce((s, e) => s + valueOf(e), 0);
   const cumulAfter = input.cumulAfterOverride ?? upto.reduce((s, e) => s + valueOf(e), 0);
