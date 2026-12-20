@@ -475,9 +475,8 @@ export default function ReportingScreen() {
       </View>
 
       <ScrollView
-        bounces={false}
-        overScrollMode="never"
         style={{ flex: 1 }}
+        nestedScrollEnabled
         contentContainerStyle={[styles.content, { paddingBottom: 140 }]}
         showsVerticalScrollIndicator={false}
       >
@@ -866,7 +865,8 @@ export default function ReportingScreen() {
             </View>
 
             <ScrollView
-              style={{ maxHeight: 520 }}
+              style={{ maxHeight: 520, flexShrink: 1 }}
+              nestedScrollEnabled
               showsVerticalScrollIndicator={false}
             >
               {detail?.kind === 'days' ? (

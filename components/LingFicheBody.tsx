@@ -18,9 +18,9 @@ import {
 } from '@/utils/lingFiche';
 import { getExecutionEffectiveValue, type Execution, type Task } from '@/utils/types';
 
-type View_ = 'main' | 'progress' | 'evolution' | 'echeances' | 'reporting' | 'params' | 'history';
+type View_ = 'main' | 'progress' | 'evolution' | 'echeances' | 'reporting' | 'params' | 'history' | 'plus';
 const TITLE: Record<Exclude<View_, 'main'>, string> = {
-  progress: 'Progression', evolution: 'Évolution', echeances: 'Échéances', reporting: 'Reporting', params: 'Paramètres', history: 'Historique',
+  progress: 'Progression', evolution: 'Évolution', echeances: 'Échéances', reporting: 'Reporting', params: 'Paramètres', history: 'Historique', plus: 'Plus',
 };
 const STATE: Record<FicheOccurrence['state'], { label: string; color: string }> = {
   past_done: { label: 'Réalisée', color: activePalette.success},
@@ -36,7 +36,7 @@ const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
  * sans nouvelle page. Chaque rubrique s'ouvre en place, avec « ‹ Fiche » pour revenir.
  */
 export function LingFicheBody({
-  task, executions, unit, paramRows, onExecute, onReport, onAdjust, onEditParams, onOpenReports, onOpenExecution, more, compact,
+  task, executions, unit, paramRows, onExecute, onReport, onAdjust, onEditParams, onOpenReports, onOpenExecution, onOpenHistory, onOpenCalendar, more, compact,
 }: {
   /** Mode allégé : seulement Progression, Évolution, Échéances (les autres pages ont leur écran). */
   compact?: boolean;
@@ -50,12 +50,14 @@ export function LingFicheBody({
   onEditParams?: () => void;
   onOpenReports: () => void;
   onOpenExecution: (executionId: string) => void;
+  onOpenHistory?: () => void;
+  onOpenCalendar?: () => void;
   /** Actions secondaires (dupliquer, bilan, dossier…), regroupées sous « Plus ». */
   more: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; danger?: boolean; disabled?: boolean }[];
 }) {
   const [view, setView] = useState<View_>('main');
   const [grain, setGrain] = useState<'week' | 'month'>('week');
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [moreTab, setMoreTab] = useState(0);
   const today = todayKey();
   const rows: FicheExec[] = useMemo(
     () => executions.map((e) => ({ id: e.id, date: e.date, value: getExecutionEffectiveValue(e), status: e.status, reportStatus: e.reportStatus, plannedTime: e.plannedTime })),
@@ -76,15 +78,17 @@ export function LingFicheBody({
           <Ionicons name="chevron-back" size={18} color={p.gold} />
           <Text style={styles.crumbText}>Fiche › {TITLE[view]}</Text>
         </Pressable>
-        <ScrollView nestedScrollEnabled style={{ maxHeight: 360 }}>
+        <View style={{ gap: 8 }}>
           {view === 'progress' ? (
             <>
-              <Line label="Cible" value={`${fmt(prog.target)}${u}`} />
-              <Line label="Réalisé" value={`${fmt(prog.done)}${u} · ${prog.percent} %`} />
-              <Line label="Reste à réaliser" value={`${fmt(prog.remaining)}${u}`} />
-              <Line label="Attendu à ce jour" value={`${fmt(prog.expected)}${u}`} />
-              <Line label="Écart" value={`${prog.gap >= 0 ? '+' : '−'}${fmt(Math.abs(prog.gap))}${u}`} warn={prog.gap < 0} />
-              <Line label="Jour" value={`${prog.dayIndex} sur ${prog.dayTotal}`} />
+              <View style={styles.grid}>
+                <Tile label="Cible" value={`${fmt(prog.target)}${u}`} />
+                <Tile label="Réalisé" value={`${fmt(prog.done)}${u}`} sub={`${prog.percent} %`} />
+                <Tile label="Reste" value={`${fmt(prog.remaining)}${u}`} />
+                <Tile label="Attendu à ce jour" value={`${fmt(prog.expected)}${u}`} />
+                <Tile label="Écart" value={`${prog.gap >= 0 ? '+' : '−'}${fmt(Math.abs(prog.gap))}${u}`} warn={prog.gap < 0} />
+                <Tile label="Jour" value={`${prog.dayIndex} / ${prog.dayTotal}`} />
+              </View>
             </>
           ) : null}
           {view === 'evolution' ? (
@@ -96,7 +100,7 @@ export function LingFicheBody({
                   </Pressable>
                 ))}
               </View>
-              {evo.map((pt) => {
+              {evo.slice(-6).map((pt) => {
                 const max = Math.max(prog.target, 1);
                 return (
                   <View key={pt.label} style={styles.evoRow}>
@@ -114,9 +118,13 @@ export function LingFicheBody({
           ) : null}
           {view === 'echeances' ? (
             <>
-              <Text style={styles.hint}>{counts.past} passées · {counts.today} aujourd’hui · {counts.upcoming} à venir</Text>
+              <View style={styles.grid}>
+                <Tile label="Passées" value={String(counts.past)} />
+                <Tile label="Aujourd’hui" value={String(counts.today)} />
+                <Tile label="À venir" value={String(counts.upcoming)} />
+              </View>
               {occ.length === 0 ? <Text style={styles.hint}>Aucun jour prévu sur la période.</Text> : null}
-              {[...occ].sort((a, b) => (a.state === 'upcoming' ? 0 : 1) - (b.state === 'upcoming' ? 0 : 1) || (a.state === 'upcoming' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date))).slice(0, 60).map((o) => (
+              {occ.filter((o) => o.state === 'today' || o.state === 'upcoming').slice(0, 3).map((o) => (
                 <View key={o.date} style={styles.occ}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.text}>{formatHumanDate(o.date)}{o.time ? ` · ${o.time}` : ''}</Text>
@@ -125,26 +133,29 @@ export function LingFicheBody({
                   <Text style={[styles.badge, { color: STATE[o.state].color, borderColor: STATE[o.state].color }]}>{STATE[o.state].label}</Text>
                 </View>
               ))}
+              {onOpenCalendar ? <Pressable onPress={onOpenCalendar} style={styles.linkBtn}><Text style={styles.linkText}>Ouvrir le calendrier</Text></Pressable> : null}
             </>
           ) : null}
           {view === 'reporting' ? (
             <>
-              <Line label="Rythme de rapport" value={task.reporting?.frequency || 'À chaque exécution'} />
-              <Line label="Envoyés" value={String(rep.sent)} />
-              <Line label="Brouillons" value={String(rep.draft)} />
-              <Line label="À envoyer" value={String(rep.awaiting)} warn={rep.awaiting > 0} />
+              <View style={styles.grid}>
+                <Tile label="Rythme" value={task.reporting?.frequency || 'À chaque exécution'} />
+                <Tile label="Envoyés" value={String(rep.sent)} />
+                <Tile label="Brouillons" value={String(rep.draft)} />
+                <Tile label="À envoyer" value={String(rep.awaiting)} warn={rep.awaiting > 0} />
+              </View>
               <Text style={styles.hint}>Envoyé et validé sont deux états distincts.</Text>
               <Pressable onPress={onOpenReports} style={styles.linkBtn}><Text style={styles.linkText}>Ouvrir les rapports d’exécution</Text></Pressable>
             </>
           ) : null}
           {view === 'params' ? (
             <>
-              {paramRows.map((r) => <Line key={r.label} label={r.label} value={r.value} />)}
+              <View style={styles.grid}>{paramRows.slice(0, 6).map((r) => <Tile key={r.label} label={r.label} value={r.value} />)}</View>
               {onEditParams ? <Pressable onPress={onEditParams} style={styles.linkBtn}><Text style={styles.linkText}>Modifier les paramètres</Text></Pressable> : null}
             </>
           ) : null}
           {view === 'history' ? (
-            history.length ? history.slice(0, 40).map((e) => (
+            history.length ? history.slice(0, 3).map((e) => (
               <Pressable key={e.id} onPress={() => onOpenExecution(e.id)} style={styles.occ}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.text}>{formatHumanDate(e.date)}</Text>
@@ -154,7 +165,26 @@ export function LingFicheBody({
               </Pressable>
             )) : <Text style={styles.hint}>Aucune exécution pour le moment.</Text>
           ) : null}
-        </ScrollView>
+          {view === 'history' && onOpenHistory && history.length > 3 ? <Pressable onPress={onOpenHistory} style={styles.linkBtn}><Text style={styles.linkText}>Tout l’historique ({history.length})</Text></Pressable> : null}
+          {view === 'plus' ? (() => {
+            const pages = [0, 1, 2].map((i) => more.slice(i * 6, i * 6 + 6)).filter((c) => c.length);
+            const names = ['Souvent', 'Parfois', 'Rarement'];
+            const cur = pages[Math.min(moreTab, pages.length - 1)] ?? [];
+            return (
+              <>
+                {pages.length > 1 ? <View style={styles.seg}>{pages.map((_, i) => (
+                  <Pressable key={names[i]} onPress={() => setMoreTab(i)} style={[styles.segBtn, moreTab === i && styles.segOn]}><Text style={[styles.segText, moreTab === i && styles.segTextOn]}>{names[i]}</Text></Pressable>
+                ))}</View> : null}
+                <View style={styles.grid}>{cur.map((m) => (
+                  <Pressable key={m.label} disabled={m.disabled} onPress={m.onPress} style={[styles.tile, m.disabled && { opacity: 0.45 }]}>
+                    <Ionicons name={m.icon} size={19} color={m.danger ? '#FF7A7A' : p.gold} />
+                    <Text numberOfLines={2} style={styles.text}>{m.label}</Text>
+                  </Pressable>
+                ))}</View>
+              </>
+            );
+          })() : null}
+        </View>
       </View>
     );
   }
@@ -163,7 +193,7 @@ export function LingFicheBody({
   const menu: { id: Exclude<View_, 'main'>; icon: keyof typeof Ionicons.glyphMap; value: string }[] = [
     { id: 'progress', icon: 'trending-up-outline', value: `${fmt(prog.done)} / ${fmt(prog.target)}${u}` },
     { id: 'evolution', icon: 'stats-chart-outline', value: 'Réalisé / attendu' },
-    { id: 'echeances', icon: 'calendar-outline', value: `${counts.past} passées · ${counts.today} auj. · ${counts.upcoming} à venir` },
+    { id: 'echeances', icon: 'calendar-outline', value: `${counts.past} passées · ${counts.upcoming} à venir` },
     { id: 'reporting', icon: 'document-text-outline', value: rep.awaiting ? `${rep.awaiting} à envoyer` : `${rep.sent} envoyé${rep.sent > 1 ? 's' : ''}` },
     { id: 'params', icon: 'options-outline', value: 'Récapitulatif' },
     { id: 'history', icon: 'time-outline', value: `${executions.length} exécution${executions.length > 1 ? 's' : ''}` },
@@ -173,32 +203,30 @@ export function LingFicheBody({
     <View style={{ gap: 8 }}>
       {next ? <Text style={styles.hint}>Prochaine : {formatHumanDate(next.date)}{next.time ? ` · ${next.time}` : ''}</Text> : null}
       {compact ? null : <View style={styles.actions}>
-        <Pressable onPress={onExecute} style={[styles.act, styles.actPrimary]}><Ionicons name="play" size={16} color={p.primaryText} /><Text style={[styles.actText, { color: p.primaryText }]}>Exécuter</Text></Pressable>
-        <Pressable onPress={onReport} style={styles.act}><Ionicons name="paper-plane-outline" size={16} color={p.text} /><Text style={styles.actText}>Rendre compte</Text></Pressable>
+        <Pressable onPress={onExecute} style={[styles.act, styles.actPrimary]}><Ionicons name="play" size={16} color={p.primaryText} /><Text numberOfLines={1} style={[styles.actText, { color: p.primaryText }]}>Exécuter</Text></Pressable>
+        <Pressable onPress={onReport} style={styles.act}><Ionicons name="paper-plane-outline" size={16} color={p.text} /><Text numberOfLines={1} style={styles.actText}>Rendre compte</Text></Pressable>
         {onAdjust ? <Pressable onPress={onAdjust} style={styles.act}><Ionicons name="create-outline" size={16} color={p.text} /><Text style={styles.actText}>Ajuster</Text></Pressable> : null}
+        {more.length ? <Pressable accessibilityLabel="Plus d’actions" onPress={() => { setMoreTab(0); setView('plus'); }} style={[styles.act, { flex: 0, width: 52 }]}><Ionicons name="ellipsis-horizontal" size={18} color={p.text} /></Pressable> : null}
       </View>}
-      {visible.map((m) => (
-        <Pressable key={m.id} onPress={() => setView(m.id)} style={styles.menuRow}>
-          <Ionicons name={m.icon} size={18} color={p.gold} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.text}>{TITLE[m.id]}</Text>
+      <View style={styles.grid}>
+        {visible.map((m) => (
+          <Pressable key={m.id} onPress={() => setView(m.id)} style={styles.tile}>
+            <Ionicons name={m.icon} size={19} color={p.gold} />
+            <Text numberOfLines={1} style={styles.text}>{TITLE[m.id]}</Text>
             <Text numberOfLines={1} style={styles.hint}>{m.value}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={15} color={p.textMuted} />
-        </Pressable>
-      ))}
-      {compact ? null : <Pressable onPress={() => setMoreOpen((v) => !v)} style={styles.menuRow}>
-        <Ionicons name="ellipsis-horizontal-circle-outline" size={18} color={p.gold} />
-        <Text style={[styles.text, { flex: 1 }]}>Plus</Text>
-        <Ionicons name={moreOpen ? 'chevron-up' : 'chevron-down'} size={15} color={p.textMuted} />
-      </Pressable>}
-      {!compact && moreOpen ? more.map((m) => (
-        <Pressable key={m.label} disabled={m.disabled} onPress={m.onPress} style={[styles.menuRow, m.disabled && { opacity: 0.45 }]}>
-          <Ionicons name={m.icon} size={17} color={m.danger ? '#FF7A7A' : p.gold} />
-          <Text style={[styles.text, { flex: 1 }]}>{m.label}</Text>
-          <Ionicons name="chevron-forward" size={14} color={p.textMuted} />
-        </Pressable>
-      )) : null}
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function Tile({ label, value, sub, warn }: { label: string; value: string; sub?: string; warn?: boolean }) {
+  return (
+    <View style={styles.tile}>
+      <Text numberOfLines={1} style={styles.hint}>{label}</Text>
+      <Text numberOfLines={1} style={[styles.strong, warn && { color: activePalette.warning }]}>{value}</Text>
+      {sub ? <Text numberOfLines={1} style={styles.hint}>{sub}</Text> : null}
     </View>
   );
 }
@@ -214,6 +242,8 @@ function Line({ label, value, warn }: { label: string; value: string; warn?: boo
 
 const styles = StyleSheet.create({
   sub: { gap: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { backgroundColor: p.surfaceSecondary, borderRadius: 14, flexBasis: '47%', flexGrow: 1, gap: 2, justifyContent: 'center', minHeight: 72, paddingHorizontal: 12, paddingVertical: 10 },
   crumb: { alignItems: 'center', flexDirection: 'row', minHeight: 44 },
   crumbText: { color: p.gold, fontSize: 15, fontWeight: '800' },
   text: { color: p.text, fontSize: 15, fontWeight: '600' },
@@ -221,7 +251,7 @@ const styles = StyleSheet.create({
   hint: { color: p.textMuted, fontSize: 13 },
   line: { alignItems: 'center', borderBottomColor: p.border, borderBottomWidth: 1, flexDirection: 'row', justifyContent: 'space-between', minHeight: 44 },
   actions: { flexDirection: 'row', gap: 8 },
-  act: { alignItems: 'center', borderColor: p.border, borderRadius: 14, borderWidth: 1, flex: 1, flexDirection: 'row', gap: 6, justifyContent: 'center', minHeight: 48, paddingHorizontal: 6 },
+  act: { alignItems: 'center', borderColor: p.border, borderRadius: 14, borderWidth: 1, flex: 1, flexDirection: 'row', gap: 6, justifyContent: 'center', minHeight: 48, minWidth: 0, paddingHorizontal: 6 },
   actPrimary: { backgroundColor: p.gold, borderColor: p.gold },
   actText: { color: p.text, fontSize: 13.5, fontWeight: '800' },
   menuRow: { alignItems: 'center', backgroundColor: p.surfaceSecondary, borderRadius: 14, flexDirection: 'row', gap: 10, minHeight: 52, paddingHorizontal: 12 },

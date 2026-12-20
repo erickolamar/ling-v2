@@ -343,8 +343,17 @@ function ValeurSimpleScreenOriginal() {
       >
         <DaysValidatedCard task={task} rows={executions} />
         <LingFocusOverview task={task} executions={executions} />
-        <FocusButton label={moreDashboard ? 'Masquer le détail' : 'Plus · tableau détaillé'} onPress={() => setMoreDashboard((open) => !open)} />
-        {moreDashboard ? <>
+        <FocusButton label="Plus · tableau détaillé" onPress={() => setMoreDashboard(true)} />
+        <Modal visible={moreDashboard} transparent animationType={reducedMotion ? 'none' : 'slide'} onRequestClose={() => setMoreDashboard(false)}>
+          <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+            <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={() => setMoreDashboard(false)} />
+            <View style={{ backgroundColor: activePalette.background, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '90%', paddingTop: 8 }}>
+              <View style={{ alignSelf: 'center', backgroundColor: activePalette.border, borderRadius: 99, height: 4, width: 38 }} />
+              <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10 }}>
+                <Text style={{ color: activePalette.text, fontSize: 18, fontWeight: '800' }}>Tableau détaillé</Text>
+                <Pressable accessibilityLabel="Fermer" onPress={() => setMoreDashboard(false)} style={{ height: 40, justifyContent: 'center', width: 40 }}><Ionicons name="close" size={22} color={activePalette.textMuted} /></Pressable>
+              </View>
+              <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: Math.max(insets.bottom, 16) + 16, paddingHorizontal: 16 }} showsVerticalScrollIndicator={false}>
 
         <View style={styles.hero}>
           <View style={{ flex: 1 }}>
@@ -466,7 +475,10 @@ function ValeurSimpleScreenOriginal() {
             })
           )}
         </View>
-        </> : null}
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>

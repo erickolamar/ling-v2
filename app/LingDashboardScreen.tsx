@@ -1277,12 +1277,12 @@ function ReportsPage({ task, rows }: { task: Task; rows: Execution[] }) {
   const router = useRouter();
   const rep = ficheReporting(rows.map((e) => ({ id: e.id, date: e.date, value: 0, status: e.status, reportStatus: e.reportStatus, plannedTime: e.plannedTime })));
   const latest = rows.filter(isDone).sort((a, b) => `${b.date}${b.createdAt ?? ''}`.localeCompare(`${a.date}${a.createdAt ?? ''}`))[0];
-  const toList = () => router.push({ pathname: '/LingReportsScreen', params: { taskId: task.id } } as never);
+  const toList = (period?: 'day' | 'week' | 'month') => router.push({ pathname: '/LingReportsScreen', params: period ? { taskId: task.id, period } : { taskId: task.id } } as never);
   const items: { icon: keyof typeof Ionicons.glyphMap; title: string; hint: string; onPress: () => void }[] = [
     { icon: 'document-text-outline', title: 'Rapport d’exécution', hint: latest ? `Dernier : ${formatHumanDate(latest.date)}` : 'Aucune exécution', onPress: () => latest ? router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: latest.id } } as never) : toList() },
-    { icon: 'sunny-outline', title: 'Rapport du jour', hint: 'Aujourd’hui', onPress: toList },
-    { icon: 'calendar-outline', title: 'Rapport de la semaine', hint: 'Semaine en cours', onPress: toList },
-    { icon: 'calendar-number-outline', title: 'Rapport du mois', hint: 'Mois en cours', onPress: toList },
+    { icon: 'sunny-outline', title: 'Rapport du jour', hint: 'Aujourd’hui', onPress: () => toList('day') },
+    { icon: 'calendar-outline', title: 'Rapport de la semaine', hint: 'Semaine en cours', onPress: () => toList('week') },
+    { icon: 'calendar-number-outline', title: 'Rapport du mois', hint: 'Mois en cours', onPress: () => toList('month') },
     { icon: 'flag-outline', title: 'Bilan final', hint: task.endDate ? `Fin : ${formatHumanDate(task.endDate)}` : 'À la fin du suivi', onPress: () => router.push({ pathname: '/LingFinalReportScreen', params: { taskId: task.id } } as never) },
   ];
   return (

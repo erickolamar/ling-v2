@@ -119,6 +119,8 @@ export function LingFicheHost() {
             onEditParams={() => go(settingsRoute(task))}
             onOpenReports={() => go(dashboardRoute(task, 'reports'))}
             onOpenExecution={(executionId) => go({ pathname: '/reportDetail', params: { taskId: task.id, executionId } })}
+            onOpenHistory={() => go(dashboardRoute(task, 'history'))}
+            onOpenCalendar={() => go(dashboardRoute(task, 'calendar'))}
             more={[
               { icon: 'grid-outline', label: 'Tableau de bord', onPress: () => go(dashboardRoute(task, 'dashboard')) },
               { icon: 'time-outline', label: 'Historique', onPress: () => go(dashboardRoute(task, 'history')) },

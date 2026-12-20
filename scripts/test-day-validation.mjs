@@ -155,3 +155,22 @@ assert.equal(R.isCountable(task('c1', 'counter', 4, { valueConfig: { counterStep
 assert.equal(R.isCountable(task('c2', 'counter', 15, { valueConfig: { counterStep: 5, valueUnit: 'min' } }), 15), false);
 assert.equal(R.isCountable(task('c3', 'counter', 4, { valueConfig: { counterStep: 1, valueUnit: 'min' } }), 4), false);
 console.log('countable OK');
+// Ling « sans suivi » (outil, consultation, combinaison, archivée) : aucune marque, aucun compte, aucune discipline
+const DS = load('utils/dayScore.ts');
+const exclu = [{ toolOnly: true }, { consultationOnly: true }, { archived: true }, { trackingType: 'combination' }];
+for (const extra of exclu) {
+  const t = { ...task('sx', extra.trackingType ?? 'counter', 4), ...extra, followLevel: 'rigoureux' };
+  const rows = rowsOf(t, [4, 0, 2, 4, 1, 3]);
+  const days = R.realisationDays(t, rows, dates, undefined, now);
+  assert.equal(V.hasDayScore(days), false, JSON.stringify(extra));
+  assert.equal(days.every((d) => d.mark === '' && !d.countable), true);
+  assert.equal(R.disciplineOf(t, days), null);
+  assert.equal(R.tallyRealisations(days, 80).due, 0);
+}
+// et ils ne diluent pas « Ma journée » des autres Ling
+const normal = task('nrm', 'counter', 4);
+const outil = { ...task('out', 'counter', 4), toolOnly: true };
+const dayRows = [...rowsOf(normal, [4]), ...rowsOf(outil, [0])].map((r) => ({ ...r, date: dates[0] }));
+const dsc = DS.calculateDayScore([normal, outil], dayRows, dates[0], undefined, now);
+assert.deepEqual(dsc.entries.map((e) => e.taskId), ['nrm']);
+console.log('sans suivi OK');

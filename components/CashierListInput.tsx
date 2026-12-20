@@ -115,6 +115,7 @@ export function CashierListInput({
   const isItemActionToComplete = (item: CashierLineItem | null | undefined) =>
     item?.priceValidated === false;
   const [localInput, setLocalInput] = useState("");
+  const [bulkH, setBulkH] = useState(0);
   const input = draftInput ?? localInput;
   const setInput = onDraftInputChange ?? setLocalInput;
   /** Ligne mère à laquelle rattacher les prochaines saisies (deux fois Entrée). */
@@ -1275,7 +1276,7 @@ export function CashierListInput({
               <Text style={styles.bulkAddText}>Ajouter {bulkParsedItems.length || ""}</Text>
             </Pressable>
           </View>
-          <View style={styles.fullCols}>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.fullCols} keyboardShouldPersistTaps="handled">
             <View style={styles.fullCol}>
               <Text style={styles.fullLabel}>CORRECTION · le texte collé</Text>
               <TextInput
@@ -1285,12 +1286,14 @@ export function CashierListInput({
                 autoFocus
                 placeholder={"Pain 3 150\nTransport 15000\nRiz 2K"}
                 placeholderTextColor={pointagePalette.subtle}
-                style={[styles.bulkInput, { flex: 1 }]}
+                onContentSizeChange={(e) => setBulkH(Math.ceil(e.nativeEvent.contentSize.height))}
+                scrollEnabled={false}
+                style={[styles.bulkInput, { height: Math.max(bulkH + 24, 320) }]}
               />
             </View>
             <View style={styles.fullCol}>
               <Text style={styles.fullLabel}>VALIDATION · ce que l’application comprend</Text>
-              <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 6 }}>
+              <View style={{ gap: 6 }}>
                 {bulkReading.filter((r) => r.line.trim()).map((r) => (
                   <View key={r.index} style={[styles.fullRow, !r.items.length && styles.fullRowBad]}>
                     <Text style={styles.fullN}>{r.index + 1}</Text>
@@ -1311,10 +1314,10 @@ export function CashierListInput({
                     )}
                   </View>
                 ))}
-              </ScrollView>
+              </View>
               <Text style={styles.bulkPreviewTitle}>{bulkParsedItems.length} ligne(s) · total {formatCashierAmount(bulkParsedItems.reduce((n, it) => n + it.total, 0))}</Text>
             </View>
-          </View>
+          </ScrollView>
         </View>
       </Modal>
       <Modal visible={bulkOpen && !bulkFull} transparent animationType="slide" onRequestClose={() => setBulkOpen(false)}>
@@ -1390,7 +1393,7 @@ const styles = StyleSheet.create({
   bulkExpandText: { color: pointagePalette.text, fontSize: 12, fontWeight: "800" },
   fullRoot: { backgroundColor: pointagePalette.surface, flex: 1, gap: 10, padding: 14, paddingTop: 24 },
   fullBar: { alignItems: "center", flexDirection: "row", gap: 8 },
-  fullCols: { flex: 1, flexDirection: "row", gap: 10 },
+  fullCols: { flexDirection: "row", gap: 10, paddingBottom: 40 },
   fullCol: { flex: 1, gap: 6, minWidth: 0 },
   fullLabel: { color: pointagePalette.subtle, fontSize: 10, fontWeight: "800", letterSpacing: 0.6 },
   fullRow: { alignItems: "center", backgroundColor: pointagePalette.surfaceAlt, borderRadius: 9, flexDirection: "row", gap: 8, padding: 8 },

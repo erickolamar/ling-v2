@@ -18,7 +18,7 @@ import {
 } from '@/services/tasksService';
 import { subscribeTaskChangeLog, type TaskChange } from '@/services/taskChangeLogService';
 import { activePalette } from '@/utils/activePalette';
-import { formatHumanDate } from '@/utils/date';
+import { addDays, formatHumanDate, todayKey } from '@/utils/date';
 import { fmtMin, fmtSignedMin } from '@/utils/chronoStats';
 import { cardLook } from '@/components/kit/elevation';
 import {
@@ -50,7 +50,7 @@ function valueLabel(execution: Execution, listTotal = 0) {
 export default function LingReportsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { taskId } = useLocalSearchParams<{ taskId?: string }>();
+  const { taskId, period } = useLocalSearchParams<{ taskId?: string; period?: string }>();
   const [task, setTask] = useState<Task | null>(null);
   const [executions, setExecutions] = useState<Execution[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,9 +75,22 @@ export default function LingReportsScreen() {
     };
   }, [taskId]);
 
+  // Rapport du jour / de la semaine / du mois : seulement la période en cours.
+  const bounds = useMemo(() => {
+    const today = todayKey();
+    if (period === 'day') return { from: today, to: today, label: 'Aujourd’hui' };
+    if (period === 'week') {
+      const dow = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7;
+      const from = addDays(today, -dow);
+      return { from, to: addDays(from, 6), label: 'Semaine en cours' };
+    }
+    if (period === 'month') return { from: `${today.slice(0, 7)}-01`, to: `${today.slice(0, 7)}-31`, label: 'Mois en cours' };
+    return null;
+  }, [period]);
   const rows = useMemo(
     () =>
       executions
+        .filter((e) => !bounds || (e.date >= bounds.from && e.date <= bounds.to))
         .slice()
         .sort((left, right) =>
           `${right.date}${right.createdAt ?? ''}`.localeCompare(
@@ -116,11 +129,14 @@ export default function LingReportsScreen() {
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Rapports</Text>
-          <Text style={styles.headerMeta}>{task?.title ?? 'Ling'}</Text>
+          <Text style={styles.headerMeta}>{task?.title ?? 'Ling'}{bounds ? ` · ${bounds.label}` : ''}</Text>
         </View>
       </View>
 
       <ScrollView
+        style={{ flex: 1 }}
+        nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
         showsVerticalScrollIndicator={false}
       >
