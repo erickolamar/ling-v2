@@ -24,6 +24,10 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import * as Print from "expo-print";
 import { plannedExecutionTimesOnDate } from '@/utils/dailyProgress';
+import { ProgrammedEntry } from '@/components/ProgrammedEntry';
+import { EntrySwitch } from '@/components/EntrySwitch';
+import { useEntryChoice } from '@/utils/entryMemory';
+import { doneTimesOn, entryTimesOf, entryToleranceOf, openMinOf } from '@/utils/programmedEntry';
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
@@ -836,6 +840,11 @@ function TaskDetailParamScreenOriginal() {
   const executionCoverImageUri = normalizedTask?.coverImageUri?.trim() ?? "";
   const executionActionInProgress =
     executionSaving || pointageCalculationListInitializing;
+  const { choice: execEntry, set: setExecEntry } = useEntryChoice(normalizedTask);
+  const [execFree, setExecFree] = useState(false);
+  const programmedSlots = useMemo(() => (normalizedTask && normalizedTask.trackingType === 'execution' && execEntry.type === 'programmee' ? entryTimesOf(normalizedTask) : []), [normalizedTask, execEntry.type]);
+  const programmedActive = programmedSlots.length > 0 && !execFree;
+  const doneSlotsToday = useMemo(() => doneTimesOn(executions, todayKey()), [executions]);
 
   useEffect(() => {
     if (normalizedTask?.trackingType !== "pointage_calculation") {
@@ -3121,7 +3130,7 @@ function TaskDetailParamScreenOriginal() {
 
   const handleExecutionSave = async (
     nextSaveValue?: string,
-    options?: { listIncomplete?: boolean },
+    options?: { listIncomplete?: boolean; plannedTime?: string },
   ) => {
     if (!normalizedTask) return;
 
@@ -3171,7 +3180,7 @@ function TaskDetailParamScreenOriginal() {
     }
 
     const plannedTimes = plannedExecutionTimesOnDate(normalizedTask,executionSaveDate);
-    const plannedTime = plannedExecutionTime ?? (plannedTimes.length === 1 ? plannedTimes[0] : undefined);
+    const plannedTime = options?.plannedTime ?? plannedExecutionTime ?? (plannedTimes.length === 1 ? plannedTimes[0] : undefined);
     if (plannedTimes.length > 1 && !plannedTime) {
       Alert.alert("Créneau à renseigner", "Choisissez l’heure prévue de cette occurrence.");
       return;
@@ -6400,7 +6409,7 @@ function TaskDetailParamScreenOriginal() {
                         closeExecutionSaveSheet();openWindowOptions(normalizedTask.id);
                       }}><Text style={{color:activePalette.primary,fontWeight:'700'}}>Options</Text></Pressable>:null}
                     </View>
-                    {normalizedTask.trackingType === "execution" && !executionSaveSheetReadOnly ? (() => {
+                    {normalizedTask.trackingType === "execution" && !executionSaveSheetReadOnly && !programmedActive ? (() => {
                       const slots = plannedExecutionTimesOnDate(normalizedTask, executionSaveDate);
                       const planned = plannedExecutionTime ?? slots[0];
                       const timing = executionTiming(executionSaveDate, planned, Date.now());
@@ -6724,7 +6733,17 @@ function TaskDetailParamScreenOriginal() {
                       onPress={() => { setLcOptionsOpen(false); closeExecutionSaveSheet(); openWindowOptions(normalizedTask.id); }} />
                   </OptionsSheet>
                 ) : null}
-                {normalizedTask.trackingType === "execution" && !executionSaveSheetReadOnly && plannedExecutionTimesOnDate(normalizedTask,executionSaveDate).length > 0 ? (
+                {normalizedTask.trackingType === "execution" && !executionSaveSheetReadOnly && programmedActive ? (
+                  <View style={{ gap: 6 }}>
+                    <ProgrammedEntry times={programmedSlots} doneTimes={doneSlotsToday} presentation={execEntry.presentation}
+                      openMin={openMinOf(normalizedTask)} toleranceMin={entryToleranceOf(normalizedTask)} busy={executionActionInProgress}
+                      onPick={(t) => { setPlannedExecutionTime(t); void handleExecutionSave("1", { plannedTime: t }); }}
+                      onEdit={() => { closeExecutionSaveSheet(); openWindowOptions(normalizedTask.id); }} />
+                    <EntrySwitch active={execEntry.presentation} onChange={(id) => setExecEntry({ presentation: id })}
+                      options={[{ id: 'cards', label: 'Cartes' }, { id: 'timeline', label: 'Frise' }, { id: 'button', label: 'Bouton' }]} />
+                  </View>
+                ) : null}
+                {normalizedTask.trackingType === "execution" && !executionSaveSheetReadOnly && !programmedActive && plannedExecutionTimesOnDate(normalizedTask,executionSaveDate).length > 0 ? (
                   <FocusGrid columns={2} items={plannedExecutionTimesOnDate(normalizedTask,executionSaveDate)} itemKey={(time) => time} label="Créneaux prévus"
                     renderItem={(time) => <FocusButton label={time} primary={time === plannedExecutionTime || plannedExecutionTimesOnDate(normalizedTask,executionSaveDate).length === 1}
                       onPress={() => setPlannedExecutionTime(time)} />}
@@ -7434,8 +7453,22 @@ function TaskDetailParamScreenOriginal() {
                       <Text style={styles.saveModalButtonText}>Fermer</Text>
                     </Pressable>
                   </View>
+                ) : normalizedTask.trackingType === "execution" && programmedActive ? (
+                  <View style={styles.saveModalActions}>
+                    <Pressable style={[styles.saveModalButton, styles.saveModalButtonMuted]} onPress={closeExecutionSaveSheet}>
+                      <Text style={styles.saveModalButtonText}>Fermer</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" style={[styles.saveModalButton, styles.saveModalButtonMuted]} onPress={() => setExecFree(true)}>
+                      <Text style={styles.saveModalButtonText}>Saisie libre</Text>
+                    </Pressable>
+                  </View>
                 ) : normalizedTask.trackingType === "execution" ? (
                   <View style={styles.saveModalActions}>
+                    {execEntry.type === 'programmee' && execFree && programmedSlots.length > 0 ? (
+                      <Pressable accessibilityRole="button" style={[styles.saveModalButton, styles.saveModalButtonMuted]} onPress={() => setExecFree(false)}>
+                        <Text style={styles.saveModalButtonText}>Saisie programmée</Text>
+                      </Pressable>
+                    ) : null}
                     <Pressable
                       style={[
                         styles.saveModalButton,

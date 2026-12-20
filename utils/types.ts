@@ -162,6 +162,22 @@ export type TaskValueConfig = {
   objectiveMode?: 'achieve' | 'avoid';
   executionPreciseTimeEnabled?: boolean;
   executionTimes?: string[];
+  /** Type de saisie de la fenêtre d'exécution : libre (clavier), Pulse (bouton à gestes) ou programmée (heures fixes). */
+  entryType?: 'libre' | 'pulse' | 'programmee';
+  /** Présentation de la saisie programmée : cartes (A), frise (B), grand bouton (C). */
+  entryPresentation?: 'cards' | 'timeline' | 'button';
+  /** Forme du bouton Pulse : rond (A) ou rectangle (B). */
+  pulseShape?: 'round' | 'rect';
+  /** Valeur par défaut proposée à la saisie (valeur simple). */
+  simpleDefaultValue?: number;
+  /** Minutes avant l'heure à partir desquelles un pointage s'ouvre. */
+  entryOpenMin?: number;
+  /** Montant propre à chaque heure (valeur simple), sinon la valeur par défaut. */
+  entryAmounts?: Record<string, number>;
+  pulseMinStep?: number;
+  pulseMaxStep?: number;
+  pulseMax?: number;
+  pulseSigned?: boolean;
 };
 
 export type LingFolder = {

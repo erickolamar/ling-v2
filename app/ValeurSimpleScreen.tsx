@@ -8,6 +8,11 @@ import { FocusButton } from '@/components/FocusLayout';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { ProgrammedEntry } from '@/components/ProgrammedEntry';
+import { PulseButton } from '@/components/PulseButton';
+import { EntrySwitch } from '@/components/EntrySwitch';
+import { useEntryChoice } from '@/utils/entryMemory';
+import { amountOf as slotAmountOf, defaultValueOf, doneTimesOn, entryTimesOf, entryToleranceOf, openMinOf } from '@/utils/programmedEntry';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -67,6 +72,8 @@ function ValeurSimpleScreenOriginal() {
   const [comment, setComment] = useState('');
   const [proofUri, setProofUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const { choice: entryChoice, set: setEntryChoice } = useEntryChoice(task);
+  const [buffer, setBuffer] = useState<number[]>([]);
 
   useEffect(() => {
     const interval = setInterval(() => setNow(new Date()), 60_000);
@@ -253,12 +260,20 @@ function ValeurSimpleScreenOriginal() {
   const computedRealized =
     data && data.mode !== 'realized' ? entered - previousCumulative : entered;
 
-  const save = async () => {
-    if (!task || !data || saving || !entryValid || !['valeur_simple', 'evolution'].includes(task.trackingType)) return;
+  const bufferSum = buffer.reduce((a, b) => a + b, 0);
+  const entryMode = data?.mode === 'realized' ? entryChoice.type : 'libre';
+  const switchId = entryMode === 'pulse' ? (entryChoice.shape === 'rect' ? 'rect' : 'round') : entryMode === 'programmee' ? 'prog' : 'free';
+  const slotTimes = task ? entryTimesOf(task) : [];
+  const doneSlots = useMemo(() => doneTimesOn(executions, todayKey()), [executions]);
+
+  const save = async (override?: { value: number; plannedTime?: string }) => {
+    const entryOk = override ? Number.isFinite(override.value) : entryValid;
+    if (!task || !data || saving || !entryOk || !['valeur_simple', 'evolution'].includes(task.trackingType)) return;
     setSaving(true);
     try {
-      const realized =
-        data.mode !== 'realized' ? entered - previousCumulative : entered;
+      const realized = override
+        ? override.value
+        : data.mode !== 'realized' ? entered - previousCumulative : entered;
       const cumulative =
         data.mode !== 'realized'
           ? entered
@@ -277,11 +292,13 @@ function ValeurSimpleScreenOriginal() {
         status: 'done',
         trackingType: task.trackingType,
         note: comment.trim() || undefined,
+        ...(override?.plannedTime ? { plannedTime: override.plannedTime } : {}),
         ...(proofImageUri ? { proofImageUri } : {}),
       });
       setExecuteOpen(false);
       setDetailsOpen(false);
       setValueInput('');
+      setBuffer([]);
       setComment('');
       setProofUri(null);
       router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: saved.id, saved: '1' } });
@@ -509,6 +526,41 @@ function ValeurSimpleScreenOriginal() {
             </View>
 
             <ScrollView style={styles.sheetFields} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+            {entryMode === 'pulse' ? (
+              <View style={{ alignItems: 'center', gap: 10, paddingVertical: 6 }}>
+                <PulseButton initial={defaultValueOf(task)} shape={entryChoice.shape} entered={bufferSum}
+                  signed={task.valueConfig?.pulseSigned !== false}
+                  min={0} max={task.valueConfig?.pulseMax ?? 1000000}
+                  minStep={task.valueConfig?.pulseMinStep ?? 1} maxStep={task.valueConfig?.pulseMaxStep ?? 100000}
+                  onCommit={(v) => setBuffer((b) => [...b, v])} onClear={() => setBuffer([])} />
+                <Text style={styles.previewLabel}>
+                  {buffer.length ? `${buffer.length} ajout${buffer.length > 1 ? 's' : ''} · total ${compact(bufferSum)} ${data.unit}` : 'Touche pour ajouter la valeur proposée'}
+                </Text>
+                {buffer.length ? (
+                  <Pressable accessibilityRole="button" onPress={() => setBuffer((b) => b.slice(0, -1))}>
+                    <Text style={styles.cancelText}>Annuler le dernier ajout</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : entryMode === 'programmee' ? (
+              slotTimes.length ? (
+                <ProgrammedEntry times={slotTimes} doneTimes={doneSlots} presentation={entryChoice.presentation}
+                  openMin={openMinOf(task)} toleranceMin={entryToleranceOf(task)} unit={data.unit} busy={saving}
+                  amountOf={(t) => slotAmountOf(task, t)}
+                  onPick={(t) => { void save({ value: slotAmountOf(task, t), plannedTime: t }); }}
+                  onEdit={() => openWindowOptions(task.id)} />
+              ) : (
+                <View style={{ gap: 10 }}>
+                  <Text style={styles.previewLabel}>Aucune heure de saisie n’est définie pour cette Ling.</Text>
+                  <FocusButton label="Définir les heures" onPress={() => { setExecuteOpen(false); openWindowOptions(task.id); }} />
+                </View>
+              )
+            ) : null}
+            {entryMode === 'programmee' && slotTimes.length ? (
+              <EntrySwitch active={entryChoice.presentation} onChange={(id) => setEntryChoice({ presentation: id })}
+                options={[{ id: 'cards', label: 'Cartes' }, { id: 'timeline', label: 'Frise' }, { id: 'button', label: 'Bouton' }]} />
+            ) : null}
+            {entryMode === 'libre' ? (<>
             <Text style={styles.inputLabel}>
               {data.mode !== 'realized' ? 'Nouvelle valeur actuelle' : 'Valeur réalisée'}
             </Text>
@@ -541,6 +593,14 @@ function ValeurSimpleScreenOriginal() {
               </View>
             ) : null}
 
+            </>) : null}
+            {data.mode === 'realized' ? (
+              <EntrySwitch active={switchId} onChange={(id) => {
+                if (id === 'round' || id === 'rect') setEntryChoice({ type: 'pulse', shape: id });
+                else if (id === 'prog') setEntryChoice({ type: 'programmee' });
+                else setEntryChoice({ type: 'libre' });
+              }} options={[{ id: 'round', label: 'Rond' }, { id: 'rect', label: 'Rectangle' }, { id: 'prog', label: 'Programmée' }, { id: 'free', label: '⌨ Clavier' }]} />
+            ) : null}
             <FocusButton label={detailsOpen ? 'Masquer l’observation et la preuve' : comment.trim() || proofUri ? 'Voir l’observation et la preuve' : 'Ajouter une observation ou une preuve'}
               onPress={() => setDetailsOpen((open) => !open)} />
             {detailsOpen ? <><ExecutionProofPicker value={proofUri} onChange={setProofUri} disabled={saving} />
@@ -558,10 +618,17 @@ function ValeurSimpleScreenOriginal() {
               <Pressable onPress={() => setExecuteOpen(false)} style={styles.cancelButton}>
                 <Text style={styles.cancelText}>Annuler</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" onPress={save} disabled={saving || !entryValid}
+              {entryMode === 'programmee' ? null : entryMode === 'pulse' ? (
+                <Pressable accessibilityRole="button" onPress={() => { void save({ value: bufferSum }); }} disabled={saving || !buffer.length}
+                  style={({ pressed }) => [styles.saveButton, { opacity: !buffer.length ? 0.55 : pressed ? 0.76 : 1 }]}>
+                  {saving ? <ActivityIndicator color={activePalette.primaryText}/> : <Text style={styles.saveText}>{buffer.length ? `Valider · +${compact(bufferSum)} ${data.unit}` : 'Valider'}</Text>}
+                </Pressable>
+              ) : (
+                            <Pressable accessibilityRole="button" onPress={() => { void save(); }} disabled={saving || !entryValid}
                 style={({ pressed }) => [styles.saveButton, { opacity: !entryValid ? 0.55 : pressed ? 0.76 : 1 }]}>
                 {saving ? <ActivityIndicator color={activePalette.primaryText}/> : <Text style={styles.saveText}>{entryValid ? 'Enregistrer ' + compact(entered) + ' ' + data.unit : 'Enregistrer'}</Text>}
               </Pressable>
+              )}
             </View>
           </View>
         </View>

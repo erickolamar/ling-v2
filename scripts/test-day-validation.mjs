@@ -196,3 +196,49 @@ assert.deepEqual(FR.supervisorSees(after, { reportStatus: 'awaiting' }), { data:
 assert.deepEqual(FR.supervisorSees(after, { reportStatus: 'sent' }), { data: true, reportText: true }, 'suivi visible après envoi');
 assert.deepEqual(FR.supervisorSees(live, { reportStatus: 'awaiting' }), { data: true, reportText: true }, 'temps réel');
 console.log('rapports exécution / suivi OK');
+// Pulse (recette bnk Pulse V1.1) et saisie programmée
+const PU = load('utils/pulse.ts');
+{
+  let hist = [];
+  const mk = () => { hist = []; return new PU.Pulse({ initial: 3, onCommit: (v) => hist.push(v), getEntered: () => hist.reduce((a, b) => a + b, 0), onClearEntered: () => { hist = []; } }); };
+  let p = mk(); p.tap(); assert.deepEqual(hist, [3]); assert.equal(p.value, 3, 'initial 3, clic : +3 enregistré, valeur conservée');
+  p = mk(); p.gesture('up'); p.tap(); p.tap(); assert.equal(p.value, 23); assert.deepEqual(hist, [], '↑ puis deux clics : 23, aucun pointage');
+  p.gesture('left'); p.tap(); assert.equal(p.value, 13, '← puis clic : 13, pas −10');
+  p.gesture('down'); p.tap(); assert.equal(p.value, 12, '↓ puis clic : 12, pas −1');
+  p.finish(); assert.equal(p.edit, false); assert.equal(p.value, 12); assert.deepEqual(hist, []);
+  p.tap(); assert.deepEqual(hist, [12], 'clic central : +12 enregistré');
+  // appui long : (saisie, bouton) (23,23) → (0,23) → (0,3) → (0,0) → (0,3)
+  p = mk(); p.value = 23; hist = [23];
+  p.longPress(); assert.deepEqual([hist.length, p.value], [0, 23]);
+  p.longPress(); assert.equal(p.value, 3);
+  p.longPress(); assert.equal(p.value, 0);
+  p.longPress(); assert.equal(p.value, 3);
+  p = mk(); p.gesture('right'); const v0 = p.value; p.longPress(); assert.equal(p.value, v0 + 1, 'appui long en modification : répète le pas');
+  p = new PU.Pulse({ initial: 5, signed: false }); p.gesture('left'); p.tap(); assert.equal(p.value, 6, 'signe négatif interdit');
+  p = new PU.Pulse({ initial: 999999, max: 1000000 }); p.gesture('up'); p.tap(); assert.equal(p.value, 1000000, 'borné au maximum');
+}
+const PE = load('utils/programmedEntry.ts');
+{
+  const at = (h, m) => new Date(2026, 11, 20, h, m, 0);
+  const T = ['08:00', '14:00', '20:00'];
+  const st = (now, done = [], o = {}) => PE.pointStates(T, new Set(done), now, { openMin: 30, toleranceMin: 0, ...o });
+  let s = st(at(13, 48), ['08:00']);
+  assert.deepEqual(s.map((p) => p.state), ['done', 'open', 'upcoming']);
+  assert.equal(s[1].minutesTo, 12); assert.equal(s[1].current, true); assert.equal(s[2].opensAt, '19:30');
+  assert.equal(PE.countdownText(12), '12 min'); assert.equal(PE.countdownText(65), '1 h 05');
+  s = st(at(14, 8), ['08:00']);
+  assert.equal(s[1].state, 'late'); assert.equal(s[1].lateMin, 8, 'retard non permis : signalé');
+  s = st(at(14, 8), ['08:00'], { toleranceMin: 30 });
+  assert.equal(s[1].state, 'open'); assert.equal(s[1].lateMin, 8, 'retard toléré : pointable, retard noté');
+  s = st(at(19, 40), ['08:00']);
+  assert.deepEqual(s.map((p) => p.state), ['done', 'missed', 'open'], 'le suivant s’ouvre : le précédent est manqué');
+  assert.equal(PE.currentPoint(s).time, '20:00');
+  s = st(at(6, 0));
+  assert.deepEqual(s.map((p) => p.state), ['upcoming', 'upcoming', 'upcoming']); assert.equal(PE.currentPoint(s), undefined, 'rien d’actif avant l’ouverture');
+  assert.deepEqual(PE.entryTimesOf({ valueConfig: { executionTimes: ['20:00', '08:00', 'x', '08:00'] } }), ['08:00', '20:00']);
+  assert.equal(PE.amountOf({ valueConfig: { simpleDefaultValue: 20, entryAmounts: { '12:00': 30 } } }, '12:00'), 30);
+  assert.equal(PE.amountOf({ valueConfig: { simpleDefaultValue: 20 } }, '07:00'), 20);
+  assert.equal(PE.entryTypeOf({ valueConfig: {} }), 'libre'); assert.equal(PE.presentationOf({ valueConfig: {} }), 'cards');
+  assert.deepEqual([...PE.doneTimesOn([{ date: '2026-12-20', status: 'done', plannedTime: '08:00' }, { date: '2026-12-19', status: 'done', plannedTime: '14:00' }], '2026-12-20')], ['08:00']);
+}
+console.log('pulse et saisie programmée OK');

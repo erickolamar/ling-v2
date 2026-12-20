@@ -1,4 +1,8 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
+import { TimeInput } from '@/components/kit/DateTimeInput';
+import { entryMemoryKey } from '@/utils/entryMemory';
+import { amountOf, defaultValueOf, ENTRY_TYPES, entryTimesOf, entryTypeOf, openMinOf, presentationOf, pulseShapeOf, PRESENTATIONS, type EntryPresentation, type EntryType, type PulseShape } from '@/utils/programmedEntry';
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -54,6 +58,13 @@ export function WindowOptionsHost() {
   const [direction, setDirection] = useState<'up' | 'down'>('up');
   const [interval, setIntervalMode] = useState<'numeric' | 'time'>('numeric');
   const [evolution, setEvolution] = useState<'steps' | 'measurement'>('steps');
+  const [entryType, setEntryType] = useState<EntryType>('libre');
+  const [presentation, setPresentation] = useState<EntryPresentation>('cards');
+  const [shape, setShape] = useState<PulseShape>('round');
+  const [openMin, setOpenMin] = useState(30);
+  const [defValue, setDefValue] = useState(1);
+  const [times, setTimes] = useState<string[]>([]);
+  const [amounts, setAmounts] = useState<Record<string, number>>({});
 
   useEffect(() => onWindowOptions((taskId) => {
     void getTaskById(taskId).then((found) => {
@@ -62,6 +73,9 @@ export function WindowOptionsHost() {
       setStep(Number(c.counterStep) || 1); setInitial(Number(c.counterInitialValue) || 0);
       setUnit(c.valueUnit ?? ''); setDirection(c.counterDirection === 'down' ? 'down' : 'up');
       setIntervalMode(c.intervalMode === 'time' ? 'time' : 'numeric'); setEvolution(c.evolutionMode === 'measurement' ? 'measurement' : 'steps');
+      setEntryType(entryTypeOf(found)); setPresentation(presentationOf(found)); setShape(pulseShapeOf(found));
+      setOpenMin(openMinOf(found)); setDefValue(defaultValueOf(found)); setTimes(entryTimesOf(found));
+      setAmounts(Object.fromEntries(entryTimesOf(found).map((t) => [t, amountOf(found, t)])));
       setTask(found);
     }).catch((e) => Alert.alert('Lecture impossible', e instanceof Error ? e.message : 'Réessayez.'));
   }), []);
@@ -69,17 +83,24 @@ export function WindowOptionsHost() {
   if (!task) return null;
   const type = task.trackingType;
   const close = () => setTask(null);
+  const entryCapable = type === 'valeur_simple' || type === 'execution';
   const save = async () => {
     setBusy(true);
     try {
       const patch = type === 'counter' ? { counterStep: step, counterInitialValue: initial, valueUnit: unit.trim(), counterDirection: direction }
         : type === 'simple' ? { intervalMode: interval, ...(interval === 'numeric' ? { valueUnit: unit.trim() } : {}) }
-        : type === 'evolution' ? { evolutionMode: evolution } : {};
-      if (Object.keys(patch).length) await updateTaskValueConfig(task.id, task.valueConfig, patch);
+        : type === 'evolution' ? { evolutionMode: evolution }
+        : entryCapable ? {
+          entryType, entryPresentation: presentation, pulseShape: shape, entryOpenMin: openMin, simpleDefaultValue: defValue,
+          executionTimes: times, ...(type === 'execution' ? { executionPreciseTimeEnabled: entryType === 'programmee' ? true : task.valueConfig?.executionPreciseTimeEnabled } : {}),
+          entryAmounts: Object.fromEntries(times.map((t) => [t, amounts[t] ?? defValue])),
+        } : {};
+      if (Object.keys(patch).length) await updateTaskValueConfig(task.id, task.valueConfig ?? {}, patch);
+      if (entryCapable) await AsyncStorage.removeItem(entryMemoryKey(task.id)).catch(() => undefined);
       close();
     } catch (e) { Alert.alert('Enregistrement impossible', e instanceof Error ? e.message : 'Réessayez.'); } finally { setBusy(false); }
   };
-  const editable = type === 'counter' || type === 'simple' || type === 'evolution';
+  const editable = type === 'counter' || type === 'simple' || type === 'evolution' || entryCapable;
   const cta = <Press accessibilityRole="button" disabled={busy} onPress={save} style={[st.cta, busy && { opacity: 0.5 }]}><Text style={st.ctaT}>{busy ? 'Enregistrement…' : 'Enregistrer'}</Text></Press>;
 
   return (
@@ -96,6 +117,23 @@ export function WindowOptionsHost() {
             </> : null}
             {type === 'simple' ? <Chips options={[{ id: 'numeric', label: 'Bornes numériques' }, { id: 'time', label: 'Début / fin horaire' }]} value={interval} onChange={setIntervalMode} /> : null}
             {type === 'evolution' ? <Chips options={[{ id: 'steps', label: 'Par étapes' }, { id: 'measurement', label: 'Mesure successive' }]} value={evolution} onChange={setEvolution} /> : null}
+            {entryCapable ? <>
+              <Text style={st.k}>TYPE DE SAISIE</Text>
+              <Chips options={(type === 'execution' ? ENTRY_TYPES.filter((e) => e.id !== 'pulse') : ENTRY_TYPES).map((e) => ({ id: e.id, label: e.label }))} value={entryType} onChange={setEntryType} />
+              <Text style={st.sub}>{ENTRY_TYPES.find((e) => e.id === entryType)?.hint}</Text>
+              {type === 'valeur_simple' ? <Stepper label="VALEUR PAR DÉFAUT" value={defValue} step={1} min={1} onChange={setDefValue} /> : null}
+              {entryType === 'programmee' ? <>
+                <Text style={st.k}>HEURES DE SAISIE</Text>
+                {times.map((t, i) => (
+                  <View key={`${t}-${i}`} style={[st.row, { alignItems: 'center', flexWrap: 'nowrap' }]}>
+                    <View style={{ flex: 1 }}><TimeInput accessibilityLabel={`Heure ${i + 1}`} value={t} style={st.input} onChangeText={(v) => setTimes((prev) => prev.map((x, k) => (k === i ? v : x)))} /></View>
+                    {type === 'valeur_simple' ? <TextInput accessibilityLabel={`Montant ${t}`} keyboardType="decimal-pad" value={String(amounts[t] ?? defValue)} onChangeText={(v) => { const n = Number(v.replace(',', '.')); setAmounts((a) => ({ ...a, [t]: Number.isFinite(n) ? n : 0 })); }} style={[st.input, { width: 70, textAlign: 'center' }]} /> : null}
+                    <Press accessibilityRole="button" accessibilityLabel="Retirer l’heure" onPress={() => setTimes((prev) => prev.filter((_, k) => k !== i))}><Text style={st.stepBtn}>×</Text></Press>
+                  </View>
+                ))}
+                <Press accessibilityRole="button" onPress={() => setTimes((prev) => { const last = prev[prev.length - 1]; const h = last ? Math.min(23, Number(last.slice(0, 2)) + 3) : 8; return [...prev, `${String(h).padStart(2, '0')}:00`]; })} style={st.tile}><Text style={st.tileT}>＋ Ajouter une heure</Text></Press>
+              </> : null}
+            </> : null}
             {!editable ? <Text style={st.sub}>Cette fenêtre n’a pas de réglage rapide : le suivi, le seuil et les heures se règlent ci-dessous.</Text> : null}
             <View style={st.row}>
               <Press accessibilityRole="button" onPress={() => setThr(true)} style={st.tile}><Text style={st.tileT}>Suivi et seuil</Text><Text style={st.tileH}>ce qu’on juge</Text></Press>
@@ -104,6 +142,22 @@ export function WindowOptionsHost() {
             {editable ? cta : null}
           </View>
         </OptionTab>
+        {entryCapable && entryType !== 'libre' ? (
+          <OptionTab label="Parfois">
+            <View style={{ gap: 10 }}>
+              {entryType === 'programmee' ? <>
+                <Text style={st.k}>PRÉSENTATION</Text>
+                <Chips options={PRESENTATIONS} value={presentation} onChange={setPresentation} />
+                <Stepper label="OUVERTURE AVANT L’HEURE (MIN)" value={openMin} step={5} onChange={setOpenMin} />
+                <Text style={st.sub}>Le retard est seulement signalé dans le rapport : la saisie reste enregistrée.</Text>
+              </> : <>
+                <Text style={st.k}>FORME</Text>
+                <Chips options={[{ id: 'round' as PulseShape, label: 'Rond' }, { id: 'rect' as PulseShape, label: 'Rectangle' }]} value={shape} onChange={setShape} />
+              </>}
+              {cta}
+            </View>
+          </OptionTab>
+        ) : null}
         {type === 'counter' ? (
           <OptionTab label="Parfois">
             <View style={{ gap: 10 }}>
