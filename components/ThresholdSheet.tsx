@@ -63,6 +63,7 @@ function FollowTab({ task, settings, onSaved }: { task: Task; settings: DayScore
   const setLevel = (x: FollowLevel) => { setOwn(true); setPick(x); };
   const [tolerance, setTolerance] = useState<number>(timeToleranceOf(task));
   const [busy, setBusy] = useState(false);
+  const [explain, setExplain] = useState(false);
   const hasTimes = task.trackingType === 'execution' || !!task.scheduleWindows?.length;
   const save = async () => {
     setBusy(true);
@@ -83,7 +84,22 @@ function FollowTab({ task, settings, onSaved }: { task: Task; settings: DayScore
           <Text style={st.tileHint}>{x.example}</Text>
         </Press>
       ))}
-      {hasTimes && level !== 'libre' ? (
+      <Press accessibilityRole="button" onPress={() => setExplain((v) => !v)} style={st.chip}>
+        <Text style={st.chipText}>{explain ? '▾ Masquer' : '▸ Que change chaque niveau ?'}</Text>
+      </Press>
+      {explain ? (
+        <View style={{ gap: 6 }}>
+          {[
+            ['Sans suivi', 'Rien n’est jugé ni compté dans la discipline. Elle reste dans son dossier ; si elle est programmée, elle apparaît dans Ma journée à son heure. Fréquence facultative.'],
+            ['Libre', 'Bilan à l’échéance. Un jour réussi se félicite, un jour raté ne se marque pas.'],
+            ['Vigilant', 'Marques et écarts à titre indicatif, jamais de faute.'],
+            ['Rigoureux', 'Marques, ponctualité, régularité et alertes. Fréquence et heure obligatoires.'],
+          ].map(([t, d]) => (
+            <View key={t} style={st.tile}><Text style={st.tileText}>{t}</Text><Text style={st.tileHint}>{d}</Text></View>
+          ))}
+        </View>
+      ) : null}
+      {hasTimes && level !== 'libre' && level !== 'sans_suivi' ? (
         <View style={{ gap: 6 }}>
           <Text style={st.k}>TOLÉRANCE D’HEURE · {DEFAULT_TIME_TOLERANCE} MIN PAR DÉFAUT</Text>
           <View style={st.row}>
@@ -94,7 +110,7 @@ function FollowTab({ task, settings, onSaved }: { task: Task; settings: DayScore
           <Text style={st.sub}>Après l’heure inscrite + {tolerance} min, la réalisation est en retard ; sans rien fait, elle est ratée.</Text>
         </View>
       ) : null}
-      <View style={{ gap: 6 }}>
+      {level !== 'sans_suivi' ? <View style={{ gap: 6 }}>
         <Text style={st.k}>JE ME JUGE PAR</Text>
         <View style={st.row}>
           {FOLLOW_PERIODS.map((x) => (
@@ -102,7 +118,7 @@ function FollowTab({ task, settings, onSaved }: { task: Task; settings: DayScore
           ))}
         </View>
         <Text style={st.sub}>{period ? 'Le bilan en tête du tableau de bord porte sur cette période ; le total depuis le début reste dessous.' : 'Sans choix : le bilan porte sur toute la durée de la Ling.'}</Text>
-      </View>
+      </View> : null}
       <Text style={st.sub}>L’affichage (Simple, Détaillé, Complet) se règle à part : un suivi rigoureux peut s’afficher en Simple.</Text>
       <Press accessibilityRole="button" disabled={busy} onPress={save} style={[st.cta, busy && { opacity: 0.5 }]}><Text style={st.ctaText}>{busy ? 'Enregistrement…' : 'Enregistrer'}</Text></Press>
     </View>
@@ -130,7 +146,7 @@ export function ThresholdSheet({ task, settings, visible, onClose }: { task: Tas
   };
   const saveAll = async () => {
     setBusy(true);
-    try { await saveDayScoreSettings({ ...defaultDayScoreSettings, ...settings, validThreshold: allValue, defaultFollowLevel: allLevelValue }); close(); }
+    try { await saveDayScoreSettings({ ...defaultDayScoreSettings, ...settings, validThreshold: allValue, defaultFollowLevel: allLevelValue === 'sans_suivi' ? 'vigilant' : allLevelValue }); close(); }
     catch (e) { Alert.alert('Enregistrement impossible', e instanceof Error ? e.message : 'Réessayez.'); } finally { setBusy(false); }
   };
   const cta = (onPress: () => void) => (
@@ -161,7 +177,7 @@ export function ThresholdSheet({ task, settings, visible, onClose }: { task: Tas
         <View style={{ gap: 9 }}>
           <Text style={st.k}>NIVEAU DE SUIVI COMMUN</Text>
           <View style={st.row}>
-            {FOLLOW_LEVELS.map((x) => <Press key={x.id} accessibilityRole="button" accessibilityState={{ selected: allLevelValue === x.id }} onPress={() => setAllLevel(x.id)} style={[st.chip, allLevelValue === x.id && st.chipOn]}><Text style={[st.chipText, allLevelValue === x.id && st.chipTextOn]}>{x.label}</Text></Press>)}
+            {FOLLOW_LEVELS.filter((x) => x.id !== 'sans_suivi').map((x) => <Press key={x.id} accessibilityRole="button" accessibilityState={{ selected: allLevelValue === x.id }} onPress={() => setAllLevel(x.id)} style={[st.chip, allLevelValue === x.id && st.chipOn]}><Text style={[st.chipText, allLevelValue === x.id && st.chipTextOn]}>{x.label}</Text></Press>)}
           </View>
           <Text style={st.sub}>{FOLLOW_LEVELS.find((x) => x.id === allLevelValue)?.effect} Une Ling qui a son propre niveau le garde.</Text>
           <Text style={st.k}>SEUIL COMMUN · {DEFAULT_THRESHOLD} % PAR DÉFAUT</Text>

@@ -154,7 +154,7 @@ export const countText = (t: Pick<RealTally, 'done' | 'due'>) => `${t.done}/${t.
  */
 export function disciplineOf(_task: Task, days: readonly RealDay[]) {
   const level = days[0]?.level ?? 'vigilant';
-  if (level === 'libre') return null;
+  if (level === 'libre' || level === 'sans_suivi') return null;
   const map: Partial<Record<RealisationStatus, DisciplineSlot['status']>> = { y: 'on_time', late: 'late', off: 'off_window', n: 'missed' };
   const slots: DisciplineSlot[] = days.flatMap((d) => d.items.flatMap((item) => {
     const status = map[item.raw ?? item.status];

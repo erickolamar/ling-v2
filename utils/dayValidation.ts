@@ -80,7 +80,7 @@ export function lingDays(
     }
     // Libre : « sans reproche intermédiaire ». Un jour validé se félicite, un jour partiel ou raté ne se marque pas.
     const raw = markOf(progress, score.closed, threshold);
-    const mark = level === 'libre' && (raw === 'o' || raw === 'n') ? '' as DayMark : raw;
+    const mark = (level === 'libre' || level === 'sans_suivi') && (raw === 'o' || raw === 'n') ? '' as DayMark : raw;
     return { date, progress, closed: score.closed, mark,
       actual: entry?.actual ?? 0, target, unit: entry?.unit ?? '', threshold, expected: entry?.expected ?? 0, late: entry?.late ?? false, level };
   });

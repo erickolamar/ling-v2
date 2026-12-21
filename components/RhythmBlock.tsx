@@ -26,7 +26,7 @@ const nf = (n: number) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits
  * Les réglages de base de toute Ling, en tête : fréquence, objectif, nombre d'occurrences et cible par occurrence.
  * Ce sont les valeurs déjà enregistrées : rien n'est recalculé ici sauf le nombre d'occurrences (fonction existante).
  */
-export function RhythmBlock({ task, unit, onPress }: { task: Pick<Task, 'startDate' | 'endDate' | 'targetValue' | 'reporting' | 'valueConfig' | 'trackingType'>; unit?: string; onPress?: () => void }) {
+export function RhythmBlock({ task, unit, onPress }: { task: Pick<Task, 'startDate' | 'endDate' | 'targetValue' | 'reporting' | 'valueConfig' | 'trackingType' | 'followLevel'>; unit?: string; onPress?: () => void }) {
   const u = unit ? ` ${unit}` : '';
   const frequency = task.reporting?.frequency ?? 'once';
   const simple = ['simple', 'execution', 'list_calculated'].includes(String(task.trackingType));
@@ -36,7 +36,7 @@ export function RhythmBlock({ task, unit, onPress }: { task: Pick<Task, 'startDa
   const objective = Number(task.targetValue);
   const per = simple ? Number(task.valueConfig?.pointageTarget) : occ && objective > 0 ? objective / occ : 0;
   const cells: { k: string; v: string }[] = [
-    { k: 'FRÉQUENCE', v: frequencyText(frequency) },
+    { k: 'FRÉQUENCE', v: task.followLevel === 'sans_suivi' && (frequency === 'once' || !frequency) ? 'Facultative' : frequencyText(frequency) },
     { k: 'OBJECTIF', v: objective > 0 ? `${nf(objective)}${u}` : 'À définir' },
     { k: 'OCCURRENCES', v: occ ? String(occ) : '—' },
     { k: 'CIBLE PAR OCCURRENCE', v: per > 0 ? `${nf(per)}${u}` : '—' },

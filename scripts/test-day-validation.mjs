@@ -242,3 +242,12 @@ const PE = load('utils/programmedEntry.ts');
   assert.deepEqual([...PE.doneTimesOn([{ date: '2026-12-20', status: 'done', plannedTime: '08:00' }, { date: '2026-12-19', status: 'done', plannedTime: '14:00' }], '2026-12-20')], ['08:00']);
 }
 console.log('pulse et saisie programmée OK');
+{
+  assert.equal(F.followLevelOf({ followLevel: 'sans_suivi' }), 'sans_suivi');
+  assert.equal(F.isTracked('sans_suivi'), false); assert.equal(F.isTracked('libre'), true);
+  assert.equal(F.FOLLOW_LEVELS[0].id, 'sans_suivi');
+  const task = { id: 'rdv', title: 'Rendez-vous', trackingType: 'execution', startDate: '2026-12-01', endDate: '2026-12-31', targetValue: 1, valueConfig: {}, reporting: { frequency: 'daily' }, followLevel: 'sans_suivi' };
+  const score = DS.calculateDayScore([task], [], '2026-12-20', DS.defaultDayScoreSettings, new Date('2026-12-20T20:00:00'), {});
+  assert.equal(score.entries.length, 0, 'Sans suivi : hors du score de discipline');
+  console.log('sans suivi OK');
+}
