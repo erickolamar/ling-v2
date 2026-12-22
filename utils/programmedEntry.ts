@@ -1,5 +1,5 @@
 import { timeToleranceOf } from '@/utils/followLevel';
-import type { Execution, Task } from '@/utils/types';
+import { countPlannedOccurrences, type Execution, type Task } from '@/utils/types';
 
 /**
  * Saisie des fenêtres d'exécution (Exécution et Valeur simple) :
@@ -25,9 +25,12 @@ const HHMM = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 type Cfg = Pick<Task, 'valueConfig' | 'executionTime' | 'timeToleranceMin'>;
 
-export const entryTypeOf = (task: Pick<Task, 'valueConfig'>): EntryType => {
+/** Des heures inscrites suffisent : une Exécution à heures précises s'ouvre en saisie programmée, sauf choix contraire. */
+export const entryTypeOf = (task: Pick<Task, 'valueConfig'> & Partial<Pick<Task, 'trackingType' | 'reporting'>>): EntryType => {
   const v = task.valueConfig?.entryType;
-  return v === 'pulse' || v === 'programmee' ? v : 'libre';
+  if (v === 'pulse' || v === 'programmee' || v === 'libre') return v;
+  const c = task.valueConfig;
+  return task.trackingType === 'execution' && task.reporting?.frequency !== 'once' && c?.executionPreciseTimeEnabled && c.executionTimes?.length ? 'programmee' : 'libre';
 };
 export const presentationOf = (task: Pick<Task, 'valueConfig'>): EntryPresentation => {
   const v = task.valueConfig?.entryPresentation;
@@ -75,7 +78,7 @@ export const fromMin = (m: number) => { const x = Math.max(0, m); return `${Stri
  * États des pointages à l'instant `now` :
  *  - done : déjà pointé ; upcoming : pas encore ouvert (grisé) ; open : on peut pointer (compte à rebours) ;
  *  - late : l'heure et la tolérance sont dépassées, le pointage reste possible mais le retard est signalé ;
- *  - missed : dépassé, et le pointage suivant est déjà ouvert.
+ *  - missed : dépassé au-delà de la tolérance, et le pointage suivant est déjà ouvert.
  * Un seul pointage est « actif » : le plus ancien encore à faire.
  */
 export function pointStates(times: string[], doneTimes: ReadonlySet<string>, now: Date, opts: { openMin?: number; toleranceMin?: number } = {}): Point[] {
@@ -93,7 +96,7 @@ export function pointStates(times: string[], doneTimes: ReadonlySet<string>, now
     if (doneTimes.has(time)) state = 'done';
     else if (nowMin < opens) state = 'upcoming';
     else if (nowMin <= tm) state = 'open';
-    else if (nowMin >= nextOpen) state = 'missed';
+    else if (nowMin >= nextOpen && lateMin > tol) state = 'missed';
     else state = lateMin <= tol ? 'open' : 'late';
     return { time, state, minutesTo, lateMin: state === 'late' || (state === 'open' && lateMin > 0) ? lateMin : 0, opensAt: fromMin(opens), current: false };
   });
@@ -117,3 +120,20 @@ export function doneTimesOn(executions: Pick<Execution, 'date' | 'status' | 'pla
 }
 
 export const entryToleranceOf = (task: Pick<Task, 'timeToleranceMin'>) => timeToleranceOf(task);
+
+/**
+ * Ce qui change quand on modifie les heures : la saisie programmée suit les heures, et l'objectif suit leur nombre
+ * (trois heures par jour = trois réalisations par jour prévu).
+ */
+export function hoursPatch(task: Pick<Task, 'trackingType' | 'valueConfig' | 'startDate' | 'endDate' | 'reporting'>, times: readonly string[]): { valueConfig: Partial<Task['valueConfig']>; targetValue?: number } {
+  const c = task.valueConfig;
+  const executionTimes = [...new Set(times.filter((t) => HHMM.test(t)))].sort();
+  if (task.trackingType !== 'execution') return { valueConfig: { executionTimes, entryType: executionTimes.length ? 'programmee' : c?.entryType === 'programmee' ? 'libre' : c?.entryType ?? 'libre' } };
+  const before = c?.executionPreciseTimeEnabled && c.executionTimes?.length ? c.executionTimes.length : Math.max(1, Number(c?.pointageTarget) || 1);
+  const count = executionTimes.length;
+  const changed = count > 0 && count !== before && c?.objectiveMode !== 'avoid';
+  return {
+    valueConfig: { executionTimes, executionPreciseTimeEnabled: count > 0, entryType: count ? 'programmee' : 'libre', ...(changed ? { pointageTarget: count } : {}) },
+    ...(changed ? { targetValue: count * countPlannedOccurrences(task.startDate, task.endDate, task.reporting?.frequency ?? 'daily') } : {}),
+  };
+}

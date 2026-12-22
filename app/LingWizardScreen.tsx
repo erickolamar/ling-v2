@@ -48,6 +48,13 @@ import {
   type EngagementState,
 } from '@/utils/types';
 import { taskToEditForm } from '@/utils/taskForm';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { RangeBubbles, TimeBubbles } from '@/components/kit/BubbleField';
+import { ToleranceChips } from '@/components/ToleranceChips';
+import { entryMemoryKey } from '@/utils/entryMemory';
+import { FOLLOW_LEVELS, followLevelOf, timeToleranceOf } from '@/utils/followLevel';
+import { hoursPatch } from '@/utils/programmedEntry';
+import { suspensionsFor } from '@/utils/suspensions';
 
 type Step = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -69,6 +76,8 @@ const FREQUENCY_LABELS: Record<string, string> = {
   monthly: 'Chaque mois',
   custom: 'Personnalisé',
 };
+
+const clocksOf = (csv: string) => csv.split(',').map((time) => time.trim()).filter(Boolean);
 
 function formFromTask(task: Task): TaskFormValues {
   // Tous les réglages de la Ling d'abord ; l'assistant n'adapte que les champs qu'il présente autrement.
@@ -350,6 +359,15 @@ export default function LingWizardScreen() {
     setHasChosenType(true);
   };
 
+  /** Les heures décident de la saisie programmée et du nombre de réalisations par jour. */
+  const setHours = (times: string[]) => setForm((current) => {
+    const draft = { trackingType: current.trackingType, startDate: current.startDate, endDate: current.endDate, reporting: { frequency: current.reportingFrequency, notes: '' },
+      valueConfig: { executionTimes: clocksOf(current.executionTimes), executionPreciseTimeEnabled: current.executionPreciseTimeEnabled, pointageTarget: Number(current.pointageTarget) || 1, objectiveMode: current.objectiveMode } as Task['valueConfig'] };
+    const next = hoursPatch(draft, times);
+    return { ...current, executionTimes: times.join(', '), executionPreciseTimeEnabled: times.length > 0, entryType: next.valueConfig.entryType,
+      ...(next.valueConfig.pointageTarget ? { pointageTarget: String(next.valueConfig.pointageTarget) } : {}), ...(next.targetValue ? { targetValue: String(next.targetValue) } : {}) };
+  });
+
   const save = async (openCombination = false) => {
     if (saving) return;
     if (!form.title.trim()) {
@@ -372,12 +390,15 @@ export default function LingWizardScreen() {
     setSaving(true);
     try {
       const saved = await saveTask({ ...form, id: taskId || undefined });
+      // Le dernier mode de saisie mémorisé sur l'appareil ne doit pas masquer les heures qu'on vient de choisir.
+      if (form.entryType) await AsyncStorage.removeItem(entryMemoryKey(saved.id)).catch(() => undefined);
       // Un outil gardé « comme Ling » cesse d'être un simple outil.
       if (taskId && entryMode === 'follow') await updateTaskFields(saved.id, { toolOnly: false } as never);
       if (!taskId && user?.uid) await removeLingDraft(user.uid, draftId).catch(() => {});
       if (taskId) {
         await updateTaskEngagement(saved.id, {
           engagementState: engagement,
+          ...(original && engagement !== (original.engagementState ?? 'active') ? { suspensions: suspensionsFor(original, engagement, todayKey()) } : {}),
           status: engagement === 'ended' ? 'completed' : 'in_progress',
         });
       }
@@ -409,6 +430,12 @@ export default function LingWizardScreen() {
     { label: 'Nom', value: form.title || 'Sans titre', step: 2 as Step },
     { label: form.trackingType === 'rechute' ? 'Départ' : 'Objectif', value: form.trackingType === 'rechute' ? `Temps sans rechute depuis le ${form.startDate}` : form.targetValue || 'Non défini', step: 3 as Step },
     { label: 'Planning', value: form.startDate === form.endDate ? formatHumanDate(form.startDate) : `${formatHumanDate(form.startDate)} → ${formatHumanDate(form.endDate)}`, step: 4 as Step },
+    ...(form.trackingType === 'execution' && (form.executionTimes || form.scheduleWindows?.length) ? [{
+      label: 'Horaires',
+      value: [form.executionTimes ? clocksOf(form.executionTimes).join(' · ') : '', ...(form.scheduleWindows ?? []).map((w) => `${w.startTime} – ${w.endTime}`), (() => { const min = form.timeToleranceMin ?? timeToleranceOf(original); return min ? `retard permis ${min} min` : 'sans retard'; })()].filter(Boolean).join(' · '),
+      step: 3 as Step,
+    }] : []),
+    { label: 'Suivi', value: [FOLLOW_LEVELS.find((level) => level.id === followLevelOf({ followLevel: form.followLevel }))?.label, form.dueTime ? `rapport à envoyer à ${form.dueTime}` : ''].filter(Boolean).join(' · '), step: 5 as Step },
     {
       label: 'Reporting',
       value: `${FREQUENCY_LABELS[form.reportingFrequency] ?? form.reportingFrequency} · ${form.executionTime}`,
@@ -588,27 +615,9 @@ export default function LingWizardScreen() {
 
             {form.trackingType === 'execution' ? (
               <>
-                <Text style={styles.sectionMini}>HEURE PRÉCISE</Text>
-                <View style={styles.chips}>
-                  {[[false, 'Désactivée'], [true, 'Activée']].map(([value, label]) => (
-                    <Pressable
-                      key={String(value)}
-                      onPress={() => update('executionPreciseTimeEnabled', Boolean(value))}
-                      style={[styles.chip, Boolean(form.executionPreciseTimeEnabled) === Boolean(value) && styles.chipActive]}
-                    >
-                      <Text style={[styles.chipText, Boolean(form.executionPreciseTimeEnabled) === Boolean(value) && styles.chipTextActive]}>{label}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-                {form.executionPreciseTimeEnabled ? (
-                  <FormField
-                    label="Heures d’exécution"
-                    value={form.executionTimes}
-                    onChangeText={(value) => update('executionTimes', value)}
-                    placeholder="08:00, 18:00"
-                  />
-                ) : null}
-                <Text style={styles.helperText}>Désactivée par défaut. Plusieurs heures séparent les occurrences d’une même journée.</Text>
+                <TimeBubbles value={clocksOf(form.executionTimes)} onChange={setHours} />
+                <RangeBubbles value={form.scheduleWindows ?? []} onChange={(windows) => update('scheduleWindows', windows)} />
+                {form.executionTimes || form.scheduleWindows?.length ? <ToleranceChips value={form.timeToleranceMin ?? timeToleranceOf(original)} onChange={(minutes) => update('timeToleranceMin', minutes)} /> : null}
               </>
             ) : null}
 
@@ -780,6 +789,21 @@ export default function LingWizardScreen() {
             <Pressable onPress={() => setTimePicker({ key: 'reminders', title: 'Heure du rappel' })} style={styles.pickerRow}>
               <Text style={styles.pickerLabel}>Rappel</Text>
               <Text style={styles.pickerValue}>{form.reminders || 'Aucun'}</Text>
+              <Ionicons name="time-outline" size={17} color={activePalette.primary} />
+            </Pressable>
+            <Text style={styles.sectionMini}>NIVEAU DE SUIVI</Text>
+            <View style={styles.chips}>
+              {FOLLOW_LEVELS.map((level) => (
+                <Pressable key={level.id} accessibilityRole="button" accessibilityState={{ selected: followLevelOf({ followLevel: form.followLevel }) === level.id }} onPress={() => update('followLevel', level.id)}
+                  style={[styles.chip, followLevelOf({ followLevel: form.followLevel }) === level.id && styles.chipActive]}>
+                  <Text style={[styles.chipText, followLevelOf({ followLevel: form.followLevel }) === level.id && styles.chipTextActive]}>{level.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text style={styles.hint}>{FOLLOW_LEVELS.find((level) => level.id === followLevelOf({ followLevel: form.followLevel }))?.effect}</Text>
+            <Pressable onPress={() => setTimePicker({ key: 'dueTime', title: 'Rapport de suivi à envoyer à' })} style={styles.pickerRow}>
+              <Text style={styles.pickerLabel}>Rapport de suivi à envoyer à</Text>
+              <Text style={styles.pickerValue}>{form.dueTime || 'Aucune heure'}</Text>
               <Ionicons name="time-outline" size={17} color={activePalette.primary} />
             </Pressable>
             <View style={styles.switchRow}>

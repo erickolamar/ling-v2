@@ -111,7 +111,10 @@ export function realisationDays(
     const target = countable ? Math.round(day.target) : 0;
     const done = countable ? Math.min(target, Math.round(day.actual)) : 0;
     const dueNow = countable ? (day.closed ? target : Math.min(target, Math.max(0, Math.round(day.expected)))) : 0;
-    return { ...day, countable, done, due: target, dueNow, items: countable ? dayItems(task, own, day, now) : [] };
+    const items = countable ? dayItems(task, own, day, now) : [];
+    // Rigoureux : l'heure fait partie de l'engagement. Un jour complet mais fait hors de l'heure devient partiel.
+    const offHour = day.level === 'rigoureux' && day.mark === 'y' && items.some((item) => item.time && (item.status === 'late' || item.status === 'off'));
+    return { ...day, ...(offHour ? { mark: 'o' as DayMark, offHour } : {}), countable, done, due: target, dueNow, items };
   });
 }
 
@@ -132,7 +135,7 @@ export function tallyRealisations(days: readonly RealDay[], threshold: number): 
   const closed = scored.filter((d) => d.closed);
   const today = scored.find((d) => !d.closed);
   const daysCounted = closed.length;
-  const daysValidated = closed.filter((d) => isValidated(d.progress, threshold)).length;
+  const daysValidated = closed.filter((d) => isValidated(d.progress, threshold) && !d.offHour).length;
   let done: number; let due: number;
   if (countable) {
     done = closed.reduce((s, d) => s + d.done, 0) + (today ? Math.min(today.done, today.dueNow || today.done) : 0);

@@ -1,3 +1,4 @@
+import { TimeBubbles } from '@/components/kit/BubbleField';
 import { FocusButton, FocusGrid } from '@/components/FocusLayout';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
@@ -1186,21 +1187,9 @@ export default function ParametersScreen() {
             </Text>
             {form.trackingType === 'execution' ? (
               <>
-                <View style={styles.chips}>
-                  <SelectableChip label="Heure précise désactivée" selected={!form.executionPreciseTimeEnabled} onPress={() => updateField('executionPreciseTimeEnabled', false)} />
-                  <SelectableChip label="Heure précise activée" selected={Boolean(form.executionPreciseTimeEnabled)} onPress={() => updateField('executionPreciseTimeEnabled', true)} />
-                </View>
-                {form.executionPreciseTimeEnabled ? (
-                  <FormField
-                    label="Heures d’exécution"
-                    placeholder="08:00, 18:00"
-                    value={form.executionTimes}
-                    onChangeText={(value) => updateField('executionTimes', value)}
-                  />
-                ) : null}
-                <Text style={styles.helperText}>
-                  Désactivée par défaut. Activez-la pour choisir une ou plusieurs heures d’exécution par jour.
-                </Text>
+                <TimeBubbles value={form.executionTimes.split(',').map((x) => x.trim()).filter(Boolean)} onChange={(times) => {
+                  updateField('executionTimes', times.join(', ')); updateField('executionPreciseTimeEnabled', times.length > 0); updateField('entryType', times.length ? 'programmee' : 'libre');
+                }} />
               </>
             ) : null}
           </View>

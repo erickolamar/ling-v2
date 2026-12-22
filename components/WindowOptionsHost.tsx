@@ -2,9 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { RhythmSheet } from '@/components/RhythmSheet';
 import { RhythmBlock } from '@/components/RhythmBlock';
-import { TimeInput } from '@/components/kit/DateTimeInput';
+import { TimeBubbles } from '@/components/kit/BubbleField';
+import { ToleranceChips } from '@/components/ToleranceChips';
+import { timeToleranceOf } from '@/utils/followLevel';
 import { entryMemoryKey } from '@/utils/entryMemory';
-import { amountOf, defaultValueOf, ENTRY_TYPES, entryTimesOf, entryTypeOf, openMinOf, presentationOf, pulseShapeOf, PRESENTATIONS, type EntryPresentation, type EntryType, type PulseShape } from '@/utils/programmedEntry';
+import { amountOf, defaultValueOf, ENTRY_TYPES, entryTimesOf, entryTypeOf, hoursPatch, openMinOf, presentationOf, pulseShapeOf, PRESENTATIONS, type EntryPresentation, type EntryType, type PulseShape } from '@/utils/programmedEntry';
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -13,7 +15,7 @@ import { Press } from '@/components/kit/Press';
 import { ThresholdSheet } from '@/components/ThresholdSheet';
 import { WindowSheet, windowsText } from '@/components/WindowSheet';
 import { useDaySettings } from '@/components/day/useDaySettings';
-import { getTaskById, updateTaskValueConfig } from '@/services/tasksService';
+import { getTaskById, updateTaskFields, updateTaskValueConfig } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { onWindowOptions } from '@/utils/windowOptionsBus';
 import type { Task } from '@/utils/types';
@@ -65,6 +67,7 @@ export function WindowOptionsHost() {
   const [presentation, setPresentation] = useState<EntryPresentation>('cards');
   const [shape, setShape] = useState<PulseShape>('round');
   const [openMin, setOpenMin] = useState(30);
+  const [tolerance, setTolerance] = useState(30);
   const [defValue, setDefValue] = useState(1);
   const [times, setTimes] = useState<string[]>([]);
   const [amounts, setAmounts] = useState<Record<string, number>>({});
@@ -77,7 +80,7 @@ export function WindowOptionsHost() {
       setUnit(c.valueUnit ?? ''); setDirection(c.counterDirection === 'down' ? 'down' : 'up');
       setIntervalMode(c.intervalMode === 'time' ? 'time' : 'numeric'); setEvolution(c.evolutionMode === 'measurement' ? 'measurement' : 'steps');
       setEntryType(entryTypeOf(found)); setPresentation(presentationOf(found)); setShape(pulseShapeOf(found));
-      setOpenMin(openMinOf(found)); setDefValue(defaultValueOf(found)); setTimes(entryTimesOf(found));
+      setOpenMin(openMinOf(found)); setTolerance(timeToleranceOf(found)); setDefValue(defaultValueOf(found)); setTimes(entryTimesOf(found));
       setAmounts(Object.fromEntries(entryTimesOf(found).map((t) => [t, amountOf(found, t)])));
       setTask(found);
     }).catch((e) => Alert.alert('Lecture impossible', e instanceof Error ? e.message : 'Réessayez.'));
@@ -98,7 +101,9 @@ export function WindowOptionsHost() {
           executionTimes: times, ...(type === 'execution' ? { executionPreciseTimeEnabled: entryType === 'programmee' ? true : task.valueConfig?.executionPreciseTimeEnabled } : {}),
           entryAmounts: Object.fromEntries(times.map((t) => [t, amounts[t] ?? defValue])),
         } : {};
-      if (Object.keys(patch).length) await updateTaskValueConfig(task.id, task.valueConfig ?? {}, patch);
+      const hours = type === 'execution' && entryType === 'programmee' ? hoursPatch(task, times) : null;
+      if (Object.keys(patch).length) await updateTaskValueConfig(task.id, task.valueConfig ?? {}, { ...patch, ...(hours?.valueConfig.pointageTarget ? { pointageTarget: hours.valueConfig.pointageTarget } : {}) });
+      if (entryCapable && entryType === 'programmee') await updateTaskFields(task.id, { timeToleranceMin: tolerance, ...(hours?.targetValue ? { targetValue: hours.targetValue } : {}) });
       if (entryCapable) await AsyncStorage.removeItem(entryMemoryKey(task.id)).catch(() => undefined);
       close();
     } catch (e) { Alert.alert('Enregistrement impossible', e instanceof Error ? e.message : 'Réessayez.'); } finally { setBusy(false); }
@@ -128,15 +133,14 @@ export function WindowOptionsHost() {
               <Text style={st.sub}>{ENTRY_TYPES.find((e) => e.id === entryType)?.hint}</Text>
               {type === 'valeur_simple' ? <Stepper label="VALEUR PAR DÉFAUT" value={defValue} step={1} min={1} onChange={setDefValue} /> : null}
               {entryType === 'programmee' ? <>
-                <Text style={st.k}>HEURES DE SAISIE</Text>
-                {times.map((t, i) => (
-                  <View key={`${t}-${i}`} style={[st.row, { alignItems: 'center', flexWrap: 'nowrap' }]}>
-                    <View style={{ flex: 1 }}><TimeInput accessibilityLabel={`Heure ${i + 1}`} value={t} style={st.input} onChangeText={(v) => setTimes((prev) => prev.map((x, k) => (k === i ? v : x)))} /></View>
-                    {type === 'valeur_simple' ? <TextInput accessibilityLabel={`Montant ${t}`} keyboardType="decimal-pad" value={String(amounts[t] ?? defValue)} onChangeText={(v) => { const n = Number(v.replace(',', '.')); setAmounts((a) => ({ ...a, [t]: Number.isFinite(n) ? n : 0 })); }} style={[st.input, { width: 70, textAlign: 'center' }]} /> : null}
-                    <Press accessibilityRole="button" accessibilityLabel="Retirer l’heure" onPress={() => setTimes((prev) => prev.filter((_, k) => k !== i))}><Text style={st.stepBtn}>×</Text></Press>
+                <TimeBubbles value={times} onChange={setTimes} />
+                {type === 'valeur_simple' ? times.map((t) => (
+                  <View key={t} style={[st.row, { alignItems: 'center', flexWrap: 'nowrap' }]}>
+                    <Text style={[st.stepVal, { width: 74 }]}>{t}</Text>
+                    <TextInput accessibilityLabel={`Montant ${t}`} keyboardType="decimal-pad" value={String(amounts[t] ?? defValue)} onChangeText={(v) => { const n = Number(v.replace(',', '.')); setAmounts((prev) => ({ ...prev, [t]: Number.isFinite(n) ? n : 0 })); }} style={[st.input, { flex: 1 }]} />
                   </View>
-                ))}
-                <Press accessibilityRole="button" onPress={() => setTimes((prev) => { const last = prev[prev.length - 1]; const h = last ? Math.min(23, Number(last.slice(0, 2)) + 3) : 8; return [...prev, `${String(h).padStart(2, '0')}:00`]; })} style={st.tile}><Text style={st.tileT}>＋ Ajouter une heure</Text></Press>
+                )) : null}
+                <ToleranceChips value={tolerance} onChange={setTolerance} />
               </> : null}
             </> : null}
             {!editable ? <Text style={st.sub}>Cette fenêtre n’a pas de réglage rapide : le suivi, le seuil et les heures se règlent ci-dessous.</Text> : null}

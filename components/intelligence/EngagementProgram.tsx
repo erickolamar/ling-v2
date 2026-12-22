@@ -1,3 +1,6 @@
+import { TimeBubbles } from '@/components/kit/BubbleField';
+import { ToleranceChips } from '@/components/ToleranceChips';
+import { DEFAULT_TIME_TOLERANCE } from '@/utils/followLevel';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -67,7 +70,7 @@ export function ProgramHome({ draft, onClose, onBack, onOpen, onStart, onMore, o
         <Row first glyph="target" title="Mon objectif" value={objectiveSummary(draft)} onPress={() => onOpen('objective')} />
         <Row glyph="days" title="Mes jours" value={daysSummary(draft)} onPress={() => onOpen('days')} />
         <Row glyph="time" title="Mes horaires" value={timeSummary(draft)} onPress={() => onOpen('time')} />
-        {draft.type === 'execution' ? <Row glyph="loop" title="Mes séances" value={`${draft.sessions} par jour`} onPress={() => onOpen('sessions')} /> : null}
+        {draft.type === 'execution' ? <Row glyph="loop" title="Mes séances" value={draft.times?.length ? draft.times.join(' · ') : `${draft.sessions} par jour`} onPress={() => onOpen('sessions')} /> : null}
         {onRhythm ? <Row glyph="loop" title="Rattrapage" value={draft.rhythmCarry === undefined ? 'Rythme du suivi' : draft.rhythmCarry ? 'Oui · cumul' : 'Non · jour par jour'} onPress={onRhythm} /> : null}
         {onAdapt ? <Row glyph="adapt" title="Adapter mon programme" value={draft.adapt.length ? `${draft.adapt.length} adaptation${draft.adapt.length > 1 ? 's' : ''}` : 'Pauses, exceptions'} onPress={onAdapt} /> : null}
       </Box>
@@ -419,17 +422,23 @@ export function MoreView({ draft, onChange, onClose, onBack, onStart, busy, miss
 /** Mes séances : plusieurs fois par jour (types « fait / pas fait »). */
 export function SessionsView({ draft, onChange, onClose, onBack }: Common) {
   const d = draft;
-  const set = (n: number) => onChange({ ...d, sessions: Math.max(1, Math.min(8, n)) });
+  const set = (n: number) => onChange({ ...d, times: undefined, sessions: Math.max(1, Math.min(8, n)) });
   return (
     <>
       <SheetHeader title="Mes séances" onBack={onBack} onClose={onClose} />
-      <View style={styles.stepper}>
-        <Press accessibilityRole="button" accessibilityLabel="Moins" onPress={() => set(d.sessions - 1)} style={styles.stepBtn}><Text style={styles.stepTxt}>−</Text></Press>
-        <Text style={styles.stepVal}>{d.sessions}</Text>
-        <Press accessibilityRole="button" accessibilityLabel="Plus" onPress={() => set(d.sessions + 1)} style={styles.stepBtn}><Text style={styles.stepTxt}>+</Text></Press>
-      </View>
-      <Text style={styles.center}>séance{d.sessions > 1 ? 's' : ''} par jour</Text>
-      <Hint>{d.sessions > 1 ? 'Les séances sont réparties dans la journée ; vous pourrez les ajuster ensuite.' : 'Une seule fois par jour.'}</Hint>
+      <TimeBubbles value={d.times ?? []} onChange={(times) => onChange({ ...d, times: times.length ? times : undefined, sessions: Math.max(1, times.length) })} />
+      {d.times?.length ? <ToleranceChips value={d.toleranceMin ?? DEFAULT_TIME_TOLERANCE} onChange={(toleranceMin) => onChange({ ...d, toleranceMin })} /> : (
+        <>
+          <Hint>Sans heure précise, choisis seulement combien de fois par jour.</Hint>
+          <View style={styles.stepper}>
+            <Press accessibilityRole="button" accessibilityLabel="Moins" onPress={() => set(d.sessions - 1)} style={styles.stepBtn}><Text style={styles.stepTxt}>−</Text></Press>
+            <Text style={styles.stepVal}>{d.sessions}</Text>
+            <Press accessibilityRole="button" accessibilityLabel="Plus" onPress={() => set(d.sessions + 1)} style={styles.stepBtn}><Text style={styles.stepTxt}>+</Text></Press>
+          </View>
+          <Text style={styles.center}>séance{d.sessions > 1 ? 's' : ''} par jour</Text>
+          <Hint>{d.sessions > 1 ? 'Les séances sont réparties dans la journée.' : 'Une seule fois par jour.'}</Hint>
+        </>
+      )}
       <Cta label="Valider" onPress={onBack} />
     </>
   );

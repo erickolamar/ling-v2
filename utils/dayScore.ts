@@ -1,3 +1,4 @@
+import { isSuspendedOn } from './suspensions';
 import { addDays, dateKeyToDate, dateToKey } from './date';
 import { isTaskPlannedOnDate, plannedExecutionTimesOnDate, taskPlanningSlots } from './dailyProgress';
 import { programScheduledStart, type ProgramSessionV2 } from './reformV2';
@@ -79,7 +80,7 @@ export function calculateDayScore(
     rowsByTask.set(row.taskId, [...(rowsByTask.get(row.taskId) ?? []), row]);
   }
   const candidates = tasks.filter((task) => !task.archived && !task.toolOnly && !task.consultationOnly && (closed || !['suspended', 'ended'].includes(task.engagementState ?? 'active'))
-    && !settings.excluded.includes(task.id) && task.followLevel !== 'sans_suivi' && task.trackingType !== 'combination' && (!!task.startDate || !!task.calendarMoves)
+    && !isSuspendedOn(task, date) && !settings.excluded.includes(task.id) && task.followLevel !== 'sans_suivi' && task.trackingType !== 'combination' && (!!task.startDate || !!task.calendarMoves)
     && (task.trackingType === 'program' ? programs[task.id]?.some((s) => s.date === date && s.status !== 'cancelled') :
       isTaskPlannedOnDate(task, date)));
   const entries: DayContribution[] = candidates.flatMap((task) => {

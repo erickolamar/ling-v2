@@ -1,3 +1,4 @@
+import { parseClocks } from '@/utils/clockEntry';
 import { addDays, todayKey } from '@/utils/date';
 import { getLingIcon } from '@/utils/lingIcons';
 import { getTrackingTypeLabel, type Task } from '@/utils/types';
@@ -37,6 +38,10 @@ export type SmartParse = {
   durationDays?: number;
   /** Heure comprise (« à 6h », « à 18h30 ») au format HH:MM. */
   time?: string;
+  /** Plusieurs heures (« à 6h, 12h et 18h »), retard permis (« sans retard » = 0) et nombre de fois par jour. */
+  times?: string[];
+  toleranceMin?: number;
+  sessions?: number;
   /** Jours de la semaine compris (0 = dimanche … 6 = samedi). */
   weekdays?: number[];
   draftTitle?: string;
@@ -329,7 +334,30 @@ function buildDraftTitle(raw: string, value?: number, unit?: string) {
   return base.length > 80 ? `${base.slice(0, 77)}…` : base;
 }
 
+/** « à 6h, 12h et 18h » : des heures d'exécution, pas une durée de douze heures. */
+const HOUR_LIST = /(?:^|\s)(?:à|a|vers|dès|des)\s+(\d{1,2}\s*h(?:\s*\d{2})?(?:\s*(?:,|et|puis)\s*(?:(?:à|a)\s+)?\d{1,2}\s*h(?:\s*\d{2})?)+)(?![\wà-ÿ])/i;
+const NO_DELAY = /\s*,?\s*sans\s+(?:aucun\s+)?retard\b/i;
+
 export function parseSmartInput(raw: string, tasks: Task[], usage?: Record<string, number>): SmartParse {
+  const hours = raw.match(HOUR_LIST);
+  const strict = NO_DELAY.test(raw);
+  const often = normalize(raw).match(/\b(\d{1,2})\s*fois par jour\b/);
+  if (!hours && !strict && !often) return parseOne(raw, tasks, usage);
+  const lean = (hours ? raw.replace(hours[0], ' ') : raw).replace(NO_DELAY, ' ').replace(/\s+/g, ' ').trim();
+  const parsed = parseOne(lean, tasks, usage);
+  const times = hours ? parseClocks(hours[1].replace(/\bpuis\b/gi, ',').replace(/(?:^|\s)(?:à|a)\s+/gi, ' ')).times : undefined;
+  // Sans quantité, une heure ou un nombre de fois désigne une action à faire : « fait / pas fait ».
+  const plain = typeof parsed.value !== 'number' && parsed.intent === 'create';
+  return {
+    ...parsed, raw,
+    ...(times?.length ? { times, time: times[0] } : {}),
+    ...(strict ? { toleranceMin: 0 } : {}),
+    ...(often && !times?.length ? { sessions: Math.min(8, Math.max(1, Number(often[1]))) } : {}),
+    ...(plain ? { type: 'execution', clarification: undefined, needsClarification: false } : {}),
+  };
+}
+
+function parseOne(raw: string, tasks: Task[], usage?: Record<string, number>): SmartParse {
   const normalized = normalize(raw);
   const extracted = extractValue(raw, normalized);
   const value = extracted.value;
@@ -479,6 +507,7 @@ export function parseSmartInput(raw: string, tasks: Task[], usage?: Record<strin
 }
 
 export function parseMultiSmartInput(raw: string, tasks: Task[], usage?: Record<string, number>): SmartParse[] {
+  if (HOUR_LIST.test(raw)) return [];
   const segments = raw
     .split(/\s*(?:,|;|\bet\b|\bpuis\b)\s*/i)
     .map((segment) => segment.trim())

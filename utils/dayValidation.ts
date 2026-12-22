@@ -3,6 +3,7 @@ import { calculateDayScore, defaultDayScoreSettings, type DayScoreSettings } fro
 import type { ProgramSessionV2 } from './reformV2';
 import { followLevelOf, type FollowLevel } from '@/utils/followLevel';
 import { resolveDay } from './scheduleRules';
+import { isSuspendedOn } from './suspensions';
 import type { Execution, Task } from './types';
 
 /**
@@ -51,7 +52,9 @@ export function markOf(progress: number | null, closed: boolean, threshold = DEF
   return progress < LOW_LIMIT ? 'n' : 'o';
 }
 
-export type LingDay = { date: string; progress: number | null; closed: boolean; mark: DayMark; actual: number; target: number; unit: string; threshold: number; expected: number; late: boolean; excluded?: boolean; level?: FollowLevel };
+export type LingDay = { date: string; progress: number | null; closed: boolean; mark: DayMark; actual: number; target: number; unit: string; threshold: number; expected: number; late: boolean; excluded?: boolean; level?: FollowLevel;
+  /** Rigoureux : tout est fait, mais une réalisation au moins hors de l'heure. Le jour n'est pas validé. */
+  offHour?: boolean };
 
 /** Jours d'une seule Ling (le « Ma journée » mélange toutes les Ling ; ici chaque Ling se juge seule). */
 export function lingDays(
@@ -70,6 +73,8 @@ export function lingDays(
     const entry = score.entries[0];
     let progress = score.possible > 0 ? score.progress : null;
     let target = entry?.target ?? 0;
+    // En pause : le jour ne compte ni comme tenu, ni comme raté.
+    if (isSuspendedOn(task, date)) return { date, progress: null, closed: score.closed, mark: '' as DayMark, actual: 0, target: 0, unit: '', threshold, expected: 0, late: false, excluded: true, level };
     // Exclusions et exceptions posées dans la feuille Date : le jour exclu ne compte pas, une exception change l'objectif du jour.
     if (task.scheduleRules?.length && entry) {
       const rule = resolveDay(task.scheduleRules, date, entry.target);
@@ -91,7 +96,7 @@ export type DayTally = { validated: number; counted: number; percent: number | n
 /** « X/Y jours validés » : seuls les jours finis, prévus et chiffrables comptent. */
 export function tallyDays(days: readonly LingDay[], threshold = DEFAULT_THRESHOLD): DayTally {
   const counted = days.filter((day) => day.closed && day.progress != null);
-  const validated = counted.filter((day) => isValidated(day.progress, threshold)).length;
+  const validated = counted.filter((day) => isValidated(day.progress, threshold) && !day.offHour).length;
   const percent = counted.length ? validated / counted.length * 100 : null;
   // Libre : le bilan se juge à l'échéance ; tant que la période n'est pas finie, il reste « en cours ».
   const waiting = days.some((day) => day.level === 'libre') && days.some((day) => !day.closed && day.progress != null);

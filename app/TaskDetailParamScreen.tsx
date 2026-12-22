@@ -1,6 +1,7 @@
 import { areCashierItemsEqual, buildCashierDraftDelta, buildCashierActionHistory, buildCashierReportLines, buildExecutionNoteWithReportLines } from '@/utils/cashierMovements';
 import { openWindowOptions } from '@/utils/windowOptionsBus';
 import { taskToEditForm } from '@/utils/taskForm';
+import { timeToleranceOf } from '@/utils/followLevel';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { isRuleFrequency, ruleLabel, ruleSpec } from "@/utils/frequencyRules";
 import { realizedPointageLines, valuedPointageMetrics, valuedPointageLineValue } from '@/utils/pointageExecution';
@@ -3144,11 +3145,13 @@ function TaskDetailParamScreenOriginal() {
     if (executionSaving) return;
 
     if (normalizedTask.requireJustificationOnLate && !executionSaveNote.trim()) {
-      const expected = getElapsedRhythmTarget(normalizedTask, new Date());
-      if (totalValue < expected) {
+      const slot = normalizedTask.trackingType === 'execution' ? options?.plannedTime ?? plannedExecutionTime : undefined;
+      const lateMin = slot ? executionLateMinutes(executionSaveDate, slot, new Date().toISOString()) ?? 0 : 0;
+      const isLate = slot ? lateMin > timeToleranceOf(normalizedTask) : totalValue < getElapsedRhythmTarget(normalizedTask, new Date());
+      if (isLate) {
         Alert.alert(
           'Justification requise',
-          'Votre rythme est en retard. Ajoutez une observation avant de valider.',
+          slot ? `Prévu à ${slot}, il est plus tard que le retard permis. Écris ce qui s’est passé avant de valider.` : 'Votre rythme est en retard. Ajoutez une observation avant de valider.',
         );
         return;
       }

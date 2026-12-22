@@ -90,6 +90,8 @@ export function taskToEditForm(task: Task): TaskFormValues {
   return {
     ...taskToForm(task),
     id: task.id,
+    ...(task.followLevel ? { followLevel: task.followLevel } : {}),
+    ...(task.reporting?.dueTime ? { dueTime: task.reporting.dueTime } : {}),
     coverImageUri: task.coverImageUri ?? '',
     parentTaskId: task.parentTaskId ?? '',
     sharedWithEmails: (task.sharedWithEmails ?? []).join(', '),

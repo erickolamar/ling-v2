@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
-import { TimeInput } from '@/components/kit/DateTimeInput';
+import { RangeBubbles } from '@/components/kit/BubbleField';
 import { OptionsSheet } from '@/components/kit/OptionsSheet';
 import { Press } from '@/components/kit/Press';
 import { updateTaskFields } from '@/services/tasksService';
@@ -32,7 +32,8 @@ export function WindowSheet({ task, visible, onClose }: { task: Task; visible: b
     const next = days.includes(day) ? days.filter((d) => d !== day) : [...days, day];
     patch(w.id, { days: next.length === 7 ? [] : next });
   };
-  const add = () => setList((cur) => [...cur, { id: `w${Date.now()}`, startTime: '08:00', endTime: '20:00', days: [] }]);
+  const [pick, setPick] = useState<string | null>(null);
+  const shown = list.find((w) => w.id === pick) ?? list[0];
   const invalid = list.some((w) => w.startTime === w.endTime);
   const save = async () => {
     if (invalid) { Alert.alert('Plage incorrecte', 'Le début et la fin doivent être différents.'); return; }
@@ -46,24 +47,18 @@ export function WindowSheet({ task, visible, onClose }: { task: Task; visible: b
       <View style={{ gap: 9 }}>
         <Text style={st.k}>PLAGE DE RÉALISATION</Text>
         {!list.length ? <Text style={st.t}>Toute la journée : l’attendu avance de minuit à l’heure de clôture.</Text> : null}
-        {list.map((w) => (
-          <View key={w.id} style={st.card}>
-            <View style={st.row}>
-              <Text style={st.t}>De</Text>
-              <TimeInput value={w.startTime} onChangeText={(v) => patch(w.id, { startTime: v })} accessibilityLabel="Début de la plage" style={st.time} />
-              <Text style={st.t}>à</Text>
-              <TimeInput value={w.endTime} onChangeText={(v) => patch(w.id, { endTime: v })} accessibilityLabel="Fin de la plage" style={st.time} />
-              <Press accessibilityRole="button" accessibilityLabel="Retirer la plage" onPress={() => setList((cur) => cur.filter((x) => x.id !== w.id))}><Text style={st.remove}>✕</Text></Press>
-            </View>
+        <RangeBubbles value={list} onChange={setList} selected={shown?.id ?? null} onSelect={setPick} />
+        {shown ? (
+          <View style={st.card}>
+            <Text style={st.sub}>Jours de la plage {shown.startTime} – {shown.endTime}</Text>
             <View style={st.row}>
               {DAYS.map(([name, day], i) => {
-                const on = !(w.days?.length) || w.days.includes(day);
-                return <Press key={i} accessibilityRole="button" accessibilityLabel={`jour ${i + 1}`} accessibilityState={{ selected: on }} onPress={() => toggleDay(w.days?.length ? w : { ...w, days: DAYS.map(([, d]) => d) as unknown as number[] }, day)} style={[st.day, on && st.dayOn]}><Text style={[st.dayT, on && st.dayTOn]}>{name}</Text></Press>;
+                const on = !(shown.days?.length) || shown.days.includes(day);
+                return <Press key={i} accessibilityRole="button" accessibilityLabel={`jour ${i + 1}`} accessibilityState={{ selected: on }} onPress={() => toggleDay(shown.days?.length ? shown : { ...shown, days: DAYS.map(([, d]) => d) }, day)} style={[st.day, on && st.dayOn]}><Text style={[st.dayT, on && st.dayTOn]}>{name}</Text></Press>;
               })}
             </View>
           </View>
-        ))}
-        <Press accessibilityRole="button" onPress={add}><Text style={st.link}>{list.length ? '+ Ajouter une plage' : '+ Définir une plage'}</Text></Press>
+        ) : null}
         {first ? <Text style={st.sub}>Exemple : à 14 h, avec une plage de {label(first.startTime)} à {label(first.endTime)}, {(() => { const [sh, sm] = first.startTime.split(':').map(Number); const [eh, em] = first.endTime.split(':').map(Number); const s0 = sh * 60 + sm; const e0 = eh * 60 + em + (eh * 60 + em <= s0 ? 1440 : 0); const f = Math.min(1, Math.max(0, (840 - s0) / (e0 - s0))); return `${Math.round(f * 100)} % de l’objectif du jour est attendu.`; })()}</Text> : null}
         <Text style={st.sub}>Une plage n’est pas une durée : une réalisation faite hors de la plage compte à moitié pour la ponctualité (sauf suivi libre).</Text>
         <Press accessibilityRole="button" disabled={busy} onPress={save} style={[st.cta, busy && { opacity: 0.5 }]}><Text style={st.ctaText}>{busy ? 'Enregistrement…' : 'Enregistrer'}</Text></Press>

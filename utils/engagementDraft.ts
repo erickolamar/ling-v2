@@ -48,6 +48,9 @@ export type EngagementDraft = {
   rule?: string;
   time?: string;
   sessions: number;
+  /** Heures choisies (« à 6h, 12h et 18h ») ; sinon les séances sont réparties dans la journée. */
+  times?: string[];
+  toleranceMin?: number;
   startDate: string;
   durationDays: number;
   origins: { value: Origin; frequency: Origin; duration: Origin };
@@ -184,7 +187,9 @@ export function draftFromParse(parse: SmartParse): EngagementDraft {
     weekdays: rhythm === 'weekdays' ? weekdays : [],
     rule,
     time: parse.time,
-    sessions: 1,
+    sessions: parse.times?.length || parse.sessions || 1,
+    ...(parse.times?.length ? { times: parse.times } : parse.toleranceMin !== undefined && parse.time ? { times: [parse.time] } : {}),
+    ...(parse.toleranceMin !== undefined ? { toleranceMin: parse.toleranceMin } : {}),
     startDate,
     durationDays,
     more: { ...DEFAULT_MORE },
@@ -262,11 +267,15 @@ export function formFromDraft(d: EngagementDraft): TaskFormValues {
   if (d.time) form.executionTime = d.time;
   const v = d.value ?? 0;
   if (d.type === 'execution') {
-    form.targetValue = String(occurrencesIn(d));
-    if (d.sessions > 1) {
+    const times = d.times?.length ? d.times : d.sessions > 1 ? spreadTimes(d.sessions) : [];
+    form.targetValue = String(occurrencesIn(d) * Math.max(1, times.length));
+    if (times.length) {
       form.executionPreciseTimeEnabled = true;
-      form.executionTimes = spreadTimes(d.sessions).join(', ');
+      form.executionTimes = times.join(', ');
+      form.entryType = 'programmee';
+      form.pointageTarget = String(times.length);
     }
+    if (d.toleranceMin !== undefined) form.timeToleranceMin = d.toleranceMin;
   } else if (d.type === 'chronometer') form.targetValue = String(Math.round(v * 60) || 1800);
   else if (d.type === 'chronocompta') {
     form.targetValue = String(v || 1);

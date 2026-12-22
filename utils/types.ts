@@ -291,6 +291,11 @@ export type CalendarMove = {
 };
 
 export type TaskFormValues = {
+  /** Facultatifs : absents, l'enregistrement garde la valeur de la Ling. */
+  entryType?: TaskValueConfig['entryType'];
+  timeToleranceMin?: number;
+  followLevel?: Task['followLevel'];
+  dueTime?: string;
   intervalMode?: TaskValueConfig['intervalMode'];
   evolutionMode?: TaskValueConfig['evolutionMode'];
   id?: string;
@@ -814,6 +819,7 @@ export function createTaskFromForm(form: TaskFormValues): Task {
       frequency: normalizedFrequency,
       notes: form.reportingNotes.trim(),
       extraFields: parseReportExtraFields(form.reportExtraFieldsData),
+      ...(form.dueTime ? { dueTime: form.dueTime } : {}),
     },
     trackingType: form.trackingType,
     valueConfig: {
@@ -860,7 +866,10 @@ export function createTaskFromForm(form: TaskFormValues): Task {
       objectiveMode: form.objectiveMode,
       executionPreciseTimeEnabled: Boolean(form.executionPreciseTimeEnabled),
       executionTimes: splitCsv(form.executionTimes),
+      ...(form.entryType ? { entryType: form.entryType } : {}),
     },
+    ...(form.timeToleranceMin !== undefined ? { timeToleranceMin: form.timeToleranceMin } : {}),
+    ...(form.followLevel ? { followLevel: form.followLevel } : {}),
     scheduleWindows: form.scheduleWindows ?? [],
     appearance: form.appearance ?? { mode: 'auto' },
     ...(form.category?.trim() ? { category: form.category.trim() } : {}),
