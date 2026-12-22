@@ -1,0 +1,214 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+
+import { DateSheet } from '@/components/DateSheet';
+import { FocusDetails } from '@/components/FocusLayout';
+import { HoursSheet } from '@/components/HoursSheet';
+import { LingClosureSheet } from '@/components/LingClosureSheet';
+import { ObjectiveSheet } from '@/components/ObjectiveSheet';
+import { ThresholdSheet } from '@/components/ThresholdSheet';
+import { PeriodSheet, useLingDays } from '@/components/day/DaysValidated';
+import { useDaySettings } from '@/components/day/useDaySettings';
+import { WhereIAmCard } from '@/components/day/WhereIAmCard';
+import { DateInput } from '@/components/kit/DateTimeInput';
+import { OptionLink, OptionsSheet } from '@/components/kit/OptionsSheet';
+import { Press } from '@/components/kit/Press';
+import { ExecutionFocusDashboard } from '@/components/reports/ExecutionFocusDashboard';
+import { OccurrenceCalendar } from '@/components/standard/OccurrenceCalendar';
+import { updateTaskEngagement } from '@/services/tasksService';
+import { activePalette as p } from '@/utils/activePalette';
+import { useComfort } from '@/utils/comfort';
+import { plannedExecutionTimesOnDate } from '@/utils/dailyProgress';
+import { formatHumanDate, todayKey } from '@/utils/date';
+import { dayOfEngagement, plannedDaysText } from '@/utils/engagementFacts';
+import { executionRoute } from '@/utils/executionNavigation';
+import { FOLLOW_LEVELS, followLevelOf, timeToleranceOf } from '@/utils/followLevel';
+import { settingsRoute } from '@/utils/lingActions';
+import { suspensionsFor } from '@/utils/suspensions';
+import type { Execution, Task } from '@/utils/types';
+import { whereFacts, type Fact, type WhereTone } from '@/utils/whereIAm';
+
+type Sheet = null | 'engagement' | 'hours' | 'threshold' | 'objective' | 'periods' | 'details' | 'declare' | 'pause' | 'close';
+type IconName = keyof typeof Ionicons.glyphMap;
+const TONES: Record<WhereTone, { fg: string; bg: string }> = {
+  ok: { fg: p.success, bg: p.successContainer }, warn: { fg: p.warning, bg: p.warningContainer },
+  bad: { fg: p.danger, bg: p.dangerContainer }, plain: { fg: p.text, bg: p.surfaceSecondary },
+};
+
+/** Tableau de bord standard d'une Ling Exécution : l'engagement, où j'en suis, les faits, le calendrier, puis les autres fenêtres. */
+export function ExecutionStandardPage({ task, rows, onInvite, onColor, onCombine }: { task: Task; rows: Execution[]; onInvite: () => void; onColor: () => void; onCombine: () => void }) {
+  const router = useRouter();
+  const today = todayKey();
+  const settings = useDaySettings();
+  const { showNumbers } = useComfort();
+  const { days } = useLingDays(task, rows, settings);
+  const level = followLevelOf(task, settings.defaultFollowLevel);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [date, setDate] = useState<string | null>(null);
+  const [declareOn, setDeclareOn] = useState(today);
+  const [facts, setFacts] = useState<{ title: string; list: Fact[]; intro?: string } | null>(null);
+  const model = useMemo(() => whereFacts(days, level), [days, level]);
+  const times = plannedExecutionTimesOnDate(task, today);
+  const close = () => setSheet(null);
+  const judged = level !== 'libre';
+  const paused = task.engagementState === 'suspended';
+  const tolerance = timeToleranceOf(task);
+  const windows = task.scheduleWindows ?? [];
+  const open = (on: string, time?: string) => router.push(((route) => ({ ...route, params: { ...route.params, ...(time ? { plannedTime: time } : {}) } }))(executionRoute(task, { openExecution: true, smartDate: on })) as never);
+
+  const hoursText = times.length ? times.join(' · ') : windows.length ? windows.map((w) => `${w.startTime} à ${w.endTime}`).join(' · ') : 'À toute heure';
+  const rule = times.length ? (tolerance ? `${tolerance} min de retard permis` : 'Sans retard') : null;
+  const togglePause = async () => {
+    close();
+    const next = paused ? 'active' : 'suspended';
+    try { await updateTaskEngagement(task.id, { engagementState: next, suspensions: suspensionsFor(task, next, today) ?? [] }); } catch (e) { Alert.alert('Enregistrement impossible', e instanceof Error ? e.message : 'Réessayez.'); }
+  };
+
+  const widgets: { key: string; value: string; label: string; tone: WhereTone; onPress?: () => void }[] = level === 'sans_suivi' ? [] : [
+    { key: 'missed', value: String(model.missed.length), label: 'Pas faites', tone: model.missed.length ? (judged ? 'bad' : 'plain') : 'ok', onPress: model.missed.length ? () => setFacts({ title: 'Pas faites', list: model.missed }) : undefined },
+    ...(times.length || model.late.length ? [{ key: 'late', value: String(model.late.length), label: 'Faites en retard', tone: (model.late.length ? (judged ? 'warn' : 'plain') : 'ok') as WhereTone, onPress: model.late.length ? () => setFacts({ title: 'Faites en retard', list: model.late }) : undefined }] : []),
+    ...(model.weak ? [{ key: 'weak', value: model.weak.time, label: 'Ton heure fragile', tone: (judged ? 'warn' : 'plain') as WhereTone, onPress: () => setFacts({ title: `Ton heure fragile : ${model.weak!.time}`, list: model.weak!.facts, intro: 'C’est à cette heure que tu as eu le plus d’écarts.' }) }] : []),
+    { key: 'best', value: model.best ? `${model.best.count} j` : '0 j', label: 'Ta meilleure série', tone: model.best ? 'ok' : 'plain', onPress: model.best ? () => setFacts({ title: 'Ta meilleure série', list: [], intro: model.best!.count === 1 ? `Un jour sans écart : ${formatHumanDate(model.best!.from)}.` : `${model.best!.count} jours de suite sans écart, du ${formatHumanDate(model.best!.from)} au ${formatHumanDate(model.best!.to)}.` }) : undefined },
+  ];
+  const windowsList: { title: string; links: { icon: IconName; label: string; onPress: () => void }[] }[] = [
+    { title: 'Comprendre', links: [
+      { icon: 'stats-chart-outline', label: 'Comprendre mes résultats', onPress: () => setSheet('periods') },
+      { icon: 'grid-outline', label: 'Tableau détaillé', onPress: () => setSheet('details') },
+    ] },
+    { title: 'Agir', links: [
+      { icon: 'calendar-outline', label: 'Déclarer une autre date', onPress: () => { setDeclareOn(today); setSheet('declare'); } },
+      { icon: 'time-outline', label: 'Heures et plages', onPress: () => setSheet('hours') },
+      { icon: 'flag-outline', label: 'Objectif', onPress: () => setSheet('objective') },
+      { icon: 'speedometer-outline', label: 'Suivi et seuil', onPress: () => setSheet('threshold') },
+    ] },
+    { title: 'Gérer', links: [
+      { icon: 'link-outline', label: 'Combiner', onPress: onCombine },
+      { icon: 'color-palette-outline', label: 'Couleur', onPress: onColor },
+      { icon: 'share-social-outline', label: 'Partager', onPress: onInvite },
+      { icon: 'image-outline', label: 'Photo de la Ling', onPress: () => router.push({ pathname: '/Parameters', params: { taskId: task.id } } as never) },
+      { icon: paused ? 'play-circle-outline' : 'pause-circle-outline', label: paused ? 'Reprendre' : 'Mettre en pause', onPress: () => setSheet('pause') },
+      { icon: 'checkmark-done-outline', label: 'Clôturer', onPress: () => setSheet('close') },
+    ] },
+  ];
+
+  return (
+    <View style={{ gap: 12 }}>
+      <Press accessibilityRole="button" accessibilityLabel="Mon engagement. Modifier" onPress={() => setSheet('engagement')} style={st.gold}>
+        <View style={st.between}><Text style={st.goldK}>MON ENGAGEMENT</Text><View style={st.goldPill}><Text style={st.goldPillT}>{dayOfEngagement(task, today)}</Text></View></View>
+        <Text style={st.goldTitle}>{task.title}{times.length > 1 ? `, ${times.length} fois par jour` : ''}</Text>
+        <View style={st.goldRow}>
+          {(times.length ? times : [hoursText]).map((time) => <View key={time} style={st.goldChip}><Text style={st.goldChipT}>{time}</Text></View>)}
+        </View>
+        <Text style={st.goldS}>{[rule, plannedDaysText(task, today)].filter(Boolean).join(' · ')}</Text>
+        <Text style={st.goldS}>{`${formatHumanDate(task.startDate)} → ${task.endDate ? formatHumanDate(task.endDate) : 'sans fin'} · Suivi ${FOLLOW_LEVELS.find((l) => l.id === level)?.label.toLowerCase() ?? ''}`}</Text>
+        {paused ? <Text style={[st.goldS, { color: GOLD }]}>En pause : ces jours ne comptent pas.</Text> : null}
+      </Press>
+
+      {showNumbers ? <WhereIAmCard task={task} rows={rows} days={days} level={level} /> : null}
+
+      {showNumbers && widgets.length && days.some((d) => d.closed && d.progress != null) ? (
+        <View style={st.widgets}>
+          {widgets.map((w) => (
+            <Press key={w.key} accessibilityRole="button" accessibilityLabel={`${w.value} ${w.label}`} disabled={!w.onPress} onPress={w.onPress} style={st.widget}>
+              <View style={[st.square, { backgroundColor: TONES[w.tone].bg, borderColor: TONES[w.tone].fg }]}><Text numberOfLines={1} adjustsFontSizeToFit style={[st.squareT, { color: TONES[w.tone].fg }]}>{w.value}</Text></View>
+              <Text style={st.widgetL}>{w.label}</Text>
+            </Press>
+          ))}
+        </View>
+      ) : null}
+
+      <OccurrenceCalendar task={task} days={days} level={level} onDay={setDate} />
+
+      <View style={st.card}>
+        <Text style={st.k}>AUTRES FENÊTRES</Text>
+        {windowsList.map((group) => (
+          <View key={group.title} style={{ gap: 8 }}>
+            <Text style={st.group}>{group.title}</Text>
+            <View style={st.links}>
+              {group.links.map((link) => (
+                <Press key={link.label} accessibilityRole="button" onPress={link.onPress} style={st.link}>
+                  <Ionicons name={link.icon} size={18} color={p.primary} /><Text style={st.linkT}>{link.label}</Text>
+                </Press>
+              ))}
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <OptionsSheet visible={sheet === 'engagement'} onClose={close} title="Mon engagement">
+        <OptionLink icon="time-outline" label="Heures et plages" hint={hoursText} onPress={() => setSheet('hours')} />
+        <OptionLink icon="speedometer-outline" label="Suivi et seuil" hint={FOLLOW_LEVELS.find((l) => l.id === level)?.label} onPress={() => setSheet('threshold')} />
+        <OptionLink icon="flag-outline" label="Objectif" hint={plannedDaysText(task, today)} onPress={() => setSheet('objective')} />
+        <OptionLink icon="calendar-outline" label="Jours et période" hint={`${formatHumanDate(task.startDate)} → ${task.endDate ? formatHumanDate(task.endDate) : 'sans fin'}`} onPress={() => { close(); router.push(settingsRoute(task) as never); }} />
+      </OptionsSheet>
+      <OptionsSheet visible={!!facts} onClose={() => setFacts(null)} title={facts?.title ?? ''}>
+        <View style={{ gap: 4 }}>
+          {facts?.intro ? <Text style={st.body}>{facts.intro}</Text> : null}
+          {[...(facts?.list ?? [])].reverse().slice(0, 60).map((fact, index) => (
+            <Press key={`${fact.date}${fact.time}${index}`} accessibilityRole="button" onPress={() => { setFacts(null); setDate(fact.date); }} style={st.fact}>
+              <View style={{ flex: 1 }}><Text style={st.factT}>{formatHumanDate(fact.date)}{fact.time ? ` · ${fact.time}` : ''}</Text><Text style={[st.muted, { color: TONES[judged ? fact.tone : 'plain'].fg }]}>{fact.text}</Text></View>
+              <Ionicons name="chevron-forward" size={16} color={p.textMuted} />
+            </Press>
+          ))}
+        </View>
+      </OptionsSheet>
+      <OptionsSheet visible={sheet === 'declare'} onClose={close} title="Déclarer une autre date">
+        <View style={{ gap: 10 }}>
+          <Text style={st.body}>Quel jour veux-tu déclarer ?</Text>
+          <DateInput value={declareOn} onChangeText={setDeclareOn} min={task.startDate} max={today} accessibilityLabel="Jour à déclarer" style={st.input} />
+          <Press accessibilityRole="button" disabled={!declareOn || declareOn > today || declareOn < task.startDate} onPress={() => { close(); open(declareOn); }} style={st.primary}><Text style={st.primaryT}>Continuer</Text></Press>
+        </View>
+      </OptionsSheet>
+      <OptionsSheet visible={sheet === 'pause'} onClose={close} title={paused ? 'Reprendre cette Ling ?' : 'Mettre en pause ?'}>
+        <View style={{ gap: 10 }}>
+          <Text style={st.body}>{paused ? 'Les jours comptent de nouveau à partir d’aujourd’hui.' : 'Les jours de pause ne comptent ni comme tenus, ni comme ratés. Tu peux reprendre quand tu veux.'}</Text>
+          <Press accessibilityRole="button" onPress={() => void togglePause()} style={st.primary}><Text style={st.primaryT}>{paused ? 'Reprendre' : 'Mettre en pause'}</Text></Press>
+        </View>
+      </OptionsSheet>
+      <FocusDetails visible={sheet === 'details'} title="Tableau détaillé" onClose={close}>
+        <ExecutionFocusDashboard task={task} executions={rows} onDeclare={(on, time) => { close(); open(on, time); }}
+          onReport={(executionId) => { close(); router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId } } as never); }} />
+      </FocusDetails>
+      <HoursSheet task={task} visible={sheet === 'hours'} onClose={close} />
+      <ThresholdSheet task={task} settings={settings} visible={sheet === 'threshold'} onClose={close} />
+      <ObjectiveSheet task={task} rows={rows} visible={sheet === 'objective'} onClose={close} />
+      <PeriodSheet task={task} rows={rows} visible={sheet === 'periods'} onClose={close} startAt="months" />
+      <LingClosureSheet task={task} visible={sheet === 'close'} onClose={close} />
+      <DateSheet task={task} date={date} rows={rows} onClose={() => setDate(null)} onDeclareDay={date && date <= today ? () => { const on = date; setDate(null); open(on); } : undefined} />
+    </View>
+  );
+}
+
+const GOLD = '#F3CB6E';
+const st = StyleSheet.create({
+  gold: { backgroundColor: '#14213D', borderColor: '#E7B93B', borderRadius: 18, borderWidth: 1.5, gap: 9, padding: 15 },
+  goldK: { color: GOLD, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
+  goldPill: { backgroundColor: '#E7B93B', borderRadius: 99, paddingHorizontal: 11, paddingVertical: 3 },
+  goldPillT: { color: '#1A1405', fontSize: 13, fontWeight: '800' },
+  goldTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '800', lineHeight: 25 },
+  goldRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  goldChip: { borderColor: '#E7B93B', borderRadius: 10, borderWidth: 1, paddingHorizontal: 11, paddingVertical: 5 },
+  goldChipT: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  goldS: { color: '#D5DBE8', fontSize: 13.5, fontWeight: '600', lineHeight: 18 },
+  between: { alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
+  widgets: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  widget: { alignItems: 'center', backgroundColor: p.surface, borderColor: p.border, borderRadius: 18, borderWidth: 1, flexBasis: '46%', flexGrow: 1, gap: 8, minWidth: 0, padding: 13 },
+  square: { alignItems: 'center', borderRadius: 16, borderWidth: 1.5, height: 66, justifyContent: 'center', minWidth: 74, paddingHorizontal: 10 },
+  squareT: { fontSize: 27, fontWeight: '800' },
+  widgetL: { color: p.text, fontSize: 14, fontWeight: '700', textAlign: 'center' },
+  card: { backgroundColor: p.surface, borderColor: p.border, borderRadius: 18, borderWidth: 1, gap: 11, padding: 14 },
+  k: { color: p.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
+  group: { color: p.textSecondary, fontSize: 13.5, fontWeight: '800' },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  link: { alignItems: 'center', backgroundColor: p.surfaceSecondary, borderRadius: 12, flexBasis: '46%', flexDirection: 'row', flexGrow: 1, gap: 8, minHeight: 50, minWidth: 0, paddingHorizontal: 11, paddingVertical: 8 },
+  linkT: { color: p.text, flex: 1, fontSize: 14, fontWeight: '700', lineHeight: 18 },
+  body: { color: p.text, fontSize: 15, fontWeight: '600', lineHeight: 21 },
+  muted: { fontSize: 13.5, fontWeight: '700', lineHeight: 18 },
+  fact: { alignItems: 'center', borderTopColor: p.border, borderTopWidth: 1, flexDirection: 'row', gap: 8, minHeight: 54, paddingVertical: 8 },
+  factT: { color: p.text, fontSize: 15, fontWeight: '800' },
+  input: { backgroundColor: p.surfaceSecondary, borderColor: p.border, borderRadius: 12, borderWidth: 1, color: p.text, fontSize: 16, minHeight: 50, paddingHorizontal: 13 },
+  primary: { alignItems: 'center', backgroundColor: p.primary, borderRadius: 14, justifyContent: 'center', minHeight: 52 },
+  primaryT: { color: p.primaryText, fontSize: 16, fontWeight: '800' },
+});

@@ -16,7 +16,7 @@ import { subscribeExecutionsForTask, subscribeTaskById } from '@/services/tasksS
 import { activePalette as p } from '@/utils/activePalette';
 import { addDays, formatHumanDate, todayKey } from '@/utils/date';
 import { executionRoute } from '@/utils/executionNavigation';
-import { keepsOwnDashboard } from '@/utils/lingActions';
+import { keepsOwnDashboard, usesStandardPath } from '@/utils/lingActions';
 import { weekDates, type DayMark } from '@/utils/simpleWeek';
 import { hasDayScore } from '@/utils/dayValidation';
 import { useTrackingLevel } from '@/utils/trackingLevel';
@@ -49,7 +49,8 @@ export function SimpleGate({ taskId, enabled = true, kind, executionId, children
   const [details, setDetails] = useState(false);
   if (!active || details) return <>{children}</>;
   if (!ready || task === undefined) return null;
-  if (!task || !hasSimpleDashboard(task)) return <>{children}</>;
+  // Parcours standard : le même tableau de bord à tous les niveaux d'affichage.
+  if (!task || !hasSimpleDashboard(task) || (kind === 'dashboard' && usesStandardPath(task))) return <>{children}</>;
   return kind === 'dashboard'
     ? <SimpleLingDashboard task={task} executions={executions} onDetails={() => setDetails(true)} />
     : <SimpleReport task={task} execution={executions.find((e) => e.id === executionId)} onDetails={() => setDetails(true)} />;

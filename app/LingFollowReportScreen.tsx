@@ -20,7 +20,9 @@ const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
  * Il est envoyé, et exigible à l'heure définie par le suivi. Son contenu suit le niveau d'affichage.
  */
 export default function LingFollowReportScreen() {
-  const { taskId } = useLocalSearchParams<{ taskId?: string }>();
+  const { taskId, flow } = useLocalSearchParams<{ taskId?: string; flow?: string }>();
+  /** Dans le parcours (exécution → rapport → suivi), on revient au tableau de bord, qu'on envoie ou non. */
+  const inFlow = flow === '1';
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { level: globalLevel } = useTrackingLevel();
@@ -42,10 +44,12 @@ export default function LingFollowReportScreen() {
   const lvl = trackingLevelOf(task, globalLevel);
   const due = task ? followDue(task, pending.length) : false;
   const dueTime = task?.reporting?.dueTime;
-  const unit = task?.valueConfig?.valueUnit?.trim() ?? '';
+  const unit = task?.trackingType === 'execution' ? '' : task?.valueConfig?.valueUnit?.trim() ?? '';
   const u = unit ? ` ${unit}` : '';
 
   if (!task) return <View style={st.center}><ActivityIndicator color={p.primary} /></View>;
+
+  const goDashboard = () => router.dismissTo({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'dashboard' } } as never);
 
   const send = async () => {
     if (!pending.length || busy) return;
@@ -61,6 +65,7 @@ export default function LingFollowReportScreen() {
         reportCovers: pending.map((e) => e.id),
         reportSnapshot: { at: new Date().toISOString().slice(0, 10), total: cumul, lines: [] },
       });
+      if (inFlow) { goDashboard(); return; }
       Alert.alert('Rapport de suivi envoyé', `${pending.length} rapport${pending.length > 1 ? 's' : ''} d’exécution consolidé${pending.length > 1 ? 's' : ''}.`);
     } catch (error) {
       Alert.alert('Envoi impossible', error instanceof Error ? error.message : 'Réessayez.');
@@ -73,7 +78,7 @@ export default function LingFollowReportScreen() {
     <View style={[st.root, { paddingTop: Math.max(insets.top, 8) }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={st.header}>
-        <Pressable accessibilityLabel="Retour" onPress={() => router.back()} style={st.back}><Ionicons name="chevron-back" size={22} color={p.text} /></Pressable>
+        <Pressable accessibilityLabel="Retour" onPress={() => (inFlow ? goDashboard() : router.back())} style={st.back}><Ionicons name="chevron-back" size={22} color={p.text} /></Pressable>
         <View style={{ flex: 1 }}>
           <Text style={st.title}>Rapport de suivi</Text>
           <Text numberOfLines={1} style={st.meta}>{task.title}</Text>
@@ -120,6 +125,7 @@ export default function LingFollowReportScreen() {
           {busy ? <ActivityIndicator size="small" color={p.primaryText} /> : <Ionicons name="paper-plane-outline" size={17} color={p.primaryText} />}
           <Text style={st.sendText}>Envoyer le rapport de suivi</Text>
         </Pressable>
+        {inFlow ? <Pressable accessibilityRole="button" disabled={busy} onPress={goDashboard} style={st.later}><Text style={st.laterText}>Plus tard</Text></Pressable> : null}
       </View>
 
       <RulesSheet visible={rules} task={task} onClose={() => setRules(false)} />
@@ -187,6 +193,8 @@ const st = StyleSheet.create({
   hint: { color: p.textMuted, fontSize: 13 },
   bar: { backgroundColor: p.background, borderTopColor: p.border, borderTopWidth: 1, bottom: 0, left: 0, padding: 12, position: 'absolute', right: 0 },
   send: { alignItems: 'center', backgroundColor: p.gold, borderRadius: 14, flexDirection: 'row', gap: 8, justifyContent: 'center', minHeight: 50 },
+  later: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  laterText: { color: p.primary, fontSize: 15, fontWeight: '800' },
   sendText: { color: p.primaryText, fontSize: 15, fontWeight: '800' },
   sheet: { backgroundColor: p.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, gap: 10, paddingHorizontal: 16, paddingTop: 8 },
   grip: { alignSelf: 'center', backgroundColor: p.border, borderRadius: 99, height: 4, width: 38 },

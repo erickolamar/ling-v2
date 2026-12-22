@@ -273,5 +273,31 @@ console.log('pulse et saisie programmée OK');
   const e = W.whereIAm(eau2, 'vigilant', '2026-12-22'); assert.deepEqual([e.last[0].main, e.last[0].sub], ['3', 'sur 5 verres']); assert.deepEqual(e.next, { value: '3', label: 'verres encore à faire aujourd’hui' });
   const et = W.whereIAm([{ ...eau2[0], unit: 'unités', target: 60, actual: 0 }, { ...eau2[1], unit: 'unités', target: 60, actual: 20 }], 'vigilant', '2026-12-22', 'chronometer');
   assert.deepEqual([et.last[0].sub, et.next.value, et.next.label], ['sur 60 min', '40', 'min encore à faire aujourd’hui']);
+  // Midi oublié : c'est midi qui est dit « pas fait », pas la dernière heure du jour.
+  const R = load('utils/realisations.ts');
+  const p3 = { id: 'p3', trackingType: 'execution', startDate: '2026-12-01', endDate: '2026-12-31', targetValue: 93, valueConfig: { executionPreciseTimeEnabled: true, executionTimes: ['06:00', '12:00', '18:00'] }, reporting: { frequency: 'daily' }, followLevel: 'rigoureux', timeToleranceMin: 0 };
+  const done = (h, planned) => ({ id: h, taskId: 'p3', date: '2026-12-20', status: 'done', value: 1, trackingType: 'execution', createdAt: new Date(`2026-12-20T${h}:00`).toISOString(), ...(planned ? { plannedTime: planned } : {}) });
+  const midi = R.realisationDays(p3, [done('06:00', '06:00'), done('18:00', '18:00')], ['2026-12-20'], DS.defaultDayScoreSettings, new Date('2026-12-22T09:00:00'))[0];
+  assert.deepEqual(midi.items.map((i) => [i.time, i.raw]), [['06:00', 'y'], ['12:00', 'n'], ['18:00', 'y']]);
+  const near = R.realisationDays(p3, [done('17:58')], ['2026-12-20'], DS.defaultDayScoreSettings, new Date('2026-12-22T09:00:00'))[0];
+  assert.deepEqual(near.items.map((i) => i.raw), ['n', 'n', 'y'], 'sans heure prévue : l’heure la plus proche');
+  // Les faits : quels jours, quelle heure, ce qui s'est passé.
+  const f = W.whereFacts(list, 'rigoureux');
+  assert.deepEqual(f.missed.map((x) => [x.date, x.time, x.text]), [['2026-12-18', '12:00', 'Pas fait']]);
+  assert.deepEqual(f.late.map((x) => [x.date, x.text]), [['2026-12-19', 'Fait à 07:10, 1 h 10 après l’heure'], ['2026-12-21', 'Fait à 18:25, 25 min après l’heure']]);
+  assert.equal(f.weak, null, 'aucune heure ne revient deux fois : rien à signaler');
+  assert.deepEqual(f.best, { count: 2, from: '2026-12-16', to: '2026-12-17' });
+  const w2 = W.whereFacts([...list, day('2026-12-23', [['06:00', 'n'], ['12:00', 'y'], ['18:00', 'y']])], 'rigoureux').weak;
+  assert.equal(w2.time, '06:00'); assert.equal(w2.facts.length, 2);
+  // À venir : trois vendredis de suite avec un écart = danger, deux = risque.
+  const fri = ['2026-12-04', '2026-12-11', '2026-12-18'].map((d) => day(d, [['06:00', 'n'], ['12:00', 'y'], ['18:00', 'y']]));
+  assert.equal(W.outlookOf(fri, 'rigoureux', '2026-12-25').state, 'danger'); assert.equal(W.outlookOf(fri.slice(1), 'rigoureux', '2026-12-25').state, 'risk'); assert.equal(W.outlookOf(fri, 'rigoureux', '2026-12-24').state, 'ok');
+  const EF = load('utils/engagementFacts.ts');
+  const base = { id: 'x', trackingType: 'execution', startDate: '2026-12-01', endDate: '2027-01-29', targetValue: 60, valueConfig: {}, reporting: { frequency: 'daily' } };
+  assert.equal(EF.dayOfEngagement(base, '2026-12-22'), 'Jour 22 sur 60'); assert.equal(EF.dayOfEngagement(base, '2026-11-30'), 'Commence demain'); assert.equal(EF.dayOfEngagement(base, '2027-02-01'), 'Terminé');
+  assert.equal(EF.plannedDaysText(base, '2026-12-22'), 'Tous les jours');
+  const LA = load('utils/lingActions.ts');
+  assert.equal(LA.dashboardRoute(base).pathname, '/LingDashboardScreen'); assert.equal(LA.usesStandardPath({ ...base, trackingType: 'program' }), false);
+  assert.equal(LA.usesStandardPath({ ...base, reporting: { frequency: 'once' } }), false, 'une exécution spontanée n’a pas de tableau de bord');
   console.log('où j’en suis OK');
 }

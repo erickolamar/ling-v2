@@ -1,3 +1,4 @@
+import { isSpontaneousExecution } from '@/utils/executionTiming';
 import type { Task, TrackingType } from '@/utils/types';
 
 /** Verbe du bouton d'action du tableau de bord, propre à chaque type de Ling. */
@@ -34,6 +35,14 @@ export function keepsOwnDashboard(task: Pick<Task, 'trackingType' | 'toolOnly'>)
   return KEEP_OWN_DASHBOARD.includes(task.trackingType) || !!task.toolOnly;
 }
 
+/**
+ * Parcours standard : tableau de bord → exécution → rapport d'exécution → rapport de suivi (s'il est exigible) → tableau de bord.
+ * Les types y sont rattachés un par un ; Programme et Todo gardent leur parcours.
+ */
+export function usesStandardPath(task: Pick<Task, 'trackingType'> & Partial<Pick<Task, 'toolOnly' | 'reporting' | 'scheduleRules'>>) {
+  return task.trackingType === 'execution' && !task.toolOnly && !isSpontaneousExecution(task);
+}
+
 export type LingPage = 'dashboard' | 'history' | 'calendar' | 'reports' | 'settings';
 export const LING_PAGES: { id: LingPage; label: string; short: string; icon: 'grid-outline' | 'time-outline' | 'calendar-outline' | 'document-text-outline' | 'options-outline' }[] = [
   { id: 'dashboard', label: 'Tableau de bord', short: 'Tableau', icon: 'grid-outline' },
@@ -54,8 +63,9 @@ export function settingsRoute(task: Pick<Task, 'id' | 'trackingType'>) {
  * Où mène « Tableau de bord » depuis la fiche : l'écran propre du type quand il existe,
  * sinon le tableau de bord commun. L'exécution n'est jamais utilisée comme tableau de bord.
  */
-export function dashboardRoute(task: Pick<Task, 'id' | 'trackingType' | 'toolOnly' | 'combinationId'>, page: LingPage = 'dashboard') {
+export function dashboardRoute(task: Pick<Task, 'id' | 'trackingType' | 'toolOnly' | 'combinationId'> & Partial<Pick<Task, 'reporting' | 'scheduleRules'>>, page: LingPage = 'dashboard') {
   if (task.trackingType === 'combination' && task.combinationId) return { pathname: '/CombinationWindowScreen', params: { combinationId: task.combinationId } };
+  if (usesStandardPath(task)) return { pathname: '/LingDashboardScreen', params: { taskId: task.id, page } };
   if (page === 'dashboard' && keepsOwnDashboard(task)) {
     if (task.trackingType === 'program') return { pathname: '/ProgramSessionsScreen', params: { taskId: task.id } };
     return { pathname: '/TaskDetailParamScreen', params: { taskId: task.id, tab: 'graphs' } };

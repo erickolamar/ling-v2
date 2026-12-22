@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { formatCashierAmount } from '@/utils/cashier';
-import { isTaskPlannedOnDate } from '@/utils/dailyProgress';
+import { isTaskPlannedOnDate, plannedExecutionTimesOnDate } from '@/utils/dailyProgress';
+import { currentPoint, doneTimesOn, entryToleranceOf, openMinOf, pointStates } from '@/utils/programmedEntry';
 import { remembered } from '@/utils/lingMemory';
 import { DateInput } from '@/components/kit/DateTimeInput';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
@@ -8,6 +9,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { NumberOriginSheet, type NumberOrigin } from '@/components/NumberOriginSheet';
 import { DateSheet } from '@/components/DateSheet';
+import { ExecutionStandardPage } from '@/components/standard/ExecutionStandardPage';
 import { DaysValidatedCard, MonthSummary, useLingDays, useLingLevel } from '@/components/day/DaysValidated';
 import { StatusCurve } from '@/components/day/StatusCurve';
 import { followLevelOf } from '@/utils/followLevel';
@@ -36,7 +38,7 @@ import { subscribeExecutionsForTask, subscribeTaskById, updateTaskFields, update
 import { activePalette as p } from '@/utils/activePalette';
 import { addDays, formatHumanDate, todayKey } from '@/utils/date';
 import { executionRoute } from '@/utils/executionNavigation';
-import { actionLabel, LING_PAGES, settingsRoute, type LingPage } from '@/utils/lingActions';
+import { actionLabel, LING_PAGES, settingsRoute, usesStandardPath, type LingPage } from '@/utils/lingActions';
 import { ficheReporting } from '@/utils/lingFiche';
 import { reportPillOf } from '@/utils/followReport';
 import {
@@ -127,15 +129,27 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
     setGroup(found ? { id: found.id, membersCount: found.membersCount } : null);
   }), [task.id, task.groupId]);
   const current = LING_PAGES.find((x) => x.id === page)!;
-  const execute = () => router.push(executionRoute(task, { openExecution: true, keyboard: true }) as never);
+  const standard = usesStandardPath(task);
+  const daySettings = useDaySettings();
+  const { days: lingDays } = useLingDays(task, rows, daySettings);
+  /* Prochaine heure à faire aujourd'hui : le bouton l'annonce et l'exécution s'ouvre dessus. */
+  const nextTime = useMemo(() => {
+    if (!standard) return undefined;
+    const today = todayKey();
+    const times = plannedExecutionTimesOnDate(task, today);
+    const point = times.length && isTaskPlannedOnDate(task, today) ? currentPoint(pointStates(times, doneTimesOn(rows, today), new Date(), { openMin: openMinOf(task), toleranceMin: entryToleranceOf(task) })) : undefined;
+    return point?.time ?? lingDays[lingDays.length - 1]?.items.find((item) => item.status === 'todo' && item.time)?.time ?? undefined;
+  }, [standard, task, rows, lingDays]);
+  const cta = `${actionLabel(task)}${nextTime ? ` · ${nextTime}` : ''}`;
+  const execute = () => { const route = executionRoute(task, { openExecution: true, keyboard: true }); router.push({ ...route, params: { ...route.params, ...(nextTime ? { plannedTime: nextTime } : {}) } } as never); };
   return (
     <OriginCtx.Provider value={setOrigin}><OriginRows.Provider value={rows.length}>
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={{ paddingHorizontal: 14 }}>
         <ScreenBar title={task.title} subtitle={getTrackingTypeLabel(task.trackingType)} onBack={onBack}
-          pill={task.trackingType === 'list_calculated' ? undefined : current.short} onPill={() => setMenu(true)} onOptions={() => setMenu(true)} />
-        {task.trackingType === 'list_calculated' ? <PagesStrip page={page} onPage={setPage} /> : null}
+          pill={task.trackingType === 'list_calculated' || standard ? undefined : current.short} onPill={() => setMenu(true)} onOptions={() => setMenu(true)} />
+        {task.trackingType === 'list_calculated' || standard ? <PagesStrip page={page} onPage={setPage} /> : null}
       </View>
       {group && page === 'dashboard' ? (
         <View style={styles.pagerDots}>
@@ -149,8 +163,10 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
         onMomentumScrollEnd={(event) => setPager(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, screenWidth)))}
         style={{ flex: 1 }}>
       <ScrollView style={{ width: screenWidth }} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
-        {page === 'dashboard' ? <DaysValidatedCard task={task} rows={rows} onHistory={() => setPage('history')} /> : null}
-        {page === 'dashboard' ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage_calculation' ? <PointageCalcDashboardPage task={task} rows={rows} /> : task.trackingType === 'list_calculated' ? <ListCalcDashboardPage task={task} rows={rows} go={setPage} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
+        {page === 'dashboard' && !standard ? <DaysValidatedCard task={task} rows={rows} onHistory={() => setPage('history')} /> : null}
+        {page === 'dashboard' && standard ? <ExecutionStandardPage task={task} rows={rows} onInvite={() => setInviteOpen(true)} onColor={() => setColorMenu(true)}
+          onCombine={() => router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never)} /> : null}
+        {page === 'dashboard' && !standard ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage_calculation' ? <PointageCalcDashboardPage task={task} rows={rows} /> : task.trackingType === 'list_calculated' ? <ListCalcDashboardPage task={task} rows={rows} go={setPage} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
         {page === 'history' ? (task.trackingType === 'list_calculated' ? <ListCalcHistoryPage task={task} rows={rows} /> : <HistoryPage task={task} rows={rows} />) : null}
         {page === 'calendar' ? (task.trackingType === 'list_calculated' ? <ListCalcCalendarPage task={task} rows={rows} /> : <CalendarPage task={task} rows={rows} />) : null}
         {page === 'reports' ? <ReportsPage task={task} rows={rows} /> : null}
@@ -162,9 +178,9 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
       </ScrollView>
       {page === 'dashboard' && pager === 0 ? (
         <View style={[styles.cta, { paddingBottom: insets.bottom + 12 }]}>
-          <Press accessibilityRole="button" accessibilityLabel={`${actionLabel(task)} · ${task.title}`} onPress={execute} style={styles.ctaBtn}>
+          <Press accessibilityRole="button" accessibilityLabel={`${cta} · ${task.title}`} onPress={execute} style={styles.ctaBtn}>
             <Ionicons name="add" size={20} color={p.primaryText} />
-            <Text style={styles.ctaText}>{actionLabel(task)}</Text>
+            <Text style={styles.ctaText}>{cta}</Text>
           </Press>
         </View>
       ) : null}
@@ -868,10 +884,10 @@ function HistoryPage({ task, rows }: { task: Task; rows: Execution[] }) {
       <View style={[styles.card, { paddingVertical: 4 }]}>{list.map((e) => (
         <Press key={e.id} onPress={() => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: e.id } } as never)} style={styles.line}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.strong}>{hhmm(e.createdAt) || 'Exécution'}</Text>
+            <Text style={styles.strong}>{(task.trackingType === 'execution' && e.plannedTime) || hhmm(e.createdAt) || 'Exécution'}</Text>
             {e.note ? <Text numberOfLines={1} style={styles.muted}>{e.note}</Text> : null}
           </View>
-          <Text style={styles.strong}>{fmt(valueOf(task, e))}{u}</Text>
+          <Text style={styles.strong}>{task.trackingType === 'execution' ? (e.status === 'not_done' ? 'Pas fait' : 'Fait') : `${fmt(valueOf(task, e))}${u}`}</Text>
           <Pill label={reportPillOf(e).label} tone={reportPillOf(e).ok ? 'ok' : 'warn'} />
         </Press>
       ))}</View>

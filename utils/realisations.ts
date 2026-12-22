@@ -70,11 +70,21 @@ export function dayItems(task: Task, rows: readonly Execution[], day: LingDay, n
       units.push({ time: clockOfIso(row.actualEndAt ?? row.createdAt), plannedTime: row.plannedTime, delay: row.executionDelayMinutes });
     }
   }
+  // Chaque réalisation va à l'heure pour laquelle elle a été faite ; sans heure prévue, à l'heure libre la plus proche.
+  const forTime = new Map<string, number>();
+  units.forEach((u, i) => { if (u.plannedTime && times.includes(u.plannedTime) && !forTime.has(u.plannedTime)) forTime.set(u.plannedTime, i); });
+  units.forEach((u, i) => {
+    if (u.plannedTime && times.includes(u.plannedTime)) return;
+    const free = times.filter((time) => !forTime.has(time));
+    const at = u.time ? minutesOf(u.time) : null;
+    const nearest = at == null ? free[0] : [...free].sort((x, y) => Math.abs(minutesOf(x) - at) - Math.abs(minutesOf(y) - at))[0];
+    if (nearest) forTime.set(nearest, i);
+  });
+  forTime.forEach((i) => used.add(i));
   const items: Realisation[] = [];
   for (let index = 0; index < slots; index += 1) {
     const time = times[index] ?? null;
-    let match = time ? units.findIndex((u, i) => !used.has(i) && u.plannedTime === time) : -1;
-    if (match < 0) match = units.findIndex((_, i) => !used.has(i));
+    const match = time ? forTime.get(time) ?? -1 : units.findIndex((_, i) => !used.has(i));
     const base = { key: `${day.date}-${index}`, time, label: `${word} ${index + 1}` };
     let raw: RealisationStatus; let note: string; let doneAt: string | undefined;
     if (match >= 0) {

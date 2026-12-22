@@ -101,3 +101,58 @@ export function whereIAm(days: readonly RealDay[], level: FollowLevel, today: st
     ...(timed && level !== 'libre' && gaps.some(Boolean) ? { note: 'Une heure passée ne se rattrape pas.' } : {}),
   };
 }
+
+/** Un fait : une réalisation manquée ou hors de l'heure, avec son jour et son heure. */
+export type Fact = { date: string; time: string; text: string; tone: WhereTone };
+const clock = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+
+const durationText = (minutes: number) => minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${String(minutes % 60).padStart(2, '0')}` : ''}`;
+
+/** « Pas fait », « Fait à 07:10, 1 h 10 après l'heure », « Fait à l'heure ». */
+export function realisationText(item: Realisation): string {
+  const status = item.raw ?? item.status;
+  if (status === 'n') return 'Pas fait';
+  if (status === 'todo') return 'À venir';
+  if (status === 'skip') return 'Pas fait';
+  if (!item.doneAt) return status === 'late' ? 'Fait en retard' : 'Fait';
+  if (status === 'off') return `Fait à ${item.doneAt}, hors de la plage`;
+  const late = item.time ? clock(item.doneAt) - clock(item.time) : 0;
+  if (status === 'late') return late > 0 ? `Fait à ${item.doneAt}, ${durationText(late)} après l’heure` : 'Fait en retard';
+  if (!item.time) return `Fait à ${item.doneAt}`;
+  return late > 0 ? `Fait à ${item.doneAt}, dans le retard permis` : 'Fait à l’heure';
+}
+
+export type WhereFacts = { missed: Fact[]; late: Fact[]; weak: { time: string; facts: Fact[] } | null; best: { count: number; from: string; to: string } | null };
+
+/** Les faits à montrer en widgets : manqués, hors de l'heure, heure la plus fragile, meilleure série. Du plus ancien au plus récent. */
+export function whereFacts(days: readonly RealDay[], level: FollowLevel): WhereFacts {
+  const missed: Fact[] = []; const late: Fact[] = [];
+  for (const day of days) {
+    if (day.progress == null || day.excluded) continue;
+    for (const item of day.items) {
+      if (isMissed(item)) missed.push({ date: day.date, time: item.time ?? '', text: realisationText(item), tone: 'bad' });
+      else if (item.time && isLate(item)) late.push({ date: day.date, time: item.time, text: realisationText(item), tone: 'warn' });
+    }
+  }
+  const byTime = new Map<string, Fact[]>();
+  for (const fact of [...missed, ...late]) if (fact.time) byTime.set(fact.time, [...(byTime.get(fact.time) ?? []), fact]);
+  const worst = [...byTime.entries()].sort((a, b) => b[1].length - a[1].length)[0];
+  let run: string[] = []; let best: string[] = [];
+  for (const day of days) {
+    if (!day.closed || day.progress == null || day.excluded) continue;
+    run = hasGap(day, level) ? [] : [...run, day.date];
+    if (run.length > best.length) best = run;
+  }
+  return {
+    missed, late,
+    weak: byTime.size > 1 && worst && worst[1].length > 1 ? { time: worst[0], facts: worst[1].sort((a, b) => a.date.localeCompare(b.date)) } : null,
+    best: best.length ? { count: best.length, from: best[0], to: best[best.length - 1] } : null,
+  };
+}
+
+/** Un jour à venir est couvert, à risque ou en danger selon ce qui s'est passé les trois derniers mêmes jours de semaine. */
+export function outlookOf(days: readonly RealDay[], level: FollowLevel, date: string): { state: 'ok' | 'risk' | 'danger'; gaps: RealDay[] } {
+  const weekday = dateKeyToDate(date).getDay();
+  const gaps = days.filter((day) => day.closed && day.progress != null && !day.excluded && dateKeyToDate(day.date).getDay() === weekday).slice(-3).filter((day) => hasGap(day, level));
+  return { state: gaps.length >= 3 ? 'danger' : gaps.length === 2 ? 'risk' : 'ok', gaps };
+}

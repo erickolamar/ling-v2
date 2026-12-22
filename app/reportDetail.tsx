@@ -1,5 +1,7 @@
 import { LingFocusExecutionReport } from '@/components/reports/LingFocusOverview';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
+import { StandardExecutionReport } from '@/components/standard/StandardExecutionReport';
+import { usesStandardPath } from '@/utils/lingActions';
 import { hasFocusTracking } from '@/utils/trackingFocus';
 import { ListCalcReport } from '@/components/reports/ListCalcReport';
 import { StagedExecutionReport } from '@/components/reports/StagedExecutionReport';
@@ -95,6 +97,7 @@ const palette = {
 
 function ReportDetailScreenOriginal() {
   const router = useRouter();
+  const [fullReport, setFullReport] = useState(false);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { user, loading: authLoading } = useAuth();
@@ -590,9 +593,12 @@ function ReportDetailScreenOriginal() {
   }
 
   if (!dayMode && executionId && task && taskSelectedExecution) {
+    if (saved === '1' && !fullReport && usesStandardPath(task)) {
+      return <StandardExecutionReport key={taskSelectedExecution.id} task={task} execution={taskSelectedExecution} executions={executions} onDetails={() => setFullReport(true)} />;
+    }
     if (hasFocusTracking(task.trackingType)) {
       return <LingFocusExecutionReport key={taskSelectedExecution.id} task={task} report={taskSelectedExecution} executions={executions}
-        justSaved={saved === '1'} onBack={() => router.back()} />;
+        justSaved={saved === '1'} onBack={() => (fullReport ? setFullReport(false) : router.back())} />;
     }
     return (
       <StagedExecutionReport
@@ -1577,12 +1583,15 @@ const styles = StyleSheet.create({
 
 
 export default function ReportDetailScreen() {
-  const { taskId, executionId, scope } = useLocalSearchParams<{ taskId?: string; executionId?: string; scope?: string }>();
+  const { taskId, executionId, scope, saved } = useLocalSearchParams<{ taskId?: string; executionId?: string; scope?: string; saved?: string }>();
   const [kind, setKind] = useState<string | undefined>(undefined);
+  const [standard, setStandard] = useState(false);
   useEffect(() => {
     if (!taskId) return undefined;
-    return subscribeTaskById(taskId, (t) => setKind(t?.trackingType ?? 'none'), () => setKind('none'));
+    return subscribeTaskById(taskId, (t) => { setKind(t?.trackingType ?? 'none'); setStandard(!!t && usesStandardPath(t)); }, () => setKind('none'));
   }, [taskId]);
   if (taskId && executionId && kind === 'list_calculated') return <ListCalcReport taskId={taskId} executionId={executionId} scope={scope === 'reporting' ? 'reporting' : 'execution'} />;
-  return <SimpleGate kind="report" taskId={taskId} enabled={!!taskId && !!executionId} executionId={executionId}><ReportDetailScreenOriginal /></SimpleGate>;
+  // Juste après une exécution, le parcours standard montre son propre rapport à tous les niveaux.
+  if (saved === '1' && kind === undefined && taskId) return null;
+  return <SimpleGate kind="report" taskId={taskId} enabled={!!taskId && !!executionId && !(saved === '1' && standard)} executionId={executionId}><ReportDetailScreenOriginal /></SimpleGate>;
 }

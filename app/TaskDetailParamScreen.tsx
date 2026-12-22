@@ -114,7 +114,7 @@ import { computePace } from "@/utils/rhythmPace";
 import { CHRONOCOMPTA_SCOPES, chronocomptaScopeRange, type ChronocomptaScope } from "@/utils/chronocomptaScope";
 import { GroupageBoard } from "@/components/GroupageBoard";
 import { groupedValue, itemsOfGroup, newGroup, readGroups, writeGroups, type Group as LcGroup } from "@/utils/groupage";
-import { dashboardRoute, settingsRoute } from "@/utils/lingActions";
+import { dashboardRoute, usesStandardPath, settingsRoute } from "@/utils/lingActions";
 import { cardLook } from "@/components/kit/elevation";
 import { logAppError } from "@/utils/logger";
 import { activePalette } from "@/utils/activePalette";
@@ -501,6 +501,18 @@ function TaskDetailParamScreenOriginal() {
     if (!['chronocompta', 'chronometer', 'pointage', 'rechute'].includes(normalizedTask.trackingType)) return;
     router.replace(executionRoute(normalizedTask, { openExecution: true }) as never);
   }, [normalizedTask?.id, normalizedTask?.trackingType, openExecutionRequested, router]);
+
+  /* Parcours standard : fermer l'exécution sans enregistrer ramène au tableau de bord, jamais à l'ancien écran. */
+  const standardSavedRef = useRef(false);
+  const standardWasOpenRef = useRef(false);
+  useEffect(() => {
+    if (!normalizedTask || !openExecutionRequested || smartFlowValue || !usesStandardPath(normalizedTask)) return;
+    if (executionSaveSheetVisible) { standardWasOpenRef.current = true; return; }
+    if (standardWasOpenRef.current && !standardSavedRef.current) {
+      standardWasOpenRef.current = false;
+      router.dismissTo({ pathname: "/LingDashboardScreen", params: { taskId: normalizedTask.id, page: "dashboard" } } as never);
+    }
+  }, [normalizedTask, openExecutionRequested, smartFlowValue, executionSaveSheetVisible, router]);
 
   /* Calcul list : l'ancien tableau générique ne s'affiche plus jamais — on va au tableau de bord défini. */
   const lcWasOpenRef = useRef(false);
@@ -3235,6 +3247,7 @@ function TaskDetailParamScreenOriginal() {
     try {
       // Always store a new report entry on each save.
       const savedExecution = await saveExecution(normalizedTask.id, payload);
+      standardSavedRef.current = true;
       closeExecutionSaveSheet();
       setExecutionSaveValue(
         normalizedTask.trackingType === "simple" ? "1" : "0",
@@ -3257,10 +3270,9 @@ function TaskDetailParamScreenOriginal() {
       }
       /* Calcul list : le tableau défini remplace cet écran, le rapport s'ouvre par-dessus. */
       if (normalizedTask.trackingType === "list_calculated") router.replace({ pathname: "/LingDashboardScreen", params: { taskId: normalizedTask.id, page: "dashboard" } } as never);
-      router.push({
-        pathname: "/reportDetail",
-        params: { taskId: normalizedTask.id, executionId: savedExecution.id, saved: '1' },
-      });
+      const report = { pathname: "/reportDetail" as const, params: { taskId: normalizedTask.id, executionId: savedExecution.id, saved: '1' } };
+      if (usesStandardPath(normalizedTask)) router.replace(report);
+      else router.push(report);
     } catch (serviceError) {
       logAppError("TaskDetailParamScreen.handleExecutionSave", serviceError);
       Alert.alert(
