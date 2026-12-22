@@ -14,7 +14,8 @@ import { activePalette as p } from '@/utils/activePalette';
 import { formatHumanDate } from '@/utils/date';
 import { followDue, pendingForFollow } from '@/utils/followReport';
 import { realisationDays, type Realisation } from '@/utils/realisations';
-import type { Execution, Task } from '@/utils/types';
+import { quantityFacts, quantityText, quantityUnit, withUnit } from '@/utils/quantityFacts';
+import { getExecutionEffectiveValue, type Execution, type Task } from '@/utils/types';
 import { realisationText } from '@/utils/whereIAm';
 
 const toneOf = (item: Realisation, focus: boolean) => {
@@ -32,7 +33,12 @@ export function StandardExecutionReport({ task, execution, executions, onDetails
   const [error, setError] = useState('');
   const day = useMemo(() => realisationDays(task, executions, [execution.date], settings, new Date())[0], [task, executions, execution.date, settings]);
   const done = execution.status !== 'not_done';
-  const items = day?.items ?? [];
+  const counting = task.trackingType === 'counter';
+  const unit = quantityUnit(task);
+  const value = counting ? getExecutionEffectiveValue(execution) : 0;
+  const amount = counting && day ? quantityFacts(task, executions, [day], 'vigilant', execution.date) : null;
+  const down = task.valueConfig?.counterDirection === 'down';
+  const items = counting ? [] : day?.items ?? [];
   const mine = items.find((item) => !!item.time && item.time === execution.plannedTime);
   const late = !!mine && ['late', 'off'].includes(mine.raw ?? mine.status);
   const color = !done ? p.danger : late ? p.warning : p.success;
@@ -59,9 +65,23 @@ export function StandardExecutionReport({ task, execution, executions, onDetails
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[st.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
         <View style={[st.card, { alignItems: 'center' }]}>
           <View style={[st.badge, { backgroundColor: color }]}><Ionicons name={done ? 'checkmark' : 'close'} size={34} color="#fff" /></View>
-          <Text style={st.big}>{!done ? 'Pas fait' : mine ? realisationText(mine) : 'Fait'}</Text>
-          <Text style={st.muted}>{formatHumanDate(execution.date)}{execution.plannedTime ? ` · prévu à ${execution.plannedTime}` : ''}</Text>
+          <Text style={st.big}>{!done ? 'Pas fait' : counting ? `${value > 0 ? '+' : ''}${withUnit(value, unit)}` : mine ? realisationText(mine) : 'Fait'}</Text>
+          <Text style={st.muted}>{formatHumanDate(execution.date)}{execution.plannedTime ? ` · prévu à ${execution.plannedTime}` : counting && execution.createdAt ? ` · ${new Date(execution.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</Text>
         </View>
+        {amount ? (
+          <View style={st.row}>
+            {([
+              { v: quantityText(Math.abs(amount.today.done)), l: down ? 'retirés ce jour-là' : amount.today.target ? `ce jour-là, sur ${quantityText(amount.today.target)}` : 'ce jour-là', ok: !down && amount.today.target > 0 && amount.today.left === 0 },
+              ...(!down && amount.today.target ? [{ v: amount.today.left ? quantityText(amount.today.left) : '✓', l: amount.today.left ? 'encore à faire' : 'jour complet', ok: amount.today.left === 0 }] : []),
+              { v: quantityText(amount.total), l: down ? 'restent au compteur' : amount.goal ? `en tout, sur ${quantityText(amount.goal)}` : 'en tout', ok: !down && amount.goal > 0 && amount.total >= amount.goal },
+            ]).map((w) => (
+              <View key={w.l} style={[st.tile, w.ok && { backgroundColor: p.successContainer, borderColor: p.success }]}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={[st.tileV, w.ok && { color: p.success }]}>{w.v}</Text>
+                <Text style={st.tileL}>{w.l}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
         {items.length > 1 ? (
           <View style={st.card}>
             <Text style={st.k}>CE JOUR-LÀ</Text>
@@ -105,6 +125,9 @@ const st = StyleSheet.create({
   slot: { borderRadius: 14, borderWidth: 1.5, flexBasis: '30%', flexGrow: 1, gap: 2, minWidth: 0, padding: 10 },
   slotT: { fontSize: 19, fontWeight: '800' },
   slotS: { color: p.text, fontSize: 12.5, fontWeight: '600', lineHeight: 16 },
+  tile: { alignItems: 'center', backgroundColor: p.surface, borderColor: p.border, borderRadius: 16, borderWidth: 1.5, flexBasis: '28%', flexGrow: 1, gap: 4, minWidth: 0, padding: 12 },
+  tileV: { color: p.text, fontSize: 27, fontWeight: '800' },
+  tileL: { color: p.text, fontSize: 13, fontWeight: '700', lineHeight: 17, textAlign: 'center' },
   photo: { borderRadius: 18, height: 200, width: '100%' },
   input: { backgroundColor: p.surfaceSecondary, borderColor: p.border, borderRadius: 12, borderWidth: 1, color: p.text, fontSize: 16, minHeight: 80, padding: 12, textAlignVertical: 'top' },
   more: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },

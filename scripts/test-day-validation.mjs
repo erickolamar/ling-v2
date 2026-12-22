@@ -298,6 +298,25 @@ console.log('pulse et saisie programmée OK');
   assert.equal(EF.plannedDaysText(base, '2026-12-22'), 'Tous les jours');
   const LA = load('utils/lingActions.ts');
   assert.equal(LA.dashboardRoute(base).pathname, '/LingDashboardScreen'); assert.equal(LA.usesStandardPath({ ...base, trackingType: 'program' }), false);
-  assert.equal(LA.usesStandardPath({ ...base, reporting: { frequency: 'once' } }), false, 'une exécution spontanée n’a pas de tableau de bord');
+  assert.equal(LA.usesStandardPath({ ...base, reporting: { frequency: 'once' } }), true, 'une exécution prévue une seule fois suit le même parcours');
+  const one = { ...base, targetValue: 1, reporting: { frequency: 'once' } };
+  assert.equal(EF.isOnce(one), true); assert.equal(EF.plannedDaysText(one, '2026-12-22'), 'Une seule fois');
+  const od = { id: 'o1', taskId: 'x', date: '2026-12-10', status: 'done', value: 1, trackingType: 'execution' };
+  assert.deepEqual([EF.onceState(one, [], '2026-12-22').head, EF.onceState(one, [], '2026-12-22').tone], ['Pas encore fait', 'plain']);
+  assert.equal(EF.onceState(one, [od], '2026-12-22').head, 'C’est fait'); assert.equal(EF.onceState(one, [], '2027-02-01').tone, 'bad');
+  // Compteur : des quantités, et les jours qui les expliquent.
+  const Q = load('utils/quantityFacts.ts');
+  const cnt = { ...base, id: 'eau', trackingType: 'counter', targetValue: 100, valueConfig: { valueUnit: 'verres', counterInitialValue: 10 } };
+  const q = (date, value) => ({ id: date + value, taskId: 'eau', date, status: 'done', trackingType: 'counter', counterValue: value, value });
+  const cd = (date, target, actual, closed = true) => ({ date, progress: Math.min(100, actual / target * 100), closed, mark: '', actual, target, unit: 'verres', threshold: 80, items: [] });
+  const cdays = [cd('2026-12-19', 8, 9), cd('2026-12-20', 8, 3), cd('2026-12-21', 8, 0), cd('2026-12-22', 8, 5, false)];
+  const crow = [q('2026-12-19', 9), q('2026-12-20', 3), q('2026-12-22', 2), q('2026-12-22', 3)];
+  const cf = Q.quantityFacts(cnt, crow, cdays, 'vigilant', '2026-12-22');
+  assert.deepEqual(cf.today, { done: 5, target: 8, left: 3 }); assert.equal(cf.total, 27); assert.equal(cf.balance, -12);
+  assert.deepEqual(cf.short.map((x) => x.text), ['3 sur 8 verres, il a manqué 5', 'Rien fait sur 8 verres']);
+  assert.deepEqual(cf.best, { date: '2026-12-19', value: 9 }); assert.equal(cf.series.count, 1);
+  assert.equal(Q.quantityFacts({ ...cnt, rhythmCarry: false }, crow, cdays, 'vigilant', '2026-12-22').balance, null, 'jour par jour : rien à rattraper');
+  assert.equal(Q.withUnit(1, 'verres'), '1 verre'); assert.equal(Q.withUnit(1, 'pas'), '1 pas'); assert.equal(Q.withUnit(1250.5, 'min'), '1\u202f250,5 min');
+  assert.equal(LA.dashboardRoute(cnt).pathname, '/LingDashboardScreen'); assert.equal(LA.usesStandardPath({ ...cnt, toolOnly: true }), false);
   console.log('où j’en suis OK');
 }

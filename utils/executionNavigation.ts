@@ -55,7 +55,7 @@ export function executionRoute(task: Task, options: ExecutionRouteOptions = {}) 
     return { pathname: '/ProgramSessionsScreen', params: { taskId, focus: '1' } };
   }
   if (task.trackingType === 'counter') {
-    return { pathname: '/CounterExecutionScreen', params: { taskId } };
+    return { pathname: '/CounterExecutionScreen', params: { taskId, ...(options.smartDate ? { smartDate: options.smartDate } : {}) } };
   }
   if (task.trackingType === 'counting_list') {
     return { pathname: '/CountingListScreen', params: { taskId } };

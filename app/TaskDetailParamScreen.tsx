@@ -22782,18 +22782,22 @@ const styles = StyleSheet.create({
 export default function TaskDetailParamScreen() {
   const { taskId, tab, openExecution, smartFlow } = useLocalSearchParams<{ taskId: string; tab?: string; openExecution?: string; smartFlow?: string }>();
   const router = useRouter();
-  const wantsDashboard = tab === "graphs" && openExecution !== "1" && !smartFlow;
-  const [redirected, setRedirected] = useState<boolean | undefined>(wantsDashboard && taskId ? undefined : false);
-  /* Le tableau de bord défini du type remplace toujours l'ancien tableau générique. */
+  const executing = openExecution === "1" || openExecution === "true" || !!smartFlow;
+  const wantsDashboard = tab === "graphs" && !executing;
+  /* Parcours standard : toute ouverture sans exécution (carte, calendrier, liste, historique…) mène au tableau de bord et à ses pages. */
+  const mayRedirect = !executing && tab !== "notes" && !!taskId;
+  const [redirected, setRedirected] = useState<boolean | undefined>(mayRedirect ? undefined : false);
   useEffect(() => {
-    if (!wantsDashboard || !taskId) return undefined;
+    if (!mayRedirect) { setRedirected(false); return undefined; }
     return subscribeTaskById(taskId, (t) => {
-      if (t && dashboardRoute(t).pathname === '/LingDashboardScreen') {
+      const standard = !!t && usesStandardPath(t);
+      if (t && (standard || (wantsDashboard && dashboardRoute(t).pathname === '/LingDashboardScreen'))) {
         setRedirected(true);
-        router.replace({ pathname: '/LingDashboardScreen', params: { taskId, page: 'dashboard' } } as never);
+        const page = standard && (tab === 'history' || tab === 'settings') ? tab : 'dashboard';
+        router.replace({ pathname: '/LingDashboardScreen', params: { taskId, page } } as never);
       } else setRedirected(false);
     }, () => setRedirected(false));
-  }, [wantsDashboard, taskId, router]);
+  }, [mayRedirect, wantsDashboard, tab, taskId, router]);
   if (redirected !== false) return null;
   return <SimpleGate kind="dashboard" taskId={taskId} enabled={wantsDashboard}><TaskDetailParamScreenOriginal /></SimpleGate>;
 }

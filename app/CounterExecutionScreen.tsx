@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useExecutionParams } from '@/utils/embeddedExecution';
-import { dashboardRoute } from '@/utils/lingActions';
+import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
+import { dashboardRoute, usesStandardPath } from '@/utils/lingActions';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import {
@@ -30,7 +30,7 @@ import {
 } from '@/services/tasksService';
 import { uploadExecutionProofImage } from '@/services/taskAssetService';
 import { activePalette as p } from '@/utils/activePalette';
-import { todayKey } from '@/utils/date';
+import { formatHumanDate, todayKey } from '@/utils/date';
 import { getExecutionEffectiveValue, type Execution, type Task } from '@/utils/types';
 
 /** Plafond de référence de la maquette (au-delà, on laisse le total existant intact). */
@@ -108,7 +108,10 @@ const goldLine = withAlpha(gold, 0.45);
 export default function CounterExecutionScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { taskId } = useExecutionParams<{ taskId?: string }>();
+  const { taskId, smartDate } = useExecutionParams<{ taskId?: string; smartDate?: string }>();
+  const embedded = useIsEmbeddedExecution();
+  /** Jour déclaré : aujourd'hui, ou la date choisie depuis le tableau de bord (jamais dans le futur). */
+  const onDate = smartDate && /^\d{4}-\d{2}-\d{2}$/.test(smartDate) && smartDate <= todayKey() ? smartDate : todayKey();
 
   const [task, setTask] = useState<Task | null>(null);
   const [executions, setExecutions] = useState<Execution[]>([]);
@@ -375,7 +378,8 @@ export default function CounterExecutionScreen() {
 
   const goToDetails = () => {
     setSheet(null);
-    router.push(dashboardRoute(task) as never);
+    if (!embedded) router.dismissTo(dashboardRoute(task) as never);
+    else router.push(dashboardRoute(task) as never);
   };
 
   const goToHistory = () => {
@@ -448,8 +452,8 @@ export default function CounterExecutionScreen() {
       const savedTotalShown = displayedTotal;
       const savedSets = sets;
 
-      await saveExecution(task.id, {
-        date: todayKey(),
+      const saved = await saveExecution(task.id, {
+        date: onDate,
         value: savedDelta,
         counterValue: savedDelta,
         counterSets: savedSets,
@@ -458,6 +462,12 @@ export default function CounterExecutionScreen() {
         ...(trimmedNote ? { note: trimmedNote } : {}),
         ...(proofImageUri ? { proofImageUri } : {}),
       });
+
+      // Parcours standard : le rapport d'exécution remplace cette fenêtre, puis on revient au tableau de bord.
+      if (!embedded && usesStandardPath(task)) {
+        router.replace({ pathname: '/reportDetail', params: { taskId: task.id, executionId: saved.id, saved: '1' } });
+        return;
+      }
 
       // Recharge les exécutions avant de remettre la séance à zéro :
       // le total affiché reste ainsi le même, sans double comptage visuel.
@@ -591,10 +601,10 @@ export default function CounterExecutionScreen() {
         </Pressable>
         <View style={styles.headerTitleWrap}>
           <Text style={styles.headerTitle} numberOfLines={1}>
-            Exécuter le comptage
+            {task.title}
           </Text>
           <Text style={styles.headerSubtitle} numberOfLines={1}>
-            Entraînement d’aujourd’hui
+            {onDate === todayKey() ? 'Aujourd’hui' : formatHumanDate(onDate)}
           </Text>
         </View>
         <Pressable
@@ -779,12 +789,12 @@ export default function CounterExecutionScreen() {
           <View
             style={styles.setsBlock}
             accessibilityLiveRegion="polite"
-            accessibilityLabel={`${sets} sets`}
+            accessibilityLabel={`${sets} séries`}
           >
             <Text style={styles.setsValue}>
               {String(sets).padStart(2, '0')}
             </Text>
-            <Text style={styles.setsLabel}>sets</Text>
+            <Text style={styles.setsLabel}>séries</Text>
           </View>
           <View style={styles.setsSide}>
             <Pressable

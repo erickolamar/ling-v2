@@ -9,7 +9,8 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { NumberOriginSheet, type NumberOrigin } from '@/components/NumberOriginSheet';
 import { DateSheet } from '@/components/DateSheet';
-import { ExecutionStandardPage } from '@/components/standard/ExecutionStandardPage';
+import { StandardDashboardPage } from '@/components/standard/StandardDashboardPage';
+import { quantityUnit, withUnit } from '@/utils/quantityFacts';
 import { DaysValidatedCard, MonthSummary, useLingDays, useLingLevel } from '@/components/day/DaysValidated';
 import { StatusCurve } from '@/components/day/StatusCurve';
 import { followLevelOf } from '@/utils/followLevel';
@@ -140,7 +141,10 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
     const point = times.length && isTaskPlannedOnDate(task, today) ? currentPoint(pointStates(times, doneTimesOn(rows, today), new Date(), { openMin: openMinOf(task), toleranceMin: entryToleranceOf(task) })) : undefined;
     return point?.time ?? lingDays[lingDays.length - 1]?.items.find((item) => item.status === 'todo' && item.time)?.time ?? undefined;
   }, [standard, task, rows, lingDays]);
-  const cta = `${actionLabel(task)}${nextTime ? ` · ${nextTime}` : ''}`;
+  /* Compteur : le bouton dit ce qu'il reste à faire aujourd'hui. */
+  const todayDay = lingDays[lingDays.length - 1];
+  const left = standard && task.trackingType === 'counter' && task.valueConfig?.counterDirection !== 'down' && todayDay?.target ? Math.max(0, todayDay.target - todayDay.actual) : 0;
+  const cta = `${actionLabel(task)}${nextTime ? ` · ${nextTime}` : left > 0 ? ` · encore ${withUnit(left, quantityUnit(task))}` : ''}`;
   const execute = () => { const route = executionRoute(task, { openExecution: true, keyboard: true }); router.push({ ...route, params: { ...route.params, ...(nextTime ? { plannedTime: nextTime } : {}) } } as never); };
   return (
     <OriginCtx.Provider value={setOrigin}><OriginRows.Provider value={rows.length}>
@@ -164,7 +168,7 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
         style={{ flex: 1 }}>
       <ScrollView style={{ width: screenWidth }} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
         {page === 'dashboard' && !standard ? <DaysValidatedCard task={task} rows={rows} onHistory={() => setPage('history')} /> : null}
-        {page === 'dashboard' && standard ? <ExecutionStandardPage task={task} rows={rows} onInvite={() => setInviteOpen(true)} onColor={() => setColorMenu(true)}
+        {page === 'dashboard' && standard ? <StandardDashboardPage task={task} rows={rows} details={task.trackingType === 'execution' ? undefined : (close) => <DetailedDashboard task={task} rows={rows} combos={combos} go={(next) => { close(); setPage(next); }} />} onInvite={() => setInviteOpen(true)} onColor={() => setColorMenu(true)}
           onCombine={() => router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never)} /> : null}
         {page === 'dashboard' && !standard ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage_calculation' ? <PointageCalcDashboardPage task={task} rows={rows} /> : task.trackingType === 'list_calculated' ? <ListCalcDashboardPage task={task} rows={rows} go={setPage} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
         {page === 'history' ? (task.trackingType === 'list_calculated' ? <ListCalcHistoryPage task={task} rows={rows} /> : <HistoryPage task={task} rows={rows} />) : null}
@@ -271,6 +275,18 @@ function RhythmCard({ task, doneByDay, scale, unit, minutesUnit }: { task: Task;
         <Text key={k} style={[styles.muted, { marginTop: 4 }]}>{`${formatHumanDate(k)}${k === todayKey() ? ' · en cours' : ''}`}</Text>
       )) : null}
     </View></Enter>
+  );
+}
+
+/** Le tableau complet d'avant, gardé tel quel dans « Tableau détaillé » ; l'origine des chiffres s'ouvre par-dessus. */
+function DetailedDashboard({ task, rows, combos, go }: { task: Task; rows: Execution[]; combos: { id: string; name: string; count: number }[]; go: (p: LingPage) => void }) {
+  const router = useRouter();
+  const [origin, setOrigin] = useState<NumberOrigin | null>(null);
+  return (
+    <OriginCtx.Provider value={setOrigin}>
+      <DashboardPage task={task} rows={rows} go={go} combos={combos} />
+      <NumberOriginSheet data={origin} onClose={() => setOrigin(null)} onSettings={() => { go('dashboard'); router.push(settingsRoute(task) as never); }} onReports={() => go('history')} />
+    </OriginCtx.Provider>
   );
 }
 

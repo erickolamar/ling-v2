@@ -28,7 +28,7 @@ const gapText = (day: RealDay, level: FollowLevel) => {
 };
 
 /** Le calendrier des occurrences : ce qui s'est passé (Historique) ou ce qui vient (Futur), par jour, semaine ou mois. */
-export function OccurrenceCalendar({ task, days, level, onDay }: { task: Task; days: readonly RealDay[]; level: FollowLevel; onDay: (date: string) => void }) {
+export function OccurrenceCalendar({ task, days, level, once, onDay }: { once?: boolean; task: Task; days: readonly RealDay[]; level: FollowLevel; onDay: (date: string) => void }) {
   const today = todayKey();
   const [future, setFuture] = useState(false);
   const [view, setView] = useState<View3>('day');
@@ -36,7 +36,7 @@ export function OccurrenceCalendar({ task, days, level, onDay }: { task: Task; d
   const [month, setMonth] = useState(today.slice(0, 7));
   const [ahead, setAhead] = useState<string | null>(null);
   const byDate = useMemo(() => new Map(days.map((day) => [day.date, day])), [days]);
-  const planned = (date: string) => date >= task.startDate && (!task.endDate || date <= task.endDate) && isTaskPlannedOnDate(task, date) && !isSuspendedOn(task, date) && resolveDay(task.scheduleRules ?? [], date, 1).source !== 'exclusion';
+  const planned = (date: string) => date >= task.startDate && (!task.endDate || date <= task.endDate) && (once || isTaskPlannedOnDate(task, date)) && !isSuspendedOn(task, date) && resolveDay(task.scheduleRules ?? [], date, 1).source !== 'exclusion';
   const first = month <= task.startDate.slice(0, 7);
   const last = !!task.endDate && month >= task.endDate.slice(0, 7);
 
@@ -102,7 +102,7 @@ export function OccurrenceCalendar({ task, days, level, onDay }: { task: Task; d
     <View style={st.card}>
       <OptionsSheet visible={!!ahead} onClose={() => setAhead(null)} title={ahead ? formatHumanDate(ahead) : ''}>
         <View style={{ gap: 9 }}>
-          <Text style={st.body}>{times.length ? `Prévu à ${times.join(', ')}.` : 'Une occurrence est prévue ce jour-là.'}</Text>
+          <Text style={st.body}>{once ? 'Tu peux encore le faire ce jour-là.' : times.length ? `Prévu à ${times.join(', ')}.` : 'Une occurrence est prévue ce jour-là.'}</Text>
           {outlook?.gaps.length && level !== 'libre' && level !== 'sans_suivi' ? <>
             <Text style={st.body}>Les dernières fois, ce même jour :</Text>
             {outlook.gaps.map((day) => <View key={day.date} style={st.fact}><Text style={st.factT}>{formatHumanDate(day.date)}</Text><Text style={st.muted}>{gapText(day, level)}</Text></View>)}

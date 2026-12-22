@@ -605,7 +605,7 @@ function ReportDetailScreenOriginal() {
         task={task}
         execution={taskSelectedExecution}
         executions={executions}
-        onBack={() => router.back()}
+        onBack={() => (fullReport ? setFullReport(false) : router.back())}
       />
     );
   }

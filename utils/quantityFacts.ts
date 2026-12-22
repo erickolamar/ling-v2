@@ -1,0 +1,67 @@
+import type { RealDay } from '@/utils/realisations';
+import { getExecutionEffectiveValue, type Execution, type Task } from '@/utils/types';
+import type { FollowLevel } from '@/utils/followLevel';
+import { hasGap, type Fact } from '@/utils/whereIAm';
+
+const INVARIABLE = /^(fois|pas|mois|temps|poids)$/i;
+const round = (n: number) => Math.round(n * 100) / 100;
+
+/** « 7 », « 7,5 », « 1 250 ». */
+export function quantityText(n: number): string {
+  const [whole, part] = String(Math.abs(round(n))).split('.');
+  return `${n < 0 ? '−' : ''}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f")}${part ? `,${part}` : ''}`;
+}
+/** « unités » et « points » n'apprennent rien : on ne les écrit pas. */
+export function quantityUnit(task: Pick<Task, 'valueConfig'>): string {
+  const unit = task.valueConfig?.valueUnit?.trim() ?? '';
+  return /^(unités?|points?)?$/i.test(unit) ? '' : unit;
+}
+/** « 1 verre », « 5 verres », « 30 min ». */
+export function withUnit(n: number, unit: string): string {
+  const word = Math.abs(n) < 2 && /s$/i.test(unit) && !/\s/.test(unit) && !INVARIABLE.test(unit) ? unit.slice(0, -1) : unit;
+  return `${quantityText(n)}${word ? ` ${word}` : ''}`;
+}
+
+export type QuantityFacts = {
+  today: { done: number; target: number; left: number };
+  /** Depuis le début, valeur de départ comprise ; `goal` vaut 0 sans objectif. */
+  total: number; goal: number;
+  /** Écart avec ce qui était prévu jusqu'à hier : négatif = à rattraper. null quand un jour raté reste raté. */
+  balance: number | null;
+  /** Jours finis où il a manqué quelque chose. */
+  short: Fact[];
+  best: { date: string; value: number } | null;
+  series: { count: number; from: string; to: string } | null;
+};
+
+/** Les faits d'une Ling qui compte une quantité : aujourd'hui, en tout, avance ou retard, jours incomplets, records. */
+export function quantityFacts(task: Task, rows: readonly Execution[], days: readonly RealDay[], level: FollowLevel, today: string): QuantityFacts {
+  const unit = quantityUnit(task);
+  const byDay = new Map<string, number>();
+  let total = Number(task.valueConfig?.counterInitialValue) || 0;
+  for (const row of rows) {
+    if (row.status === 'pending' || row.status === 'not_done') continue;
+    const value = getExecutionEffectiveValue(row);
+    total += value; byDay.set(row.date, (byDay.get(row.date) ?? 0) + value);
+  }
+  const doneToday = round(byDay.get(today) ?? 0);
+  const target = round(days.find((day) => day.date === today)?.target ?? 0);
+  const closed = days.filter((day) => day.closed && day.date < today && day.progress != null && !day.excluded);
+  const due = closed.reduce((sum, day) => sum + day.target, 0);
+  // Ce qui est fait un jour de repos compte aussi : seul le prévu est limité aux jours prévus.
+  const before = [...byDay].reduce((sum, [date, value]) => sum + (date < today && date >= (days[0]?.date ?? '') ? value : 0), 0);
+  const short: Fact[] = closed.filter((day) => day.target > 0 && (byDay.get(day.date) ?? 0) < day.target - 1e-6).map((day) => {
+    const done = byDay.get(day.date) ?? 0;
+    return { date: day.date, time: '', text: done > 0 ? `${quantityText(done)} sur ${withUnit(day.target, unit)}, il a manqué ${quantityText(day.target - done)}` : `Rien fait sur ${withUnit(day.target, unit)}`, tone: done > 0 ? 'warn' : 'bad' };
+  });
+  let best: QuantityFacts['best'] = null;
+  for (const [date, value] of [...byDay].sort((a, b) => a[0].localeCompare(b[0]))) if (value > 0 && (!best || value >= best.value)) best = { date, value: round(value) };
+  let run: string[] = []; let top: string[] = [];
+  for (const day of closed) { run = hasGap(day, level) ? [] : [...run, day.date]; if (run.length > top.length) top = run; }
+  return {
+    today: { done: doneToday, target, left: Math.max(0, round(target - doneToday)) },
+    total: round(total), goal: Math.max(0, Number(task.targetValue) || 0),
+    balance: task.rhythmCarry === false || !closed.length ? null : round(before - due),
+    short, best, series: top.length ? { count: top.length, from: top[0], to: top[top.length - 1] } : null,
+  };
+}

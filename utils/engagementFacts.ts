@@ -1,6 +1,6 @@
 import { addDays, dateKeyToDate } from '@/utils/date';
 import { isTaskPlannedOnDate } from '@/utils/dailyProgress';
-import type { Task } from '@/utils/types';
+import type { Execution, Task } from '@/utils/types';
 
 const DAY_NAMES = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const between = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
@@ -15,8 +15,21 @@ export function dayOfEngagement(task: Pick<Task, 'startDate' | 'endDate'>, today
   return `Jour ${day} sur ${between(task.startDate, task.endDate) + 1}`;
 }
 
+/** Prévue une seule fois : elle se juge sur toute la période, jamais jour par jour. */
+export const isOnce = (task: Pick<Task, 'trackingType' | 'reporting' | 'scheduleRules'>) =>
+  task.trackingType === 'execution' && ['once', ''].includes(task.reporting?.frequency ?? 'once') && !task.scheduleRules?.length;
+
+/** Où en est une Ling prévue une seule fois : faite, pas encore, ou plus dans les temps. */
+export function onceState(task: Pick<Task, 'startDate' | 'endDate'>, rows: readonly Execution[], today: string): { tone: 'ok' | 'plain' | 'bad'; head: string; done: string[]; daysLeft: number | null } {
+  const done = [...new Set(rows.filter((row) => row.status === 'done').map((row) => row.date))].sort();
+  const daysLeft = task.endDate && today <= task.endDate ? between(today, task.endDate) : null;
+  if (done.length) return { tone: 'ok', head: 'C’est fait', done, daysLeft };
+  return task.endDate && today > task.endDate ? { tone: 'bad', head: 'Pas fait, la date est passée', done, daysLeft } : { tone: 'plain', head: 'Pas encore fait', done, daysLeft };
+}
+
 /** Les jours prévus, dits simplement : « Tous les jours », « lundi, mercredi et vendredi », « 4 jours par mois ». */
 export function plannedDaysText(task: Task, today: string): string {
+  if (isOnce(task)) return 'Une seule fois';
   const from = task.startDate > today ? task.startDate : today;
   const planned = Array.from({ length: 28 }, (_, i) => addDays(from, i)).filter((date) => (!task.endDate || date <= task.endDate) && isTaskPlannedOnDate(task, date));
   const span = task.endDate ? Math.min(28, between(from, task.endDate) + 1) : 28;
