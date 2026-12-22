@@ -1,3 +1,4 @@
+import { hasClosureReport, isLingClosed } from '@/utils/lingOutcome';
 import { useComfort } from '@/utils/comfort';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -50,7 +51,7 @@ export function SimpleGate({ taskId, enabled = true, kind, executionId, children
   if (!active || details) return <>{children}</>;
   if (!ready || task === undefined) return null;
   // Parcours standard : le même tableau de bord à tous les niveaux d'affichage.
-  if (!task || !hasSimpleDashboard(task) || (kind === 'dashboard' && usesStandardPath(task))) return <>{children}</>;
+  if (!task || !hasSimpleDashboard(task) || (kind === 'dashboard' && (usesStandardPath(task) || (hasClosureReport(task) && isLingClosed(task))))) return <>{children}</>;
   return kind === 'dashboard'
     ? <SimpleLingDashboard task={task} executions={executions} onDetails={() => setDetails(true)} />
     : <SimpleReport task={task} execution={executions.find((e) => e.id === executionId)} onDetails={() => setDetails(true)} />;

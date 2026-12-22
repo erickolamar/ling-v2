@@ -13,7 +13,8 @@ import { subscribeExecutionsForTask, subscribeTaskById } from '@/services/tasksS
 import { activePalette as p } from '@/utils/activePalette';
 import { formatHumanDate, todayKey } from '@/utils/date';
 import { useLingOutcomeModel } from '@/components/useLingOutcome';
-import { lingOutcome } from '@/utils/lingOutcome';
+import { ClosureReport } from '@/components/closure/ClosureReport';
+import { hasClosureReport, lingOutcome } from '@/utils/lingOutcome';
 import { taskValueInfo } from '@/utils/valueInfo';
 import { cardLook } from '@/components/kit/elevation';
 import {
@@ -59,7 +60,8 @@ function fmt(value: number, unit: string) {
   return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: rounded < 10 ? 2 : 0 }).format(rounded)} ${unit}`;
 }
 
-export default function LingFinalReportScreen() {
+/** Programme et outils gardent ce résultat final ; les autres types ont le rapport de clôture. */
+function LegacyFinalReport() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { taskId } = useLocalSearchParams<{ taskId?: string }>();
@@ -204,6 +206,22 @@ export default function LingFinalReportScreen() {
       </ScrollView>
     </View>
   );
+}
+
+export default function LingFinalReportScreen() {
+  const router = useRouter();
+  const { taskId } = useLocalSearchParams<{ taskId?: string }>();
+  const [task, setTask] = useState<Task | null | undefined>(undefined);
+  const [rows, setRows] = useState<Execution[]>([]);
+  useEffect(() => {
+    if (!taskId) return undefined;
+    const a = subscribeTaskById(taskId, (next) => setTask(next ?? null), () => setTask(null));
+    const b = subscribeExecutionsForTask(taskId, setRows, () => undefined);
+    return () => { a(); b(); };
+  }, [taskId]);
+  if (task === undefined) return <View style={styles.root}><ActivityIndicator color={p.primary} style={{ marginTop: 80 }} /></View>;
+  if (!task || !hasClosureReport(task)) return <LegacyFinalReport />;
+  return <ClosureReport task={task} rows={rows} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/mesling' as never))} />;
 }
 
 const styles = StyleSheet.create({

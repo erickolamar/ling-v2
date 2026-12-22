@@ -16,12 +16,27 @@ export function outcomeFromPercent(percent: number): OutcomeKind {
   return 'poor';
 }
 
-export function isLingClosed(task: Pick<Task, 'status' | 'engagementState'>) {
-  return task.status === 'completed' || task.engagementState === 'ended';
+/** Date du jour, à l'heure de l'appareil (ce fichier reste sans dépendance). */
+const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+type Closable = Pick<Task, 'status' | 'engagementState'> & Partial<Pick<Task, 'endDate' | 'trackingType' | 'toolOnly' | 'reporting' | 'scheduleRules' | 'consultationOnly' | 'archived'>>;
+/** Programme, combinaisons et outils (TAF) gardent leur propre fin. */
+export const hasClosureReport = (task: Partial<Pick<Task, 'trackingType' | 'toolOnly' | 'consultationOnly'>>) =>
+  !!task.trackingType && !['program', 'combination'].includes(task.trackingType) && !task.toolOnly && !task.consultationOnly;
+
+/**
+ * Une Ling est terminée quand on l'a clôturée, quand sa date de fin est passée, ou, prévue une seule fois, quand c'est fait.
+ * Atteindre l'objectif avant la fin ne la termine pas : on peut encore tenir ses derniers jours.
+ */
+export function isLingClosed(task: Closable, today = localDay()) {
+  if (task.engagementState === 'ended') return true;
+  if (!hasClosureReport(task)) return task.status === 'completed';
+  if (task.endDate && task.endDate < today) return true;
+  const once = task.trackingType === 'execution' && ['once', ''].includes(task.reporting?.frequency ?? 'daily') && !task.scheduleRules?.length;
+  return once && task.status === 'completed';
 }
 
 /** Note de clôture : valeur enregistrée à la clôture, sinon calculée à partir de la progression courante. */
-export function lingOutcome(task: Pick<Task, 'status' | 'engagementState' | 'outcomePercent'>, progress?: number | null) {
+export function lingOutcome(task: Closable & Pick<Task, 'outcomePercent'>, progress?: number | null) {
   if (!isLingClosed(task)) return undefined;
   const raw = typeof task.outcomePercent === 'number' ? task.outcomePercent : progress;
   if (raw == null || !Number.isFinite(raw)) return undefined;

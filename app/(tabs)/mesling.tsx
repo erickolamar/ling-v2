@@ -2,7 +2,7 @@ import { useDaySettings } from '@/components/day/useDaySettings';
 import { thresholdOf } from '@/utils/dayValidation';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { FocusButton, FocusDetails, FocusGrid } from '@/components/FocusLayout';
-import { isLingClosed } from '@/utils/lingOutcome';
+import { hasClosureReport, isLingClosed } from '@/utils/lingOutcome';
 import { WidgetTiles } from '@/components/widgets/Widgets';
 import { showsWidgets } from '@/utils/homeLayout';
 import { LingWidget, useLingWidgetSummary, WidgetProgress } from '@/components/LingWidget';
@@ -112,7 +112,7 @@ function categoryFor(task: Task) {
 }
 
 function statusFor(task: Task) {
-  if (task.archived || task.engagementState === 'ended' || task.status === 'completed') {
+  if (task.archived || isLingClosed(task)) {
     return { label: 'Terminée', color: dayColors.green, bg: dayColors.greenSoft };
   }
   if (task.engagementState === 'suspended') {
@@ -225,10 +225,10 @@ export default function MesLingScreen() {
 
   const counts = useMemo(
     () => ({
-      all: tasks.length,
-      active: tasks.filter((task) => task.status !== 'completed' && task.engagementState !== 'ended').length,
-      completed: tasks.filter((task) => task.status === 'completed' || task.engagementState === 'ended').length,
-      archived: tasks.filter((task) => task.archived || task.engagementState === 'ended').length,
+      all: tasks.filter((task) => !task.archived).length,
+      active: tasks.filter((task) => !task.archived && !isLingClosed(task)).length,
+      completed: tasks.filter((task) => !task.archived && isLingClosed(task)).length,
+      archived: tasks.filter((task) => task.archived).length,
     }),
     [tasks],
   );
@@ -248,10 +248,10 @@ export default function MesLingScreen() {
       const status = statusFor(task);
 
       const matchesFilter =
-        filter === 'all' ||
+        (filter === 'all' && !task.archived) ||
         (filter === 'active' && status.label === 'En cours') ||
-        (filter === 'completed' && status.label === 'Terminée') ||
-        (filter === 'archived' && (task.archived || task.engagementState === 'ended'));
+        (filter === 'completed' && !task.archived && status.label === 'Terminée') ||
+        (filter === 'archived' && task.archived);
       if (!matchesFilter) return false;
       if (categoryFilter && categoryFor(task).key !== categoryFilter) return false;
       if (!query) return true;
@@ -289,7 +289,10 @@ export default function MesLingScreen() {
   const alertItems: AlertItem[] = useMemo(() => {
     const today = todayKey();
     const out: (AlertItem & { rank: number })[] = [];
-    tasks.filter((task) => !task.archived && task.engagementState !== 'ended').forEach((task) => {
+    // Ling qui vient de finir : son rapport de clôture attend.
+    tasks.filter((task) => !task.archived && hasClosureReport(task) && task.endDate < today && task.endDate >= addDays(today, -14)).forEach((task) =>
+      out.push({ id: `c${task.id}`, title: task.title, subtitle: 'Terminée : voir le rapport de clôture', tone: 'info', rank: 2, onPress: () => openSummary(task) }));
+    tasks.filter((task) => !task.archived && !isLingClosed(task)).forEach((task) => {
       try {
         const summary = buildFocusSummary(task, executionsByTask.get(task.id) ?? [], today);
         if (!summary) return;
@@ -925,7 +928,7 @@ function QuickLingModal({ task, stats, executions, folder, latestExecution, onCl
   const value = model?.result.value ?? (task.trackingType === 'program' ? 'Séances à consulter' : String(compact(stats.total)));
   const rhythm = model?.rhythm.value ?? (task.trackingType === 'program' ? 'Voir le programme' : stats.rhythm);
   const nextSession = model?.highlights.find((highlight) => highlight.id === 'next');
-  const closed = task.status === 'completed' || task.engagementState === 'ended';
+  const closed = isLingClosed(task);
   let nextOccurrence: string | undefined;
   if (task.trackingType === 'execution' && !closed) {
     const today = todayKey();

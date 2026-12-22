@@ -345,6 +345,50 @@ export async function transformListToPointage(
   return task.folderId ? { ...created, folderId: task.folderId } : created;
 }
 
+/**
+ * Relancer une Ling terminée : une nouvelle Ling, mêmes réglages, sans ses exécutions. L'ancienne garde son rapport de clôture.
+ */
+export async function relaunchLing(task: Task, plan: { startDate: string; endDate: string; targetValue: number; times?: string[] }): Promise<Task> {
+  const form = taskToForm(task);
+  form.id = undefined;
+  form.startDate = plan.startDate; form.endDate = plan.endDate;
+  form.targetValue = String(plan.targetValue);
+  form.status = 'planned'; form.archived = false;
+  form.coverImageUri = task.coverImageUri ?? '';
+  if (task.reporting?.dueTime) form.dueTime = task.reporting.dueTime;
+  if (plan.times) { form.executionTimes = plan.times.join(', '); form.executionPreciseTimeEnabled = plan.times.length > 0; if (task.trackingType === 'execution' && plan.times.length) form.pointageTarget = String(plan.times.length); }
+  const created = await saveTask(form);
+  const extra = stripUndefinedDeep({
+    relaunchedFromId: task.id, followLevel: task.followLevel, followPeriod: task.followPeriod, timeToleranceMin: task.timeToleranceMin, rhythmCarry: task.rhythmCarry,
+    dayThreshold: task.dayThreshold, trackingLevel: task.trackingLevel, folderId: task.folderId, hourTracking: task.hourTracking,
+    reporting: { ...task.reporting }, valueConfig: { ...task.valueConfig, ...created.valueConfig, ...(plan.times ? { executionTimes: plan.times } : {}) },
+  }) as Partial<Task>;
+  await updateDoc(doc(requireDb(), 'tasks', created.id), extra);
+  return { ...created, ...extra };
+}
+
+/** Prolonger une Ling terminée : nouvelle date de fin. Les jours passés depuis l'ancienne fin comptent comme une pause, pas comme des jours manqués. */
+export async function extendLing(task: Task, endDate: string, today: string): Promise<void> {
+  const length = countDays(task.startDate, task.endDate);
+  const next = countDays(task.startDate, endDate);
+  const total = !['chronometer', 'pointage', 'pointage_calculation', 'list_calculated', 'rechute'].includes(task.trackingType)
+    && !(task.trackingType === 'valeur_simple' && task.valueConfig?.valueEntryMode && task.valueConfig.valueEntryMode !== 'realized')
+    && !(task.trackingType === 'execution' && ['once', ''].includes(task.reporting?.frequency ?? 'once'));
+  const stopped = task.engagementState === 'ended' && task.closedAt ? task.closedAt.slice(0, 10) : '';
+  const lastDay = stopped && stopped < task.endDate ? stopped : task.endDate;
+  const gapStart = new Date(Date.parse(`${lastDay}T12:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  await updateTaskEngagement(task.id, {
+    endDate, engagementState: 'active', status: 'in_progress', closedAt: '', outcomePercent: null as never,
+    ...(gapStart < today ? { suspensions: [...(task.suspensions ?? []), { startDate: gapStart, endDate: today, reason: 'Entre la fin et la prolongation' }] } : {}),
+  });
+  await updateDoc(doc(requireDb(), 'tasks', task.id), {
+    ...(total && task.targetValue > 0 ? { targetValue: Math.round(task.targetValue * next / length * 100) / 100 } : {}),
+    'valueConfig.durationDays': next,
+    ...(total && task.valueConfig?.pointageTarget && task.trackingType === 'chronocompta' ? { 'valueConfig.pointageTarget': Math.round(task.valueConfig.pointageTarget * next / length) } : {}),
+  });
+}
+const countDays = (a: string, b: string) => Math.max(1, Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000) + 1);
+
 export async function updateTaskValueConfig(
   taskId: string,
   currentValueConfig: NonNullable<Task['valueConfig']>,
@@ -360,7 +404,7 @@ export async function updateTaskValueConfig(
 
 export async function updateTaskFields(
   taskId: string,
-  patch: Partial<Pick<Task, 'groupId' | 'pinned' | 'category' | 'archived' | 'toolOnly' | 'targetValue' | 'hourTracking' | 'trackingLevel' | 'dayThreshold' | 'followLevel' | 'timeToleranceMin' | 'followPeriod' | 'scheduleWindows' | 'rhythmCarry' | 'appearance' | 'reporting'>>
+  patch: Partial<Pick<Task, 'groupId' | 'pinned' | 'category' | 'archived' | 'toolOnly' | 'targetValue' | 'hourTracking' | 'trackingLevel' | 'dayThreshold' | 'followLevel' | 'timeToleranceMin' | 'followPeriod' | 'scheduleWindows' | 'rhythmCarry' | 'appearance' | 'reporting' | 'closingNote' | 'relaunchedFromId' | 'requireJustificationOnLate'>>
 ) {
   const task = await getTaskById(taskId);
   if (!task) {

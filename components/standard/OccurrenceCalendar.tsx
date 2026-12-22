@@ -28,12 +28,12 @@ const gapText = (day: RealDay, level: FollowLevel) => {
 };
 
 /** Le calendrier des occurrences : ce qui s'est passé (Historique) ou ce qui vient (Futur), par jour, semaine ou mois. */
-export function OccurrenceCalendar({ task, days, level, once, onDay }: { once?: boolean; task: Task; days: readonly RealDay[]; level: FollowLevel; onDay: (date: string) => void }) {
+export function OccurrenceCalendar({ task, days, level, once, pastOnly, startMonth, onDay }: { /** Ling terminée : plus de futur. */ pastOnly?: boolean; startMonth?: string; once?: boolean; task: Task; days: readonly RealDay[]; level: FollowLevel; onDay: (date: string) => void }) {
   const today = todayKey();
   const [future, setFuture] = useState(false);
   const [view, setView] = useState<View3>('day');
   const [onlyPlanned, setOnlyPlanned] = useState(true);
-  const [month, setMonth] = useState(today.slice(0, 7));
+  const [month, setMonth] = useState(startMonth ?? today.slice(0, 7));
   const [ahead, setAhead] = useState<string | null>(null);
   const byDate = useMemo(() => new Map(days.map((day) => [day.date, day])), [days]);
   const planned = (date: string) => date >= task.startDate && (!task.endDate || date <= task.endDate) && (once || isTaskPlannedOnDate(task, date)) && !isSuspendedOn(task, date) && resolveDay(task.scheduleRules ?? [], date, 1).source !== 'exclusion';
@@ -110,7 +110,7 @@ export function OccurrenceCalendar({ task, days, level, once, onDay }: { once?: 
         </View>
       </OptionsSheet>
       <View style={st.between}>
-        <Press accessibilityRole="button" accessibilityLabel={`${future ? 'Futur' : 'Historique'}. Changer`} onPress={() => { setFuture((v) => !v); setMonth(today.slice(0, 7)); }} style={st.mode}><Text style={st.modeT}>{future ? 'Futur' : 'Historique'} ⌄</Text></Press>
+        {pastOnly ? <View style={st.mode}><Text style={[st.modeT, { color: p.text }]}>Historique</Text></View> : <Press accessibilityRole="button" accessibilityLabel={`${future ? 'Futur' : 'Historique'}. Changer`} onPress={() => { setFuture((v) => !v); setMonth(today.slice(0, 7)); }} style={st.mode}><Text style={st.modeT}>{future ? 'Futur' : 'Historique'} ⌄</Text></Press>}
         <View style={{ flexDirection: 'row' }}>
           {([['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois']] as const).map(([id, label]) => (
             <Press key={id} accessibilityRole="tab" accessibilityState={{ selected: view === id }} onPress={() => setView(id)} style={[st.tab, view === id && { borderBottomColor: p.primary }]}><Text style={[st.tabT, view === id && { color: p.primary }]}>{label}</Text></Press>

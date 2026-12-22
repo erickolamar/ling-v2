@@ -114,6 +114,7 @@ import { computePace } from "@/utils/rhythmPace";
 import { CHRONOCOMPTA_SCOPES, chronocomptaScopeRange, type ChronocomptaScope } from "@/utils/chronocomptaScope";
 import { GroupageBoard } from "@/components/GroupageBoard";
 import { groupedValue, itemsOfGroup, newGroup, readGroups, writeGroups, type Group as LcGroup } from "@/utils/groupage";
+import { hasClosureReport, isLingClosed } from "@/utils/lingOutcome";
 import { dashboardRoute, usesStandardPath, settingsRoute } from "@/utils/lingActions";
 import { cardLook } from "@/components/kit/elevation";
 import { logAppError } from "@/utils/logger";
@@ -22787,19 +22788,29 @@ export default function TaskDetailParamScreen() {
   const executing = openExecution === "1" || openExecution === "true" || !!smartFlow;
   const wantsDashboard = tab === "graphs" && !executing;
   /* Parcours standard : toute ouverture sans exécution (carte, calendrier, liste, historique…) mène au tableau de bord et à ses pages. */
-  const mayRedirect = !executing && tab !== "notes" && !!taskId;
+  const mayRedirect = tab !== "notes" && !!taskId;
   const [redirected, setRedirected] = useState<boolean | undefined>(mayRedirect ? undefined : false);
+  const settledRef = useRef(false);
+  useEffect(() => { settledRef.current = false; }, [taskId, tab, openExecution, smartFlow]);
   useEffect(() => {
     if (!mayRedirect) { setRedirected(false); return undefined; }
     return subscribeTaskById(taskId, (t) => {
-      const standard = !!t && usesStandardPath(t);
+      // Une fois l'écran ouvert, on ne le quitte plus sous les doigts (ex. : la dernière exécution vient de terminer la Ling).
+      if (settledRef.current) return;
+      settledRef.current = true;
+      const closed = !!t && hasClosureReport(t) && isLingClosed(t);
+      if (executing) {
+        if (closed) { setRedirected(true); router.replace({ pathname: '/LingFinalReportScreen', params: { taskId } } as never); } else setRedirected(false);
+        return;
+      }
+      const standard = closed || (!!t && usesStandardPath(t));
       if (t && (standard || (wantsDashboard && dashboardRoute(t).pathname === '/LingDashboardScreen'))) {
         setRedirected(true);
         const page = standard && (tab === 'history' || tab === 'settings') ? tab : 'dashboard';
         router.replace({ pathname: '/LingDashboardScreen', params: { taskId, page } } as never);
       } else setRedirected(false);
     }, () => setRedirected(false));
-  }, [mayRedirect, wantsDashboard, tab, taskId, router]);
+  }, [mayRedirect, executing, wantsDashboard, tab, taskId, router]);
   if (redirected !== false) return null;
   return <SimpleGate kind="dashboard" taskId={taskId} enabled={wantsDashboard}><TaskDetailParamScreenOriginal /></SimpleGate>;
 }

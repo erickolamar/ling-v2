@@ -9,7 +9,9 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText;
 const module = { exports: {} };
-new Function('exports', 'require', 'module', compiled)(module.exports, require, module);
+const outcome = { exports: {} };
+new Function('exports', 'require', 'module', ts.transpileModule(fs.readFileSync(new URL('../utils/lingOutcome.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText)(outcome.exports, require, outcome);
+new Function('exports', 'require', 'module', compiled)(module.exports, (name) => (name === '@/utils/lingOutcome' ? outcome.exports : require(name)), module);
 const { executionRoute } = module.exports;
 
 const cases = [

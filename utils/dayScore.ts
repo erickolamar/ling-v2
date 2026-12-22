@@ -2,7 +2,7 @@ import { isSuspendedOn } from './suspensions';
 import { addDays, dateKeyToDate, dateToKey } from './date';
 import { isTaskPlannedOnDate, plannedExecutionTimesOnDate, taskPlanningSlots } from './dailyProgress';
 import { programScheduledStart, type ProgramSessionV2 } from './reformV2';
-import { getExecutionEffectiveValue, type Execution, type Task } from './types';
+import { getExecutionEffectiveValue, getRhythmDailyTarget, type Execution, type Task } from './types';
 
 export type DayScoreSettings = { weights: Record<string, number>; excluded: string[]; restDays: number[]; closingTime: string; validThreshold?: number; defaultFollowLevel?: 'libre' | 'vigilant' | 'rigoureux' };
 export const defaultDayScoreSettings: DayScoreSettings = { weights: {}, excluded: [], restDays: [], closingTime: '24:00' };
@@ -55,6 +55,11 @@ function dayTarget(task: Task, rows: readonly Execution[], date:string) {
   if (task.trackingType === 'list_calculated' || task.trackingType === 'rechute' ||
     config.objectiveMode === 'avoid' || (task.trackingType === 'valeur_simple' && (config.valueMin ?? 0) > 0 && (config.valueMax ?? 0) > 0)) return;
   if (rows.length && task.trackingType === 'evolution' && config.evolutionMode !== 'measurement') return;
+  // Chrono : l'objectif est une durée PAR JOUR, enregistrée en secondes. Chronocompta : un total de paliers sur la période.
+  if (task.trackingType === 'chronometer') return { target: task.targetValue / 60, unit: 'min' };
+  if (task.trackingType === 'chronocompta') return { target: frequency === 'daily' ? getRhythmDailyTarget(task) : config.pointageTarget || task.targetValue, unit: 'paliers' };
+  // Pointage calculé : l'objectif est le total de la liste, à chaque contrôle.
+  if (task.trackingType === 'pointage_calculation' && frequency !== 'once') return { target: task.targetValue, unit: config.valueUnit?.trim() ?? '' };
   const duration = config.durationDays ?? 1;
   const target = frequency === 'daily' && duration > 1 ? task.targetValue / duration : task.targetValue;
   return { target, unit: config.valueUnit?.trim() ?? '' };

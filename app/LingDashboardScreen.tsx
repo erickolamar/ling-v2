@@ -9,6 +9,9 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { NumberOriginSheet, type NumberOrigin } from '@/components/NumberOriginSheet';
 import { DateSheet } from '@/components/DateSheet';
+import { ClosedDashboardPage } from '@/components/closure/ClosedDashboardPage';
+import { ExecutionFocusDashboard } from '@/components/reports/ExecutionFocusDashboard';
+import { hasClosureReport, isLingClosed } from '@/utils/lingOutcome';
 import { StandardDashboardPage } from '@/components/standard/StandardDashboardPage';
 import { StandardHistory } from '@/components/standard/StandardHistory';
 import { StandardReports } from '@/components/standard/StandardReports';
@@ -132,22 +135,23 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
     setGroup(found ? { id: found.id, membersCount: found.membersCount } : null);
   }), [task.id, task.groupId]);
   const current = LING_PAGES.find((x) => x.id === page)!;
-  const standard = usesStandardPath(task);
+  const closed = hasClosureReport(task) && isLingClosed(task);
+  const standard = closed || usesStandardPath(task);
   const daySettings = useDaySettings();
   const { days: lingDays } = useLingDays(task, rows, daySettings);
   /* Prochaine heure à faire aujourd'hui : le bouton l'annonce et l'exécution s'ouvre dessus. */
   const nextTime = useMemo(() => {
-    if (!standard) return undefined;
+    if (!standard || closed) return undefined;
     const today = todayKey();
     const times = plannedExecutionTimesOnDate(task, today);
     const point = times.length && isTaskPlannedOnDate(task, today) ? currentPoint(pointStates(times, doneTimesOn(rows, today), new Date(), { openMin: openMinOf(task), toleranceMin: entryToleranceOf(task) })) : undefined;
     return point?.time ?? lingDays[lingDays.length - 1]?.items.find((item) => item.status === 'todo' && item.time)?.time ?? undefined;
-  }, [standard, task, rows, lingDays]);
+  }, [standard, closed, task, rows, lingDays]);
   /* Compteur : le bouton dit ce qu'il reste à faire aujourd'hui. */
   const todayDay = lingDays[lingDays.length - 1];
-  const left = standard && isQuantity(task) && !isDown(task) && todayDay?.target ? Math.max(0, todayDay.target - todayDay.actual) : 0;
-  const cta = `${actionLabel(task)}${nextTime ? ` · ${nextTime}` : left > 0 ? ` · encore ${withUnit(left, quantityUnit(task))}` : ''}`;
-  const execute = () => { const route = executionRoute(task, { openExecution: true, keyboard: true }); router.push({ ...route, params: { ...route.params, ...(nextTime ? { plannedTime: nextTime } : {}) } } as never); };
+  const left = standard && !closed && isQuantity(task) && !isDown(task) && todayDay?.target ? Math.max(0, todayDay.target - todayDay.actual) : 0;
+  const cta = closed ? 'Voir le rapport de clôture' : `${actionLabel(task)}${nextTime ? ` · ${nextTime}` : left > 0 ? ` · encore ${withUnit(left, quantityUnit(task))}` : ''}`;
+  const execute = () => { if (closed) { router.push({ pathname: '/LingFinalReportScreen', params: { taskId: task.id } } as never); return; } const route = executionRoute(task, { openExecution: true, keyboard: true }); router.push({ ...route, params: { ...route.params, ...(nextTime ? { plannedTime: nextTime } : {}) } } as never); };
   return (
     <OriginCtx.Provider value={setOrigin}><OriginRows.Provider value={rows.length}>
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
@@ -170,7 +174,9 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
         style={{ flex: 1 }}>
       <ScrollView style={{ width: screenWidth }} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
         {page === 'dashboard' && !standard ? <DaysValidatedCard task={task} rows={rows} onHistory={() => setPage('history')} /> : null}
-        {page === 'dashboard' && standard ? <StandardDashboardPage task={task} rows={rows} onDetails={task.trackingType === 'valeur_simple' ? () => router.push({ pathname: '/ValeurSimpleScreen', params: { taskId: task.id, view: 'detail' } } as never) : undefined}
+        {page === 'dashboard' && closed ? <ClosedDashboardPage task={task} rows={rawRows} go={setPage}
+          details={task.trackingType === 'execution' ? () => <ExecutionFocusDashboard task={task} executions={rows} canDeclare={false} onDeclare={() => undefined} onReport={(executionId) => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId } } as never)} /> : undefined} /> : null}
+        {page === 'dashboard' && standard && !closed ? <StandardDashboardPage task={task} rows={rows} onDetails={task.trackingType === 'valeur_simple' ? () => router.push({ pathname: '/ValeurSimpleScreen', params: { taskId: task.id, view: 'detail' } } as never) : undefined}
           details={task.trackingType === 'execution' ? undefined : (close) => <DetailedDashboard task={task} rows={rows} combos={combos} go={(next) => { close(); setPage(next); }} />} onInvite={() => setInviteOpen(true)} onColor={() => setColorMenu(true)}
           onCombine={() => router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never)} /> : null}
         {page === 'dashboard' && !standard ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage_calculation' ? <PointageCalcDashboardPage task={task} rows={rows} /> : task.trackingType === 'list_calculated' ? <ListCalcDashboardPage task={task} rows={rows} go={setPage} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
@@ -186,7 +192,7 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
       {page === 'dashboard' && pager === 0 ? (
         <View style={[styles.cta, { paddingBottom: insets.bottom + 12 }]}>
           <Press accessibilityRole="button" accessibilityLabel={`${cta} · ${task.title}`} onPress={execute} style={styles.ctaBtn}>
-            <Ionicons name="add" size={20} color={p.primaryText} />
+            <Ionicons name={closed ? 'ribbon-outline' : 'add'} size={20} color={p.primaryText} />
             <Text style={styles.ctaText}>{cta}</Text>
           </Press>
         </View>
@@ -201,6 +207,7 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
           <OptionLink icon="people-outline" label="Vue groupe" hint={`${group.membersCount} participant${group.membersCount > 1 ? 's' : ''}`}
             onPress={() => { setMenu(false); router.push({ pathname: '/LingGroupScreen', params: { taskId: task.id } } as never); }} />
         ) : null}
+        {closed ? <OptionLink icon="ribbon-outline" label="Rapport de clôture" onPress={() => { setMenu(false); execute(); }} /> : null}
         <OptionLink icon="link-outline" label="Combiner avec d’autres Ling" onPress={() => { setMenu(false); router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never); }} />
         {combos.map((c) => <OptionLink key={c.id} icon="git-network-outline" label={c.name} hint={`Combinaison · ${c.count} Ling`} onPress={() => { setMenu(false); router.push({ pathname: '/CombinationWindowScreen', params: { combinationId: c.id } } as never); }} />)}
         {task.trackingType === 'valeur_simple' || task.trackingType === 'counter' || task.trackingType === 'chronometer' ? (

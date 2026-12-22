@@ -1,3 +1,4 @@
+import { hasClosureReport, isLingClosed } from '@/utils/lingOutcome';
 import type { Task, TrackingType } from '@/utils/types';
 
 /** Verbe du bouton d'action du tableau de bord, propre à chaque type de Ling. */
@@ -63,9 +64,9 @@ export function settingsRoute(task: Pick<Task, 'id' | 'trackingType'>) {
  * Où mène « Tableau de bord » depuis la fiche : l'écran propre du type quand il existe,
  * sinon le tableau de bord commun. L'exécution n'est jamais utilisée comme tableau de bord.
  */
-export function dashboardRoute(task: Pick<Task, 'id' | 'trackingType' | 'toolOnly' | 'combinationId'> & Partial<Pick<Task, 'reporting' | 'scheduleRules'>>, page: LingPage = 'dashboard') {
+export function dashboardRoute(task: Pick<Task, 'id' | 'trackingType' | 'toolOnly' | 'combinationId'> & Partial<Pick<Task, 'reporting' | 'scheduleRules' | 'status' | 'engagementState' | 'endDate' | 'consultationOnly'>>, page: LingPage = 'dashboard') {
   if (task.trackingType === 'combination' && task.combinationId) return { pathname: '/CombinationWindowScreen', params: { combinationId: task.combinationId } };
-  if (usesStandardPath(task)) return { pathname: '/LingDashboardScreen', params: { taskId: task.id, page } };
+  if (usesStandardPath(task) || (hasClosureReport(task) && isLingClosed({ status: 'in_progress', ...task }))) return { pathname: '/LingDashboardScreen', params: { taskId: task.id, page } };
   if (page === 'dashboard' && keepsOwnDashboard(task)) {
     if (task.trackingType === 'program') return { pathname: '/ProgramSessionsScreen', params: { taskId: task.id } };
     return { pathname: '/TaskDetailParamScreen', params: { taskId: task.id, tab: 'graphs' } };

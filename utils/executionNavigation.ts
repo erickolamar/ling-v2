@@ -1,3 +1,4 @@
+import { hasClosureReport, isLingClosed } from '@/utils/lingOutcome';
 import type { Task } from '@/utils/types';
 
 export type ExecutionRouteOptions = {
@@ -16,6 +17,8 @@ export type ExecutionRouteOptions = {
  */
 export function executionRoute(task: Task, options: ExecutionRouteOptions = {}) {
   const taskId = task.id;
+  // Ling terminée : on n'exécute plus, on lit son rapport de clôture.
+  if (options.openExecution && hasClosureReport(task) && isLingClosed(task)) return { pathname: '/LingFinalReportScreen', params: { taskId } };
   if(task.trackingType==='combination' && task.combinationId){
     return {pathname:'/CombinationWindowScreen',params:{combinationId:task.combinationId}};
   }

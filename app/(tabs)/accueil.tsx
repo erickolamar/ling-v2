@@ -29,6 +29,7 @@ import { subscribeAllExecutions, subscribeTasks, subscribeTasksForDate } from '@
 import { activePalette as p } from '@/utils/activePalette';
 import { classifyDailyTasks } from '@/utils/dailyProgress';
 import { addDays, formatHumanDate, todayKey } from '@/utils/date';
+import { hasClosureReport } from '@/utils/lingOutcome';
 import { calculateDayScore, defaultDayScoreSettings } from '@/utils/dayScore';
 import { useDaySettings } from '@/components/day/useDaySettings';
 import { globalThreshold, isValidated } from '@/utils/dayValidation';
@@ -138,9 +139,12 @@ export default function AccueilScreen() {
       if (c.statusKind === 'late') out.push({ id: 'l' + c.task.id, title: c.task.title, subtitle: `En retard de ${fmtDelay((now.getTime() - c.scheduleDate.getTime()) / 60000)}`, tone: 'bad', onPress: () => router.push(executionRoute(c.task, { openExecution: true }) as never) });
       else if (c.statusKind === 'upcoming' && c.scheduleDate.getTime() - now.getTime() < 3_600_000) out.push({ id: 'u' + c.task.id, title: c.task.title, subtitle: `À ${clock(c.scheduleDate)}`, tone: 'warn', onPress: () => router.push(executionRoute(c.task, { openExecution: true }) as never) });
     }
+    const today = todayKey();
+    for (const task of allTasks) if (!task.archived && hasClosureReport(task) && task.endDate < today && task.endDate >= addDays(today, -14))
+      out.push({ id: 'c' + task.id, title: task.title, subtitle: 'Terminée : voir le rapport de clôture', tone: 'info', onPress: () => router.push({ pathname: '/LingFinalReportScreen', params: { taskId: task.id } } as never) });
     if (unread.length) out.push({ id: 'r', title: `${unread.length} rapport${unread.length > 1 ? 's' : ''} à lire`, tone: 'info', onPress: () => router.push('/(tabs)/executions' as never) });
     return out;
-  }, [classified, now, router, unread.length]);
+  }, [classified, now, router, allTasks, unread.length]);
 
   const pickCover = async () => {
     setCoverMenu(false);

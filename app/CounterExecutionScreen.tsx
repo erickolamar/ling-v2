@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
+import { hasClosureReport, isLingClosed } from '@/utils/lingOutcome';
 import { dashboardRoute, usesStandardPath } from '@/utils/lingActions';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
@@ -181,6 +182,14 @@ export default function CounterExecutionScreen() {
     },
     [],
   );
+
+  // Ling terminée à l'ouverture : le rapport de clôture remplace la saisie.
+  const openedRef = useRef(false);
+  useEffect(() => {
+    if (!task || embedded || openedRef.current) return;
+    openedRef.current = true;
+    if (hasClosureReport(task) && isLingClosed(task)) router.replace({ pathname: '/LingFinalReportScreen', params: { taskId: task.id } } as never);
+  }, [task, embedded, router]);
 
   const showToast = (message: string) => {
     setToast(message);

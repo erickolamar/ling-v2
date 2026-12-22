@@ -1,6 +1,7 @@
 import { DaysValidatedCard } from '@/components/day/DaysValidated';
 import { openWindowOptions } from '@/utils/windowOptionsBus';
 import { LingFocusOverview } from '@/components/reports/LingFocusOverview';
+import { hasClosureReport, isLingClosed } from '@/utils/lingOutcome';
 import { dashboardRoute, settingsRoute, usesStandardPath } from '@/utils/lingActions';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
@@ -16,7 +17,7 @@ import { quantityUnit, withUnit } from '@/utils/quantityFacts';
 import { EntrySwitch } from '@/components/EntrySwitch';
 import { useEntryChoice } from '@/utils/entryMemory';
 import { amountOf as slotAmountOf, defaultValueOf, doneTimesOn, entryTimesOf, entryToleranceOf, openMinOf } from '@/utils/programmedEntry';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -792,11 +793,15 @@ export default function ValeurSimpleScreen() {
   const router = useRouter();
   /* Parcours standard : sans saisie demandée, on arrive au tableau de bord ; « Tableau détaillé » garde l'ancien écran. */
   const mayRedirect = !embedded && openExecution !== '1' && view !== 'detail' && !!taskId;
-  const [stay, setStay] = useState(!mayRedirect);
+  const executing = !embedded && openExecution === '1' && !!taskId;
+  const settled = useRef(false);
+  const [stay, setStay] = useState(!mayRedirect && !executing);
   useEffect(() => {
-    if (!mayRedirect || !taskId) { setStay(true); return undefined; }
+    if (!taskId || (!mayRedirect && !executing)) { setStay(true); return undefined; }
+    // Ling terminée : pas de saisie, le rapport de clôture. L'écran déjà ouvert n'est plus quitté sous les doigts.
+    if (executing) return subscribeTaskById(taskId, (found) => { if (settled.current) return; settled.current = true; if (found && hasClosureReport(found) && isLingClosed(found)) router.replace({ pathname: '/LingFinalReportScreen', params: { taskId } } as never); else setStay(true); }, () => setStay(true));
     return subscribeTaskById(taskId, (found) => { if (found && usesStandardPath(found)) router.replace(dashboardRoute(found) as never); else setStay(true); }, () => setStay(true));
-  }, [mayRedirect, taskId, router]);
+  }, [mayRedirect, executing, taskId, router]);
   if (!stay) return null;
   return <SimpleGate kind="dashboard" taskId={taskId} enabled={openExecution !== '1' && view !== 'detail'}><ValeurSimpleScreenOriginal /></SimpleGate>;
 }

@@ -249,6 +249,10 @@ export type Task = {
   /** Note de clôture enregistrée quand la Ling est terminée (% de l'objectif). */
   outcomePercent?: number;
   closedAt?: string;
+  /** Le mot de la fin, écrit dans le rapport de clôture. */
+  closingNote?: string;
+  /** Ling terminée dont celle-ci est la suite. */
+  relaunchedFromId?: string;
   suspensions?: TaskSuspension[];
   /** Exceptions et exclusions, ordonnées par priorité (index 0 = prioritaire). */
   scheduleRules?: ScheduleRule[];

@@ -47,7 +47,7 @@ assert.equal(V.tallyText(tally), '1 jour sur 5');
 assert.equal(marks({ ...eau, dayThreshold: 50 }, [2, 1, 0, 3, 5, 3]), 'oonyyy');
 assert.equal(V.markOf(60, true, V.thresholdOf({ ...eau, dayThreshold: 50 })), 'y');
 // durée : 50/60 min = 83 % reste partiel par défaut (objectif atteint), validé si on règle 80
-const etude = task('etu', 'chronometer', 60);
+const etude = task('etu', 'chronometer', 3600);
 assert.equal(V.thresholdOf(etude), 100);
 assert.equal(marks(etude, [60, 50, 30, 10, 75, 20]).slice(0, 5), 'yoony');
 assert.equal(marks(etude, [60, 50, 30, 10, 75, 20], { weights: {}, excluded: [], restDays: [], closingTime: '24:00', validThreshold: 80 }).slice(0, 5), 'yyony');
@@ -79,7 +79,7 @@ assert.equal(tl.unit, 'realisations');
 assert.equal(R.countText(tl).split('/')[1], String(4 * 5 + rd[5].dueNow));
 assert.equal(rd[0].items.length, 4);
 assert.ok(rd[4].items.filter((i) => i.status === 'n').length === 3);
-const etude2 = task('etu2', 'chronometer', 60);
+const etude2 = task('etu2', 'chronometer', 3600);
 const rq = R.realisationDays(etude2, rowsOf(etude2, [60, 50, 30, 10, 75, 20]), dates, undefined, now);
 assert.equal(rq[0].countable, false);
 assert.equal(R.tallyRealisations(rq, 100).unit, 'jours');
@@ -138,7 +138,7 @@ assert.equal(pace.lateCount, 4); // 3 jours passés + aujourd'hui (0 fait à 9 h
 assert.deepEqual(pace.lateDays.slice(0, 3), ['2026-12-14', '2026-12-16', '2026-12-18']);
 console.log('pace OK');
 // chronomètre : la durée est enregistrée en secondes, l'objectif en minutes
-const chr = V.lingDays(task('chr', 'chronometer', 60), rowsOf(task('chr', 'chronometer', 60), [25]), [dates[0]], undefined, now)[0];
+const chr = V.lingDays(task('chr', 'chronometer', 3600), rowsOf(task('chr', 'chronometer', 3600), [25]), [dates[0]], undefined, now)[0];
 assert.equal(chr.actual, 25);
 assert.equal(Math.round(chr.progress), 42);
 // niveau commun (Ma journée) : une Ling sans niveau propre le suit ; un niveau propre l'emporte
@@ -334,5 +334,24 @@ console.log('pulse et saisie programmée OK');
   const wr = [{ ...er('w1', '2026-12-20', -3), cumulativeValue: 72 }, { ...er('w2', '2026-12-22', -0.4), cumulativeValue: 71.6 }];
   const rf = Q.readingFacts(kg, wr); assert.deepEqual([rf.latest, rf.change, rf.gap, rf.reached], [71.6, -0.4, 1.6, false]); assert.equal(Q.isQuantity(kg), false); assert.equal(Q.isQuantity(eat), true);
   assert.equal(PE.entryTypeOf(eat), 'pulse'); assert.equal(PE.entryTypeOf(kg), 'libre'); assert.equal(PE.entryTypeOf({ ...eat, valueConfig: { entryType: 'libre' } }), 'libre', 'le choix fait est gardé');
+  // Clôture : une Ling terminée ne s'exécute plus, et son rapport dit des faits.
+  const LO = load('utils/lingOutcome.ts'); const CL = load('utils/lingClosure.ts'); const EN = load('utils/executionNavigation.ts');
+  const fin = { ...p3, endDate: '2026-12-10', targetValue: 30, status: 'completed' };
+  assert.equal(LO.isLingClosed({ ...p3, status: 'completed' }, '2026-12-20'), false, 'objectif atteint avant la fin : pas terminée');
+  assert.equal(LO.isLingClosed(fin, '2026-12-10'), false, 'le dernier jour compte encore'); assert.equal(LO.isLingClosed(fin, '2026-12-11'), true);
+  assert.equal(LO.isLingClosed({ ...one, endDate: '2027-01-30', status: 'completed' }, '2026-12-11'), true, 'une seule fois, faite'); assert.equal(LO.isLingClosed({ ...p3, engagementState: 'ended' }, '2026-12-11'), true);
+  assert.equal(LO.isLingClosed({ ...fin, toolOnly: true, status: 'in_progress' }, '2027-01-01'), false, 'un outil n’a pas de clôture');
+  assert.equal(EN.executionRoute({ ...fin, endDate: '2020-01-01' }, { openExecution: true }).pathname, '/LingFinalReportScreen');
+  const span10 = Array.from({ length: 10 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
+  const er3 = span10.flatMap((d, i) => ['06:00', '12:00', '18:00'].filter((h) => !(h === '12:00' && i % 3 === 0)).map((h) => ({ id: d + h, taskId: 'p3', date: d, plannedTime: h, status: 'done', value: 1, trackingType: 'execution', createdAt: new Date(`${d}T${h}:00`).toISOString() })));
+  const cr = CL.buildClosure(fin, er3, R.realisationDays(fin, er3, span10, DS.defaultDayScoreSettings, new Date('2026-12-22T09:00:00')), 'rigoureux', '2026-12-22');
+  assert.equal(cr.value, '26/30'); assert.equal(cr.kind, 'average'); assert.equal(cr.gapText, 'Il a manqué 4 fois, surtout à 12:00.');
+  assert.deepEqual(cr.detail.lines.map((l) => l.value), ['10/10', '6/10', '10/10']); assert.equal(cr.good, '06:00 : jamais manqué.'); assert.equal(cr.idea, 'Une idée pour la suite : déplacer 12:00 à 13:00.');
+  assert.deepEqual(cr.plans.map((x) => x.id), ['same', 'idea', 'more', 'less']);
+  assert.deepEqual(CL.relaunchSettings(fin, cr.plans[3], '2026-12-23'), { startDate: '2026-12-23', endDate: '2027-01-01', targetValue: 20, times: ['06:00', '18:00'] });
+  const early = { ...p3, targetValue: 93, engagementState: 'ended', closedAt: '2026-12-10T10:00:00.000Z' };
+  const ce = CL.buildClosure(early, er3, R.realisationDays(early, er3, span10, DS.defaultDayScoreSettings, new Date('2026-12-22T09:00:00')), 'rigoureux', '2026-12-22');
+  assert.equal(ce.early, true); assert.equal(ce.value, '26/93'); assert.equal(ce.kind, 'poor'); assert.equal(ce.end, '2026-12-10');
+  const ck = CL.buildClosure({ ...kg, endDate: '2026-12-22' }, wr, [], 'vigilant', '2026-12-23'); assert.equal(ck.say, 'Tu es passé de 75 à 71,6 kg'); assert.equal(ck.percent, 68); assert.equal(ck.gapText, 'Il restait 1,6 kg.');
   console.log('où j’en suis OK');
 }
