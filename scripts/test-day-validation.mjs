@@ -251,3 +251,27 @@ console.log('pulse et saisie programmée OK');
   assert.equal(score.entries.length, 0, 'Sans suivi : hors du score de discipline');
   console.log('sans suivi OK');
 }
+{
+  const W = load('utils/whereIAm.ts');
+  const day = (date, items, extra = {}) => { const done = items.filter((i) => i[1] !== 'n' && i[1] !== 'todo').length; return { date, progress: done / items.length * 100, closed: true, mark: '', actual: done, target: items.length, unit: 'fois', threshold: 80, expected: 0, late: false, countable: true, done, due: items.length, dueNow: 0,
+    items: items.map(([time, status, doneAt], i) => ({ key: date + i, time, label: '', status, raw: status, doneAt })), ...extra }; };
+  const ok = [['06:00', 'y'], ['12:00', 'y'], ['18:00', 'y']];
+  const list = [day('2026-12-16', ok), day('2026-12-17', ok), day('2026-12-18', [['06:00', 'y'], ['12:00', 'n'], ['18:00', 'y']]), day('2026-12-19', [['06:00', 'late', '07:10'], ['12:00', 'y'], ['18:00', 'y']]),
+    day('2026-12-21', [['06:00', 'y'], ['12:00', 'y'], ['18:00', 'late', '18:25']]), day('2026-12-22', [['06:00', 'y'], ['12:00', 'todo'], ['18:00', 'todo']], { closed: false })];
+  const m = W.whereIAm(list, 'rigoureux', '2026-12-22');
+  assert.equal(m.pill, 'À reprendre vite'); assert.equal(m.head, 'Un écart à chacun de tes 3 derniers jours'); assert.equal(m.clean, 2);
+  assert.deepEqual(m.last.map((d) => [d.label, d.main, d.sub]), [['ven. 18', '12:00', 'pas fait'], ['sam. 19', '06:00', 'fait à 07:10'], ['lun. 21', '18:00', 'fait à 18:25']]);
+  assert.deepEqual(m.next, { value: '12:00', label: 'Prochaine heure aujourd’hui' });
+  // Vigilant : le retard ne compte pas comme un écart ; un seul reste.
+  const v = W.whereIAm(list, 'vigilant', '2026-12-22'); assert.equal(v.clean, 4); assert.equal(v.head, 'Un seul écart sur tes 3 derniers jours');
+  // Libre : aucun reproche ; Sans suivi et premier jour : rien.
+  const l = W.whereIAm(list, 'libre', '2026-12-22'); assert.equal(l.tone, 'plain'); assert.ok(l.last.every((d) => d.tone !== 'bad')); assert.equal(l.note, undefined);
+  assert.equal(W.whereIAm(list, 'sans_suivi', '2026-12-22'), null); assert.equal(W.whereIAm(list.slice(-1), 'rigoureux', '2026-12-22'), null);
+  assert.equal(W.whereIAm(list.slice(0, 2), 'rigoureux', '2026-12-22').head, 'Aucun écart depuis le début');
+  // Sans heures : la quantité du jour.
+  const eau2 = [day('2026-12-21', [], { progress: 60, actual: 3, target: 5, unit: 'verres', items: [] }), day('2026-12-22', [], { progress: 40, actual: 2, target: 5, unit: 'verres', items: [], closed: false })];
+  const e = W.whereIAm(eau2, 'vigilant', '2026-12-22'); assert.deepEqual([e.last[0].main, e.last[0].sub], ['3', 'sur 5 verres']); assert.deepEqual(e.next, { value: '3', label: 'verres encore à faire aujourd’hui' });
+  const et = W.whereIAm([{ ...eau2[0], unit: 'unités', target: 60, actual: 0 }, { ...eau2[1], unit: 'unités', target: 60, actual: 20 }], 'vigilant', '2026-12-22', 'chronometer');
+  assert.deepEqual([et.last[0].sub, et.next.value, et.next.label], ['sur 60 min', '40', 'min encore à faire aujourd’hui']);
+  console.log('où j’en suis OK');
+}

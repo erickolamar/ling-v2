@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { DateSheet } from '@/components/DateSheet';
 import { useDaySettings } from '@/components/day/useDaySettings';
+import { WhereIAmCard } from '@/components/day/WhereIAmCard';
 import { OptionsSheet } from '@/components/kit/OptionsSheet';
 import { Press } from '@/components/kit/Press';
 import { ThresholdSheet } from '@/components/ThresholdSheet';
@@ -343,6 +344,7 @@ export function DaysValidatedCard({ task, rows, onHistory }: { task: Task; rows:
         startMonth={periodId ? monthKeyOf(today) : undefined}
         startWeek={periodId === 'week' || periodId === 'day' ? weeksOf(monthDates(monthKeyOf(today))).find((w) => w.dates.includes(today))?.key : undefined} />
       <WhySheet task={task} visible={why} onClose={() => setWhy(false)} onThreshold={() => setThr(true)} onHistory={onHistory} onTree={() => setList(true)} />
+      {showNumbers && task.trackingType !== 'program' ? <WhereIAmCard task={task} rows={rows} days={days} level={follow} /> : null}
       <Press accessibilityRole="button" accessibilityLabel="Voir le détail" onPress={() => setList(true)} style={st.card}>
         <Text style={st.k}>{periodId ? `${FOLLOW_PERIODS.find((x) => x.id === periodId)?.title} · ${libre ? 'BILAN EN COURS' : 'RÉALISATIONS'}` : libre ? `BILAN EN COURS · ${unitKind.many.toUpperCase()}` : counted ? (dayFirst ? 'AUJOURD’HUI · AU RYTHME' : 'RÉALISATIONS') : `RESPECT DU RYTHME · ${unitKind.many.toUpperCase()}`}</Text>
         {dayFirst && todayDay ? (
