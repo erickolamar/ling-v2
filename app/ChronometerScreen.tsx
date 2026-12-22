@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { dashboardRoute, usesStandardPath } from '@/utils/lingActions';
 import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
 import { subscribeFusion } from '@/utils/fusionClock';
 import { useNavigation, useRouter } from 'expo-router';
@@ -207,14 +208,33 @@ export default function ChronometerScreen() {
   const onToggle = () => {
     if (clock.ready && !savingRef.current) clock.toggle();
   };
+  const embedded = useIsEmbeddedExecution();
+  /* Parcours standard : on arrête, le rapport d'exécution s'ouvre, puis le tableau de bord. */
+  const standard = !!task && !embedded && usesStandardPath(task);
+  const goReport = (executionId: string) => router.replace({ pathname: '/reportDetail', params: { taskId: task?.id ?? '', executionId, saved: '1' } } as never);
+  const waitsReason = (saved: Execution) => saved.executionDelayMinutes != null && !!ht && saved.executionDelayMinutes > ht.tolerance && !!ht.askJustification;
+  const finishStandard = async () => {
+    if (savingRef.current) return;
+    const saved = elapsed > 0 ? await saveCurrent() : null;
+    if (elapsed > 0 && !saved) return;
+    const last = saved ?? todays[todays.length - 1];
+    if (!last) { Alert.alert('Rien à enregistrer', 'Démarre d’abord le chrono.'); return; }
+    if (saved && waitsReason(saved)) { reportAfterDelay.current = true; return; }
+    goReport(last.id);
+  };
+  const afterReason = (executionId?: string) => {
+    if (!reportAfterDelay.current) return;
+    reportAfterDelay.current = false;
+    if (standard && executionId) goReport(executionId); else setReportOpen(true);
+  };
   const onStop = () => {
     if (!hasSession) return;
+    if (standard) { void finishStandard(); return; }
     Alert.alert('Arrêter la session ?', 'Elle sera enregistrée dans « Réalisé aujourd’hui ».', [
       { text: 'Annuler', style: 'cancel' },
       { text: 'Arrêter', style: 'destructive', onPress: async () => { const saved = await saveCurrent(); if (saved) { if (saved.executionDelayMinutes != null && ht && saved.executionDelayMinutes > ht.tolerance && ht.askJustification) reportAfterDelay.current = true; else setReportOpen(true); } } },
     ]);
   };
-  const embedded = useIsEmbeddedExecution();
   const fusion = useRef({ ready: false, running: false, hasSession: false, toggle: () => undefined as void, save: saveCurrent });
   fusion.current = { ready: clock.ready, running, hasSession, toggle: clock.toggle, save: saveCurrent };
   useEffect(() => {
@@ -347,10 +367,10 @@ export default function ChronometerScreen() {
 
         {focus ? null : (
         <>
-        <View style={styles.card}>
+        {standard ? null : <View style={styles.card}>
           <Text style={styles.h3}>Faire le point</Text>
           <TextInput accessibilityLabel="Commentaire" multiline onChangeText={setComment} placeholder="Ajouter un commentaire…" placeholderTextColor={p.textMuted} style={styles.input} value={comment} />
-        </View>
+        </View>}
 
         <View style={styles.card}>
           <Text style={styles.h3}>Réalisé aujourd’hui</Text>
@@ -384,24 +404,24 @@ export default function ChronometerScreen() {
 
         {task ? <HourTrackingSheet task={task} visible={hourOpen} onClose={() => setHourOpen(false)} today={today} /> : null}
         <DelaySheet visible={!!delayFor} delay={delayFor?.delay ?? 0} planned={delayFor?.planned ?? ''} started={delayFor?.started ?? ''} tolerance={delayFor?.tolerance ?? 0}
-          onSave={(text) => { const d = delayFor; setDelayFor(null); if (d && task) void updateExecutionJustification(task.id, d.id, text).catch(() => undefined); if (reportAfterDelay.current) { reportAfterDelay.current = false; setReportOpen(true); } }}
-          onClose={() => { setDelayFor(null); if (reportAfterDelay.current) { reportAfterDelay.current = false; setReportOpen(true); } }} />
+          onSave={(text) => { const d = delayFor; setDelayFor(null); if (d && task) void updateExecutionJustification(task.id, d.id, text).catch(() => undefined); afterReason(d?.id); }}
+          onClose={() => { const d = delayFor; setDelayFor(null); afterReason(d?.id); }} />
         {/* Anciens boutons utiles, repris sous la fenêtre */}
         <View style={styles.card}>
           <Text style={styles.h3}>Plus</Text>
           <MoreRow icon="refresh-outline" label="Réinitialiser la session en cours" disabled={!clock.ready || saving || !hasSession} onPress={() => Alert.alert('Réinitialiser ?', 'Le temps de la session en cours sera perdu.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Réinitialiser', style: 'destructive', onPress: () => void clock.clear().catch(() => undefined) }])} />
           <MoreRow icon="alarm-outline" label="Exécution à l’heure" onPress={() => setHourOpen(true)} />
           <MoreRow icon="time-outline" label="Historique des exécutions" onPress={() => router.push({ pathname: '/LingReportsScreen', params: { taskId: task.id } })} />
-          <MoreRow icon="stats-chart-outline" label="Tableau de bord détaillé" onPress={() => router.push({ pathname: '/TaskDetailParamScreen', params: { taskId: task.id, tab: 'graphs' } })} />
+          <MoreRow icon="stats-chart-outline" label="Tableau de bord détaillé" onPress={() => (standard ? router.dismissTo(dashboardRoute(task) as never) : router.push({ pathname: '/TaskDetailParamScreen', params: { taskId: task.id, tab: 'graphs' } }))} />
         </View>
         </>
         )}
       </ScrollView>
 
       {focus ? null : <View style={[styles.sticky, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-        <Pressable accessibilityRole="button" onPress={() => setReportOpen(true)} style={[styles.send, !sessions.length && styles.sendQuiet]}>
+        <Pressable accessibilityRole="button" onPress={() => (standard ? void finishStandard() : setReportOpen(true))} style={[styles.send, !sessions.length && styles.sendQuiet]}>
           <Ionicons name="paper-plane-outline" size={18} color={sessions.length ? p.primaryText : p.textSecondary} />
-          <Text style={[styles.sendText, !sessions.length && { color: p.textSecondary }]}>{sentAt ? `Renvoyer le rapport · envoyé à ${sentAt}` : 'Envoyer le rapport'}</Text>
+          <Text style={[styles.sendText, !sessions.length && { color: p.textSecondary }]}>{standard ? (hasSession ? 'Arrêter et enregistrer' : 'Voir le rapport d’exécution') : sentAt ? `Renvoyer le rapport · envoyé à ${sentAt}` : 'Envoyer le rapport'}</Text>
         </Pressable>
       </View>}
 

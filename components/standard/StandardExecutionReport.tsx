@@ -18,6 +18,7 @@ import { followDue, pendingForFollow } from '@/utils/followReport';
 import { realisationDays, type Realisation } from '@/utils/realisations';
 import { isDown, isQuantity, isReading, quantityFacts, quantityText, quantityUnit, readingOf, withUnit } from '@/utils/quantityFacts';
 import { getElapsedRhythmTarget, getExecutionEffectiveValue, type Execution, type Task } from '@/utils/types';
+import { hasTypeBoard, reportHead } from '@/utils/typeFacts';
 import { realisationText } from '@/utils/whereIAm';
 
 const toneOf = (item: Realisation, focus: boolean) => {
@@ -25,12 +26,21 @@ const toneOf = (item: Realisation, focus: boolean) => {
   return s === 'y' ? { fg: p.success, bg: p.successContainer } : s === 'late' || s === 'off' ? { fg: p.warning, bg: p.warningContainer } : s === 'n' && !focus ? { fg: p.danger, bg: p.dangerContainer } : { fg: p.textSecondary, bg: p.surfaceSecondary };
 };
 
+/** Listes : le début de la note est écrit par l'application (les lignes changées), la suite par la personne, après « Note: ». */
+function noteParts(row: Execution): { lines: string; own: string } {
+  const note = (row.note ?? '').trim();
+  if (!['list_calculated', 'pointage_calculation'].includes(row.trackingType ?? '') || !row.actionHistory?.length) return { lines: '', own: note };
+  const at = note.lastIndexOf('\n\nNote:');
+  return at < 0 ? { lines: note, own: '' } : { lines: note.slice(0, at), own: note.slice(at + 7).trim() };
+}
+
 /** Rapport d'exécution du parcours standard : ce qui vient d'être fait, une note, un seul bouton. Le suivi s'ouvre ensuite s'il est exigible. */
 export function StandardExecutionReport({ task, execution, executions, onDetails }: { task: Task; execution: Execution; executions: Execution[]; onDetails: () => void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const settings = useDaySettings();
-  const [note, setNote] = useState(execution.note ?? '');
+  const [note, setNote] = useState(() => noteParts(execution).own);
+  const parts = noteParts(execution);
   const [proof, setProof] = useState<string | null>(execution.proofImageUri ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -44,10 +54,11 @@ export function StandardExecutionReport({ task, execution, executions, onDetails
   const verdict = dayVerdict(task, sameDay, day) ?? { value: '✓', label: 'Fait', tone: 'ok' as const, sub: '', done: 0, due: 0 };
   const total = counting ? quantityFacts(task, executions, [], 'vigilant', execution.date) : null;
   const items = task.trackingType === 'execution' ? day?.items ?? [] : [];
+  const head = hasTypeBoard(task) ? reportHead(task, execution) : null;
   const mine = items.find((item) => !!item.time && item.time === execution.plannedTime);
   const late = !!mine && ['late', 'off'].includes(mine.raw ?? mine.status);
   /** Un motif est attendu en retard, si la Ling le demande. */
-  const reasonNeeded = !!task.requireJustificationOnLate && !execution.justification?.trim() &&
+  const reasonNeeded = !head && !!task.requireJustificationOnLate && !execution.justification?.trim() &&
     (execution.plannedTime ? late : (total ? total.total : executions.reduce((sum, row) => sum + getExecutionEffectiveValue(row), 0)) < getElapsedRhythmTarget(task, new Date()));
   const goDashboard = () => router.dismissTo({ pathname: '/LingDashboardScreen', params: { taskId: task.id, page: 'dashboard' } } as never);
 
@@ -59,8 +70,8 @@ export function StandardExecutionReport({ task, execution, executions, onDetails
       const text = note.trim();
       const already = execution.reportStatus === 'sent' || execution.reportStatus === 'saved';
       const photo = proof && proof !== execution.proofImageUri ? (proof.startsWith('http') ? proof : await uploadExecutionProofImage(task.id, proof)) : undefined;
-      const noteChanged = text !== (execution.note ?? '');
-      if (!already || noteChanged || photo) await updateExecution(task.id, execution.id, { ...(already ? {} : { reportStatus: 'saved' as const }), ...(noteChanged ? { note: text } : {}), ...(photo ? { proofImageUri: photo } : {}) });
+      const noteChanged = text !== parts.own;
+      if (!already || noteChanged || photo) await updateExecution(task.id, execution.id, { ...(already ? {} : { reportStatus: 'saved' as const }), ...(noteChanged ? { note: parts.lines ? (text ? `${parts.lines}\n\nNote: ${text}` : parts.lines) : text } : {}), ...(photo ? { proofImageUri: photo } : {}) });
       const others = pendingForFollow(executions).filter((row) => row.id !== execution.id).length;
       // Une exécution non faite n'entre pas dans le suivi : seules les exécutions faites sont consolidées.
       const count = others + (execution.status === 'done' && execution.reportStatus !== 'sent' ? 1 : 0);
@@ -75,9 +86,10 @@ export function StandardExecutionReport({ task, execution, executions, onDetails
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[st.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
         <View style={[st.card, { alignItems: 'center', flexDirection: 'row' }]}>
           <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
-            <Text style={st.big}>{!done ? 'Pas fait' : reading ? withUnit(readingOf(execution), unit) : counting ? `${value > 0 ? '+' : ''}${withUnit(value, unit)}` : mine ? realisationText(mine) : 'Fait'}</Text>
+            <Text style={st.big}>{head ? head.title : !done ? 'Pas fait' : reading ? withUnit(readingOf(execution), unit) : counting ? `${value > 0 ? '+' : ''}${withUnit(value, unit)}` : mine ? realisationText(mine) : 'Fait'}</Text>
             <Text style={st.muted}>{formatHumanDate(execution.date)}{execution.plannedTime ? ` · prévu à ${execution.plannedTime}` : task.trackingType !== 'execution' && execution.createdAt ? ` · ${new Date(execution.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</Text>
             {verdict.sub && !items.length ? <Text style={st.text}>{verdict.sub}{counting && verdict.label === 'En cours' ? ' à faire aujourd’hui' : ''}</Text> : null}
+            {head?.missing.length ? <Text style={st.text}>Il manque : {head.missing.slice(0, 4).join(', ')}{head.missing.length > 4 ? ` et ${head.missing.length - 4} de plus` : ''}</Text> : null}
             {total ? <Text style={st.muted}>En tout : {withUnit(total.total, unit)}{total.goal && !isDown(task) ? ` sur ${quantityText(total.goal)}` : ''}</Text> : null}
           </View>
           <ValueBox big value={verdict.value} label={verdict.label} tone={verdict.tone} />
@@ -95,6 +107,7 @@ export function StandardExecutionReport({ task, execution, executions, onDetails
             </View>
           </View>
         ) : null}
+        {parts.lines ? <View style={st.card}><Text style={st.k}>CE QUI A CHANGÉ</Text><Text style={st.text}>{parts.lines}</Text></View> : null}
         <View style={st.card}>
           <Text style={st.title}>{late ? 'Pourquoi ce retard ?' : done ? 'Observation' : 'Que s’est-il passé ?'}</Text>
           <TextInput value={note} onChangeText={setNote} multiline placeholder={reasonNeeded ? 'Motif attendu' : 'Ce qui s’est passé, si tu veux le noter'} placeholderTextColor={p.textMuted} accessibilityLabel="Observation" style={st.input} />

@@ -1,8 +1,8 @@
 import { FocusButton, FocusDetails } from '@/components/FocusLayout';
 import { openWindowOptions } from '@/utils/windowOptionsBus';
-import { settingsRoute } from '@/utils/lingActions';
+import { settingsRoute, usesStandardPath } from '@/utils/lingActions';
 import { TimeInput } from '@/components/kit/DateTimeInput';
-import { useExecutionParams } from '@/utils/embeddedExecution';
+import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -42,6 +42,7 @@ export default function PointageScreen() {
   const [newItem, setNewItem] = useState('');
   const [numberOrigin, setNumberOrigin] = useState<NumberOrigin | null>(null);
   const { taskId } = useExecutionParams<{ taskId: string }>();
+  const embedded = useIsEmbeddedExecution();
   const [executionDate] = useState(todayKey);
   const [executionsReady, setExecutionsReady] = useState(false);
   const savingRef = useRef(false);
@@ -300,13 +301,14 @@ export default function PointageScreen() {
     });
   };
 
+  const standard = !embedded && usesStandardPath(task);
   const doneCount = effectivePointedCount;
   const pct = totalPoints ? Math.min(100, Math.round((doneCount / totalPoints) * 100)) : 0;
   const footBottom = Math.max(insets.bottom, 0);
   return (
     <View style={{ backgroundColor: activePalette.background, flex: 1, paddingHorizontal: 12, paddingTop: Platform.OS === 'web' ? 0 : insets.top }}>
       <ExecBar title={task.title} onBack={() => router.back()} dateLabel={shortDay(executionDate)}
-        proof={<ExecutionProofPicker icon value={proofUri} onChange={setProofUri} />}
+        proof={standard ? undefined : <ExecutionProofPicker icon value={proofUri} onChange={setProofUri} />}
         onOptions={() => setDetailsOpen(true)} />
       <ScrollView
         bounces={false}
@@ -430,7 +432,7 @@ export default function PointageScreen() {
           catch { Alert.alert('Liste non enregistrée', 'Réessayez.'); }
         }} /> : null}
 
-        <ExecutionProofPicker value={proofUri} onChange={setProofUri} />
+        {standard ? null : <><ExecutionProofPicker value={proofUri} onChange={setProofUri} />
 
         <View style={styles.justificationCard}>
           <Text style={styles.checklistHint}>Commentaire général</Text>
@@ -443,7 +445,7 @@ export default function PointageScreen() {
             multiline
             style={styles.justificationInput}
           />
-        </View>
+        </View></>}
 
         <View style={styles.compactCard}>
           <View style={styles.compactHeaderRow}>

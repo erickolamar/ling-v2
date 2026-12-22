@@ -15,7 +15,9 @@ import { hasClosureReport, isLingClosed } from '@/utils/lingOutcome';
 import { StandardDashboardPage } from '@/components/standard/StandardDashboardPage';
 import { StandardHistory } from '@/components/standard/StandardHistory';
 import { StandardReports } from '@/components/standard/StandardReports';
-import { isDown, isQuantity, quantityUnit, withUnit } from '@/utils/quantityFacts';
+import { isIncompleteList } from '@/utils/lingClosure';
+import { unitOfTask } from '@/utils/appreciation';
+import { isDown, isQuantity, withUnit } from '@/utils/quantityFacts';
 import { DaysValidatedCard, MonthSummary, useLingDays, useLingLevel } from '@/components/day/DaysValidated';
 import { StatusCurve } from '@/components/day/StatusCurve';
 import { followLevelOf } from '@/utils/followLevel';
@@ -149,8 +151,10 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
   }, [standard, closed, task, rows, lingDays]);
   /* Compteur : le bouton dit ce qu'il reste à faire aujourd'hui. */
   const todayDay = lingDays[lingDays.length - 1];
-  const left = standard && !closed && isQuantity(task) && !isDown(task) && todayDay?.target ? Math.max(0, todayDay.target - todayDay.actual) : 0;
-  const cta = closed ? 'Voir le rapport de clôture' : `${actionLabel(task)}${nextTime ? ` · ${nextTime}` : left > 0 ? ` · encore ${withUnit(left, quantityUnit(task))}` : ''}`;
+  const counts = (isQuantity(task) && !isDown(task)) || ['chronometer', 'chronocompta', 'counting_list', 'simple'].includes(task.trackingType) || (task.trackingType === 'pointage' && todayDay?.unit === 'points');
+  const leftRaw = standard && !closed && counts && todayDay?.target ? Math.max(0, todayDay.target - todayDay.actual) : 0;
+  const left = isQuantity(task) ? leftRaw : Math.ceil(leftRaw - 1e-6);
+  const cta = closed ? 'Voir le rapport de clôture' : `${actionLabel(task)}${nextTime ? ` · ${nextTime}` : left > 0 ? ` · encore ${withUnit(left, unitOfTask(task))}` : ''}`;
   const execute = () => { if (closed) { router.push({ pathname: '/LingFinalReportScreen', params: { taskId: task.id } } as never); return; } const route = executionRoute(task, { openExecution: true, keyboard: true }); router.push({ ...route, params: { ...route.params, ...(nextTime ? { plannedTime: nextTime } : {}) } } as never); };
   return (
     <OriginCtx.Provider value={setOrigin}><OriginRows.Provider value={rows.length}>
@@ -176,10 +180,10 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
         {page === 'dashboard' && !standard ? <DaysValidatedCard task={task} rows={rows} onHistory={() => setPage('history')} /> : null}
         {page === 'dashboard' && closed ? <ClosedDashboardPage task={task} rows={rawRows} go={setPage}
           details={task.trackingType === 'execution' ? () => <ExecutionFocusDashboard task={task} executions={rows} canDeclare={false} onDeclare={() => undefined} onReport={(executionId) => router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId } } as never)} /> : undefined} /> : null}
-        {page === 'dashboard' && standard && !closed ? <StandardDashboardPage task={task} rows={rows} onDetails={task.trackingType === 'valeur_simple' ? () => router.push({ pathname: '/ValeurSimpleScreen', params: { taskId: task.id, view: 'detail' } } as never) : undefined}
+        {page === 'dashboard' && standard && !closed ? <StandardDashboardPage task={task} rows={rows} onDetails={task.trackingType === 'valeur_simple' ? () => router.push({ pathname: '/ValeurSimpleScreen', params: { taskId: task.id, view: 'detail' } } as never) : task.trackingType === 'rechute' ? () => router.push({ pathname: '/RechuteScreen', params: { taskId: task.id } } as never) : task.trackingType === 'chronocompta' ? () => router.push({ pathname: '/TaskDetailParamScreen', params: { taskId: task.id, tab: 'graphs', view: 'detail' } } as never) : undefined}
           details={task.trackingType === 'execution' ? undefined : (close) => <DetailedDashboard task={task} rows={rows} combos={combos} go={(next) => { close(); setPage(next); }} />} onInvite={() => setInviteOpen(true)} onColor={() => setColorMenu(true)}
           onCombine={() => router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never)} /> : null}
-        {page === 'dashboard' && !standard ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage_calculation' ? <PointageCalcDashboardPage task={task} rows={rows} /> : task.trackingType === 'list_calculated' ? <ListCalcDashboardPage task={task} rows={rows} go={setPage} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
+        {page === 'dashboard' && !standard ? <OwnDashboard task={task} rows={rows} go={setPage} combos={combos} /> : null}
         {page === 'history' ? (task.trackingType === 'list_calculated' ? <ListCalcHistoryPage task={task} rows={rows} /> : task.trackingType !== 'program' && !task.toolOnly ? <StandardHistory task={task} rows={rows} /> : <HistoryPage task={task} rows={rows} />) : null}
         {page === 'calendar' ? (task.trackingType === 'list_calculated' ? <ListCalcCalendarPage task={task} rows={rows} /> : <CalendarPage task={task} rows={rows} />) : null}
         {page === 'reports' ? (task.trackingType !== 'program' && !task.toolOnly ? <>{task.trackingType === 'list_calculated' ? <SinceReportCard task={task} rows={rows} cta /> : null}<StandardReports task={task} rows={rows} /></> : <ReportsPage task={task} rows={rows} />) : null}
@@ -288,13 +292,22 @@ function RhythmCard({ task, doneByDay, scale, unit, minutesUnit }: { task: Task;
   );
 }
 
+/** Le tableau complet propre à chaque type. */
+function OwnDashboard({ task, rows, combos, go }: { task: Task; rows: Execution[]; combos: { id: string; name: string; count: number }[]; go: (p: LingPage) => void }) {
+  if (task.trackingType === 'chronometer') return <ChronoDashboardPage task={task} rows={rows} go={go} combos={combos} />;
+  if (task.trackingType === 'pointage_calculation') return <PointageCalcDashboardPage task={task} rows={rows} />;
+  if (task.trackingType === 'list_calculated') return <ListCalcDashboardPage task={task} rows={rows} go={go} />;
+  if (task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three') return <ChecklistDashboardPage task={task} rows={rows} go={go} />;
+  return <DashboardPage task={task} rows={rows} go={go} combos={combos} />;
+}
+
 /** Le tableau complet d'avant, gardé tel quel dans « Tableau détaillé » ; l'origine des chiffres s'ouvre par-dessus. */
 function DetailedDashboard({ task, rows, combos, go }: { task: Task; rows: Execution[]; combos: { id: string; name: string; count: number }[]; go: (p: LingPage) => void }) {
   const router = useRouter();
   const [origin, setOrigin] = useState<NumberOrigin | null>(null);
   return (
     <OriginCtx.Provider value={setOrigin}>
-      <DashboardPage task={task} rows={rows} go={go} combos={combos} />
+      <OwnDashboard task={task} rows={rows} go={go} combos={combos} />
       <NumberOriginSheet data={origin} onClose={() => setOrigin(null)} onSettings={() => { go('dashboard'); router.push(settingsRoute(task) as never); }} onReports={() => go('history')} />
     </OriginCtx.Provider>
   );
@@ -1076,7 +1089,6 @@ function groupSummary(done: Execution[]) {
   return [...map.values()];
 }
 const isGroupedExec = (e: Execution) => (e.cashierItems ?? []).some((it) => !!it.groupeId);
-const isIncompleteList = (e: Execution) => e.listIncomplete === true || e.listeStatut === 'a_completer';
 
 /** Une ligne de la maquette : pastille, titre, sous-titre, valeur, chevron — chaque ligne mène à son rapport. */
 function RunLine({ tone, mark, title, sub, right, onPress, first }: { tone: 'ok' | 'wa' | 'plain'; mark: string; title: string; sub?: string; right?: React.ReactNode; onPress?: () => void; first?: boolean }) {

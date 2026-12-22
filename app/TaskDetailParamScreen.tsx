@@ -519,14 +519,14 @@ function TaskDetailParamScreenOriginal() {
   /* Calcul list : l'ancien tableau générique ne s'affiche plus jamais — on va au tableau de bord défini. */
   const lcWasOpenRef = useRef(false);
   useEffect(() => {
-    if (normalizedTask?.trackingType !== "list_calculated") return;
+    if (normalizedTask?.trackingType !== "list_calculated" || inStandardFlow || standardSavedRef.current) return;
     if (executionSaveSheetVisible) { lcWasOpenRef.current = true; return; }
     const noWindowComing = !openExecutionRequested && initialTab === "graphs" && activeTab === "graphs";
     if (lcWasOpenRef.current || noWindowComing) {
       lcWasOpenRef.current = false;
       router.replace({ pathname: "/LingDashboardScreen", params: { taskId: normalizedTask.id, page: "dashboard" } } as never);
     }
-  }, [normalizedTask?.id, normalizedTask?.trackingType, executionSaveSheetVisible, openExecutionRequested, initialTab, activeTab, router]);
+  }, [normalizedTask?.id, normalizedTask?.trackingType, executionSaveSheetVisible, openExecutionRequested, initialTab, activeTab, inStandardFlow, router]);
 
   useEffect(() => {
     if (!normalizedTask || normalizedTask.trackingType !== "valeur_simple") return;
@@ -2671,7 +2671,7 @@ function TaskDetailParamScreenOriginal() {
   /* Fermer la fenêtre d'exécution Calcul list = aller au tableau défini, jamais à l'ancien tableau générique. */
   const leaveListWindow = () => {
     closeExecutionSaveSheet();
-    if (normalizedTask?.trackingType === "list_calculated") router.replace({ pathname: "/LingDashboardScreen", params: { taskId: normalizedTask.id, page: "dashboard" } } as never);
+    if (normalizedTask?.trackingType === "list_calculated" && !inStandardFlow) router.replace({ pathname: "/LingDashboardScreen", params: { taskId: normalizedTask.id, page: "dashboard" } } as never);
   };
   const closeExecutionSaveSheet = () => {
     Keyboard.dismiss();
@@ -2803,13 +2803,16 @@ function TaskDetailParamScreenOriginal() {
         (normalizedTask.valueConfig.listType ?? "single") === "multiple";
       if (isMultiple) {
         setListMultipleConfirmVisible(true);
+      } else if (inStandardFlow) {
+        // Parcours standard : pas de fenêtre de plus, le rapport d'exécution suit.
+        void handleExecutionSave();
       } else {
         setExecutionSaveNoteVisible(true);
       }
       return;
     }
 
-    if (normalizedTask?.trackingType === "pointage_calculation") {
+    if (normalizedTask?.trackingType === "pointage_calculation" && !inStandardFlow) {
       setExecutionSaveNoteVisible(true);
       return;
     }
@@ -3271,7 +3274,7 @@ function TaskDetailParamScreenOriginal() {
         return;
       }
       /* Calcul list : le tableau défini remplace cet écran, le rapport s'ouvre par-dessus. */
-      if (normalizedTask.trackingType === "list_calculated") router.replace({ pathname: "/LingDashboardScreen", params: { taskId: normalizedTask.id, page: "dashboard" } } as never);
+      if (normalizedTask.trackingType === "list_calculated" && !usesStandardPath(normalizedTask)) router.replace({ pathname: "/LingDashboardScreen", params: { taskId: normalizedTask.id, page: "dashboard" } } as never);
       const report = { pathname: "/reportDetail" as const, params: { taskId: normalizedTask.id, executionId: savedExecution.id, saved: '1' } };
       if (usesStandardPath(normalizedTask)) router.replace(report);
       else router.push(report);
@@ -6368,7 +6371,7 @@ function TaskDetailParamScreenOriginal() {
                           style={{ alignItems: "center", borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, height: 26, justifyContent: "center", paddingHorizontal: 6 }}>
                           <Text style={{ color: activePalette.textMuted, fontSize: 11, fontWeight: "700" }}>{`${executionSaveDate.slice(8, 10)}/${executionSaveDate.slice(5, 7)}`}</Text>
                         </Pressable>
-                        <ExecutionProofPicker icon value={executionProofUri} onChange={setExecutionProofUri} disabled={executionSaving} />
+                        {inStandardFlow ? null : <ExecutionProofPicker icon value={executionProofUri} onChange={setExecutionProofUri} disabled={executionSaving} />}
                         <Pressable accessibilityRole="button" accessibilityLabel="Coller plusieurs lignes" onPress={() => setLcBulkRequest((n) => n + 1)}
                           style={{ alignItems: "center", borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, height: 26, justifyContent: "center", width: 26 }}>
                           <Ionicons name="documents-outline" size={14} color={activePalette.textMuted} />
@@ -6381,7 +6384,7 @@ function TaskDetailParamScreenOriginal() {
                     ) : null}
                     {nbCompact ? (
                       <ExecBar title={normalizedTask.title} onBack={closeExecutionSaveSheet} dateLabel={shortDay(executionSaveDate)} onDate={openExecutionSaveDatePicker}
-                        proof={<ExecutionProofPicker icon value={executionProofUri} onChange={setExecutionProofUri} disabled={executionSaving} />}
+                        proof={inStandardFlow ? undefined : <ExecutionProofPicker icon value={executionProofUri} onChange={setExecutionProofUri} disabled={executionSaving} />}
                         onPaste={() => setNbPasteOpen(true)} onOptions={() => setNbOptionsOpen(true)} />
                     ) : null}
                     {lcCompact ? (
@@ -6394,7 +6397,7 @@ function TaskDetailParamScreenOriginal() {
                           style={{ alignItems: "center", borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, height: 26, justifyContent: "center", paddingHorizontal: 6 }}>
                           <Text style={{ color: activePalette.textMuted, fontSize: 11, fontWeight: "700" }}>{`${executionSaveDate.slice(8, 10)}/${executionSaveDate.slice(5, 7)}`}</Text>
                         </Pressable>
-                        <ExecutionProofPicker icon value={executionProofUri} onChange={setExecutionProofUri} disabled={executionSaving} />
+                        {inStandardFlow ? null : <ExecutionProofPicker icon value={executionProofUri} onChange={setExecutionProofUri} disabled={executionSaving} />}
                         <Pressable accessibilityRole="button" accessibilityLabel="Coller plusieurs lignes" onPress={() => setLcBulkRequest((n) => n + 1)}
                           style={{ alignItems: "center", borderColor: activePalette.border, borderRadius: 8, borderWidth: 1, height: 26, justifyContent: "center", width: 26 }}>
                           <Ionicons name="documents-outline" size={14} color={activePalette.textMuted} />
@@ -6549,7 +6552,7 @@ function TaskDetailParamScreenOriginal() {
                     </Text>
                   </Pressable>
                 ) : null}
-                {(normalizedTask.trackingType === "list_calculated" || normalizedTask.trackingType === "pointage_calculation" || normalizedTask.trackingType === "evolution") && !executionSaveSheetReadOnly && !pcCompact ? (
+                {(normalizedTask.trackingType === "list_calculated" || normalizedTask.trackingType === "pointage_calculation" || normalizedTask.trackingType === "evolution") && !executionSaveSheetReadOnly && !pcCompact && !inStandardFlow ? (
                   <ExecutionProofPicker
                     value={executionProofUri}
                     onChange={setExecutionProofUri}
@@ -6700,10 +6703,10 @@ function TaskDetailParamScreenOriginal() {
                     </OptionTab>
                     <OptionTab label="Plus">
                     <View style={styles.lcRow}>
-                      <Pressable accessibilityRole="button" style={styles.lcChip} onPress={() => { setLcDisplayOpen(false); setExecutionSaveNoteVisible(true); }}>
+                      {inStandardFlow ? null : <Pressable accessibilityRole="button" style={styles.lcChip} onPress={() => { setLcDisplayOpen(false); setExecutionSaveNoteVisible(true); }}>
                         <Text style={styles.lcChipTitle}>Note</Text>
                         <Text style={styles.lcChipHint} numberOfLines={1}>{executionSaveNote.trim() || "de l'exécution"}</Text>
-                      </Pressable>
+                      </Pressable>}
                       <Pressable accessibilityRole="button" style={styles.lcChip} onPress={() => { setLcDisplayOpen(false); closeExecutionSaveSheet(); openWindowOptions(normalizedTask.id); }}>
                         <Text style={styles.lcChipTitle}>Réglages</Text>
                         <Text style={styles.lcChipHint}>de la Ling</Text>
@@ -6749,9 +6752,9 @@ function TaskDetailParamScreenOriginal() {
                     <OptionLink icon="eye-outline" label="Affichage de cette fenêtre"
                       hint={`Saisie ${lcEntryAtBottom ? 'en bas' : 'en haut'} · ${lcZoneShows === 'solde' ? 'solde' : lcZoneShows === 'both' ? 'total et solde' : 'total'}`}
                       onPress={() => { setLcOptionsOpen(false); setLcDisplayOpen(true); }} />
-                    <OptionLink icon="create-outline" label="Note de l'exécution"
+                    {inStandardFlow ? null : <OptionLink icon="create-outline" label="Note de l'exécution"
                       hint={executionSaveNote.trim() ? executionSaveNote.trim() : "Aucune note"}
-                      onPress={() => { setLcOptionsOpen(false); setExecutionSaveNoteVisible(true); }} />
+                      onPress={() => { setLcOptionsOpen(false); setExecutionSaveNoteVisible(true); }} />}
                     <OptionLink icon="calendar-outline" label="Date de l'exécution" hint={formatHumanDate(executionSaveDate)}
                       onPress={() => { setLcOptionsOpen(false); openExecutionSaveDatePicker(); }} />
                     <OptionLink icon="settings-outline" label="Réglages de la Ling"
@@ -22783,12 +22786,12 @@ const styles = StyleSheet.create({
 
 
 export default function TaskDetailParamScreen() {
-  const { taskId, tab, openExecution, smartFlow } = useLocalSearchParams<{ taskId: string; tab?: string; openExecution?: string; smartFlow?: string }>();
+  const { taskId, tab, openExecution, smartFlow, view } = useLocalSearchParams<{ taskId: string; tab?: string; openExecution?: string; smartFlow?: string; view?: string }>();
   const router = useRouter();
   const executing = openExecution === "1" || openExecution === "true" || !!smartFlow;
   const wantsDashboard = tab === "graphs" && !executing;
   /* Parcours standard : toute ouverture sans exécution (carte, calendrier, liste, historique…) mène au tableau de bord et à ses pages. */
-  const mayRedirect = tab !== "notes" && !!taskId;
+  const mayRedirect = tab !== "notes" && view !== "detail" && !!taskId;
   const [redirected, setRedirected] = useState<boolean | undefined>(mayRedirect ? undefined : false);
   const settledRef = useRef(false);
   useEffect(() => { settledRef.current = false; }, [taskId, tab, openExecution, smartFlow]);

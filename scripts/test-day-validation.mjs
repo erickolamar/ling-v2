@@ -353,5 +353,25 @@ console.log('pulse et saisie programmée OK');
   const ce = CL.buildClosure(early, er3, R.realisationDays(early, er3, span10, DS.defaultDayScoreSettings, new Date('2026-12-22T09:00:00')), 'rigoureux', '2026-12-22');
   assert.equal(ce.early, true); assert.equal(ce.value, '26/93'); assert.equal(ce.kind, 'poor'); assert.equal(ce.end, '2026-12-10');
   const ck = CL.buildClosure({ ...kg, endDate: '2026-12-22' }, wr, [], 'vigilant', '2026-12-23'); assert.equal(ck.say, 'Tu es passé de 75 à 71,6 kg'); assert.equal(ck.percent, 68); assert.equal(ck.gapText, 'Il restait 1,6 kg.');
+  // Tableaux propres à chaque type.
+  const TF = load('utils/typeFacts.ts'); const AP = load('utils/appreciation.ts');
+  const dd = ['2026-12-20', '2026-12-21', '2026-12-22']; const at = new Date('2026-12-22T09:00:00');
+  const mk = (type, targetValue, valueConfig = {}) => ({ ...p3, id: 't', trackingType: type, targetValue, executionTime: '', executionTimes: [], startDate: '2026-12-20', endDate: '2027-01-08', followLevel: 'vigilant', valueConfig: { durationDays: 20, ...valueConfig } });
+  const row = (type, date, value, more = {}) => ({ id: `${type}${date}${value}`, taskId: 't', date, status: 'done', value, trackingType: type, createdAt: `${date}T07:00:00.000Z`, ...more });
+  const board = (t, rs) => TF.typeBoard(t, rs, R.realisationDays(t, rs, dd, DS.defaultDayScoreSettings, at), 'vigilant', '2026-12-22');
+  const pick = (b, key) => b.widgets.find((w) => w.key === key)?.value;
+  const ch = mk('chronometer', 1800); const chb = board(ch, [row('chronometer', '2026-12-20', 1800, { durationSeconds: 1800 }), row('chronometer', '2026-12-21', 600, { durationSeconds: 600 }), row('chronometer', '2026-12-22', 300, { durationSeconds: 300 })]);
+  assert.equal(pick(chb, 'today'), '5/30'); assert.equal(pick(chb, 'short'), '1'); assert.equal(chb.widgets.find((w) => w.key === 'short').facts.list[0].text, '10 min sur 30 min, il a manqué 20 min'); assert.deepEqual(chb.chips, ['30 min par jour']);
+  const iv = mk('simple', 10, { intervalMode: 'time' }); const ivr = [row('simple', '2026-12-20', 12, { simpleValue: 12 }), row('simple', '2026-12-21', 4, { simpleValue: 4 })];
+  assert.equal(AP.unitOfTask(iv), 'min'); assert.equal(pick(board(iv, ivr), 'total'), '16 min'); assert.equal(pick(board(iv, ivr), 'short'), '1', '10 min par jour, pas 10 min en tout');
+  const pt = mk('pointage', 4, { pointageItems: ['A', 'B', 'C', 'D'] }); const ptb = board(pt, [row('pointage', '2026-12-20', 4, { pointedCount: 4, pointedTotal: 4, pointageCheckedItems: ['A', 'B', 'C', 'D'] }), row('pointage', '2026-12-21', 2, { pointedCount: 2, pointedTotal: 4, pointageCheckedItems: ['A', 'B'] })]);
+  assert.equal(pick(ptb, 'full'), '1'); assert.equal(pick(ptb, 'lost'), '2'); assert.deepEqual(ptb.detail.lines.map((l) => l.value), ['2/2', '2/2', '1/2', '1/2']);
+  assert.deepEqual(TF.reportHead(pt, row('pointage', '2026-12-21', 2, { pointedCount: 2, pointedTotal: 4, pointageItemsSnapshot: ['A', 'B', 'C', 'D'], pointageCheckedItems: ['A', 'B'] })), { title: '2 points sur 4', missing: ['C', 'D'] });
+  const rc = mk('rechute', 1); const rcr = [{ ...row('rechute', '2026-12-20', 0), status: 'not_done', relapseEvent: 'relapse' }]; const rcb = board(rc, rcr);
+  assert.equal(pick(rcb, 'current'), '2 j'); assert.equal(pick(rcb, 'falls'), '1'); assert.deepEqual(TF.relapseDays(rcr, R.realisationDays(rc, rcr, dd, DS.defaultDayScoreSettings, at)).map((d) => d.mark), ['n', 'y', '']); assert.equal(AP.rowVerdict(rc, rcr[0]).text, 'Rechute');
+  const lc = mk('list_calculated', 20000, { listeReference: 'budget', listeDevise: 'FCFA' }); const lcb = board(lc, [row('list_calculated', '2026-12-20', 18500), { ...row('list_calculated', '2026-12-21', 5000), status: 'pending', listIncomplete: true }]);
+  assert.equal(pick(lcb, 'left').replace(/\s/g, ''), '1500', 'une liste à compléter ne compte pas encore'); assert.equal(pick(lcb, 'wait'), '1');
+  const NAV = load('utils/lingActions.ts'); for (const type of ['chronometer', 'chronocompta', 'pointage', 'pointage_calculation', 'counting_list', 'list_calculated', 'rechute', 'simple']) assert.equal(NAV.dashboardRoute({ ...ch, trackingType: type }).pathname, '/LingDashboardScreen');
+  assert.equal(NAV.dashboardRoute({ ...ch, trackingType: 'program' }).pathname, '/ProgramSessionsScreen'); assert.equal(NAV.usesStandardPath({ ...ch, trackingType: 'pointage', toolOnly: true }), false, 'TAF garde son parcours');
   console.log('où j’en suis OK');
 }

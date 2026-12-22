@@ -3,7 +3,7 @@ import { fmtMin } from '@/utils/chronoStats';
 import { addDays, dateKeyToDate, formatHumanDate as humanDate } from '@/utils/date';
 import { isOnce, onceState, plannedDaysText } from '@/utils/engagementFacts';
 import { outcomeFromPercent, type OutcomeKind } from '@/utils/lingOutcome';
-import { isDown, isQuantity, isReading, quantityText, quantityUnit, readingFacts, startOf, withUnit } from '@/utils/quantityFacts';
+import { isDown, isInterval, isQuantity, isReading, quantityText, readingFacts, startOf, withUnit } from '@/utils/quantityFacts';
 import type { RealDay } from '@/utils/realisations';
 import { getExecutionEffectiveValue, type Execution, type Task } from '@/utils/types';
 import { durationText, hasGap, isLateItem, type WhereTone } from '@/utils/whereIAm';
@@ -26,6 +26,8 @@ export type Closure = {
   lates: Line[]; notes: { date: string; text: string }[]; photos: number; saved: number; sent: number; pauses: number;
 };
 
+/** Une liste à compléter n'est pas encore retenue dans le total. */
+export const isIncompleteList = (row: Execution) => row.listIncomplete === true || row.listeStatut === 'a_completer';
 /** « 7 déc. » : l'année est déjà dite dans la période. */
 export const shortDate = (date: string) => humanDate(date).replace(/ \d{4}$/, '').replace(/^0/, '');
 /** « du 7 au 13 déc. », ou un seul jour. */
@@ -59,7 +61,8 @@ export function buildClosure(task: Task, allRows: readonly Execution[], allDays:
   const early = !!task.endDate && end < task.endDate;
   const unit = unitOfTask(task);
   const type = task.trackingType;
-  const chrono = type === 'chronometer';
+  const interval = isInterval(task);
+  const chrono = type === 'chronometer' || interval;
   const show = (n: number) => (chrono ? fmtMin(n) : withUnit(n, unit));
   const bare = (n: number) => (chrono ? fmtMin(n) : quantityText(n));
 
@@ -83,7 +86,7 @@ export function buildClosure(task: Task, allRows: readonly Execution[], allDays:
   // Objectif total quand la Ling en porte un ; sinon la somme des jours prévus.
   const goal = Math.max(0, Number(task.targetValue) || 0);
   if (isQuantity(task) && !isDown(task)) { done += startOf(task); if (goal) due = goal; }
-  if (['counting_list', 'simple'].includes(type) && goal) due = goal;
+  if (['counting_list', 'simple'].includes(type) && !interval && goal) due = goal;
   if (early && type === 'execution' && !isOnce(task) && goal > due) due = goal;
   done = Math.round(done * 10) / 10; due = Math.round(due * 10) / 10;
 
@@ -201,7 +204,7 @@ export function buildClosure(task: Task, allRows: readonly Execution[], allDays:
     const often = top(days2); if (often && often[1] > 1) c.bad = `Le ${often[0]} : ${often[1]} rechutes.`;
     c.idea = `Repars pour ${span} : tu finis sur ${pl(lastRun, 'jour tenu', 'jours tenus')}.`;
   } else if (type === 'list_calculated') {
-    const spent = Math.round(fait.reduce((sum, row) => sum + getExecutionEffectiveValue(row), 0)); const ref = task.valueConfig?.listeReference ?? (goal ? 'objectif' : 'aucune'); const budget = ref === 'budget';
+    const spent = Math.round(fait.filter((row) => !isIncompleteList(row)).reduce((sum, row) => sum + getExecutionEffectiveValue(row), 0)); const ref = task.valueConfig?.listeReference ?? (goal ? 'objectif' : 'aucune'); const budget = ref === 'budget';
     const limit = ref === 'aucune' ? 0 : Math.round(task.valueConfig?.listeReferenceActuelle || goal);
     const source = (task.valueConfig?.listeOrganisation ?? 'unique') === 'multiple' ? fait : fait.slice(-1);
     const products = new Map<string, { total: number; n: number }>();
@@ -217,12 +220,12 @@ export function buildClosure(task: Task, allRows: readonly Execution[], allDays:
     const repeat = sorted.filter(([, item]) => item.n > 1).sort((a, b) => b[1].n - a[1].n)[0]; if (repeat) c.bad = `${repeat[0]} revient ${repeat[1].n} fois, pour ${show(repeat[1].total)}.`;
     c.idea = limit ? 'Relance avec les mêmes lignes.' : '';
   } else {
-    const verb = type === 'pointage' ? 'coché' : type === 'pointage_calculation' ? 'obtenu' : type === 'counting_list' ? 'compté' : type === 'chronocompta' ? 'atteint' : type === 'chronometer' ? 'passé' : 'fait';
-    const noun = type === 'chronocompta' ? 'paliers' : type === 'counting_list' ? 'lignes' : type === 'pointage_calculation' ? 'points' : type === 'simple' ? 'fois' : '';
+    const verb = type === 'pointage' ? 'coché' : type === 'pointage_calculation' ? 'obtenu' : type === 'counting_list' ? 'compté' : type === 'chronocompta' ? 'atteint' : chrono ? 'passé' : 'fait';
+    const noun = type === 'chronocompta' ? 'paliers' : type === 'counting_list' ? 'lignes' : type === 'pointage_calculation' ? 'points' : type === 'simple' && !interval ? 'fois' : '';
     const named = (n: number) => (noun ? pl(n, noun.replace(/s$/, '') === 'foi' ? 'fois' : noun.replace(/s$/, ''), noun) : show(n));
     c.say = `Tu as ${verb} ${named(done)}${due > 0 ? ` sur ${bare(due)}` : ''}`; c.done = named(done);
     if (noun) { if (perDay) c.promised = `${named(Math.round(perDay * 10) / 10)} par jour, ${span}`; if (due > 0) c.gapText = missing > 0 ? `Il a manqué ${named(missing)}.` : missing < 0 ? `${cap(named(-missing))} de plus que prévu.` : 'Rien n’a manqué.'; }
-    if ((type === 'counting_list' || type === 'simple') && goal) c.promised = `${named(goal)} en ${span}`;
+    if ((type === 'counting_list' || type === 'simple') && !interval && goal) c.promised = `${named(goal)} en ${span}`;
     if (type === 'pointage') {
       const names = (task.valueConfig?.pointageItems ?? []).filter((item) => !item.startsWith('§ ')); const ok = new Set((task.valueConfig?.pointageOptions ?? []).filter((option) => option.countsAsDone).map((option) => option.id)); const nights = parts.filter((part) => part.due > 0).length;
       const last = new Map<string, Execution>(); fait.forEach((row) => last.set(row.date, row));
@@ -286,7 +289,7 @@ export function buildClosure(task: Task, allRows: readonly Execution[], allDays:
 export function relaunchSettings(task: Task, plan: RelaunchPlan, startDate: string): { startDate: string; endDate: string; targetValue: number; times?: string[] } {
   const length = task.endDate ? diff(task.startDate, task.endDate) + 1 : 1;
   const days = Math.max(1, Math.round(length * (plan.daysFactor ?? 1)));
-  const perDay = task.trackingType === 'chronometer' || task.trackingType === 'pointage' || task.trackingType === 'pointage_calculation' || isReading(task) || isOnce(task);
+  const perDay = task.trackingType === 'chronometer' || task.trackingType === 'pointage' || task.trackingType === 'pointage_calculation' || isInterval(task) || isReading(task) || isOnce(task);
   const oldTimes = task.valueConfig?.executionTimes?.length ?? 0;
   const factor = (plan.targetFactor ?? 1) * (perDay ? 1 : days / length) * (plan.times && oldTimes ? plan.times.length / oldTimes : 1);
   return { startDate, endDate: addDays(startDate, days - 1), targetValue: Math.round((Number(task.targetValue) || 0) * factor * 100) / 100, ...(plan.times ? { times: plan.times } : {}) };

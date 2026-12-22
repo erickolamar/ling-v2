@@ -28,6 +28,8 @@ type Kind = Pick<Task, 'trackingType' | 'valueConfig'>;
 export const isReading = (task: Kind) => task.trackingType === 'valeur_simple' && !!task.valueConfig?.valueEntryMode && task.valueConfig.valueEntryMode !== 'realized';
 /** Une Ling qui additionne des quantités : compteur, valeur simple ajoutée. */
 export const isQuantity = (task: Kind) => task.trackingType === 'counter' || (task.trackingType === 'valeur_simple' && !isReading(task));
+/** « Début et fin » : on enregistre des minutes. */
+export const isInterval = (task: Kind) => task.trackingType === 'simple' && task.valueConfig?.intervalMode === 'time';
 export const isDown = (task: Kind) => (task.trackingType === 'counter' ? task.valueConfig?.counterDirection === 'down' : isQuantity(task) && task.valueConfig?.valueDirection === 'negative');
 export const startOf = (task: Kind) => Number(task.trackingType === 'valeur_simple' ? task.valueConfig?.simpleStartValue : task.valueConfig?.counterInitialValue) || 0;
 export const readingOf = (row: Execution) => row.cumulativeValue ?? getExecutionEffectiveValue(row);

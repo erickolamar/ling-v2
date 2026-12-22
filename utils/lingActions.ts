@@ -13,7 +13,7 @@ const VERB: Partial<Record<TrackingType, string>> = {
   chronocompta: 'Démarrer',
   pointage: 'Pointer',
   pointage_calculation: 'Pointer',
-  rechute: 'Signaler un épisode',
+  rechute: 'Faire le point',
   simple: 'Valider',
   combination: 'Saisir',
   program: 'Lancer la séance',
@@ -37,9 +37,9 @@ export function keepsOwnDashboard(task: Pick<Task, 'trackingType' | 'toolOnly'>)
 
 /**
  * Parcours standard : tableau de bord → exécution → rapport d'exécution → rapport de suivi (s'il est exigible) → tableau de bord.
- * Les types y sont rattachés un par un ; Programme et Todo gardent leur parcours.
+ * Programme, Todo et combinaisons gardent leur parcours.
  */
-const STANDARD_TYPES: TrackingType[] = ['execution', 'counter', 'valeur_simple'];
+const STANDARD_TYPES: TrackingType[] = ['execution', 'counter', 'valeur_simple', 'chronometer', 'chronocompta', 'pointage', 'pointage_calculation', 'counting_list', 'list_calculated', 'rechute', 'simple'];
 export function usesStandardPath(task: Pick<Task, 'trackingType'> & Partial<Pick<Task, 'toolOnly' | 'reporting' | 'scheduleRules'>>) {
   return STANDARD_TYPES.includes(task.trackingType) && !task.toolOnly;
 }

@@ -7,6 +7,8 @@ import { Press } from '@/components/kit/Press';
 import { activePalette as p } from '@/utils/activePalette';
 import { isTaskPlannedOnDate, plannedExecutionTimesOnDate } from '@/utils/dailyProgress';
 import { addDays, dateKeyToDate, formatHumanDate, todayKey } from '@/utils/date';
+import { unitOfTask } from '@/utils/appreciation';
+import { quantityText, withUnit } from '@/utils/quantityFacts';
 import type { FollowLevel } from '@/utils/followLevel';
 import type { RealDay } from '@/utils/realisations';
 import { resolveDay } from '@/utils/scheduleRules';
@@ -22,9 +24,10 @@ const mondayOf = (date: string) => addDays(date, -((dateKeyToDate(date).getDay()
 const LOOK = {
   ok: { bg: p.successContainer, fg: p.success }, part: { bg: p.warningContainer, fg: p.warning }, bad: { bg: p.dangerContainer, fg: p.danger },
 };
-const gapText = (day: RealDay, level: FollowLevel) => {
-  const bad = day.items.filter((item) => { const s = item.raw ?? item.status; return s === 'n' || (level === 'rigoureux' && (s === 'late' || s === 'off')); });
-  return bad.length ? bad.map((item) => `${item.time ? `${item.time} : ` : ''}${realisationText(item).toLowerCase()}`).join(' ; ') : 'Objectif du jour pas atteint';
+const gapText = (day: RealDay, level: FollowLevel, task: Task) => {
+  if (task.trackingType === 'rechute') return 'Rechute';
+  const bad = day.items.filter((item) => { if (!item.time) return false; const s = item.raw ?? item.status; return s === 'n' || (level === 'rigoureux' && (s === 'late' || s === 'off')); });
+  return bad.length ? bad.map((item) => `${item.time} : ${realisationText(item).toLowerCase()}`).join(' ; ') : day.target ? `${quantityText(day.actual)} sur ${withUnit(day.target, unitOfTask(task))}` : 'Objectif du jour pas atteint';
 };
 
 /** Le calendrier des occurrences : ce qui s'est passé (Historique) ou ce qui vient (Futur), par jour, semaine ou mois. */
@@ -105,7 +108,7 @@ export function OccurrenceCalendar({ task, days, level, once, pastOnly, startMon
           <Text style={st.body}>{once ? 'Tu peux encore le faire ce jour-là.' : times.length ? `Prévu à ${times.join(', ')}.` : 'Une occurrence est prévue ce jour-là.'}</Text>
           {outlook?.gaps.length && level !== 'libre' && level !== 'sans_suivi' ? <>
             <Text style={st.body}>Les dernières fois, ce même jour :</Text>
-            {outlook.gaps.map((day) => <View key={day.date} style={st.fact}><Text style={st.factT}>{formatHumanDate(day.date)}</Text><Text style={st.muted}>{gapText(day, level)}</Text></View>)}
+            {outlook.gaps.map((day) => <View key={day.date} style={st.fact}><Text style={st.factT}>{formatHumanDate(day.date)}</Text><Text style={st.muted}>{gapText(day, level, task)}</Text></View>)}
           </> : null}
         </View>
       </OptionsSheet>

@@ -3,6 +3,7 @@ import { DateInput } from '@/components/kit/DateTimeInput';
 import { OptionLink, OptionsSheet, OptionTab } from '@/components/kit/OptionsSheet';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { dashboardRoute, usesStandardPath } from '@/utils/lingActions';
 import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -164,17 +165,19 @@ function FallBars({ falls, currentMs }: { falls: { id: string; number: number; m
 export default function RechuteScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { taskId } = useExecutionParams<{ taskId?: string }>();
+  const { taskId, openExecution, smartDate } = useExecutionParams<{ taskId?: string; openExecution?: string; smartDate?: string }>();
   const embedded = useIsEmbeddedExecution();
   const [task, setTask] = useState<Task | null>(null);
   const [executions, setExecutions] = useState<Execution[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
-  const [pointOpen, setPointOpen] = useState(false);
+  /* « Faire le point » depuis le tableau de bord : la fenêtre s'ouvre directement, et la fermer ramène au tableau. */
+  const direct = openExecution === '1' && !embedded;
+  const [pointOpen, setPointOpen] = useState(direct);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pointType, setPointType] = useState<PointEvent>('continue');
-  const [pointDate, setPointDate] = useState(todayKey());
+  const [pointDate, setPointDate] = useState(smartDate && smartDate <= todayKey() ? smartDate : todayKey());
   const [pointNote, setPointNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [period, setPeriod] = useState<'day' | 'week' | 'month' | 'period' | 'year'>('month');
@@ -387,6 +390,11 @@ export default function RechuteScreen() {
     };
   }, [executions, now, period, task]);
 
+  const closePoint = () => {
+    setPointOpen(false);
+    if (direct && task) router.dismissTo(dashboardRoute(task) as never);
+  };
+
   const savePoint = async () => {
     if (!task || saving) return;
     setSaving(true);
@@ -407,7 +415,8 @@ export default function RechuteScreen() {
       setPointNote('');
       setPointType('continue');
       setPointDate(todayKey());
-      router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: saved.id } });
+      const report = { pathname: '/reportDetail' as const, params: { taskId: task.id, executionId: saved.id, saved: '1' } };
+      if (embedded || !usesStandardPath(task)) router.push(report); else router.replace(report);
     } catch (saveError) {
       Alert.alert(
         'Enregistrement impossible',
@@ -824,10 +833,10 @@ export default function RechuteScreen() {
         visible={pointOpen}
         transparent
         animationType="slide"
-        onRequestClose={() => setPointOpen(false)}
+        onRequestClose={closePoint}
       >
         <View style={styles.overlay}>
-          <Pressable style={styles.backdrop} onPress={() => setPointOpen(false)} />
+          <Pressable style={styles.backdrop} onPress={closePoint} />
           <View style={styles.sheet}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>Faire le point</Text>
@@ -914,7 +923,7 @@ export default function RechuteScreen() {
               style={styles.input}
             />
 
-            <Text style={styles.fieldLabel}>Commentaire</Text>
+            {embedded || !usesStandardPath(task) ? <><Text style={styles.fieldLabel}>Commentaire</Text>
             <TextInput
               value={pointNote}
               onChangeText={setPointNote}
@@ -922,7 +931,7 @@ export default function RechuteScreen() {
               placeholderTextColor={activePalette.textMuted}
               multiline
               style={[styles.input, styles.noteInput]}
-            />
+            /></> : null}
 
             <Text style={styles.reassurance}>
               Chaque point compte. Continuez à avancer.
@@ -938,7 +947,7 @@ export default function RechuteScreen() {
                 <Text style={styles.saveText}>Enregistrer le point</Text>
               )}
             </Pressable>
-            <Pressable onPress={() => setPointOpen(false)} style={styles.cancel}>
+            <Pressable onPress={closePoint} style={styles.cancel}>
               <Text style={styles.cancelText}>Annuler</Text>
             </Pressable>
           </View>

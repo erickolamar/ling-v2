@@ -57,6 +57,8 @@ function dayTarget(task: Task, rows: readonly Execution[], date:string) {
   if (rows.length && task.trackingType === 'evolution' && config.evolutionMode !== 'measurement') return;
   // Chrono : l'objectif est une durée PAR JOUR, enregistrée en secondes. Chronocompta : un total de paliers sur la période.
   if (task.trackingType === 'chronometer') return { target: task.targetValue / 60, unit: 'min' };
+  // Début et fin : des minutes par jour, comme l'annonce sa fenêtre d'exécution.
+  if (task.trackingType === 'simple' && config.intervalMode === 'time') return { target: task.targetValue, unit: 'min' };
   if (task.trackingType === 'chronocompta') return { target: frequency === 'daily' ? getRhythmDailyTarget(task) : config.pointageTarget || task.targetValue, unit: 'paliers' };
   // Pointage calculé : l'objectif est le total de la liste, à chaque contrôle.
   if (task.trackingType === 'pointage_calculation' && frequency !== 'once') return { target: task.targetValue, unit: config.valueUnit?.trim() ?? '' };

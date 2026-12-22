@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { usesStandardPath } from '@/utils/lingActions';
 import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
 import { subscribeFusion } from '@/utils/fusionClock';
 import { useRouter } from 'expo-router';
@@ -107,6 +108,7 @@ export default function ChronocomptaScreenV2() {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const { taskId } = useExecutionParams<{ taskId: string }>();
+  const embeddedRun = useIsEmbeddedExecution();
 
   const [task, setTask] = useState<Task | null>(null);
   const [todayExecutions, setTodayExecutions] = useState<Execution[]>([]);
@@ -335,7 +337,7 @@ export default function ChronocomptaScreenV2() {
       setElapsed(safePauseElapsed);
       setRunning(false);
       setPauseNoteDraft('');
-      setPauseNoteVisible(true);
+      if (task && !embeddedRun && usesStandardPath(task)) confirmPause(); else setPauseNoteVisible(true);
       return;
     }
 
@@ -354,7 +356,6 @@ export default function ChronocomptaScreenV2() {
   };
 
   // Chronos liés : en exécution commune, un seul ordre démarre / met en pause ce chrono comptage.
-  const embeddedRun = useIsEmbeddedExecution();
   const fusionRef = useRef({ running: false, toggle: handleStartPause });
   fusionRef.current = { running, toggle: handleStartPause };
   useEffect(() => {
@@ -430,6 +431,12 @@ export default function ChronocomptaScreenV2() {
   };
 
   const openReport = () => {
+    // Parcours standard : la séance s'enregistre, l'observation se note dans le rapport d'exécution.
+    if (task && !embeddedRun && usesStandardPath(task)) {
+      if (!sessionHits && !sessionDurationSeconds) { Alert.alert('Rien à enregistrer', 'Démarre d’abord une séance.'); return; }
+      void confirmReport();
+      return;
+    }
     setReportNote('');
     setReportVisible(true);
   };
@@ -461,10 +468,9 @@ export default function ChronocomptaScreenV2() {
       sessionStartHitsRef.current = hits;
       setActionHistory(nextHistory);
       setReportVisible(false);
-      router.replace({
-        pathname: '/ChronocomptaReportScreen',
-        params: { taskId: task.id, executionId: saved.id },
-      } as never);
+      router.replace((!embeddedRun && usesStandardPath(task)
+        ? { pathname: '/reportDetail', params: { taskId: task.id, executionId: saved.id, saved: '1' } }
+        : { pathname: '/ChronocomptaReportScreen', params: { taskId: task.id, executionId: saved.id } }) as never);
     } catch (serviceError) {
       logAppError('ChronocomptaScreenV2.save', serviceError);
       Alert.alert(
@@ -650,7 +656,7 @@ export default function ChronocomptaScreenV2() {
           <Pressable style={styles.secondaryButton} onPress={openReport}>
             <Ionicons name="checkmark-circle-outline" size={18} color={palette.green} />
             <Text style={[styles.secondaryLabel, { color: palette.green }]}>
-              Enregistrer le rapport
+              Enregistrer
             </Text>
           </Pressable>
         </View>
@@ -884,6 +890,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginTop: 14,
+    // Le bouton flottant « … » passe à droite : « Enregistrer » reste entier.
+    paddingRight: 64,
     gap: 12,
   },
   secondaryButton: {

@@ -9,11 +9,13 @@ import { TimeInput } from '@/components/kit/DateTimeInput';
 import { subscribeExecutionsForTask, subscribeTaskById, updateExecution, updateTaskFields } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { formatHumanDate } from '@/utils/date';
+import { unitOfTask } from '@/utils/appreciation';
+import { fmtMin } from '@/utils/chronoStats';
+import { isInterval, quantityText, withUnit } from '@/utils/quantityFacts';
 import { followDue, lastFollowReport, pendingForFollow, summarizeFollow } from '@/utils/followReport';
 import { trackingLevelOf, useTrackingLevel } from '@/utils/trackingLevel';
 import { getExecutionEffectiveValue, type Execution, type Task } from '@/utils/types';
 
-const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 
 /**
  * Rapport de suivi : consolide les rapports d'exécution enregistrés depuis le dernier suivi envoyé.
@@ -44,8 +46,8 @@ export default function LingFollowReportScreen() {
   const lvl = trackingLevelOf(task, globalLevel);
   const due = task ? followDue(task, pending.length) : false;
   const dueTime = task?.reporting?.dueTime;
-  const unit = task?.trackingType === 'execution' ? '' : task?.valueConfig?.valueUnit?.trim() ?? '';
-  const u = unit ? ` ${unit}` : '';
+  /* Chaque valeur avec l'unité de son type : 25 min, 3 paliers, 18 500 FCFA. */
+  const show = (n: number) => (!task ? '' : task.trackingType === 'chronometer' || isInterval(task) ? fmtMin(task.trackingType === 'chronometer' ? n / 60 : n) : task.trackingType === 'execution' ? quantityText(n) : withUnit(n, unitOfTask(task)));
 
   if (!task) return <View style={st.center}><ActivityIndicator color={p.primary} /></View>;
 
@@ -95,8 +97,8 @@ export default function LingFollowReportScreen() {
 
         {pending.length ? (
           <View style={st.grid}>
-            <View style={st.tile}><Text style={st.hint}>Valeur ajoutée</Text><Text style={st.strong}>{fmt(sum.added)}{u}</Text></View>
-            {lvl !== 'simple' ? <View style={st.tile}><Text style={st.hint}>Dernier suivi</Text><Text style={st.strong}>{sum.previousTotal == null ? '—' : `${fmt(sum.previousTotal)}${u}`}</Text></View> : null}
+            {task.trackingType === 'rechute' ? null : <View style={st.tile}><Text style={st.hint}>Valeur ajoutée</Text><Text style={st.strong}>{show(sum.added)}</Text></View>}
+            {lvl !== 'simple' ? <View style={st.tile}><Text style={st.hint}>Dernier suivi</Text><Text style={st.strong}>{sum.previousTotal == null ? '—' : show(sum.previousTotal)}</Text></View> : null}
             {lvl !== 'simple' ? <View style={st.tile}><Text style={st.hint}>Fois</Text><Text style={st.strong}>{sum.count}</Text></View> : null}
             {lvl !== 'simple' ? <View style={st.tile}><Text style={st.hint}>Période</Text><Text numberOfLines={1} style={st.strong}>{sum.firstDate === sum.lastDate ? formatHumanDate(sum.firstDate ?? '') : `${formatHumanDate(sum.firstDate ?? '')} → ${formatHumanDate(sum.lastDate ?? '')}`}</Text></View> : null}
           </View>
@@ -111,7 +113,7 @@ export default function LingFollowReportScreen() {
                   <Text style={st.text}>{formatHumanDate(d.date)}</Text>
                   <Text style={st.hint}>{d.count} fois{d.times.length ? ` · ${d.times.join(', ')}` : ''}</Text>
                 </View>
-                <Text style={st.strong}>{fmt(d.value)}{u}</Text>
+                <Text style={st.strong}>{show(d.value)}</Text>
               </View>
             ))}
           </View>

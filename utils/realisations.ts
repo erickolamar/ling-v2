@@ -39,6 +39,8 @@ export function windowsOn(task: Task, date: string) {
 export function isCountable(task: Task, target: number) {
   if (!['execution', 'counter', 'pointage', 'simple'].includes(task.trackingType as string)) return false;
   if (!(Number.isInteger(target) && target > 0 && target <= MAX_COUNTABLE)) return false;
+  // Un intervalle se compte en minutes, pas en réalisations.
+  if (task.trackingType === 'simple' && task.valueConfig?.intervalMode === 'time') return false;
   if (task.trackingType !== 'counter') return true;
   // Un compteur se compte en réalisations quand chaque pas vaut 1 (verres, prises) ; pas pour des minutes, des kilos ou des pas de 5.
   const step = Number(task.valueConfig?.counterStep ?? 1) || 1;

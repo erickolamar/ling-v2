@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TimeInput } from '@/components/kit/DateTimeInput';
+import { usesStandardPath } from '@/utils/lingActions';
 import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
 import { subscribeFusion } from '@/utils/fusionClock';
 import { Alert, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -68,6 +69,9 @@ export default function IntervalExecutionScreen() {
     return Math.round(executions.filter((item) => item.date === today).reduce((total, item) => total + (Number(item.value) || 0), 0));
   }, [executions]);
 
+  const embedded = useIsEmbeddedExecution();
+  const standard = !!task && !embedded && usesStandardPath(task);
+
   function openFinish() {
     const session = clock.session;
     if (!session) return;
@@ -116,7 +120,7 @@ export default function IntervalExecutionScreen() {
       }, { executionId: session.id });
       await clock.clear().catch(() => undefined);
       setFinishOpen(false);
-      if (!silent) router.replace({ pathname: '/reportDetail', params: { taskId: task.id, executionId: saved.id } });
+      if (!silent) router.replace({ pathname: '/reportDetail', params: { taskId: task.id, executionId: saved.id, ...(standard ? { saved: '1' } : {}) } });
     } catch (failure) {
       Alert.alert('Clôture impossible', failure instanceof Error ? failure.message : 'Réessayez.');
     } finally {
@@ -135,7 +139,6 @@ export default function IntervalExecutionScreen() {
     setEarlyText('');
   }
 
-  const embedded = useIsEmbeddedExecution();
   const { width: winW } = useWindowDimensions();
   const fusion = useRef({ ready: false, started: false, toggle: () => undefined as void, close: closeInterval });
   fusion.current = { ready: clock.ready, started: open, toggle: clock.toggle, close: closeInterval };
@@ -231,10 +234,10 @@ export default function IntervalExecutionScreen() {
               </View>
               <View style={styles.chips}>
                 <View style={styles.chip}><Ionicons name="calendar-outline" size={15} color={p.primary} /><Text style={styles.chipText}>{formatHumanDate(dateToKey(new Date(clock.session?.finishedAt ?? Date.now())))}</Text></View>
-                <ExecutionProofPicker value={proofUri} onChange={setProofUri} disabled={saving} collapsed />
+                {standard ? null : <><ExecutionProofPicker value={proofUri} onChange={setProofUri} disabled={saving} collapsed />
                 <Pressable accessibilityRole="button" onPress={() => setNoteOpen((v) => !v)} style={styles.chip}>
                   <Ionicons name="create-outline" size={15} color={p.primary} /><Text style={styles.chipText}>Observation</Text>
-                </Pressable>
+                </Pressable></>}
               </View>
               {noteOpen ? <TextInput accessibilityLabel="Observation" value={note} onChangeText={setNote} multiline placeholder="Ajouter une observation…" placeholderTextColor={p.textMuted} style={styles.input} /> : null}
               <Pressable accessibilityRole="button" disabled={saving || !preview} onPress={() => void closeInterval()} style={[styles.primary, (saving || !preview) && styles.disabled]}>

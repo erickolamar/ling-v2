@@ -67,7 +67,7 @@ export function executionRoute(task: Task, options: ExecutionRouteOptions = {}) 
     return { pathname: '/PointageScreen', params: { taskId } };
   }
   if (task.trackingType === 'rechute') {
-    return { pathname: '/RechuteScreen', params: { taskId } };
+    return { pathname: '/RechuteScreen', params: { taskId, ...(options.openExecution ? { openExecution: '1' } : {}), ...(options.smartDate ? { smartDate: options.smartDate } : {}) } };
   }
   return {
     pathname: '/TaskDetailParamScreen',

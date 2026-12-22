@@ -594,7 +594,7 @@ function ReportDetailScreenOriginal() {
 
   if (!dayMode && executionId && task && taskSelectedExecution) {
     if (saved === '1' && !fullReport && usesStandardPath(task)) {
-      return <StandardExecutionReport key={taskSelectedExecution.id} task={task} execution={taskSelectedExecution} executions={executions} onDetails={() => setFullReport(true)} />;
+      return <StandardExecutionReport key={taskSelectedExecution.id} task={task} execution={taskSelectedExecution} executions={executions} onDetails={() => (task.trackingType === 'chronocompta' ? router.push({ pathname: '/ChronocomptaReportScreen', params: { taskId: task.id, executionId: taskSelectedExecution.id } } as never) : task.trackingType === 'list_calculated' ? router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: taskSelectedExecution.id } } as never) : setFullReport(true))} />;
     }
     if (hasFocusTracking(task.trackingType)) {
       return <LingFocusExecutionReport key={taskSelectedExecution.id} task={task} report={taskSelectedExecution} executions={executions}
@@ -1590,7 +1590,7 @@ export default function ReportDetailScreen() {
     if (!taskId) return undefined;
     return subscribeTaskById(taskId, (t) => { setKind(t?.trackingType ?? 'none'); setStandard(!!t && usesStandardPath(t)); }, () => setKind('none'));
   }, [taskId]);
-  if (taskId && executionId && kind === 'list_calculated') return <ListCalcReport taskId={taskId} executionId={executionId} scope={scope === 'reporting' ? 'reporting' : 'execution'} />;
+  if (taskId && executionId && kind === 'list_calculated' && !(saved === '1' && standard)) return <ListCalcReport taskId={taskId} executionId={executionId} scope={scope === 'reporting' ? 'reporting' : 'execution'} />;
   // Juste après une exécution, le parcours standard montre son propre rapport à tous les niveaux.
   if (saved === '1' && kind === undefined && taskId) return null;
   return <SimpleGate kind="report" taskId={taskId} enabled={!!taskId && !!executionId && !(saved === '1' && standard)} executionId={executionId}><ReportDetailScreenOriginal /></SimpleGate>;

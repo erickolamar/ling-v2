@@ -26,6 +26,7 @@ import { dayOfEngagement, isOnce, onceState, plannedDaysText } from '@/utils/eng
 import { executionRoute } from '@/utils/executionNavigation';
 import { FOLLOW_LEVELS, followLevelOf, timeToleranceOf } from '@/utils/followLevel';
 import { settingsRoute } from '@/utils/lingActions';
+import { hasTypeBoard, isLiveOnly, relapseDays, typeBoard, withoutCalendar } from '@/utils/typeFacts';
 import { suspensionsFor } from '@/utils/suspensions';
 import { entryTimesOf, entryTypeOf } from '@/utils/programmedEntry';
 import { isDown, isQuantity, isReading, quantityFacts, quantityText, quantityUnit, readingFacts, withUnit } from '@/utils/quantityFacts';
@@ -63,7 +64,11 @@ export function StandardDashboardPage({ task, rows, details, onDetails, onInvite
   const oneTime = useMemo(() => (once ? onceState(task, rows, today) : null), [once, task, rows, today]);
   const marked = useMemo(() => (oneTime ? new Set(oneTime.done) : isReading(task) ? new Set(rows.filter((row) => row.status === 'done').map((row) => row.date)) : null), [oneTime, task, rows]);
   /* Une seule fois, ou valeur relevée : seuls les jours où c'est fait se marquent, aucun jour n'est « raté ». */
-  const calendarDays = useMemo(() => (marked ? days.map((day) => (marked.has(day.date) ? { ...day, progress: 100, mark: 'y' as const, closed: true, excluded: false } : { ...day, progress: null, mark: '' as const })) : days), [marked, days]);
+  const relapse = task.trackingType === 'rechute';
+  const calendarDays = useMemo(() => (relapse ? relapseDays(rows, days) : marked ? days.map((day) => (marked.has(day.date) ? { ...day, progress: 100, mark: 'y' as const, closed: true, excluded: false } : { ...day, progress: null, mark: '' as const })) : days), [relapse, rows, marked, days]);
+  /* Chrono, pointage, listes, rechute, début et fin : les faits propres au type. */
+  const board = useMemo(() => (hasTypeBoard(task) ? typeBoard(task, rows, days, level, today) : null), [task, rows, days, level, today]);
+  const live = isLiveOnly(task);
   const counting = isQuantity(task);
   const down = isDown(task);
   const reading = isReading(task);
@@ -112,7 +117,9 @@ export function StandardDashboardPage({ task, rows, details, onDetails, onInvite
   ];
   const slotHours = task.trackingType === 'valeur_simple' && entryTypeOf(task) === 'programmee' ? entryTimesOf(task) : [];
   const amountChips = [...(amount?.today.target && !down ? [`${withUnit(amount.today.target, unit)} par jour`] : []), ...(counting && amount?.goal ? [`${withUnit(amount.goal, unit)} en tout`] : []), ...(reading && task.targetValue ? [`Objectif ${withUnit(task.targetValue, unit)}`] : []), ...slotHours, ...(windows.length ? [hoursText] : [])];
-  const widgets: Widget[] = reading ? readWidgets : counting ? amountWidgets : level === 'sans_suivi' ? [] : [
+  const boardWidgets: Widget[] = level === 'sans_suivi' ? [] : (board?.widgets ?? []).map(({ facts: list, date: on, ...w }) => ({ ...w, onPress: list ? () => setFacts(list) : on ? () => setDate(on) : undefined }));
+  const chips = board ? [...board.chips, ...(times.length ? times : windows.length ? [hoursText] : [])] : counting || reading ? (amountChips.length ? amountChips : ['Sans objectif chiffré']) : times.length ? times : [hoursText];
+  const widgets: Widget[] = board ? boardWidgets : reading ? readWidgets : counting ? amountWidgets : level === 'sans_suivi' ? [] : [
     { key: 'missed', value: String(model.missed.length), label: 'Pas faites', tone: model.missed.length ? (judged ? 'bad' : 'plain') : 'ok', onPress: model.missed.length ? () => setFacts({ title: 'Pas faites', list: model.missed }) : undefined },
     ...(times.length || model.late.length ? [{ key: 'late', value: String(model.late.length), label: 'Faites en retard', tone: (model.late.length ? (judged ? 'warn' : 'plain') : 'ok') as WhereTone, onPress: model.late.length ? () => setFacts({ title: 'Faites en retard', list: model.late }) : undefined }] : []),
     ...(model.weak ? [{ key: 'weak', value: model.weak.time, label: 'Ton heure fragile', tone: (judged ? 'warn' : 'plain') as WhereTone, onPress: () => setFacts({ title: `Ton heure fragile : ${model.weak!.time}`, list: model.weak!.facts, intro: 'C’est à cette heure que tu as eu le plus d’écarts.' }) }] : []),
@@ -124,9 +131,9 @@ export function StandardDashboardPage({ task, rows, details, onDetails, onInvite
       { icon: 'grid-outline', label: 'Tableau détaillé', onPress: onDetails ?? (() => setSheet('details')) },
     ] },
     { title: 'Agir', links: [
-      ...(reading ? [] : [{ icon: 'calendar-outline' as const, label: 'Déclarer une autre date', onPress: () => { setDeclareOn(today); setSheet('declare'); } }]),
+      ...(reading || live ? [] : [{ icon: 'calendar-outline' as const, label: 'Déclarer une autre date', onPress: () => { setDeclareOn(today); setSheet('declare'); } }]),
       { icon: 'time-outline', label: 'Heures et plages', onPress: () => setSheet('hours') },
-      { icon: 'flag-outline', label: 'Objectif', onPress: () => setSheet('objective') },
+      ...(relapse ? [] : [{ icon: 'flag-outline' as const, label: 'Objectif', onPress: () => setSheet('objective') }]),
       { icon: 'speedometer-outline', label: 'Suivi et seuil', onPress: () => setSheet('threshold') },
     ] },
     { title: 'Gérer', links: [
@@ -146,7 +153,7 @@ export function StandardDashboardPage({ task, rows, details, onDetails, onInvite
         <View style={st.between}><Text style={st.goldK}>MON ENGAGEMENT</Text><View style={st.goldPill}><Text style={st.goldPillT}>{dayOfEngagement(task, today)}</Text></View></View>
         <Text style={st.goldTitle}>{task.title}{times.length > 1 ? `, ${times.length} fois par jour` : ''}</Text>
         <View style={st.goldRow}>
-          {(counting || reading ? (amountChips.length ? amountChips : ['Sans objectif chiffré']) : times.length ? times : [hoursText]).map((time) => <View key={time} style={st.goldChip}><Text style={st.goldChipT}>{time}</Text></View>)}
+          {chips.map((time) => <View key={time} style={st.goldChip}><Text style={st.goldChipT}>{time}</Text></View>)}
         </View>
         <Text style={st.goldS}>{[rule, plannedDaysText(task, today), counting && !down && task.rhythmCarry !== undefined ? (task.rhythmCarry ? 'Ce qui manque se rattrape' : 'Un jour raté reste raté') : null].filter(Boolean).join(' · ')}</Text>
         <Text style={st.goldS}>{`${formatHumanDate(task.startDate)} → ${task.endDate ? formatHumanDate(task.endDate) : 'sans fin'} · Suivi ${FOLLOW_LEVELS.find((l) => l.id === level)?.label.toLowerCase() ?? ''}`}</Text>
@@ -172,7 +179,7 @@ export function StandardDashboardPage({ task, rows, details, onDetails, onInvite
       ) : null}
       {showNumbers && !once && !reading ? <WhereIAmCard task={task} rows={rows} days={days} level={level} /> : null}
 
-      {showNumbers && !once && widgets.length && (counting || reading || days.some((d) => d.closed && d.progress != null)) ? (
+      {showNumbers && !once && widgets.length && (board || counting || reading || days.some((d) => d.closed && d.progress != null)) ? (
         <View style={st.widgets}>
           {widgets.map((w) => (
             <Press key={w.key} accessibilityRole="button" accessibilityLabel={`${w.value} ${w.label}`} disabled={!w.onPress} onPress={w.onPress} style={st.widget}>
@@ -183,7 +190,16 @@ export function StandardDashboardPage({ task, rows, details, onDetails, onInvite
         </View>
       ) : null}
 
-      <OccurrenceCalendar task={task} days={calendarDays} once={once} level={once || reading ? 'libre' : level} onDay={setDate} />
+      {showNumbers && board?.detail && level !== 'sans_suivi' ? (
+        <View style={st.card}>
+          <Text style={st.k}>{board.detail.title.toUpperCase()}</Text>
+          {board.detail.lines.map((line, index) => (
+            <View key={`${line.label}${index}`} style={st.between}><Text style={[st.body, { flex: 1 }]}>{line.label}</Text><Text style={[st.factT, { color: TONES[judged ? line.tone : 'plain'].fg }]}>{line.value}</Text></View>
+          ))}
+        </View>
+      ) : null}
+
+      {withoutCalendar(task) ? null : <OccurrenceCalendar task={task} days={calendarDays} once={once} level={once || reading ? 'libre' : level} onDay={setDate} />}
 
       <View style={st.card}>
         <Text style={st.k}>AUTRES FENÊTRES</Text>
@@ -204,7 +220,7 @@ export function StandardDashboardPage({ task, rows, details, onDetails, onInvite
       <OptionsSheet visible={sheet === 'engagement'} onClose={close} title="Mon engagement">
         <OptionLink icon="time-outline" label="Heures et plages" hint={hoursText} onPress={() => setSheet('hours')} />
         <OptionLink icon="speedometer-outline" label="Suivi et seuil" hint={FOLLOW_LEVELS.find((l) => l.id === level)?.label} onPress={() => setSheet('threshold')} />
-        <OptionLink icon="flag-outline" label="Objectif" hint={plannedDaysText(task, today)} onPress={() => setSheet('objective')} />
+        {relapse ? null : <OptionLink icon="flag-outline" label="Objectif" hint={plannedDaysText(task, today)} onPress={() => setSheet('objective')} />}
         <OptionLink icon="calendar-outline" label="Jours et période" hint={`${formatHumanDate(task.startDate)} → ${task.endDate ? formatHumanDate(task.endDate) : 'sans fin'}`} onPress={() => { close(); router.push(settingsRoute(task) as never); }} />
       </OptionsSheet>
       <OptionsSheet visible={!!facts} onClose={() => setFacts(null)} title={facts?.title ?? ''}>
@@ -240,7 +256,7 @@ export function StandardDashboardPage({ task, rows, details, onDetails, onInvite
       <ObjectiveSheet task={task} rows={rows} visible={sheet === 'objective'} onClose={close} />
       <PeriodSheet task={task} rows={rows} visible={sheet === 'periods'} onClose={close} startAt="months" />
       <LingClosureSheet task={task} visible={sheet === 'close'} onClose={close} />
-      <DateSheet task={task} date={date} rows={rows} onClose={() => setDate(null)} onDeclareDay={date && date <= today ? () => { const on = date; setDate(null); open(on); } : undefined} />
+      <DateSheet task={task} date={date} rows={rows} onClose={() => setDate(null)} onDeclareDay={!live && date && date <= today ? () => { const on = date; setDate(null); open(on); } : undefined} />
     </View>
   );
 }

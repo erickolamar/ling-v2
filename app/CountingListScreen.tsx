@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { openWindowOptions } from '@/utils/windowOptionsBus';
 import { DateInput } from '@/components/kit/DateTimeInput';
-import { useExecutionParams } from '@/utils/embeddedExecution';
-import { dashboardRoute } from '@/utils/lingActions';
+import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
+import { dashboardRoute, usesStandardPath } from '@/utils/lingActions';
 import { useRouter } from 'expo-router';
 import {
   useCallback,
@@ -259,6 +259,7 @@ export default function CountingListScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { taskId } = useExecutionParams<{ taskId?: string }>();
+  const embedded = useIsEmbeddedExecution();
   const today = todayKey();
 
   const [task, setTask] = useState<Task | null>(null);
@@ -545,6 +546,14 @@ export default function CountingListScreen() {
     setSheet('report');
   }, []);
 
+  /* Parcours standard : les lignes sont déjà enregistrées une à une, on passe au rapport d'exécution. */
+  const standard = !!task && !embedded && usesStandardPath(task);
+  const finishStandard = useCallback(() => {
+    const id = todayExecutionRef.current.id ?? findLatestTodayExecution(executions, today)?.id;
+    if (!id) { Alert.alert('Rien à enregistrer', 'Ajoute d’abord une ligne.'); return; }
+    router.replace({ pathname: '/reportDetail', params: { taskId: taskId ?? '', executionId: id, saved: '1' } } as never);
+  }, [executions, router, taskId, today]);
+
   const sendReport = useCallback(async () => {
     if (!taskId || reportSending) return;
     setReportSending(true);
@@ -642,8 +651,9 @@ export default function CountingListScreen() {
 
   const goToDetails = useCallback(() => {
     if (!taskId) return;
+    if (task && usesStandardPath(task) && !embedded) { router.dismissTo(dashboardRoute(task) as never); return; }
     router.push(task ? (dashboardRoute(task) as never) : ({ pathname: '/LingDashboardScreen', params: { taskId } } as never));
-  }, [router, task, taskId]);
+  }, [embedded, router, task, taskId]);
 
   const handleMenuAction = useCallback(
     (action: MenuAction) => {
@@ -900,12 +910,12 @@ export default function CountingListScreen() {
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Envoyer rapport"
-          onPress={openReport}
+          accessibilityLabel={standard ? 'Enregistrer' : 'Envoyer rapport'}
+          onPress={standard ? finishStandard : openReport}
           style={({ pressed }) => [styles.sendButton, pressed && styles.pressed]}
         >
           <Ionicons name="send" size={17} color={onGold} />
-          <Text style={styles.sendButtonText}>Envoyer rapport</Text>
+          <Text style={styles.sendButtonText}>{standard ? 'Enregistrer' : 'Envoyer rapport'}</Text>
         </Pressable>
       </View>
 

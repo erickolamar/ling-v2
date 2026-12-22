@@ -1,6 +1,6 @@
 import { addDays } from '@/utils/date';
 import { isOnce } from '@/utils/engagementFacts';
-import { isDown, isReading, quantityText, quantityUnit, readingOf, withUnit } from '@/utils/quantityFacts';
+import { isDown, isInterval, isReading, quantityText, quantityUnit, readingOf, withUnit } from '@/utils/quantityFacts';
 import type { RealDay, Realisation } from '@/utils/realisations';
 import { getExecutionEffectiveValue, type Execution, type Task } from '@/utils/types';
 import { durationText, isLateItem, type WhereTone } from '@/utils/whereIAm';
@@ -12,7 +12,7 @@ const one = (n: number) => Math.round(n * 10) / 10;
 const real = (rows: readonly Execution[]) => rows.filter((row) => row.status !== 'pending');
 const lastOf = (rows: readonly Execution[]) => [...rows].sort((a, b) => `${a.date}${a.createdAt ?? ''}`.localeCompare(`${b.date}${b.createdAt ?? ''}`))[rows.length - 1];
 export const amountOfRow = (task: Task, row: Execution) => (task.trackingType === 'chronometer' ? (row.durationSeconds ?? getExecutionEffectiveValue(row)) / 60 : getExecutionEffectiveValue(row));
-export const unitOfTask = (task: Task) => (task.trackingType === 'chronometer' ? 'min' : task.trackingType === 'pointage' ? 'points' : task.trackingType === 'list_calculated' ? task.valueConfig?.listeDevise?.trim() ?? '' : quantityUnit(task));
+export const unitOfTask = (task: Task) => (task.trackingType === 'chronometer' || isInterval(task) ? 'min' : task.trackingType === 'pointage' ? 'points' : task.trackingType === 'list_calculated' ? task.valueConfig?.listeDevise?.trim() ?? '' : task.trackingType === 'chronocompta' ? 'paliers' : task.trackingType === 'counting_list' ? 'lignes' : task.trackingType === 'pointage_calculation' ? 'points' : quantityUnit(task));
 
 /** Fait et prévu d'un jour, dans l'unité de la Ling. due = 0 : rien n'était chiffré ce jour-là. */
 export function doneAndDue(task: Task, rows: readonly Execution[], day?: RealDay): { done: number; due: number } {
@@ -32,7 +32,9 @@ export function doneAndDue(task: Task, rows: readonly Execution[], day?: RealDay
     const planned = (last?.cashierItems ?? []).reduce((sum, item) => sum + (Number(item.originalTotal ?? item.total) || 0), 0);
     return { done: last ? getExecutionEffectiveValue(last) : 0, due: planned || (day?.target ?? 0) };
   }
-  return { done: one(mine.reduce((sum, row) => sum + amountOfRow(task, row), 0)), due: one(day?.excluded || isDown(task) || isReading(task) ? 0 : day?.target ?? 0) };
+  // Des minutes entières : « 25/60 », jamais « 25,1/60 ».
+  const near = task.trackingType === 'chronometer' || isInterval(task) ? Math.round : one;
+  return { done: near(mine.reduce((sum, row) => sum + amountOfRow(task, row), 0)), due: near(day?.excluded || isDown(task) || isReading(task) ? 0 : day?.target ?? 0) };
 }
 
 /** L'appréciation d'un jour. null : rien de prévu et rien de fait. */
@@ -92,15 +94,15 @@ export function rowVerdict(task: Task, row: Execution | undefined, item?: Realis
     return { text: item?.time ? 'À l’heure' : 'Fait', tone: 'ok' };
   }
   if (!row) return { text: 'Pas fait', tone: 'bad' };
-  if (row.status === 'not_done') return { text: 'Pas fait', tone: 'bad' };
   if (task.trackingType === 'rechute') return row.relapseEvent === 'relapse' ? { text: 'Rechute', tone: 'bad' } : row.relapseEvent === 'near_miss' ? { text: 'Failli', tone: 'warn' } : { text: 'Tenu', tone: 'ok' };
+  if (row.status === 'not_done') return { text: 'Pas fait', tone: 'bad' };
   if (isReading(task)) return { text: withUnit(readingOf(row), unitOfTask(task)), tone: 'plain' };
   if (task.trackingType === 'pointage' || task.trackingType === 'pointage_calculation') {
     const { done, due } = doneAndDue(task, [row]);
     return { text: due ? `${quantityText(done)}/${quantityText(due)}` : quantityText(done), tone: due && done >= due ? 'ok' : done > 0 ? 'warn' : 'bad' };
   }
+  if (task.trackingType === 'chronometer' || isInterval(task)) { const min = amountOfRow(task, row); return { text: min < 1 ? 'Moins de 1 min' : `${quantityText(Math.round(min))} min`, tone: 'plain' }; }
   const value = one(amountOfRow(task, row));
-  if (task.trackingType === 'chronometer') return { text: `${quantityText(value)} min`, tone: 'plain' };
   return { text: `${value > 0 ? '+' : ''}${quantityText(value)}`, tone: 'plain' };
 }
 /** À droite d'un rapport d'exécution : une heure se juge seule (« ✓ À l'heure ») ; une quantité, sur sa journée (« 1/2 »). */
