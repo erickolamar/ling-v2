@@ -1,5 +1,6 @@
 import { areCashierItemsEqual, buildCashierDraftDelta, buildCashierActionHistory, buildCashierReportLines, buildExecutionNoteWithReportLines } from '@/utils/cashierMovements';
 import { openWindowOptions } from '@/utils/windowOptionsBus';
+import { taskToEditForm } from '@/utils/taskForm';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
 import { isRuleFrequency, ruleLabel, ruleSpec } from "@/utils/frequencyRules";
 import { realizedPointageLines, valuedPointageMetrics, valuedPointageLineValue } from '@/utils/pointageExecution';
@@ -122,7 +123,6 @@ import {
     computeChronocomptaTargetCount,
     countPlannedOccurrences,
     countSimpleTargetOccurrences,
-    createEmptyTaskForm,
     createTaskFromForm,
     defaultEvolutionSteps,
     getElapsedRhythmTarget,
@@ -1728,7 +1728,7 @@ function TaskDetailParamScreenOriginal() {
 
   const buildFormValues = useCallback(
     (currentTask: Task): TaskFormValues => ({
-      ...createEmptyTaskForm(),
+      ...taskToEditForm(currentTask),
       id: currentTask.id,
       coverImageUri: currentTask.coverImageUri ?? "",
       title: currentTask.title,
@@ -1767,7 +1767,6 @@ function TaskDetailParamScreenOriginal() {
       pointageTarget: String(
         currentTask.valueConfig.pointageTarget ?? currentTask.targetValue,
       ),
-      pointageItems: currentTask.valueConfig.pointageItems?.join(", ") ?? "",
       listType: currentTask.valueConfig.listType ?? "single",
       listItems: currentTask.valueConfig.listItems?.join(", ") ?? "",
       evolutionSteps:

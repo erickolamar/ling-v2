@@ -47,6 +47,7 @@ import {
   type Group,
   type EngagementState,
 } from '@/utils/types';
+import { taskToEditForm } from '@/utils/taskForm';
 
 type Step = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -70,7 +71,8 @@ const FREQUENCY_LABELS: Record<string, string> = {
 };
 
 function formFromTask(task: Task): TaskFormValues {
-  const form = createEmptyTaskForm();
+  // Tous les réglages de la Ling d'abord ; l'assistant n'adapte que les champs qu'il présente autrement.
+  const form = taskToEditForm(task);
   const valueConfig = task.valueConfig ?? {};
   return {
     ...form,

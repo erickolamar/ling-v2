@@ -32,6 +32,11 @@ export function taskToForm(task: Task): TaskFormValues {
     trackingType: task.trackingType,
     simpleStartValue: String(valueConfig.simpleStartValue ?? 0),
     durationDays: String(valueConfig.durationDays ?? 30),
+    counterInitialValue: String(valueConfig.counterInitialValue ?? 0),
+    counterStep: String(valueConfig.counterStep ?? 1),
+    counterDirection: valueConfig.counterDirection ?? 'up',
+    intervalMode: valueConfig.intervalMode,
+    evolutionMode: valueConfig.evolutionMode,
     chronocomptaMinutes: String(valueConfig.chronocomptaMinutes ?? 12),
     chronocomptaStartHours: String(valueConfig.chronocomptaStartHours ?? 0),
     chronocomptaTargetMode: valueConfig.chronocomptaTargetMode ?? 'auto',
@@ -43,6 +48,7 @@ export function taskToForm(task: Task): TaskFormValues {
     pointageResponseMode: valueConfig.pointageResponseMode ?? 'check',
     pointageFollowMode: valueConfig.pointageFollowMode ?? 'single',
     pointageOptions: valueConfig.pointageOptions,
+    pointageAllowPartial: valueConfig.pointageAllowPartial,
     listType: valueConfig.listType ?? 'single',
     listItems: (valueConfig.listItems ?? []).join(', '),
     listeOrganisation: valueConfig.listeOrganisation ?? 'unique',
@@ -73,5 +79,39 @@ export function taskToForm(task: Task): TaskFormValues {
     parentTaskId: '',
     sharedWithEmails: '',
     sharedWithAccessModesData: '[]',
+  };
+}
+
+/**
+ * Formulaire de MODIFICATION d'une Ling : tout ce que le formulaire sait porter, identité et partage compris.
+ * Un écran qui n'affiche qu'une partie des réglages part d'ici, pour ne pas remettre les autres à leur valeur d'origine.
+ */
+export function taskToEditForm(task: Task): TaskFormValues {
+  return {
+    ...taskToForm(task),
+    id: task.id,
+    coverImageUri: task.coverImageUri ?? '',
+    parentTaskId: task.parentTaskId ?? '',
+    sharedWithEmails: (task.sharedWithEmails ?? []).join(', '),
+    sharedWithAccessModesData: JSON.stringify(task.sharedWithAccessModes ?? (task.sharedWithEmails ?? []).map(() => 'read')),
+  };
+}
+
+const defined = <T extends object>(value: T) => Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as Partial<T>;
+
+/**
+ * Enregistrement d'une Ling existante : le formulaire écrit ce qu'il porte, et rien d'autre n'est perdu
+ * (saisie programmée, montants par heure, révisions du budget, heure du rapport de suivi, suspensions…).
+ */
+export function mergeTaskUpdate(existing: Task, next: Task): Task {
+  const sameType = existing.trackingType === next.trackingType;
+  return {
+    ...next,
+    ownerId: existing.ownerId,
+    createdAt: existing.createdAt,
+    ...(existing.engagementState ? { engagementState: existing.engagementState } : {}),
+    ...(existing.suspensions ? { suspensions: existing.suspensions } : {}),
+    reporting: { ...existing.reporting, ...defined(next.reporting) } as Task['reporting'],
+    valueConfig: sameType ? { ...existing.valueConfig, ...defined(next.valueConfig) } as Task['valueConfig'] : next.valueConfig,
   };
 }

@@ -23,7 +23,7 @@ import {
 import { getCurrentUser, requireCurrentUser } from '@/services/authService';
 import { requireDb } from '@/firebaseConfig';
 import { createId, todayKey } from '@/utils/date';
-import { taskToForm } from '@/utils/taskForm';
+import { mergeTaskUpdate, taskToForm } from '@/utils/taskForm';
 import { focusReference } from '@/utils/trackingFocus';
 import { snapshotPointage } from '@/utils/pointageOccurrence';
 import {
@@ -251,22 +251,13 @@ export async function saveTask(form: TaskFormValues): Promise<Task> {
       if (!history.empty) throw new Error('Créez une nouvelle Ling pour changer de mode et conserver le sens de vos anciennes exécutions.');
     }
     const basePayload = {
-      ...task,
-      ownerId: existingTask.ownerId,
-      createdAt: existingTask.createdAt,
+      ...mergeTaskUpdate(existingTask, task),
       ...(existingTask.engagementPlanVersionId
         ? {
             engagementPlanVersionId: existingTask.engagementPlanVersionId,
             engagementPlanVersion: existingTask.engagementPlanVersion,
           }
         : {}),
-      valueConfig: {
-        ...(preserveMode && task.trackingType === 'simple' && existingTask.valueConfig.intervalMode
-          ? { intervalMode: existingTask.valueConfig.intervalMode } : {}),
-        ...(preserveMode && task.trackingType === 'evolution' && existingTask.valueConfig.evolutionMode
-          ? { evolutionMode: existingTask.valueConfig.evolutionMode } : {}),
-        ...task.valueConfig,
-      },
     };
     const taskPayload =
       existingTask.ownerId === ownerId
