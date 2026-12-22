@@ -22,6 +22,8 @@ import { InfoValue } from '@/components/values/InfoValue';
 import { updateExecutionJustification } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
 import { formatHumanDate } from '@/utils/date';
+import { quantityUnit, withUnit } from '@/utils/quantityFacts';
+import { relapseRun } from '@/utils/typeFacts';
 import { taskValueInfo, type ValueInfo } from '@/utils/valueInfo';
 import { cardLook } from '@/components/kit/elevation';
 import {
@@ -46,8 +48,8 @@ function number(value: number, digits = 0) {
 }
 
 function unitFor(task: Task) {
-  if (task.trackingType === 'valeur_simple' || task.trackingType === 'simple') return task.valueConfig.valueUnit || 'unités';
-  if (task.trackingType === 'counter') return task.valueConfig.valueUnit || 'unités';
+  if (task.trackingType === 'valeur_simple' || task.trackingType === 'simple') return quantityUnit(task);
+  if (task.trackingType === 'counter') return quantityUnit(task);
   if (task.trackingType === 'chronometer') return 'minutes';
   if (task.trackingType === 'chronocompta') return 'paliers';
   if (task.trackingType === 'pointage') return 'points';
@@ -96,7 +98,7 @@ function pointValue(task: Task, execution: Execution) {
 
 function formatValue(value: number, unit: string) {
   const rounded = Math.round(value * 100) / 100;
-  return `${number(rounded, rounded < 10 ? 2 : 0)} ${unit}`;
+  return withUnit(rounded, unit);
 }
 
 function rhythmLabel(gap: number) {
@@ -165,7 +167,7 @@ function detailCards(task: Task, execution: Execution, ordered: Execution[], tot
         .map((id) => `${execution.pointageOptionsSnapshot?.find((option) => option.id === id)?.label ?? id} ${Object.values(responses).filter((value) => value === id).length}`)
         .join(' · ');
       return [
-        { label: 'Taux de complétion', value: `${execution.pointedTotal ? Math.round(((execution.pointedCount ?? 0) / execution.pointedTotal) * 100) : 0} %` },
+        { label: 'Points cochés', value: `${execution.pointedCount ?? 0} sur ${execution.pointedTotal ?? 0}` },
         { label: 'Point le plus fragile', value: weak },
         { label: 'Réponses', value: distribution || 'Coche simple' },
       ];
@@ -205,7 +207,7 @@ function detailCards(task: Task, execution: Execution, ordered: Execution[], tot
       ];
     case 'execution':
       return [
-        { label: 'Taux de réalisation', value: `${ordered.length ? Math.round((ordered.filter((item) => item.status === 'done').length / ordered.length) * 100) : 0} %` },
+        { label: 'Faites', value: `${ordered.filter((item) => item.status === 'done').length} sur ${ordered.length}` },
         { label: 'Occurrences faites', value: `${ordered.filter((item) => item.status === 'done').length}` },
         { label: 'Jours manqués', value: `${ordered.filter((item) => item.status === 'not_done').length}` },
       ];
@@ -219,14 +221,19 @@ function detailCards(task: Task, execution: Execution, ordered: Execution[], tot
 }
 
 function insightFor(task: Task, total: number, target: number, gap: number, unit: string) {
+  if (task.trackingType === 'rechute') return total > 0 ? `Tu tiens depuis ${formatValue(total, unit)}.` : 'Une rechute ce jour-là. Le compte repart de zéro, pas toi.';
   if (target <= 0) return 'Aucun objectif chiffré : ce bilan présente uniquement l’historique de la valeur suivie.';
   if (gap >= 0) {
-    return `Le rythme est conforme ou en avance. Le cumul atteint ${formatValue(total, unit)} pour un objectif de ${formatValue(target, unit)}.`;
+    return `Tu es dans les temps : ${number(total, 1)} sur ${formatValue(target, unit)}.`;
   }
-  return `Le rythme est en retard de ${formatValue(Math.abs(gap), unit)}. Il reste ${formatValue(Math.max(0, target - total), unit)} à réaliser.`;
+  return `Tu as ${formatValue(Math.abs(gap), unit)} de retard. Il reste ${formatValue(Math.max(0, target - total), unit)} à faire.`;
 }
 
-export function StagedExecutionReport({ task, execution, executions, onBack }: Props) {
+export function StagedExecutionReport({ task, execution: rawExecution, executions: rawExecutions, onBack }: Props) {
+  /* Rechute : la valeur d'un point est le nombre de jours tenus ce jour-là, pas 0 ou 1. */
+  const relapse = task.trackingType === 'rechute';
+  const executions = useMemo(() => (relapse ? rawExecutions.map((row) => ({ ...row, value: relapseRun(task, rawExecutions, row.date) })) : rawExecutions), [relapse, task, rawExecutions]);
+  const execution = useMemo(() => (relapse ? { ...rawExecution, value: relapseRun(task, rawExecutions, rawExecution.date) } : rawExecution), [relapse, task, rawExecution, rawExecutions]);
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(0);
   const [advanced, setAdvanced] = useState(false);
@@ -245,7 +252,8 @@ export function StagedExecutionReport({ task, execution, executions, onBack }: P
   );
 
   const unit = unitFor(task);
-  const target = targetFor(task);
+  const target = relapse ? 0 : targetFor(task);
+  const falls = executions.filter((row) => row.relapseEvent === 'relapse' && row.date <= execution.date).length;
   const total = useMemo(() => {
     if (!ordered.length) return pointValue(task, execution);
     if ((task.trackingType === 'valeur_simple' || task.trackingType === 'simple') && task.valueConfig.valueEntryMode !== 'realized') {
@@ -256,7 +264,7 @@ export function StagedExecutionReport({ task, execution, executions, onBack }: P
   }, [execution, ordered, task]);
 
   const reference = new Date(`${execution.date}T12:00:00`);
-  const expectedBase = getElapsedRhythmTarget(task, reference);
+  const expectedBase = relapse ? 0 : getElapsedRhythmTarget(task, reference);
   const actualBase = ordered.reduce((sum, item) => sum + getExecutionEffectiveValue(item), 0);
   const gapBase = actualBase - expectedBase;
   const gapDisplay = task.trackingType === 'chronometer' ? gapBase / 60 : gapBase;
@@ -391,17 +399,17 @@ export function StagedExecutionReport({ task, execution, executions, onBack }: P
               {progress !== null ? (
                 <>
                   <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress}%` }]} /></View>
-                  <Text style={styles.progressText}>{progress} % de l’objectif · {formatValue(total, unit)} / {formatValue(target, unit)}</Text>
+                  <Text style={styles.progressText}>{number(total, 1)} sur {formatValue(target, unit)} en tout</Text>
                 </>
-              ) : <Text style={styles.progressText}>Aucun objectif chiffré</Text>}
+              ) : <Text style={styles.progressText}>{relapse ? 'sans rechute jusqu’à ce jour' : 'Aucun objectif chiffré'}</Text>}
               {pointageVariation != null ? <Text style={styles.progressText}>Variation {pointageVariation >= 0 ? '+' : ''}{pointageVariation} sur cette exécution</Text> : null}
             </View>
 
             <Text style={styles.sectionLabel}>LES 3 POINTS CLÉS</Text>
             <View style={styles.metricGrid}>
-              <MetricCard label="Cette occurrence" value={occurrenceText} hint="valeur saisie" info={info('Valeur de cette occurrence', occurrenceText, 'Valeur enregistrée pour cette exécution précise.', 'Champ « valeur » de l’exécution, éventuellement converti selon le type de Ling.')} />
-              <MetricCard label="Cumul" value={target > 0 ? `${totalText} / ${targetText}` : totalText} hint={progress !== null ? `${progress} %` : 'historique'} info={info('Cumul vers l’objectif', `${totalText} / ${targetText}`, 'Somme des valeurs enregistrées depuis le début de la Ling.', 'Cumul des exécutions retenues, puis comparaison à l’objectif total.')} />
-              <MetricCard label="Rythme" value={rhythmLabel(gapBase)} hint={rhythmText(gapDisplay, unit)} tone={gapBase >= 0 ? 'good' : 'bad'} info={info('Rythme de progression', rhythmLabel(gapBase), 'Compare le cumul réalisé à l’objectif attendu à cette date.', 'Cumul réalisé − objectif attendu. Un écart négatif indique un retard.')} />
+              <MetricCard label="Cette occurrence" value={occurrenceText} hint={relapse ? 'jours tenus' : 'valeur saisie'} info={info('Valeur de cette occurrence', occurrenceText, 'Valeur enregistrée pour cette exécution précise.', 'Champ « valeur » de l’exécution, éventuellement converti selon le type de Ling.')} />
+              <MetricCard label="Cumul" value={target > 0 ? `${totalText} / ${targetText}` : totalText} hint="depuis le début" info={info('Cumul vers l’objectif', `${totalText} / ${targetText}`, 'Somme des valeurs enregistrées depuis le début de la Ling.', 'Cumul des exécutions retenues, puis comparaison à l’objectif total.')} />
+              {relapse ? <MetricCard label="Rechutes" value={String(falls)} hint="depuis le début" /> : <MetricCard label="Rythme" value={rhythmLabel(gapBase)} hint={rhythmText(gapDisplay, unit)} tone={gapBase >= 0 ? 'good' : 'bad'} info={info('Rythme de progression', rhythmLabel(gapBase), 'Compare le cumul réalisé à l’objectif attendu à cette date.', 'Cumul réalisé − objectif attendu. Un écart négatif indique un retard.')} />}
             </View>
 
             {task.requireJustificationOnLate && gapBase < 0 ? (
@@ -494,9 +502,9 @@ export function StagedExecutionReport({ task, execution, executions, onBack }: P
             </View>
 
             <View style={styles.metricGrid}>
-              <MetricCard label="Progression" value={progress !== null ? `${progress} %` : 'Libre'} hint="objectif" info={info('Progression', progress !== null ? `${progress} %` : 'Libre', 'Part de l’objectif déjà réalisée.', 'Cumul réalisé ÷ objectif total × 100.')} />
+              <MetricCard label="Fait" value={target > 0 ? `${number(total, 1)} sur ${targetText}` : totalText} hint="depuis le début" info={info('Fait depuis le début', totalText, 'Tout ce que tu as enregistré jusqu’à cette date.')} />
               <MetricCard label="Reste" value={target > 0 ? formatValue(Math.max(0, target - total), unit) : '—'} hint={target > 0 ? 'à réaliser' : 'sans objectif'} info={info('Reste à réaliser', target > 0 ? formatValue(Math.max(0, target - total), unit) : '—', 'Écart entre l’objectif et le cumul réalisé.', 'Objectif total − cumul réalisé.')} />
-              <MetricCard label="Rythme" value={rhythmLabel(gapBase)} hint={rhythmText(gapDisplay, unit)} tone={gapBase >= 0 ? 'good' : 'bad'} info={info('Rythme de progression', rhythmLabel(gapBase), 'Position du cumul par rapport au rythme attendu.', 'Cumul réalisé − objectif attendu à cette date.')} />
+              {relapse ? <MetricCard label="Rechutes" value={String(falls)} hint="depuis le début" /> : <MetricCard label="Rythme" value={rhythmLabel(gapBase)} hint={rhythmText(gapDisplay, unit)} tone={gapBase >= 0 ? 'good' : 'bad'} info={info('Rythme de progression', rhythmLabel(gapBase), 'Position du cumul par rapport au rythme attendu.', 'Cumul réalisé − objectif attendu à cette date.')} />}
             </View>
 
             <View style={styles.historyPreview}>

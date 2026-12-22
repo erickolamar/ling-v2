@@ -42,7 +42,7 @@ export function ValueInfoSheet({ visible, info, onClose }: { visible: boolean; i
           <View style={styles.header}>
             <View style={styles.icon}><Ionicons name="information-circle-outline" size={21} color={p.primary} /></View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.eyebrow}>ORIGINE DE LA VALEUR</Text>
+              <Text style={styles.eyebrow}>D’OÙ VIENT CE CHIFFRE</Text>
               <Text style={styles.title}>{info.label}</Text>
             </View>
             <Pressable onPress={onClose} style={styles.close}><Ionicons name="close" size={19} color={p.text} /></Pressable>
@@ -61,13 +61,6 @@ export function ValueInfoSheet({ visible, info, onClose }: { visible: boolean; i
               {info.lastUpdated ? <Row label="Dernière mise à jour" value={info.lastUpdated} /> : null}
             </View>
 
-            {info.formula ? (
-              <View style={styles.block}>
-                <Text style={styles.blockTitle}>Comment cette valeur est calculée</Text>
-                <Text style={styles.blockText}>{info.formula}</Text>
-              </View>
-            ) : null}
-
             {info.details?.length ? (
               <View style={styles.block}>
                 <Text style={styles.blockTitle}>Informations utiles</Text>
@@ -76,7 +69,7 @@ export function ValueInfoSheet({ visible, info, onClose }: { visible: boolean; i
             ) : null}
 
             {info.note ? <Text style={styles.note}>{info.note}</Text> : null}
-            <Text style={styles.footerNote}>Cette fiche explique la valeur sans la modifier.</Text>
+            <Text style={styles.footerNote}>Pour corriger, ouvre l’exécution concernée.</Text>
           </ScrollView>
         </View>
       </View>

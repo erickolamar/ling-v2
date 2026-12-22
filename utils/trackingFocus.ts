@@ -2,6 +2,8 @@ import { calculatePointageRhythm, pointagePeriodLabel } from './pointageChecklis
 import { addDays, dateKeyToDate, dateToKey, formatHumanDate } from './date';
 import { focusExecutionTimes, isTaskPlannedOnDate } from './dailyProgress';
 import { getCashierExecutionTotal } from './cashier';
+import { fmtMin, fmtSignedMin } from './chronoStats';
+import { quantityUnit, withUnit } from './quantityFacts';
 import type { ProgramSessionV2 } from './reformV2';
 import type { CashierLineItem, Execution, Task, TrackingType } from './types';
 
@@ -62,9 +64,11 @@ export type FocusSummary = {
 
 const formatter = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 const n = (value: number) => formatter.format(value);
-const count = (value: number, unit = '') => unit ? n(value) + ' ' + unit : n(value);
+const count = (value: number, unit = '') => unit === '%' ? n(value) + ' %' : unit ? withUnit(value, unit) : n(value);
 const signed = (value: number, unit = '') => (value > 0 ? '+' : '') + count(value, unit);
 const duration = (seconds: number) => count(seconds / 60, 'min');
+/** Une durée d'exécution : « 25 min », « 1 h 10 ». */
+const spent = (seconds: number) => (seconds > 0 && seconds < 30 ? 'Moins de 1 min' : fmtMin(seconds / 60));
 const valid = (value: number | undefined): value is number => typeof value === 'number' && Number.isFinite(value);
 const latest = <T>(rows: readonly T[]) => rows[rows.length - 1];
 const sum = <T>(rows: readonly T[], get: (item: T) => number) => rows.reduce((result, item) => result + get(item), 0);
@@ -114,7 +118,7 @@ function comparison(actual: number, expected: number | undefined, unit: string, 
     node('actual', 'Réalisé', count(actual, unit)),
     node('expected', 'Attendu', count(expected, unit)),
     node('delta', 'Écart', signed(delta, unit)),
-  ], 'Écart = réalisé − attendu.');
+  ], unit === 'séances' ? 'Écart = réalisé − attendu.' : Math.abs(delta) < 0.005 ? 'Juste ce qui était prévu à cette date.' : delta > 0 ? `${count(delta, unit)} de plus que prévu à cette date.` : `Il manque ${count(-delta, unit)} sur ce qui était prévu à cette date.`);
 }
 
 function goal(target: number | undefined, unit: string) {
@@ -146,8 +150,8 @@ export function executionReportDisplay(task: Task, row: Execution): string {
     const delay = row.executionDelayMinutes ?? (row.plannedTime && row.createdAt ? executionLateMinutes(row.date, row.plannedTime, row.createdAt) : undefined);
     return (delay ?? 0) > 0 ? 'Fait en retard' : 'Fait';
   }
-  if (row.trackingType === 'chronometer') return duration(row.durationSeconds ?? value);
-  if (row.trackingType === 'simple' && config.intervalMode === 'time') return count(row.simpleValue ?? value, 'min');
+  if (row.trackingType === 'chronometer') return spent(row.durationSeconds ?? value);
+  if (row.trackingType === 'simple' && config.intervalMode === 'time') return fmtMin(row.simpleValue ?? value);
   if (row.trackingType === 'counting_list') {
     const lines = row.countedRows?.length ?? value;
     return count(lines, lines === 1 ? 'ligne' : 'lignes');
@@ -160,7 +164,7 @@ export function executionReportDisplay(task: Task, row: Execution): string {
     return row.pointedTotal ? n(row.pointedCount ?? value) + ' / ' + n(row.pointedTotal) + ' points' : count(row.pointedCount ?? value, 'points');
   }
   if (row.trackingType === 'evolution' && config.evolutionMode !== 'measurement') return count(value, '%');
-  return count(row.counterValue ?? row.simpleValue ?? value, config.valueUnit || 'unités');
+  return count(row.counterValue ?? row.simpleValue ?? value, quantityUnit({ valueConfig: config } as Task));
 }
 
 function expectedFromCalendar(task: Task, asOf: string, target: number, initial = 0) {
@@ -232,7 +236,7 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
   const rows = asOfRows(executionsThrough(task, executions, selected), asOf, selected);
   const last = selected ?? latest(rows);
   const targetValue = task.targetValue > 0 ? task.targetValue : undefined;
-  const unit = task.valueConfig.valueUnit || 'unités';
+  const unit = quantityUnit(task);
   const requestedDate = last && selected ? selected.date : asOf;
   const sourceList = (points: FocusPoint[]) => points.slice().reverse().map((point) => point.source);
   const aggregate = (label: string, value: string, points: FocusPoint[], why?: string) =>
@@ -325,9 +329,9 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
     const exclusion = last && !included ? (last.date < start || last.date > end ? 'Date hors période de suivi' :
       !isTaskPlannedOnDate(task, last.date) ? 'Aucune occurrence prévue ce jour' : 'Créneau non associé au planning') : undefined;
     const lateValue = node('late', 'Faits en retard', n(late.length), sourceList(late), 'Ces résultats font partie du total réalisé.');
-    const rhythm = node('rhythm', 'Planning à date', scheduled.length ? count(done / scheduled.length * 100, '%') : 'Aucune occurrence attendue',
+    const rhythm = node('rhythm', 'Planning à date', scheduled.length ? n(done) + ' sur ' + n(scheduled.length) : 'Aucune occurrence attendue',
       [lateValue, node('declared', 'Non fait déclaré', n(missed.length), sourceList(missed)), node('missing', 'Sans saisie', n(missing.length), sourceList(missing))],
-      'Occurrences faites ÷ occurrences attendues. Une ancienne saisie sans créneau n’est pas attribuée à un horaire arbitraire.');
+      'Ce qui est fait sur ce qui était attendu jusqu’à ce jour. Une saisie sans heure ne compte pour aucune heure prévue.');
     return attach(base('calendar', 'Calendrier des occurrences',
       aggregate('Occurrences réalisées', n(done) + ' / ' + n(targetValue ?? scheduled.length), scheduled), goal(targetValue ?? scheduled.length, 'occurrences'),
       rhythm, scheduled, rhythm.children ?? [], last ? node('movement', displayFor(last), exclusion ?? (impact === 1 ? '+1 fait' : impact === -1 ? '−1 fait' : 'Total réalisé inchangé'),
@@ -347,7 +351,8 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
     const scored = rows.filter((row) => !distributionOnly(row) && !!row.pointedTotal);
     const points = pointsFor(rows, (row) => distributionOnly(row) ? row.pointedCount ?? row.value : rate(row),
       (value) => n(value), pointageSources).map((point, index) => {
-      const display = count(point.value, distributionOnly(rows[index]) ? 'réponses' : '%');
+      const row = rows[index];
+      const display = distributionOnly(row) ? count(point.value, 'réponses') : isPercent || !row.pointedTotal ? count(point.value, '%') : n(row.pointedCount ?? 0) + ' sur ' + count(row.pointedTotal, 'points');
       return { ...point, display, source: { ...point.source, value: display } };
     });
     const changes = last?.pointageCheckChanges;
@@ -360,21 +365,22 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
       ? Object.values(last.pointageResponses ?? {}).filter(Boolean).length : total;
     const distribution = (last?.pointageResponseMode === 'three' ? last.pointageOptionsSnapshot ?? [] : []).map((option, index) => {
       const countOption = Object.values(last?.pointageResponses ?? {}).filter((id) => id === option.id).length;
-      return node('option-' + index, option.label, n(countOption) + (total ? ' · ' + count(countOption / total * 100, '%') : ''),
-        pointDetails.filter((item) => last?.pointageResponses?.[item.label] === option.id), 'Effectif et part sur tous les points de la liste.');
+      return node('option-' + index, option.label, n(countOption) + (total ? ' sur ' + n(total) : ''),
+        pointDetails.filter((item) => last?.pointageResponses?.[item.label] === option.id), 'Le nombre de points qui ont reçu cette réponse.');
     });
-    const best = scored.length ? node('best', 'Meilleur taux', count(Math.max(...scored.map(rate)), '%')) : undefined;
-    const average = scored.length ? node('average', 'Taux moyen', count(sum(scored, rate) / scored.length, '%')) : undefined;
+    const top = [...scored].sort((a, b) => rate(b) - rate(a))[0];
+    const full = scored.filter((row) => (row.pointedCount ?? 0) >= (row.pointedTotal ?? 0));
+    const best = top ? node('best', 'Meilleure fois', isPercent ? count(rate(top), '%') : n(top.pointedCount ?? 0) + ' sur ' + n(top.pointedTotal ?? 0), undefined, 'Le ' + formatHumanDate(top.date) + '.') : undefined;
+    const average = scored.length ? node('average', 'Tout coché', count(full.length, 'fois') + ' sur ' + n(scored.length)) : undefined;
     const comparablePrevious = last && !unscored && last.pointedTotal ? scored.filter((row) => row.id !== last.id).at(-1) : undefined;
-    const evolution = last && comparablePrevious ? node('change-rate', 'Évolution depuis la précédente occurrence',
-      signed(rate(last) - rate(comparablePrevious), 'points de %'), undefined, 'Dernier taux − taux de l’occurrence précédente.') : undefined;
+    const evolution = last && comparablePrevious ? node('change-rate', 'Depuis la fois d’avant',
+      signed((last.pointedCount ?? 0) - (comparablePrevious.pointedCount ?? 0), 'points'), undefined, 'La fois d’avant : ' + n(comparablePrevious.pointedCount ?? 0) + ' sur ' + n(comparablePrevious.pointedTotal ?? 0) + ', le ' + formatHumanDate(comparablePrevious.date) + '.') : undefined;
     const breakdown = last?.pointageResponseMode === 'three' ? [
       node('answered', 'Points renseignés', n(answered)), node('unanswered', 'Non renseignés', n(Math.max(0, total - answered)),
         pointDetails.filter((item) => item.value === 'Sans réponse')), ...distribution,
     ] : last ? [
       node('checked', 'Cochés', n(last.pointedCount ?? 0)),
       node('unchecked', 'Non cochés', n(Math.max(0, total - (last.pointedCount ?? 0)))),
-      ...(last.pointedTotal ? [node('rate', 'Taux de réalisation', count(rate(last), '%'))] : []),
     ] : [];
     const movement = changes ? node('movement', 'Variation de cette saisie', signed(delta ?? 0, Math.abs(delta ?? 0) === 1 ? 'coche' : 'coches'), [
       node('added', 'Coches ajoutées', n(changes.added.length), changes.added.map((name) => node(name, name, 'Coché'))),
@@ -382,7 +388,7 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
     ]) : last?.pointageResponseMode === 'three' ? node('movement', 'Appréciations modifiées',
       unscored ? count(responseChanges.length, 'changements') : signed(delta ?? 0, 'réalisés'),
       responseChanges.map(({ item, before, after }, index) => node('response-change-' + index, item, optionLabel(before) + ' → ' + optionLabel(after))),
-      unscored ? 'Une réponse par point. La répartition des réponses sert de synthèse.' : 'Réalisés après − réalisés avant.') :
+      unscored ? 'Une réponse par point. La répartition des réponses sert de synthèse.' : 'Ce qui a changé depuis la validation d’avant.') :
       last ? (task.valueConfig.pointageFollowMode === 'occurrence' && total
         ? node('movement', 'Occurrence', n(Math.min(total, last.pointedCount ?? 0)) + ' / ' + n(total) + ((last.pointedCount ?? 0) >= total ? ' · Complète' : ' · Incomplète'), pointDetails, 'Objectif : tout coché dans cette occurrence.')
         : total
@@ -397,7 +403,7 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
       periodRhythm.target ? n(periodRhythm.actual) + ' / ' + n(periodRhythm.target) : count(periodRhythm.actual, 'points'),
       [node('period', 'Début de la période', formatHumanDate(periodRhythm.from)),
         ...(periodRhythm.target ? [node('gap', 'Écart', signed(periodRhythm.actual - periodRhythm.target, 'points'))] : [])],
-      'Somme des variations nettes des validations de la période.') :
+      'Tous les points cochés depuis le début de la période.') :
       node('rhythm', unscored ? 'Non renseignés' : 'État de la liste',
         last ? count(Math.max(0, total - (unscored ? answered : last.pointedCount ?? 0)), unscored ? 'sans réponse' : 'à traiter') : 'À renseigner',
         pointDetails.filter((point) => point.value === 'Non coché' || point.value === 'Sans réponse'));
@@ -419,7 +425,7 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
     return attach(base('score','Contrôles pondérés',aggregate('Score obtenu', score, points),goal(targetValue,'%'),
       node('coverage','Éléments évalués',evaluated.length + ' / ' + source.rows.length,distribution),points,distribution,
       node('movement','Score de ce contrôle',score,[node('origin','Répartition des réponses',undefined,distribution)],
-        'Moyenne des coefficients des éléments évalués.')));
+        'Chaque réponse rapporte plus ou moins, selon tes réglages.')));
   }
 
   if (task.trackingType === 'list_calculated' || task.trackingType === 'pointage_calculation') {
@@ -447,9 +453,9 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
     return attach(base(budget ? 'budget' : 'score', budget ? 'Mouvements de la liste' : 'Scores par contrôle',
       node('result', budget ? 'Montant retenu' : 'Score obtenu', last ? count(balance, currency) : 'Aucune saisie',
         contributors.map((row) => executionSource(row, count(row.value, currency), present(row))),
-        budget ? 'Une liste actualisée contribue une fois. En mode listes multiples, seules les listes complètes sont retenues.' : undefined),
+        budget ? 'Une liste corrigée ne compte qu’une fois. Une liste à compléter ne compte pas encore.' : undefined),
       goal(goalValue, currency), node('rhythm', budget ? 'Appréciation du budget' : 'Appréciation du score', status,
-        goalValue == null ? undefined : [node('gap', 'Écart à la cible', signed(balance - goalValue, currency))]),
+        goalValue == null ? undefined : [node('gap', budget ? (balance > goalValue ? 'Dépensé en trop' : 'Reste à dépenser') : balance >= goalValue ? 'De plus que prévu' : 'Il manque', count(Math.abs(balance - goalValue), currency))]),
       points, contributors.flatMap(present).slice(0, 3), movement, percent(balance, goalValue)));
   }
 
@@ -459,7 +465,7 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
     const total = sum(rows, read);
     const lastCount = last ? read(last) : 0;
     return attach(base('register', 'Entrées par occurrence',
-      aggregate('Lignes enregistrées', count(total, 'lignes'), points, 'Somme des lignes enregistrées. Aucun dédoublonnage implicite.'),
+      aggregate('Lignes enregistrées', count(total, 'lignes'), points, 'Toutes les lignes ajoutées depuis le début. Une ligne écrite deux fois compte deux fois.'),
       goal(targetValue, 'lignes'), node('rhythm', 'Cette période', last ? count(lastCount, 'lignes dans la dernière saisie') : 'Aucune saisie'),
       points, last ? countedDetails(task, last).slice(0, 3) : [], last ? node('movement', 'Lignes de cette saisie', '+' + count(lastCount, 'lignes'),
         [executionSource(last, count(lastCount, 'lignes'), countedDetails(task, last))]) : undefined, percent(total, targetValue)));
@@ -468,20 +474,20 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
   if (task.trackingType === 'chronometer') {
     const read = (row: Execution) => row.durationSeconds ?? row.value;
     const total = sum(rows, read);
-    const points = pointsFor(rows, read, duration, (row) => [
+    const points = pointsFor(rows, read, spent, (row) => [
       ...(row.actualStartAt ? [node('start', 'Début', formatTime(row.actualStartAt))] : []),
       ...(row.actualEndAt ? [node('end', 'Fin', formatTime(row.actualEndAt))] : []),
-      ...(valid(row.pauseSeconds) ? [node('pause', 'Pauses', duration(row.pauseSeconds))] : []),
-      node('active', 'Durée active enregistrée', duration(read(row))),
+      ...(valid(row.pauseSeconds) ? [node('pause', 'Pauses', spent(row.pauseSeconds))] : []),
+      node('active', 'Temps compté', spent(read(row))),
     ]);
     const today = sum(rows.filter((row) => row.date === requestedDate), read);
     return attach(base('time', 'Durées actives par session',
-      aggregate('Temps actif cumulé', duration(total), points, 'Somme des secondes actives avant conversion en minutes.'),
-      goal(targetValue == null ? undefined : targetValue / 60, 'min'), node('rhythm', 'Temps actif du jour', duration(today),
+      aggregate('Temps passé en tout', spent(total), points, 'Toutes tes sessions depuis le début, sans les pauses.'),
+      node('target', 'Objectif par jour', targetValue == null ? 'Sans objectif' : spent(targetValue)), node('rhythm', 'Temps du jour', spent(today),
         sourceList(points.filter((point) => point.date === requestedDate))),
       points, points.length ? [node('last', 'Dernière session', points.at(-1)?.display, [points.at(-1)!.source])] : [],
-      last ? node('movement', 'Temps actif ajouté', '+' + duration(read(last)), points.length ? [points.at(-1)!.source] : []) : undefined,
-      percent(total, targetValue)));
+      last ? node('movement', 'Temps ajouté', (read(last) >= 30 ? '+' : '') + spent(read(last)), points.length ? [points.at(-1)!.source] : []) : undefined,
+      percent(today, targetValue)));
   }
 
   if (task.trackingType === 'evolution' && task.valueConfig.evolutionMode !== 'measurement') {
@@ -492,7 +498,7 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
     const result = last?.value ?? 0;
     const before = rows.at(-2)?.value;
     return attach(base('steps', 'Jalons et progression',
-      aggregate('Progression des étapes', last ? count(result, '%') : 'Aucun jalon', points, 'Progression pondérée enregistrée lors de l’exécution.'),
+      aggregate('Progression des étapes', last ? count(result, '%') : 'Aucun jalon', points, 'La progression notée à la dernière étape.'),
       goal(100, '%'), node('rhythm', 'Dernier jalon', last?.evolutionStepLabel ?? 'Non renseigné'),
       points, last?.evolutionStepLabel ? [node('step', 'Étape actuelle', last.evolutionStepLabel)] : [],
       last ? node('movement', 'Effet du jalon', before == null ? count(result, '%') : signed(result - before, 'points de pourcentage'),
@@ -511,8 +517,8 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
   const facts = (row: Execution) => isInterval ? [
     ...(row.actualStartAt ? [node('start', 'Début', formatTime(row.actualStartAt))] : []),
     ...(row.actualEndAt ? [node('end', 'Fin', formatTime(row.actualEndAt))] : []),
-    ...(valid(row.pauseSeconds) ? [node('pause', 'Pauses', duration(row.pauseSeconds))] : []),
-    node('net', 'Durée nette', count(read(row), 'min')),
+    ...(valid(row.pauseSeconds) ? [node('pause', 'Pauses', spent(row.pauseSeconds))] : []),
+    node('net', 'Temps compté', count(read(row), 'min')),
   ] : [
     ...(valid(row.cumulativeValue) ? [node('recorded', 'Valeur cumulée enregistrée', count(row.cumulativeValue, numericUnit))] : []),
     node('delta', isCounter ? 'Mouvement du compteur' : 'Valeur réalisée', signed(read(row), numericUnit)),
@@ -533,17 +539,17 @@ export function buildFocusSummary(task: Task, executions: readonly Execution[], 
   const expected = targetValue == null || isInterval || isMeasurement ? undefined : expectedFromCalendar(task, requestedDate, targetValue, initial);
   const rhythm = bounded && last ? node('rhythm', 'Appréciation', below ? 'Sous le minimum' : above ? 'Au-dessus du maximum' : 'Dans les seuils',
     [...(hasMin ? [node('min', 'Minimum', count(min, numericUnit))] : []), ...(hasMax ? [node('max', 'Maximum', count(max, numericUnit))] : [])])
-    : isInterval && last && targetValue != null ? node('rhythm', 'Écart de durée', signed(current - targetValue, 'min'),
+    : isInterval && last && targetValue != null ? node('rhythm', 'Écart avec le prévu', fmtSignedMin(current - targetValue),
       [node('actual', 'Durée réalisée', count(current, 'min')), node('target-time', 'Durée prévue', count(targetValue, 'min'))])
     : expected != null && !(current === 0 && task.startDate === requestedDate) ? comparison(current, expected, numericUnit, task.valueConfig.valueDirection === 'negative')
     : node('rhythm', 'Appréciation', targetValue == null ? 'Sans cible' : current >= targetValue ? 'Cible atteinte' : 'Cible en cours',
       targetValue != null ? [node('remaining', 'Reste à la cible', count(Math.max(0, targetValue - current), numericUnit))] : undefined,
-      'Comparaison à la cible complète.');
+      'Sur l’objectif de toute la période.');
   return attach(base(isCounter ? 'counter' : isInterval ? 'interval' : 'curve',
     isCounter ? 'Compteur par palier' : isInterval ? 'Durée des intervalles' : 'Évolution de la valeur',
     isInterval && !last ? node('result', 'Dernier intervalle', 'Aucun intervalle') :
-      aggregate(isCounter ? 'Total actuel' : isInterval ? 'Dernier intervalle net' : isMeasurement ? 'Dernière mesure' : 'Valeur suivie', count(current, numericUnit),
-        points, isCounter ? 'Valeur initiale + mouvements signés.' : isSnapshot ? 'Dernier relevé cumulé disponible.' : undefined),
+      aggregate(isCounter ? 'Total actuel' : isInterval ? 'Dernière séance' : isMeasurement ? 'Dernière mesure' : 'Valeur suivie', count(current, numericUnit),
+        points, isCounter ? 'Le départ, puis tout ce que tu as ajouté ou retiré.' : isSnapshot ? 'Ton dernier relevé.' : undefined),
     goal(targetValue, numericUnit), rhythm, points, last ? facts(last) : [], move, percent(current, targetValue)));
 }
 

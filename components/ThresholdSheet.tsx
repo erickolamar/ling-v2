@@ -5,6 +5,10 @@ import { OptionsSheet, OptionTab } from '@/components/kit/OptionsSheet';
 import { Press } from '@/components/kit/Press';
 import { saveDayScoreSettings } from '@/services/dailyReportService';
 import { updateTaskFields } from '@/services/tasksService';
+import { unitOfTask } from '@/utils/appreciation';
+import { todayKey } from '@/utils/date';
+import { dailyTargetOf } from '@/utils/dayScore';
+import { withUnit } from '@/utils/quantityFacts';
 import { activePalette as p } from '@/utils/activePalette';
 import { defaultDayScoreSettings, type DayScoreSettings } from '@/utils/dayScore';
 import { DEFAULT_THRESHOLD, LOW_LIMIT, defaultThresholdFor, globalThreshold, thresholdOf } from '@/utils/dayValidation';
@@ -38,17 +42,17 @@ function Presets({ value, onChange }: { value: number; onChange: (value: number)
 
 /** Exemple concret : combien faut-il pour valider un jour avec ce seuil ? */
 function Example({ task, threshold }: { task: Task; threshold: number }) {
-  const target = task.reporting.frequency === 'daily' ? getRhythmDailyTarget(task) : 0;
+  const target = task.reporting.frequency === 'daily' ? dailyTargetOf(task, todayKey()) ?? 0 : 0;
   if (!target || target > 200) return <Text style={st.sub}>Un jour est validé quand tu dépasses {threshold} % de ce qui est prévu ce jour-là (100 % le valide toujours).</Text>;
   const minimum = threshold >= 100 ? target : Math.min(target, Math.floor(threshold * target / 100 + 1e-9) + 1);
-  const unit = task.trackingType === 'chronometer' ? 'min' : task.valueConfig.valueUnit?.trim() ?? '';
-  const per = (n: number) => `${Math.round(n * 10) / 10}${unit ? ` ${unit}` : ''}`;
+  const unit = unitOfTask(task);
+  const per = (n: number) => withUnit(Math.round(n * 10) / 10, unit);
   return (
     <View style={st.card}>
       <Text style={st.k}>EXEMPLE · OBJECTIF {per(target).toUpperCase()}</Text>
       <Text style={[st.t, { color: p.success }]}>✓ Jour validé à partir de {per(minimum)}</Text>
       {minimum > 1 ? <Text style={[st.t, { color: p.warning }]}>◐ Partiel en dessous, jusqu’à {per(Math.max(1, Math.ceil(LOW_LIMIT * target / 100)))}</Text> : null}
-      <Text style={st.sub}>✗ Raté : moins de {LOW_LIMIT} % (fixe).</Text>
+      <Text style={st.sub}>✗ Raté : encore moins que ça.</Text>
     </View>
   );
 }

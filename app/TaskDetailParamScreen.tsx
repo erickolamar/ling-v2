@@ -116,6 +116,7 @@ import { GroupageBoard } from "@/components/GroupageBoard";
 import { groupedValue, itemsOfGroup, newGroup, readGroups, writeGroups, type Group as LcGroup } from "@/utils/groupage";
 import { hasClosureReport, isLingClosed } from "@/utils/lingOutcome";
 import { dashboardRoute, usesStandardPath, settingsRoute } from "@/utils/lingActions";
+import { quantityUnit } from "@/utils/quantityFacts";
 import { cardLook } from "@/components/kit/elevation";
 import { logAppError } from "@/utils/logger";
 import { activePalette } from "@/utils/activePalette";
@@ -7313,7 +7314,7 @@ function TaskDetailParamScreenOriginal() {
                     <View style={{ flex: 1 }}>
                       <Text style={styles.counterSheetLabel}>Total actuel</Text>
                       <Text style={styles.counterSheetTotalValue}>
-                        {formatCompactNumber(counterBaseTotal)} {normalizedTask.valueConfig.valueUnit || "unités"}
+                        {formatCompactNumber(counterBaseTotal)} {quantityUnit(normalizedTask)}
                       </Text>
                     </View>
                     {normalizedTask.targetValue > 0 ? (
@@ -9073,7 +9074,7 @@ function CounterDashboardSummary({ task, executions }: { task: Task; executions:
   const start = dateKeyToDate(task.startDate);
   const elapsedDays = Math.max(1, Math.ceil((Date.now() - start.getTime()) / 86400000));
   const average = total / elapsedDays;
-  const unit = task.valueConfig.valueUnit || "unités";
+  const unit = quantityUnit(task);
   return (
     <View style={styles.counterDashboardCard}>
       <View style={styles.counterDashboardTop}>
@@ -9081,7 +9082,7 @@ function CounterDashboardSummary({ task, executions }: { task: Task; executions:
           <Text style={styles.counterDashboardEyebrow}>COMPTAGE</Text>
           <Text style={styles.counterDashboardTitle}>Progression cumulée</Text>
         </View>
-        <Text style={styles.counterDashboardPercent}>{percent} %</Text>
+        <Text style={styles.counterDashboardPercent}>{percent >= 100 ? "Atteint" : `reste ${formatCompactNumber(Math.max(0, target - total))}`}</Text>
       </View>
       <Text style={styles.counterDashboardTotal}>
         {formatCompactNumber(total)} <Text style={styles.counterDashboardUnit}>{unit}</Text>
@@ -13848,7 +13849,7 @@ function ChronocomptaDashboardOverview({
 
           <View style={styles.chronocomptaHeroAside}>
             <Text style={styles.chronocomptaHeroPercent}>
-              {noTarget ? "—" : `${Math.round(scopePercent)}%`}
+              {noTarget ? "—" : scopeHits >= scopeTarget ? "Atteint" : `Encore ${formatCompactNumber(Math.ceil(scopeTarget - scopeHits))}`}
             </Text>
             {noTarget ? (
               <Pressable

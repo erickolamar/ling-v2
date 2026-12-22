@@ -8,6 +8,7 @@ import { AlivePressable as Pressable } from '@/components/kit/Alive';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { quantityUnit } from '@/utils/quantityFacts';
 import { activePalette } from '@/utils/activePalette';
 import { updateExecution } from '@/services/tasksService';
 import { formatHumanDate } from '@/utils/date';
@@ -48,7 +49,7 @@ function statusLabel(execution: Execution) {
 
 function unitFor(task: Task) {
   if (task.trackingType === 'valeur_simple') {
-    return task.valueConfig.valueUnit || 'unités';
+    return quantityUnit(task);
   }
   if (task.trackingType === 'execution') return 'fois';
   if (task.trackingType === 'chronometer') return 'secondes';
@@ -56,7 +57,7 @@ function unitFor(task: Task) {
   if (task.trackingType === 'pointage') return 'points';
   if (task.trackingType === 'evolution') return 'étape';
   if (task.trackingType === 'rechute') return 'jour';
-  return 'unités';
+  return '';
 }
 
 function unitForValue(value: number, unit: string) {

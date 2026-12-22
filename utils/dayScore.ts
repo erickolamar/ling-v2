@@ -2,7 +2,7 @@ import { isSuspendedOn } from './suspensions';
 import { addDays, dateKeyToDate, dateToKey } from './date';
 import { isTaskPlannedOnDate, plannedExecutionTimesOnDate, taskPlanningSlots } from './dailyProgress';
 import { programScheduledStart, type ProgramSessionV2 } from './reformV2';
-import { getExecutionEffectiveValue, getRhythmDailyTarget, type Execution, type Task } from './types';
+import { getDateRangeDurationDays, getExecutionEffectiveValue, getRhythmDailyTarget, type Execution, type Task } from './types';
 
 export type DayScoreSettings = { weights: Record<string, number>; excluded: string[]; restDays: number[]; closingTime: string; validThreshold?: number; defaultFollowLevel?: 'libre' | 'vigilant' | 'rigoureux' };
 export const defaultDayScoreSettings: DayScoreSettings = { weights: {}, excluded: [], restDays: [], closingTime: '24:00' };
@@ -65,6 +65,16 @@ function dayTarget(task: Task, rows: readonly Execution[], date:string) {
   const duration = config.durationDays ?? 1;
   const target = frequency === 'daily' && duration > 1 ? task.targetValue / duration : task.targetValue;
   return { target, unit: config.valueUnit?.trim() ?? '' };
+}
+
+/** Ce qui est prévu un jour donné, dans l'unité affichée (minutes pour un chrono). undefined : ce type ne se chiffre pas par jour. */
+export const dailyTargetOf = (task: Task, date: string): number | undefined => dayTarget(task, [], date)?.target;
+
+/** Le rythme commun répartit l'objectif sur la période ; un chrono ou un début-fin porte déjà un objectif par jour. */
+export function rhythmScale(task: Task): number {
+  const chrono = task.trackingType === 'chronometer';
+  if (!chrono && !(task.trackingType === 'simple' && task.valueConfig.intervalMode === 'time')) return 1;
+  return Math.max(1, task.valueConfig.durationDays ?? getDateRangeDurationDays(task.startDate, task.endDate)) / (chrono ? 60 : 1);
 }
 
 export function calculateDayScore(

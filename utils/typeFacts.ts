@@ -26,6 +26,12 @@ const hour = (iso?: string) => { if (!iso) return ''; const d = new Date(iso); r
 const minuteText = (min: number) => (min > 0 && min < 1 ? 'Moins de 1 min' : fmtMin(min));
 const diff = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
 
+/** Jours tenus jusqu'à une date, depuis la dernière rechute (ou le début). */
+export function relapseRun(task: Task, rows: readonly Execution[], date: string): number {
+  const last = rows.filter((row) => row.relapseEvent === 'relapse' && row.date <= date).map((row) => row.date).sort().pop();
+  return Math.max(0, last ? diff(last, date) : diff(task.startDate, date) + 1);
+}
+
 /** Rechute : chaque jour fini est tenu, sauf ceux où une rechute est notée. */
 export function relapseDays(rows: readonly Execution[], days: readonly RealDay[]): RealDay[] {
   const fell = new Set(rows.filter((row) => row.relapseEvent === 'relapse').map((row) => row.date));

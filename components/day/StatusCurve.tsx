@@ -63,7 +63,7 @@ export function StatusCurve({ task, rows, curve }: { task: Task; rows: Execution
             <Press accessibilityRole="button" accessibilityLabel="Mois précédent" onPress={() => (mode === 'month' ? setMonth(shiftMonth(month, -1)) : setWeekEnd(addDays(weekEnd, -7)))}><Text style={st.arrow}>‹</Text></Press>
             <View style={{ flex: 1 }}>
               <Text style={st.title}>{title}</Text>
-              <Text style={[st.sum, { color: colorOf(shown.mark) }]}>{showNumbers ? `${shown.text}${shown.noun ? ` ${shown.noun}` : ''}${shown.r.percent != null ? ` · ${Math.round(shown.r.percent)} %` : ''} ${GLYPH[shown.mark]}` : GLYPH[shown.mark]}</Text>
+              <Text style={[st.sum, { color: colorOf(shown.mark) }]}>{showNumbers ? `${shown.text}${shown.noun ? ` ${shown.noun}` : ''} ${GLYPH[shown.mark]}` : GLYPH[shown.mark]}</Text>
             </View>
             <Press accessibilityRole="button" accessibilityLabel="Mois suivant" onPress={() => (mode === 'month' ? setMonth(shiftMonth(month, 1)) : setWeekEnd(addDays(weekEnd, 7) > today ? today : addDays(weekEnd, 7)))}><Text style={st.arrow}>›</Text></Press>
           </View>

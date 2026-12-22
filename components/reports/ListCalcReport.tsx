@@ -154,8 +154,8 @@ function Body({ task, rows, execution, scope }: { task: Task; rows: Execution[];
   } else if (hasRef) {
     facts.push({ label: isBudget ? 'Budget' : 'Objectif', value: `${fmt(target)}${u}` });
     facts.push(isBudget
-      ? { label: over ? 'Dépassement' : 'Solde restant', value: over ? fmt(-remaining) : `${fmt(remaining)} · ${Math.max(0, 100 - percent)} %`, tone: over ? 'ko' : tight ? 'wa' : 'ok' }
-      : { label: remaining <= 0 ? 'Objectif' : 'Reste à faire', value: remaining <= 0 ? 'atteint' : `${fmt(remaining)} · ${percent} % fait`, tone: remaining <= 0 ? 'ok' : undefined });
+      ? { label: over ? 'Dépassement' : 'Solde restant', value: over ? fmt(-remaining) : fmt(remaining), tone: over ? 'ko' : tight ? 'wa' : 'ok' }
+      : { label: remaining <= 0 ? 'Objectif' : 'Reste à faire', value: remaining <= 0 ? 'atteint' : fmt(remaining), tone: remaining <= 0 ? 'ok' : undefined });
     if (hasDates) {
       facts.push(isBudget
         ? { label: `Rythme · ${elapsedDays}/${periodDays} j`, value: paceDiff > 0 ? `${fmt(paceDiff)} au-dessus` : `${fmt(-paceDiff)} en dessous`, tone: paceDiff > 0 ? 'wa' : 'ok' }
@@ -257,7 +257,7 @@ function Body({ task, rows, execution, scope }: { task: Task; rows: Execution[];
     total: `${total > 0 && reporting ? '+' : ''}${fmt(total)}${u}`,
     totalLabel: reporting ? (win.sent ? `ENTRE LE RAPPORT DU ${formatHumanDate(win.sent.date).toUpperCase()} ET AUJOURD’HUI` : 'DEPUIS LE DÉBUT') : grouped ? `SOLDE DE LA SÉANCE ${index}` : 'TOTAL DE LA SÉANCE',
     refLabel: hasRef ? `${isBudget ? 'BUDGET' : 'OBJECTIF'} ${fmt(target)}${u}` : undefined,
-    refSub: hasRef ? `${percent} %${isBudget ? (over ? ` · DÉPASSÉ DE ${fmt(-remaining)}` : ` · RESTE ${fmt(remaining)}`) : ` · RESTE ${fmt(Math.max(0, remaining))}`}` : undefined,
+    refSub: hasRef ? (isBudget && over ? `DÉPASSÉ DE ${fmt(-remaining)}` : `RESTE ${fmt(Math.max(0, remaining))}`) : undefined,
     percent,
     facts: hasRef ? facts.slice(1) : facts,
     changes: changesModel,
@@ -365,11 +365,11 @@ function Body({ task, rows, execution, scope }: { task: Task; rows: Execution[];
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={st.k}>{reportModel.totalLabel}</Text>
                 <Text style={st.big} numberOfLines={1}>{total < 0 ? '−' : reporting && total > 0 ? '+' : ''}{fmt(Math.abs(total))}<Text style={st.bigSub}>{u}</Text></Text>
-                {reporting ? <Text style={st.sm}>{plural(win.covered.length, 'exécution', 'exécutions')} · cumul {fmt(cumul)}{hasRef ? ` sur ${fmt(target)} · ${percent} %` : ''}</Text> : null}
+                {reporting ? <Text style={st.sm}>{plural(win.covered.length, 'exécution', 'exécutions')} · cumul {fmt(cumul)}{hasRef ? ` sur ${fmt(target)}` : ''}</Text> : null}
                 {hasRef && !reporting ? (
                   <>
                     <View style={st.track}><View style={[st.fill, { width: `${percent}%`, backgroundColor: barColor }]} /></View>
-                    <Text style={st.sm}>{isBudget ? 'Budget' : 'Objectif'} {fmt(target)} · {percent} %</Text>
+                    <Text style={st.sm}>{isBudget ? 'Budget' : 'Objectif'} {fmt(target)} · {isBudget && over ? `dépassé de ${fmt(-remaining)}` : `reste ${fmt(Math.max(0, remaining))}`}</Text>
                   </>
                 ) : null}
               </View>

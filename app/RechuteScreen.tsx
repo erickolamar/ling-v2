@@ -526,8 +526,8 @@ export default function RechuteScreen() {
                 />
               </Svg>
               <View style={styles.ringCopy}>
-                <Text style={styles.ringValue}>{stats.percent} %</Text>
-                <Text style={styles.ringLabel}>du record</Text>
+                <Text style={styles.ringValue}>{stats.percent >= 100 ? 'Record' : formatDays(Math.max(0, stats.bestMs - stats.currentMs)).replace(/ jours?$/, ' j')}</Text>
+                <Text style={styles.ringLabel}>{stats.percent >= 100 ? 'battu' : 'à tenir'}</Text>
               </View>
             </View>
           </View>

@@ -1,3 +1,4 @@
+import { fmtMin } from '@/utils/chronoStats';
 import { addDays } from '@/utils/date';
 import { isOnce } from '@/utils/engagementFacts';
 import { isDown, isInterval, isReading, quantityText, quantityUnit, readingOf, withUnit } from '@/utils/quantityFacts';
@@ -101,7 +102,7 @@ export function rowVerdict(task: Task, row: Execution | undefined, item?: Realis
     const { done, due } = doneAndDue(task, [row]);
     return { text: due ? `${quantityText(done)}/${quantityText(due)}` : quantityText(done), tone: due && done >= due ? 'ok' : done > 0 ? 'warn' : 'bad' };
   }
-  if (task.trackingType === 'chronometer' || isInterval(task)) { const min = amountOfRow(task, row); return { text: min < 1 ? 'Moins de 1 min' : `${quantityText(Math.round(min))} min`, tone: 'plain' }; }
+  if (task.trackingType === 'chronometer' || isInterval(task)) { const min = amountOfRow(task, row); return { text: min < 1 ? 'Moins de 1 min' : fmtMin(min), tone: 'plain' }; }
   const value = one(amountOfRow(task, row));
   return { text: `${value > 0 ? '+' : ''}${quantityText(value)}`, tone: 'plain' };
 }

@@ -26,7 +26,7 @@ export function PointageCalcReport({ report }: { report: Execution }) {
         <Text style={s.label}>SCORE DU CONTRÔLE</Text>
         <Text style={s.value}>{k(value)} <Text style={s.of}>/ {k(planned)} points</Text></Text>
         <View style={s.track}><View style={[s.fill, { width: `${Math.max(2, pct)}%` }]} /></View>
-        <View style={s.foot}><Text style={s.small}>{done} / {items.length} pointée{done > 1 ? 's' : ''}{partial ? ` · ${partial} partielle${partial > 1 ? 's' : ''}` : ''}</Text><Text style={s.small}>{pct} %</Text></View>
+        <View style={s.foot}><Text style={s.small}>{done} / {items.length} pointée{done > 1 ? 's' : ''}{partial ? ` · ${partial} partielle${partial > 1 ? 's' : ''}` : ''}</Text><Text style={s.small}>{planned - value > 0 ? `il manque ${k(planned - value)}` : 'complet'}</Text></View>
       </View>
       <View style={s.list}>
         {items.map((it) => {

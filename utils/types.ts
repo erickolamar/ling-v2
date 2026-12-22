@@ -1329,7 +1329,7 @@ export function countPlannedOccurrences(startDate: string, endDate: string, freq
   return diffDays;
 }
 
-function getDateRangeDurationDays(startDate: string, endDate: string) {
+export function getDateRangeDurationDays(startDate: string, endDate: string) {
   const start = dateKeyToDate(startDate);
   const end = dateKeyToDate(endDate);
   const dayMs = 24 * 60 * 60 * 1000;

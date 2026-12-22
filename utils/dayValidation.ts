@@ -157,4 +157,6 @@ export function validationUnitOf(task: Pick<Task, 'reporting' | 'trackingType'>)
   return { kind: 'occurrence', many: 'occurrences validées', one: 'occurrence', sentence: 'Pour cette Ling, un ✓ est une occurrence : chaque jour prévu (chaque semaine, chaque mois ou selon la règle choisie) se juge seul.' };
 }
 
+/** La même chose, sans parler de seuil. */
+export const SPAN_FACT = 'Une semaine ou un mois est validé quand la plupart de ses jours le sont.';
 export const SPAN_SENTENCE = 'Un ✓ de semaine ou de mois veut dire : plus du seuil des jours (ou occurrences) de la période sont validés.';

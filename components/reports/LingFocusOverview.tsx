@@ -106,7 +106,7 @@ export function LingFocusOverview({ task, executions, sessions, report, reportSe
       {data.progress != null && !isReport ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Expliquer la progression" onPress={() => open(data.target)} style={styles.trackControl}>
           <View style={styles.track}><View style={[styles.fill, { width: `${data.progress}%` }]} /></View>
-          <Text style={styles.secondary}>{Math.round(data.progress)} %</Text>
+          <Text style={styles.secondary}>{data.kind === 'program' ? `${Math.round(data.progress)} %` : data.progress >= 100 ? 'Atteint' : `sur ${data.target.value}`}</Text>
         </Pressable>
       ) : null}
       {isReport ? (
@@ -361,7 +361,7 @@ function ChronoReportBlock({ task, executions, day }: { task: Task; executions: 
     <View style={styles.highlights}>
       {objective > 0 ? (
         <Text style={{ alignSelf: 'flex-start', backgroundColor: reached ? p.successContainer : p.warningContainer, color: reached ? p.success : p.warning, borderRadius: 999, fontSize: 13, fontWeight: '800', overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 4 }}>
-          {reached ? `Objectif atteint · ${Math.round((dayMin / objective) * 100)} %` : `${Math.round((dayMin / objective) * 100)} % de l’objectif`}
+          {reached ? 'Objectif du jour atteint' : `Il a manqué ${fmtMin(-gap)} ce jour-là`}
         </Text>
       ) : null}
       <View style={styles.pair}>
@@ -369,7 +369,7 @@ function ChronoReportBlock({ task, executions, day }: { task: Task; executions: 
         <Tile label="Écart" value={objective > 0 ? fmtSignedMin(gap) : '—'} warn={objective > 0 && gap < 0} ok={objective > 0 && gap >= 0} />
       </View>
       <View style={styles.pair}>
-        <Tile label="Temps actif cumulé" value={fmtMin(cumulMin)} />
+        <Tile label="Temps passé en tout" value={fmtMin(cumulMin)} />
         <Tile label="Sessions" value={String(dayRows.length)} />
       </View>
       {dayRows.length ? (
@@ -385,7 +385,7 @@ function ChronoReportBlock({ task, executions, day }: { task: Task; executions: 
           ))}
         </View>
       ) : null}
-      <Text style={styles.secondary}>Durée effective : {pauseMin >= 1 ? `les pauses (${fmtMin(pauseMin)}) ne sont pas comptées.` : 'les pauses ne sont pas comptées.'}</Text>
+      <Text style={styles.secondary}>{pauseMin >= 1 ? `Tes pauses (${fmtMin(pauseMin)}) ne sont pas comptées.` : 'Les pauses ne sont pas comptées.'}</Text>
     </View>
   );
 }

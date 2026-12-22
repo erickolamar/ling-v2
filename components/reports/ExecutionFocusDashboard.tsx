@@ -140,8 +140,8 @@ export function ExecutionFocusDashboard({ task, executions, onDeclare, onReport,
       </View> : null}
     </View>
     <Pressable accessibilityRole="button" onPress={() => setExtra(true)} style={styles.card}>
-      <View style={styles.pair}><View style={styles.flex}><Text style={styles.heading}>Progression</Text><Text style={styles.secondary}>{model?.result.value ?? '0'} occurrences réalisées</Text></View>
-        <AnimatedResult value={Math.round(model?.progress ?? 0) + ' %'} style={styles.big} onEntry /></View>
+      <View style={styles.pair}><View style={styles.flex}><Text style={styles.heading}>Progression</Text><Text style={styles.secondary}>Fait jusqu’ici, sur toute la période</Text></View>
+        <AnimatedResult value={model?.result.value ?? '0'} style={styles.big} onEntry /></View>
       <View style={styles.track}><View style={[styles.fill, { width: `${Math.round(model?.progress ?? 0)}%` }]} /></View>
       <View style={styles.pair}>{[[doneCount, 'Faits'], [lateCount, 'Dont en retard'], [noCount, 'Non faits']].map(([count, label]) =>
         <View key={label} style={styles.flex}><Text style={styles.heading}>{count}</Text><Text style={styles.secondary}>{label}</Text></View>)}</View>

@@ -9,6 +9,11 @@ import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { saveClosureExcuse } from '@/services/dailyReportService';
 import { updateTaskScheduleRules } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
+import { amountOfRow, dayVerdict, rowVerdict, unitOfTask } from '@/utils/appreciation';
+import { fmtMin } from '@/utils/chronoStats';
+import { dailyTargetOf } from '@/utils/dayScore';
+import { isInterval, quantityText, withUnit } from '@/utils/quantityFacts';
+import { realisationDays } from '@/utils/realisations';
 import { useComfort } from '@/utils/comfort';
 import { closureLimitHour } from '@/utils/closure';
 import { addDays, todayKey } from '@/utils/date';
@@ -16,23 +21,20 @@ import { executionRoute } from '@/utils/executionNavigation';
 import { addRule, describeRule, findOverlaps, resolveDay, validateRule, type ScheduleRule } from '@/utils/scheduleRules';
 import { trackingLevelOf, useTrackingLevel } from '@/utils/trackingLevel';
 import { useDaySettings } from '@/components/day/useDaySettings';
-import { lingDays, validationUnitOf } from '@/utils/dayValidation';
-import { getExecutionEffectiveValue, getRhythmDailyTarget, type Execution, type Task } from '@/utils/types';
+import { validationUnitOf } from '@/utils/dayValidation';
+import { getRhythmDailyTarget, type Execution, type Task } from '@/utils/types';
 
 type Icon = ComponentProps<typeof Ionicons>['name'];
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const REASONS = ['Imprévu', 'Malade', 'Voyage', 'Autre'];
-const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 const human = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 const short = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 
 function unitOf(task: Task) {
-  if (task.trackingType === 'chronometer') return 'min';
-  return task.valueConfig.valeurSimpleUnit || task.valueConfig.valueUnit || '';
+  return unitOfTask(task);
 }
 function valueOf(task: Task, e: Execution) {
-  const v = getExecutionEffectiveValue(e);
-  return task.trackingType === 'chronometer' ? (e.durationSeconds ?? v) / 60 : v;
+  return amountOfRow(task, e);
 }
 
 function Tile({ icon, label, hint, on, onPress }: { icon: Icon; label: string; hint?: string; on?: boolean; onPress: () => void }) {
@@ -72,7 +74,7 @@ export function DateSheet({ task, date, rows, onClose, onReport, onDeclareDay }:
 
   const info = useMemo(() => {
     if (!date) return null;
-    const main = getRhythmDailyTarget(task);
+    const main = dailyTargetOf(task, date) ?? getRhythmDailyTarget(task);
     const resolved = resolveDay(task.scheduleRules, date, main);
     const done = rows.filter((e) => e.date === date && e.status !== 'not_done').reduce((s, e) => s + valueOf(task, e), 0);
     const wd = new Date(`${date}T12:00:00`).getDay();
@@ -83,7 +85,7 @@ export function DateSheet({ task, date, rows, onClose, onReport, onDeclareDay }:
   }, [date, rows, task, today]);
 
   const daySettings = useDaySettings();
-  const ld = useMemo(() => (date ? lingDays(task, rows, [date], daySettings, new Date())[0] : undefined), [date, task, rows, daySettings]);
+  const ld = useMemo(() => (date ? realisationDays(task, rows, [date], daySettings, new Date())[0] : undefined), [date, task, rows, daySettings]);
   if (!date || !info) return <OptionsSheet visible={false} onClose={onClose} title="" />;
   const { resolved, done, wd, okDirect, target } = info;
   const excluded = resolved.source === 'exclusion';
@@ -93,27 +95,38 @@ export function DateSheet({ task, date, rows, onClose, onReport, onDeclareDay }:
   // Même règle que partout : ✓ au-dessus du seuil de la Ling, ◐ partiel, ✗ sous 20 %.
   const scoredDay = !!ld && ld.progress != null && !excluded && !future;
   const kept = scoredDay ? ld!.mark === 'y' : perDay ? planned > 0 && done >= planned - 1e-9 : done > 0;
-  const pct = scoredDay ? Math.round(ld!.progress!) : null;
   const unitKind = validationUnitOf(task);
   const occ = unitKind.kind === 'occurrence';
   const noun = occ ? 'Occurrence' : unitKind.kind === 'period' ? 'Période' : 'Jour';
+  /* Le jour dit par des faits : ce qui était prévu, ce qui a été fait, et chaque exécution. */
+  const relapse = task.trackingType === 'rechute';
+  const own = rows.filter((row) => row.date === date && row.status !== 'pending').sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
+  const verdict = dayVerdict(task, own, ld);
+  const minutes = task.trackingType === 'chronometer' || isInterval(task);
+  const show = (n: number) => (minutes ? fmtMin(n) : withUnit(n, unit));
+  const fell = own.some((row) => row.relapseEvent === 'relapse');
+  const lines = [
+    ...(ld?.items ?? []).filter((item) => item.time && (item.raw ?? item.status) !== 'todo').map((item) => ({ key: item.key, title: item.time!, ...rowVerdict(task, own.find((row) => row.id === item.rowId), item) })),
+    ...own.filter((row) => !(ld?.items ?? []).some((item) => item.time && item.rowId === row.id)).map((row) => ({ key: row.id, title: row.createdAt ? new Date(row.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'Saisie', ...rowVerdict(task, row) })),
+  ];
   const step = Math.max(1, Math.round(planned / 10) || 1);
   const shown = value ?? Math.max(0, Math.round(planned));
   const missing = Math.max(0, planned - done);
 
   const status = excluded ? 'Ce jour ne compte pas.'
     : future ? 'Pas encore arrivé.'
+    : relapse ? (fell ? 'Rechute ce jour-là.' : isToday ? 'Aucune rechute aujourd’hui.' : 'Tenu, sans rechute.')
     : scoredDay && ld!.mark === 'y' ? `${noun} validé${occ ? 'e' : ''} ✓`
     : scoredDay && ld!.mark === 'o' ? `${noun} partiel${occ ? 'le' : ''} ◐`
     : scoredDay && ld!.mark === 'n' ? `${noun} raté${occ ? 'e' : ''} ✗`
     : scoredDay && ld!.mark === 't' ? 'En cours · pas encore validé'
     : scoredDay && ld!.level === 'libre' ? (numbers ? 'Suivi libre : ce jour ne se juge pas, le bilan se fait à l’échéance.' : 'Suivi libre : pas de jugement ce jour-là.')
     : kept ? (simple ? 'Fait ✓' : 'Objectif du jour tenu.')
-    : perDay && done > 0 ? (simple ? 'Fait à moitié.' : numbers ? `Il manque ${fmt(missing)}${unit ? ' ' + unit : ''} ce jour-là.` : 'Pas tout à fait fait.')
+    : perDay && done > 0 ? (simple ? 'Fait à moitié.' : numbers ? `Il manque ${show(missing)} ce jour-là.` : 'Pas tout à fait fait.')
     : isToday ? 'À faire aujourd’hui.' : 'Pas fait ce jour-là.';
-  const tone = excluded || future ? p.textSecondary : kept ? p.success : scoredDay && ld!.mark === 'n' ? p.danger : isToday ? p.text : p.warning;
+  const tone = excluded || future ? p.textSecondary : relapse ? (fell ? p.danger : p.success) : kept ? p.success : scoredDay && ld!.mark === 'n' ? p.danger : isToday ? p.text : p.warning;
   const tips: string[] = [];
-  if (!simple && !excluded && !future && !kept) {
+  if (!simple && !excluded && !future && !kept && !relapse) {
     tips.push(isToday ? 'Il reste de la journée : déclare ton exécution.' : 'Ce jour est passé : l’historique reste tel quel. Ajuste la suite avec une exception.');
     if (!isToday) tips.push(`Si ${WEEKDAYS[wd]} est souvent difficile, allège-le avec une exception.`);
   }
@@ -145,9 +158,10 @@ export function DateSheet({ task, date, rows, onClose, onReport, onDeclareDay }:
   const head = (
     <View style={{ gap: 3 }}>
       <Text style={[st.status, { color: tone }]}>{status}</Text>
-      {pct != null && !kidMode && showNumbers ? <Text style={st.sub}>{pct} % de l’objectif du jour · {ld!.level === 'libre' ? 'sans jugement (suivi libre)' : ld!.mark === 'y' ? `validé au-dessus de ${ld!.threshold} %` : ld!.mark === 'n' ? 'raté sous 20 %' : `validé au-dessus de ${ld!.threshold} %, raté sous 20 %`}</Text> : null}
-      {numbers && !excluded && !future && planned > 0 ? <Text style={st.big}>{fmt(done)} <Text style={st.bigSub}>/ {fmt(planned)}{unit ? ` ${unit}` : ''}</Text></Text> : null}
-      {scoredDay && !simple ? <Text style={st.sub}>{unitKind.sentence}</Text> : null}
+      {!simple && showNumbers && !excluded && !future && !relapse && verdict && verdict.due > 0 ? <Text style={st.big}>{minutes ? fmtMin(verdict.done) : quantityText(verdict.done)} <Text style={st.bigSub}>sur {show(verdict.due)}</Text></Text> : null}
+      {!simple && !excluded && !future && verdict?.sub ? <Text style={st.t}>{verdict.sub}</Text> : null}
+      {!simple && !excluded && !future ? lines.map((line) => <View key={line.key} style={st.lineRow}><Text style={st.t}>{line.title}</Text><Text style={[st.t, { fontWeight: '800', color: line.tone === 'ok' ? p.success : line.tone === 'warn' ? p.warning : line.tone === 'bad' ? p.danger : p.text }]}>{line.text}</Text></View>) : null}
+      {future && !relapse && planned > 0 && !simple ? <Text style={st.t}>Prévu ce jour-là : {show(planned)}</Text> : null}
       {complete && !future ? <Text style={st.sub}>Limite de clôture : {closureLimitHour()} h 00</Text> : null}
     </View>
   );
@@ -164,7 +178,7 @@ export function DateSheet({ task, date, rows, onClose, onReport, onDeclareDay }:
       {mode === 'exception' ? (
         <View style={st.stepper}>
           <Press accessibilityLabel="Moins" onPress={() => setValue(Math.max(0, shown - step))}><Text style={st.stepBtn}>−</Text></Press>
-          <Text style={st.stepVal}>{fmt(shown)}{unit ? ` ${unit}` : ''}</Text>
+          <Text style={st.stepVal}>{show(shown)}</Text>
           <Press accessibilityLabel="Plus" onPress={() => setValue(shown + step)}><Text style={st.stepBtn}>+</Text></Press>
         </View>
       ) : null}
@@ -187,7 +201,7 @@ export function DateSheet({ task, date, rows, onClose, onReport, onDeclareDay }:
     <Grid>
       {isToday ? <Tile icon="checkmark-circle-outline" label={simple ? 'Marquer fait' : 'Déclarer'} hint="ouvre l’exécution" on onPress={declare} /> : null}
       {onDeclareDay && !isToday && !future ? <Tile icon="create-outline" label="Déclarer ce jour" hint="rattraper une réalisation" onPress={() => { close(); onDeclareDay(); }} /> : null}
-      {!simple ? <Tile icon="swap-vertical-outline" label="Exception" hint="l’objectif change" onPress={() => setMode('exception')} /> : null}
+      {!simple && !relapse ? <Tile icon="swap-vertical-outline" label="Exception" hint="l’objectif change" onPress={() => setMode('exception')} /> : null}
       <Tile icon="remove-circle-outline" label={simple ? 'Ce jour ne compte pas' : 'Exclusion'} hint={simple ? undefined : 'ne compte pas'} onPress={() => setMode('exclusion')} />
       {onReport ? <Tile icon="document-text-outline" label="Voir le rapport" hint="le détail du jour" onPress={() => { close(); onReport(); }} /> : null}
     </Grid>
@@ -223,6 +237,7 @@ const st = StyleSheet.create({
   status: { fontSize: 15, fontWeight: '800', lineHeight: 20 },
   big: { color: p.text, fontSize: 24, fontWeight: '800' },
   bigSub: { color: p.textMuted, fontSize: 13, fontWeight: '700' },
+  lineRow: { borderTopColor: p.border, borderTopWidth: 1, flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 },
   sub: { color: p.textMuted, fontSize: 12.5, fontWeight: '600', lineHeight: 17 },
   k: { color: p.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.7 },
   t: { color: p.text, fontSize: 13.5, fontWeight: '600', lineHeight: 19 },

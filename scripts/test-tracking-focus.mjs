@@ -125,7 +125,7 @@ check('counter', () => {
   const b = row('counter', 'b', -1);
   const model = buildFocusSummary(task('counter', { counterInitialValue: 15, valueUnit: 'visites' }, 30), [a, b], asOf, b);
   assert.equal(model.result.value, '18 visites');
-  assert.equal(model.movement.value, '-1 visites');
+  assert.equal(model.movement.value, '−1 visite');
 });
 
 check('program', () => {
@@ -149,7 +149,7 @@ check('pointage_calculation', () => {
   assert.equal(model.result.value, '72 points');
   assert.equal(model.movement.value, '+12 points');
   assert.equal(model.rhythm.value, 'Sous le seuil');
-  assert.deepEqual(model.result.children[0].children.map((line) => line.value), ['72 points', '0 points']);
+  assert.deepEqual(model.result.children[0].children.map((line) => line.value), ['72 points', '0 point']);
 });
 
 check('simple', () => {
@@ -157,18 +157,18 @@ check('simple', () => {
     actualEndAt: '2026-12-12T10:50:00Z', pauseSeconds: 480 });
   const model = buildFocusSummary(task('simple', { intervalMode: 'time' }, 120), [saved], asOf, saved);
   assert.equal(model.result.value, '102 min');
-  assert.equal(model.rhythm.value, '-18 min');
+  assert.equal(model.rhythm.value, '−18 min');
   assert.equal(model.movement.children[0].children[2].value, '8 min');
   const numeric = buildFocusSummary(task('simple', { intervalMode: 'numeric' }), [row('simple', 'numeric', 4)], asOf);
-  assert.equal(numeric.result.value, '4 unités');
+  assert.equal(numeric.result.value, '4');
 });
 
 check('chronometer', () => {
   const a = row('chronometer', 'a', 29, { durationSeconds: 29 });
   const b = row('chronometer', 'b', 29, { durationSeconds: 29, pauseSeconds: 10 });
   const model = buildFocusSummary(task('chronometer', {}, 180), [a, b], asOf, b);
-  assert.equal(model.result.value, '0,97 min');
-  assert.equal(model.movement.value, '+0,48 min');
+  assert.equal(model.result.value, '1 min');
+  assert.equal(model.movement.value, 'Moins de 1 min');
   assert.equal(model.movement.children[0].children[0].label, 'Pauses');
 });
 

@@ -7,6 +7,8 @@ import { OptionsSheet, OptionTab } from '@/components/kit/OptionsSheet';
 import { Press } from '@/components/kit/Press';
 import { updateTaskFields, updateTaskScheduleRules } from '@/services/tasksService';
 import { activePalette as p } from '@/utils/activePalette';
+import { unitOfTask } from '@/utils/appreciation';
+import { isInterval } from '@/utils/quantityFacts';
 import { useComfort } from '@/utils/comfort';
 import { addDays, todayKey } from '@/utils/date';
 import { addRule, describeRule, type ScheduleRule } from '@/utils/scheduleRules';
@@ -19,8 +21,7 @@ const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 const DAILY_TYPES = ['execution', 'valeur_simple', 'simple', 'counter', 'chronometer'];
 
 function unitOf(task: Task) {
-  if (task.trackingType === 'chronometer') return 'min';
-  return task.valueConfig.valeurSimpleUnit || task.valueConfig.valueUnit || '';
+  return unitOfTask(task);
 }
 function valueOf(task: Task, e: Execution) {
   const v = getExecutionEffectiveValue(e);
@@ -50,7 +51,9 @@ export function ObjectiveSheet({ task, rows, visible, onClose }: { task: Task; r
   const complete = level === 'complet';
   const numbers = !simple && showNumbers;
   const unit = unitOf(task);
-  const current = task.targetValue || 0;
+  /* Un chrono est enregistré en secondes ; on montre et on règle des minutes. */
+  const scale = task.trackingType === 'chronometer' ? 60 : 1;
+  const current = Math.round(((task.targetValue || 0) / scale) * 100) / 100;
   const today = todayKey();
   const tomorrow = addDays(today, 1);
   const daily = DAILY_TYPES.includes(task.trackingType) && !!task.endDate && tomorrow <= task.endDate;
@@ -69,9 +72,10 @@ export function ObjectiveSheet({ task, rows, visible, onClose }: { task: Task; r
     return { totalDays, remainingDays, done };
   }, [rows, task, tomorrow]);
   // Objectif « par jour » (durée d'un jour) : la valeur saisie est déjà celle d'un jour, elle n'est pas répartie sur la période.
-  const perDayMode = task.valueConfig.durationDays === 1 && calc.totalDays > 1;
-  const perDayBefore = getRhythmDailyTarget(task);
-  const perDayAfter = getRhythmDailyTarget({ ...task, targetValue: value });
+  const ownDay = scale === 60 || isInterval(task);
+  const perDayMode = ownDay || (task.valueConfig.durationDays === 1 && calc.totalDays > 1);
+  const perDayBefore = ownDay ? current : getRhythmDailyTarget(task);
+  const perDayAfter = ownDay ? value : getRhythmDailyTarget({ ...task, targetValue: value });
   const doneNow = perDayMode ? rows.filter((e) => e.date === today && e.status !== 'not_done').reduce((sum, e) => sum + valueOf(task, e), 0) : calc.done;
   const reached = doneNow >= value && value > 0;
 
@@ -93,7 +97,7 @@ export function ObjectiveSheet({ task, rows, visible, onClose }: { task: Task; r
         const rule: ScheduleRule = { id: `r_${Date.now().toString(36)}`, kind: 'exception', startDate: tomorrow, endDate: task.endDate, value: Math.max(0, perDayAfter), label: why.trim() || 'Objectif revu', createdAt: new Date().toISOString() };
         await updateTaskScheduleRules(task.id, addRule(task.scheduleRules ?? [], rule), { at: new Date().toISOString(), action: 'create', ruleId: rule.id, summary: `Objectif revu : ${describeRule(rule, unit)}${why.trim() ? ` · ${why.trim()}` : ''}` });
       } else {
-        await updateTaskFields(task.id, { targetValue: value });
+        await updateTaskFields(task.id, { targetValue: Math.round(value * scale * 100) / 100 });
       }
       close();
     } catch (e) { Alert.alert('Enregistrement impossible', e instanceof Error ? e.message : 'Réessayez.'); } finally { setBusy(false); }
@@ -113,8 +117,8 @@ export function ObjectiveSheet({ task, rows, visible, onClose }: { task: Task; r
       )}
       <Text style={[st.status, { color: tone }]}>{status}</Text>
       <View style={st.grid}>
-        <Tile icon="trending-down-outline" label={simple ? 'Plus facile' : '−10 %'} hint={simple ? 'pour un mois serré' : numbers ? fmt(Math.round(current * 0.9)) : undefined} onPress={() => setPct(-10)} />
-        <Tile icon="trending-up-outline" label={simple ? 'Plus ambitieux' : '+10 %'} hint={simple ? 'pour viser plus haut' : numbers ? fmt(Math.round(current * 1.1)) : undefined} onPress={() => setPct(10)} />
+        <Tile icon="trending-down-outline" label={simple ? 'Plus facile' : 'Un peu moins'} hint={simple ? 'pour un mois serré' : numbers ? fmt(Math.round(current * 0.9)) : undefined} onPress={() => setPct(-10)} />
+        <Tile icon="trending-up-outline" label={simple ? 'Plus ambitieux' : 'Un peu plus'} hint={simple ? 'pour viser plus haut' : numbers ? fmt(Math.round(current * 1.1)) : undefined} onPress={() => setPct(10)} />
         {changed ? <Tile icon="refresh-outline" label={simple ? 'Comme avant' : 'Valeur actuelle'} hint={numbers ? fmt(current) : undefined} onPress={reset} /> : null}
       </View>
     </View>
@@ -125,7 +129,7 @@ export function ObjectiveSheet({ task, rows, visible, onClose }: { task: Task; r
       <Text style={st.k}>À PARTIR DE QUAND ?</Text>
       <View style={st.grid}>
         {daily ? <Tile icon="today-outline" label="À partir de demain" hint="le passé ne bouge pas" on={scope === 'tomorrow'} onPress={() => setScope('tomorrow')} /> : null}
-        <Tile icon="infinite-outline" label="Toute la période" hint="recalcule aussi le passé" on={scope === 'all'} onPress={() => setScope('all')} />
+        <Tile icon="infinite-outline" label="Toute la période" hint="les anciens jours aussi" on={scope === 'all'} onPress={() => setScope('all')} />
       </View>
       {numbers && changed ? (
         <View style={st.card}>
@@ -134,7 +138,7 @@ export function ObjectiveSheet({ task, rows, visible, onClose }: { task: Task; r
           {scope === 'tomorrow' && !perDayMode ? <Text style={st.t}>Il restera {fmt(Math.max(0, value - calc.done))}{unit ? ` ${unit}` : ''} sur {calc.remainingDays} jour{calc.remainingDays > 1 ? 's' : ''}</Text> : null}
         </View>
       ) : null}
-      <Text style={st.sub}>{scope === 'tomorrow' && daily ? 'Ajoute une exception sur le reste de la période : visible dans Paramétrage, modifiable ou supprimable.' : 'Ton historique est recalculé avec le nouvel objectif.'}</Text>
+      <Text style={st.sub}>{scope === 'tomorrow' && daily ? 'Ajoute une exception sur le reste de la période : visible dans Paramétrage, modifiable ou supprimable.' : 'Tes anciens jours sont jugés de nouveau avec ce nouvel objectif.'}</Text>
       {complete && scope === 'tomorrow' ? <TextInput accessibilityLabel="Motif" value={why} onChangeText={setWhy} placeholder="Pourquoi revoir l’objectif ? (facultatif)" placeholderTextColor={p.textMuted} style={st.input} /> : null}
     </View>
   );

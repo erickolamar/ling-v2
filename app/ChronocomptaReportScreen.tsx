@@ -249,8 +249,8 @@ export default function ChronocomptaReportScreen() {
             <Text style={styles.cellValue}>{todayHits} / {dailyTarget}</Text>
           </View>
           <View style={styles.cell}>
-            <Text style={styles.cellLabel}>Progression</Text>
-            <Text style={styles.cellValue}>{percent} %</Text>
+            <Text style={styles.cellLabel}>{todayHits >= dailyTarget ? 'Objectif du jour' : 'Encore à faire'}</Text>
+            <Text style={styles.cellValue}>{todayHits >= dailyTarget ? 'Atteint' : `${dailyTarget - todayHits} palier${dailyTarget - todayHits > 1 ? 's' : ''}`}</Text>
           </View>
           <View style={styles.cell}>
             <Text style={styles.cellLabel}>Temps cumulé</Text>

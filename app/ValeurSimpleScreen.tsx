@@ -141,7 +141,7 @@ function ValeurSimpleScreenOriginal() {
           : 'realized';
     const startValue = task.valueConfig.simpleStartValue ?? 0;
     const target = Math.max(0, task.targetValue ?? 0);
-    const unit = task.valueConfig.valueUnit || 'unités';
+    const unit = quantityUnit(task);
     const direction = task.valueConfig.valueDirection ?? 'positive';
     const min = task.valueConfig.valueMin ?? 0;
     const max = task.valueConfig.valueMax ?? 0;

@@ -1,4 +1,6 @@
-import type { Execution, Task } from '@/utils/types';
+import { fmtMin } from '@/utils/chronoStats';
+import { quantityUnit, withUnit } from '@/utils/quantityFacts';
+import { getTrackingTypeLabel, type Execution, type Task } from '@/utils/types';
 
 export type ValueInfo = {
   label: string;
@@ -45,8 +47,8 @@ export function taskValueInfo(
     formula: options.formula,
     lastUpdated: latest?.date ? (formatDate(latest.date) ?? undefined) : formatDate(task.createdAt),
     details: [
-      { label: 'Type de Ling', value: task.trackingType },
-      { label: 'Objectif', value: `${task.valueConfig.pointageTarget || task.targetValue || 0}` },
+      { label: 'Type de Ling', value: getTrackingTypeLabel(task.trackingType) },
+      { label: 'Objectif', value: task.trackingType === 'chronometer' ? `${fmtMin((task.targetValue || 0) / 60)} par jour` : withUnit(task.valueConfig.pointageTarget || task.targetValue || 0, task.trackingType === 'chronocompta' ? 'paliers' : task.trackingType === 'counting_list' ? 'lignes' : task.trackingType === 'list_calculated' ? task.valueConfig.listeDevise ?? '' : quantityUnit(task)) },
       { label: 'Exécutions prises en compte', value: `${rows.length}` },
       { label: 'Dernière exécution', value: latest?.date ? (formatDate(latest.date) ?? 'Aucune') : 'Aucune' },
       ...(latest?.ownerEmail ? [{ label: 'Compte source', value: latest.ownerEmail }] : []),

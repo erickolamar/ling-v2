@@ -17,7 +17,8 @@ import { StandardHistory } from '@/components/standard/StandardHistory';
 import { StandardReports } from '@/components/standard/StandardReports';
 import { isIncompleteList } from '@/utils/lingClosure';
 import { unitOfTask } from '@/utils/appreciation';
-import { isDown, isQuantity, withUnit } from '@/utils/quantityFacts';
+import { rhythmScale } from '@/utils/dayScore';
+import { isDown, isInterval, isQuantity, withUnit } from '@/utils/quantityFacts';
 import { DaysValidatedCard, MonthSummary, useLingDays, useLingLevel } from '@/components/day/DaysValidated';
 import { StatusCurve } from '@/components/day/StatusCurve';
 import { followLevelOf } from '@/utils/followLevel';
@@ -77,8 +78,7 @@ const DAY_IDX = [1, 2, 3, 4, 5, 6, 0]; // L→lundi=1 … D→dimanche=0
 const isDone = (e: Execution) => e.status !== 'pending';
 
 function unitOf(task: Task) {
-  if (task.trackingType === 'chronometer') return 'min';
-  return task.valueConfig.valeurSimpleUnit || task.valueConfig.valueUnit || '';
+  return unitOfTask(task);
 }
 function valueOf(task: Task, e: Execution) {
   const v = getExecutionEffectiveValue(e);
@@ -321,9 +321,10 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
   const today = todayKey();
   const done = rows.filter(isDone);
   const total = done.reduce((n, e) => n + valueOf(task, e), 0);
-  const target = Math.max(0, task.targetValue || 0);
+  const scale = rhythmScale(task);
+  /* « Début et fin » : l'objectif est par jour, on le compte sur toute la période. */
+  const target = Math.max(0, (task.targetValue || 0) * (isInterval(task) ? scale : 1));
   const percent = target > 0 ? Math.min(100, Math.round((total / target) * 100)) : 0;
-  const scale = task.trackingType === 'chronometer' ? 1 / 60 : 1;
   const expectedGlobal = getElapsedRhythmTarget(task, now) * scale;
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
   const expectedDay = Math.max(0, expectedGlobal - getElapsedRhythmTarget(task, startOfToday) * scale);
@@ -355,20 +356,20 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
   const daySettings = useDaySettings();
   return (
     <>
-      <Enter><HeroHit label={String(task.trackingType === 'chronometer' ? 'Durée réalisée' : 'Réalisé')} value={`${fmt(total)}${target > 0 ? ` / ${fmt(target)}` : ''}${u}`} tone={target > 0 ? (expectedGlobal > 0 && total < expectedGlobal ? 'warn' : 'ok') : 'plain'} status={target > 0 ? `${Math.round(percent)} % de ton objectif${expectedGlobal > 0 ? (total >= expectedGlobal ? ' · tu es dans le rythme' : ` · il te manque ${fmt(expectedGlobal - total)}${u} pour être dans le rythme`) : ''}` : `${rows.length} exécution${rows.length > 1 ? 's' : ''}, sans objectif`} tips={target === 0 ? ['Fixe un objectif pour mesurer ton respect.'] : expectedGlobal > 0 && total < expectedGlobal ? ['Une exécution aujourd’hui te remet dans le rythme.'] : []} settingsHint="l’objectif" style={[styles.card, styles.hero, accentStyle(task)]}>
+      <Enter><HeroHit label={String(task.trackingType === 'chronometer' ? 'Durée réalisée' : 'Réalisé')} value={`${fmt(total)}${target > 0 ? ` / ${fmt(target)}` : ''}${u}`} tone={target > 0 ? (expectedGlobal > 0 && total < expectedGlobal ? 'warn' : 'ok') : 'plain'} status={target > 0 ? `${fmt(total)} sur ${fmt(target)}${u}${expectedGlobal > 0 ? (total >= expectedGlobal ? ' · tu es dans le rythme' : ` · il te manque ${fmt(expectedGlobal - total)}${u} pour être dans le rythme`) : ''}` : `${rows.length} exécution${rows.length > 1 ? 's' : ''}, sans objectif`} tips={target === 0 ? ['Fixe un objectif pour mesurer ton respect.'] : expectedGlobal > 0 && total < expectedGlobal ? ['Une exécution aujourd’hui te remet dans le rythme.'] : []} settingsHint="l’objectif" style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>{task.trackingType === 'chronometer' ? 'Durée réalisée' : 'Réalisé'}</Text>
           <Text style={styles.big}>{fmt(total)}{target > 0 ? <Text style={styles.bigSub}> / {fmt(target)}{u}</Text> : u}</Text>
           {expectedGlobal > 0 ? <Text style={styles.k}>Attendu à ce jour : {fmt(expectedGlobal)}{u}</Text> : null}
         </View>
-        {target > 0 ? <Ring value={percent} size={84} /> : null}
+        {target > 0 ? <Ring value={percent} size={84} showValue={false} /> : null}
       </HeroHit></Enter>
       <HourDashboardBlock task={task} rows={rows} today={today} />
       <RhythmCard task={task} doneByDay={dayTotals} scale={scale} unit={task.trackingType === 'chronometer' ? '' : unit} minutesUnit={task.trackingType === 'chronometer'} />
       <Enter index={1}><View style={styles.tiles}>
         <Tile label="Rythme du jour" value={rhythmDay == null ? '—' : `${fmt(doneToday)}/${fmt(expectedDay)}`} sub={rhythmDay == null ? 'Aucun attendu' : rhythmDay >= 100 ? 'Au rythme' : followLevelOf(task, daySettings.defaultFollowLevel) === 'libre' ? 'Indicatif' : `Retard ${fmt(expectedDay - doneToday)}`} ok={rhythmDay != null && rhythmDay >= 100} />
-        {task.rhythmCarry !== undefined ? null : <Tile label="Rythme global" value={rhythmGlobal == null ? '—' : `${rhythmGlobal} %`} sub={rhythmGlobal == null ? 'Aucun attendu' : gap >= 0 ? `Avance ${fmt(gap)}` : `Retard ${fmt(Math.abs(gap))}`} ok={rhythmGlobal != null && gap >= 0} />}
-        <Tile label="Aujourd’hui" value={fmt(doneToday)} sub={u.trim() || 'valeur'} ok />
+        {task.rhythmCarry !== undefined ? null : <Tile label={gap >= 0 ? 'Avance' : 'Retard'} value={rhythmGlobal == null ? '—' : fmt(Math.abs(gap))} sub={rhythmGlobal == null ? 'Aucun attendu' : `${fmt(total)} sur ${fmt(expectedGlobal)} prévus`} ok={rhythmGlobal != null && gap >= 0} />}
+        <Tile label="Aujourd’hui" value={fmt(doneToday)} sub={u.trim() || 'en tout'} ok />
       </View></Enter>
       {/* La carte « Mon rythme » dit déjà l'état : le conseil ne reste que s'il y a quelque chose à rattraper. */}
       {task.rhythmCarry !== undefined && rhythmGlobal != null && gap >= 0 ? null : <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true }) as never)} />}
@@ -394,9 +395,9 @@ function DashboardPage({ task, rows, go, combos }: { task: Task; rows: Execution
         <Card><Bars task={task} dayTotals={dayTotals} /></Card>
         <View style={styles.sec}><Text style={styles.h3}>Pour aller plus loin</Text></View>
         <View style={styles.tiles}>
-          <Tile label="Moyenne / jour" value={fmt(total / activeDays)} sub={u.trim() || 'valeur'} ok />
-          <Tile label="Meilleur jour" value={fmt(Math.max(...days))} sub={u.trim() || 'valeur'} ok />
-          <Tile label="Projection" value={projection == null ? '—' : fmt(projection)} sub={target > 0 ? `sur ${fmt(target)}` : 'sans objectif'} ok={projection != null && projection >= target} />
+          <Tile label="Moyenne / jour" value={fmt(total / activeDays)} sub={u.trim() || 'en tout'} ok />
+          <Tile label="Meilleur jour" value={fmt(Math.max(...days))} sub={u.trim() || 'en tout'} ok />
+          <Tile label="À la fin, à ce rythme" value={projection == null ? '—' : fmt(projection)} sub={target > 0 ? `sur ${fmt(target)}` : 'sans objectif'} ok={projection != null && projection >= target} />
         </View>
       </> : null}
     </>
@@ -434,18 +435,18 @@ function ChecklistDashboardPage({ task, rows, go }: { task: Task; rows: Executio
   };
   return (
     <>
-      <Enter><HeroHit label={String(occurrence ? 'Occurrences complètes' : 'Progression de la période')} value={occurrence ? `${completeOcc} / ${done.length}` : `${checkedNow} / ${total}`} tone={pct >= 100 ? 'ok' : 'warn'} status={pct >= 100 ? 'Tout est coché, bravo' : `${pct} % · il reste ${Math.max(0, total - checkedNow)} point${total - checkedNow > 1 ? 's' : ''} à cocher`} tips={pct >= 100 ? [] : ['Reprends ta liste et coche ce qui est déjà fait.', 'Un point qui ne sert plus ? Retire-le dans les réglages.']} settingsHint="la liste" style={[styles.card, styles.hero, accentStyle(task)]}>
+      <Enter><HeroHit label={String(occurrence ? 'Occurrences complètes' : 'Progression de la période')} value={occurrence ? `${completeOcc} / ${done.length}` : `${checkedNow} / ${total}`} tone={pct >= 100 ? 'ok' : 'warn'} status={pct >= 100 ? 'Tout est coché, bravo' : `Il reste ${Math.max(0, total - checkedNow)} point${total - checkedNow > 1 ? 's' : ''} à cocher`} tips={pct >= 100 ? [] : ['Reprends ta liste et coche ce qui est déjà fait.', 'Un point qui ne sert plus ? Retire-le dans les réglages.']} settingsHint="la liste" style={[styles.card, styles.hero, accentStyle(task)]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.k}>{occurrence ? 'Occurrences complètes' : 'Progression de la période'}</Text>
           <Text style={styles.big}>{occurrence ? completeOcc : checkedNow}<Text style={styles.bigSub}> / {occurrence ? done.length : total}</Text></Text>
           <Text style={styles.k}>{occurrence ? 'Objectif : tout coché à chaque occurrence' : daysLeft == null ? 'Sans échéance' : `Échéance ${formatHumanDate(task.endDate as string)} · ${daysLeft} j restants`}</Text>
         </View>
-        <Ring value={pct} size={84} />
+        <Ring value={pct} size={84} showValue={false} />
       </HeroHit></Enter>
       <Enter index={1}><View style={styles.tiles}>
         {occurrence ? <>
           <Tile label="Dernière occurrence" value={last ? `${countOf(last)}/${total}` : '—'} sub={last && countOf(last) >= total ? 'Complète' : 'Incomplète'} ok={!!last && countOf(last) >= total} />
-          <Tile label="Taux complet" value={`${pct} %`} sub={`${completeOcc} sur ${done.length}`} ok={pct >= 80} />
+          <Tile label="Listes complètes" value={`${completeOcc}/${done.length}`} sub="fois où tout est coché" ok={pct >= 80} />
           <Tile label="À traiter" value={String(Math.max(0, total - checkedNow))} sub="dans la liste" ok={checkedNow >= total} />
         </> : <>
           <Tile label="Attendu à ce jour" value={task.endDate ? `${expected}/${total}` : '—'} sub={task.endDate ? (checkedNow >= expected ? 'En avance' : `Retard ${expected - checkedNow}`) : 'Aucune échéance'} ok={checkedNow >= expected} />
@@ -511,13 +512,13 @@ function ChronoDashboardPage({ task, rows, go, combos }: { task: Task; rows: Exe
           <Text style={styles.big}>{fmtMin(st.doneTodayMin)}{hasObj ? <Text style={styles.bigSub}> / {fmtMin(st.objectiveMin)}</Text> : null}</Text>
           {hasObj ? <Text style={styles.k}>Attendu à cette heure : {fmtMin(st.expectedTodayMin)}</Text> : null}
         </View>
-        {hasObj ? <Ring value={pct} size={84} /> : null}
+        {hasObj ? <Ring value={pct} size={84} showValue={false} /> : null}
       </HeroHit></Enter>
       <HourDashboardBlock task={task} rows={rows} today={today} />
-      <RhythmCard task={task} doneByDay={st.dayTotalsMin} scale={1 / 60} unit="" minutesUnit />
+      <RhythmCard task={task} doneByDay={st.dayTotalsMin} scale={rhythmScale(task)} unit="" minutesUnit />
       <Enter index={1}><View style={styles.tiles}>
         <Tile label="Rythme du jour" value={hasObj ? fmtSignedMin(st.gapDayMin) : '—'} sub={!hasObj ? 'Aucun objectif' : late ? 'En retard' : 'Au rythme'} ok={!late} />
-        <Tile label="Rythme global" value={st.rhythmGlobalPct == null ? '—' : `${st.rhythmGlobalPct} %`} sub={st.rhythmGlobalPct == null ? 'Aucun attendu' : `${fmtMin(st.totalMin)} sur ${fmtMin(st.expectedGlobalMin)}`} ok={st.gapGlobalMin >= 0} />
+        <Tile label={st.gapGlobalMin >= 0 ? 'Avance' : 'Retard'} value={st.rhythmGlobalPct == null ? '—' : fmtMin(Math.abs(st.gapGlobalMin))} sub={st.rhythmGlobalPct == null ? 'Aucun attendu' : `${fmtMin(st.totalMin)} sur ${fmtMin(st.expectedGlobalMin)} prévus`} ok={st.gapGlobalMin >= 0} />
         <Tile label="Série" value={`${st.streak} j`} sub={st.streak > 0 ? 'objectif atteint' : 'à relancer'} ok={st.streak > 0} />
       </View></Enter>
       <CoachCard advice={advice as never} onAction={() => router.push(executionRoute(task, { openExecution: true }) as never)} />
@@ -554,7 +555,7 @@ function ChronoDashboardPage({ task, rows, go, combos }: { task: Task; rows: Exe
       <View style={styles.tiles}>
         <Tile label="Moyenne / jour" value={fmtMin(st.avgDayMin)} sub="depuis le début" ok />
         <Tile label="Meilleur jour" value={fmtMin(st.bestDayMin)} sub="un jour" ok />
-        <Tile label="Projection" value={st.projectionMin == null ? '—' : fmtMin(st.projectionMin)} sub={hasObj ? `sur ${fmtMin(st.totalObjectiveMin)}` : 'sans objectif'} ok={st.projectionMin != null && st.projectionMin >= st.totalObjectiveMin} />
+        <Tile label="À la fin, à ce rythme" value={st.projectionMin == null ? '—' : fmtMin(st.projectionMin)} sub={hasObj ? `sur ${fmtMin(st.totalObjectiveMin)}` : 'sans objectif'} ok={st.projectionMin != null && st.projectionMin >= st.totalObjectiveMin} />
       </View>
     </>
   );
@@ -671,7 +672,7 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
     value: `${amount(total)}${isBudget ? ` sur ${amount(target)}` : ''}${u}`,
     tone: target > 0 ? (total > target && isBudget ? 'warn' : 'ok') : 'plain',
     status: target > 0
-      ? (isBudget ? (total > target ? `Budget dépassé de ${amount(total - target)}${u}` : `${Math.round((total / target) * 100)} % du budget utilisé · il reste ${amount(target - total)}${u}`) : `${Math.round((total / target) * 100)} % de ton objectif · il reste ${amount(Math.max(0, target - total))}${u}`)
+      ? (isBudget ? (total > target ? `Budget dépassé de ${amount(total - target)}${u}` : `${amount(total)} dépensés · il reste ${amount(target - total)}${u}`) : `${amount(total)} sur ${amount(target)} · il reste ${amount(Math.max(0, target - total))}${u}`)
       : `${rows.length} exécution${rows.length > 1 ? 's' : ''}, sans objectif`,
     tips: target === 0 ? ['Fixe un objectif ou un budget pour mesurer ton respect.'] : isBudget && total > target ? ['Regarde tes dernières exécutions pour repérer ce qui a fait dépasser.', 'Si la dépense est voulue, révise le budget.'] : [],
     settingsHint: isBudget ? 'le budget' : 'l’objectif',
@@ -695,7 +696,7 @@ function ListCalcDashboardPage({ task, rows, go }: { task: Task; rows: Execution
                 : `Objectif ${amount(target)}${u} · reste ${amount(Math.max(0, remaining))}`}
           </Text>
         </View>
-        {hasRef ? <Ring value={percent} size={84} /> : null}
+        {hasRef ? <Ring value={percent} size={84} showValue={false} /> : null}
       </Pressable></Enter>
 
       <Enter index={1}><View style={styles.tiles}>
@@ -785,7 +786,7 @@ function PointageCalcDashboardPage({ task, rows }: { task: Task; rows: Execution
           <Text style={styles.big}>{k(last.value)}<Text style={styles.bigSub}> / {k(last.planned)} {unit}</Text></Text>
           <Text style={styles.k}>{last.done} terminée{last.done > 1 ? 's' : ''} · {last.partial} partielle{last.partial > 1 ? 's' : ''} · {last.pending} en attente</Text>
         </View>
-        <Ring value={pct} size={84} />
+        <Ring value={pct} size={84} showValue={false} />
       </HeroHit></Enter>
       <Enter index={1}><View style={styles.tiles}>
         <Tile label="✓ Terminé" value={String(last.done)} sub={`${k(last.doneVal)} pts`} ok />

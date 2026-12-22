@@ -30,13 +30,12 @@ export function HourDashboardBlock({ task, rows, today }: { task: Task; rows: Ex
   const ht = hourTrackingOf(task);
   const st = ht ? hourStats(task, rows, today, 14) : undefined;
   if (!ht || !st) return null;
-  const pct = st.tracked ? Math.round((st.onTime / st.tracked) * 100) : 0;
   const maxDelay = Math.max(30, ...st.recent.map((r) => r.delay ?? 0));
   const target = ht.weeklyTarget;
   return (
     <View style={s.card}>
       <Text style={s.muted}>Exécution à l’heure · {hourLabel(ht.time)} · tolérance {ht.tolerance} min</Text>
-      <Text style={s.big}>{st.onTime} / {st.tracked} jours <Text style={{ color: p.success, fontSize: 13 }}>{pct} %</Text></Text>
+      <Text style={s.big}>{st.onTime} / {st.tracked} jours <Text style={{ color: p.success, fontSize: 13 }}>à l’heure</Text></Text>
       <View style={s.pills}>
         <Text style={[s.pill, { backgroundColor: p.successContainer, color: p.success }]}>{st.onTime} à l’heure</Text>
         {st.tolerated ? <Text style={[s.pill, { backgroundColor: p.warningContainer, color: p.warning }]}>dont {st.tolerated} tolérés</Text> : null}

@@ -373,5 +373,17 @@ console.log('pulse et saisie programmée OK');
   assert.equal(pick(lcb, 'left').replace(/\s/g, ''), '1500', 'une liste à compléter ne compte pas encore'); assert.equal(pick(lcb, 'wait'), '1');
   const NAV = load('utils/lingActions.ts'); for (const type of ['chronometer', 'chronocompta', 'pointage', 'pointage_calculation', 'counting_list', 'list_calculated', 'rechute', 'simple']) assert.equal(NAV.dashboardRoute({ ...ch, trackingType: type }).pathname, '/LingDashboardScreen');
   assert.equal(NAV.dashboardRoute({ ...ch, trackingType: 'program' }).pathname, '/ProgramSessionsScreen'); assert.equal(NAV.usesStandardPath({ ...ch, trackingType: 'pointage', toolOnly: true }), false, 'TAF garde son parcours');
+  // Des faits, jamais une formule, et la bonne unité.
+  const FO = load('utils/trackingFocus.ts');
+  const texts = (value) => [value.value, value.explanation, ...(value.children ?? []).flatMap(texts)].filter(Boolean);
+  const samples = [[ch, [row('chronometer', '2026-12-21', 4200, { durationSeconds: 4200 })]], [iv, ivr], [pt, [row('pointage', '2026-12-20', 4, { pointedCount: 4, pointedTotal: 4, pointageCheckedItems: ['A', 'B', 'C', 'D'] }), row('pointage', '2026-12-21', 2, { pointedCount: 2, pointedTotal: 4, pointageCheckedItems: ['A', 'B'] })]], [mk('counter', 100, { valueUnit: 'unités' }), [row('counter', '2026-12-21', 5, { counterValue: 5 })]], [lc, [row('list_calculated', '2026-12-20', 18500)]], [mk('counting_list', 40), [row('counting_list', '2026-12-20', 2)]], [p3, er3]];
+  for (const [t, rs] of samples) {
+    const f = FO.buildFocusSummary(t, rs, '2026-12-22');
+    const all = [f.result, f.target, f.rhythm, ...f.highlights, ...(f.movement ? [f.movement] : []), ...f.points.map((x) => x.source)].flatMap(texts).join(' | ');
+    assert.doesNotMatch(all, /÷|×|unités|Somme|%|Écart = /, `${t.trackingType} : ${all.slice(0, 400)}`);
+  }
+  assert.equal(FO.buildFocusSummary(ch, samples[0][1], '2026-12-22').result.value, '1 h 10');
+  assert.equal(DS.dailyTargetOf(ch, '2026-12-21'), 30, 'un chrono se dit en minutes'); assert.equal(DS.rhythmScale(ch), 20 / 60); assert.equal(DS.rhythmScale(iv), 20); assert.equal(DS.rhythmScale(pt), 1);
+  assert.equal(TF.relapseRun(rc, rcr, '2026-12-22'), 2); assert.equal(TF.relapseRun(rc, [], '2026-12-22'), 3);
   console.log('où j’en suis OK');
 }
