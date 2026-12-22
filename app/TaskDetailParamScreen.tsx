@@ -503,6 +503,7 @@ function TaskDetailParamScreenOriginal() {
   }, [normalizedTask?.id, normalizedTask?.trackingType, openExecutionRequested, router]);
 
   /* Parcours standard : fermer l'exécution sans enregistrer ramène au tableau de bord, jamais à l'ancien écran. */
+  const inStandardFlow = !!normalizedTask && openExecutionRequested && !smartFlowValue && usesStandardPath(normalizedTask);
   const standardSavedRef = useRef(false);
   const standardWasOpenRef = useRef(false);
   useEffect(() => {
@@ -3156,7 +3157,7 @@ function TaskDetailParamScreenOriginal() {
     }
     if (executionSaving) return;
 
-    if (normalizedTask.requireJustificationOnLate && !executionSaveNote.trim()) {
+    if (normalizedTask.requireJustificationOnLate && !executionSaveNote.trim() && !inStandardFlow) {
       const slot = normalizedTask.trackingType === 'execution' ? options?.plannedTime ?? plannedExecutionTime : undefined;
       const lateMin = slot ? executionLateMinutes(executionSaveDate, slot, new Date().toISOString()) ?? 0 : 0;
       const isLate = slot ? lateMin > timeToleranceOf(normalizedTask) : totalValue < getElapsedRhythmTarget(normalizedTask, new Date());
@@ -7376,7 +7377,8 @@ function TaskDetailParamScreenOriginal() {
                   />
                 </ScrollView>
               ) : normalizedTask.trackingType === "execution" ? (
-                <>
+                /* Parcours standard : l'observation se met dans le rapport d'exécution. */
+                inStandardFlow ? null : <>
                   <TextInput
                     value={executionSaveNote}
                     onChangeText={setExecutionSaveNote}
@@ -7406,7 +7408,7 @@ function TaskDetailParamScreenOriginal() {
                   />
                 </>
               )}
-              {!nbCompact && !["chronocompta", "rechute"].includes(normalizedTask.trackingType) && !((normalizedTask.trackingType === "list_calculated" || normalizedTask.trackingType === "pointage_calculation" || normalizedTask.trackingType === "evolution") && !executionSaveSheetReadOnly) ? (
+              {!inStandardFlow && !nbCompact && !["chronocompta", "rechute"].includes(normalizedTask.trackingType) && !((normalizedTask.trackingType === "list_calculated" || normalizedTask.trackingType === "pointage_calculation" || normalizedTask.trackingType === "evolution") && !executionSaveSheetReadOnly) ? (
                 <ExecutionProofPicker
                   value={executionProofUri}
                   onChange={setExecutionProofUri}

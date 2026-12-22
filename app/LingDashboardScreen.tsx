@@ -10,7 +10,9 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { NumberOriginSheet, type NumberOrigin } from '@/components/NumberOriginSheet';
 import { DateSheet } from '@/components/DateSheet';
 import { StandardDashboardPage } from '@/components/standard/StandardDashboardPage';
-import { quantityUnit, withUnit } from '@/utils/quantityFacts';
+import { StandardHistory } from '@/components/standard/StandardHistory';
+import { StandardReports } from '@/components/standard/StandardReports';
+import { isDown, isQuantity, quantityUnit, withUnit } from '@/utils/quantityFacts';
 import { DaysValidatedCard, MonthSummary, useLingDays, useLingLevel } from '@/components/day/DaysValidated';
 import { StatusCurve } from '@/components/day/StatusCurve';
 import { followLevelOf } from '@/utils/followLevel';
@@ -143,7 +145,7 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
   }, [standard, task, rows, lingDays]);
   /* Compteur : le bouton dit ce qu'il reste à faire aujourd'hui. */
   const todayDay = lingDays[lingDays.length - 1];
-  const left = standard && task.trackingType === 'counter' && task.valueConfig?.counterDirection !== 'down' && todayDay?.target ? Math.max(0, todayDay.target - todayDay.actual) : 0;
+  const left = standard && isQuantity(task) && !isDown(task) && todayDay?.target ? Math.max(0, todayDay.target - todayDay.actual) : 0;
   const cta = `${actionLabel(task)}${nextTime ? ` · ${nextTime}` : left > 0 ? ` · encore ${withUnit(left, quantityUnit(task))}` : ''}`;
   const execute = () => { const route = executionRoute(task, { openExecution: true, keyboard: true }); router.push({ ...route, params: { ...route.params, ...(nextTime ? { plannedTime: nextTime } : {}) } } as never); };
   return (
@@ -168,12 +170,13 @@ export function LingDashboardView({ task, rows: rawRows, initialPage = 'dashboar
         style={{ flex: 1 }}>
       <ScrollView style={{ width: screenWidth }} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
         {page === 'dashboard' && !standard ? <DaysValidatedCard task={task} rows={rows} onHistory={() => setPage('history')} /> : null}
-        {page === 'dashboard' && standard ? <StandardDashboardPage task={task} rows={rows} details={task.trackingType === 'execution' ? undefined : (close) => <DetailedDashboard task={task} rows={rows} combos={combos} go={(next) => { close(); setPage(next); }} />} onInvite={() => setInviteOpen(true)} onColor={() => setColorMenu(true)}
+        {page === 'dashboard' && standard ? <StandardDashboardPage task={task} rows={rows} onDetails={task.trackingType === 'valeur_simple' ? () => router.push({ pathname: '/ValeurSimpleScreen', params: { taskId: task.id, view: 'detail' } } as never) : undefined}
+          details={task.trackingType === 'execution' ? undefined : (close) => <DetailedDashboard task={task} rows={rows} combos={combos} go={(next) => { close(); setPage(next); }} />} onInvite={() => setInviteOpen(true)} onColor={() => setColorMenu(true)}
           onCombine={() => router.push({ pathname: '/CombinedExecutionScreen', params: { ids: task.id, add: '1' } } as never)} /> : null}
         {page === 'dashboard' && !standard ? (task.trackingType === 'chronometer' ? <ChronoDashboardPage task={task} rows={rows} go={setPage} combos={combos} /> : task.trackingType === 'pointage_calculation' ? <PointageCalcDashboardPage task={task} rows={rows} /> : task.trackingType === 'list_calculated' ? <ListCalcDashboardPage task={task} rows={rows} go={setPage} /> : task.trackingType === 'pointage' && (task.valueConfig.pointageItems ?? []).length > 0 && task.valueConfig.pointageResponseMode !== 'three' ? <ChecklistDashboardPage task={task} rows={rows} go={setPage} /> : <DashboardPage task={task} rows={rows} go={setPage} combos={combos} />) : null}
-        {page === 'history' ? (task.trackingType === 'list_calculated' ? <ListCalcHistoryPage task={task} rows={rows} /> : <HistoryPage task={task} rows={rows} />) : null}
+        {page === 'history' ? (task.trackingType === 'list_calculated' ? <ListCalcHistoryPage task={task} rows={rows} /> : task.trackingType !== 'program' && !task.toolOnly ? <StandardHistory task={task} rows={rows} /> : <HistoryPage task={task} rows={rows} />) : null}
         {page === 'calendar' ? (task.trackingType === 'list_calculated' ? <ListCalcCalendarPage task={task} rows={rows} /> : <CalendarPage task={task} rows={rows} />) : null}
-        {page === 'reports' ? <ReportsPage task={task} rows={rows} /> : null}
+        {page === 'reports' ? (task.trackingType !== 'program' && !task.toolOnly ? <>{task.trackingType === 'list_calculated' ? <SinceReportCard task={task} rows={rows} cta /> : null}<StandardReports task={task} rows={rows} /></> : <ReportsPage task={task} rows={rows} />) : null}
         {page === 'settings' ? <SettingsPage task={task} /> : null}
       </ScrollView>
       {group && page === 'dashboard' ? (

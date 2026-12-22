@@ -70,15 +70,15 @@ export function PulseButton({
   const edit = engine.edit;
   const neg = engine.sign < 0;
   const tone = neg ? p.danger : p.primary;
-  const w = shape === 'round' ? 112 : 200;
-  const h = shape === 'round' ? 112 : 76;
+  const w = shape === 'round' ? 150 : 210;
+  const h = shape === 'round' ? 150 : 88;
   const arrow = (g: PulseGesture, glyph: string, sub: string) => (
     <Pressable accessibilityRole="button" accessibilityLabel={g === 'up' ? 'Pas ×10' : g === 'down' ? 'Pas ÷10' : g === 'left' ? 'Signe moins' : 'Signe plus'}
       onPress={() => { engine.gesture(g); redraw(); }} style={st.arrow}>
       <Text style={st.arrowGlyph}>{glyph}</Text><Text style={st.arrowSub}>{sub}</Text>
     </Pressable>
   );
-  const big = engine.value >= 100000 ? 22 : engine.value >= 10000 ? 28 : 36;
+  const big = engine.value >= 100000 ? 28 : engine.value >= 10000 ? 36 : 54;
   return (
     <View style={st.pad}>
       <View style={st.rowC}>{arrow('up', '↑', '×10')}</View>
@@ -106,9 +106,9 @@ const st = StyleSheet.create({
   rowC: { alignItems: 'center' },
   rowM: { alignItems: 'center', flexDirection: 'row', gap: 8 },
   face: { alignItems: 'center', borderWidth: 2, justifyContent: 'center' },
-  arrow: { alignItems: 'center', borderColor: p.border, borderRadius: 10, borderWidth: 1, height: 38, justifyContent: 'center', width: 38 },
-  arrowGlyph: { color: p.primary, fontSize: 15, fontWeight: '800', lineHeight: 17 },
-  arrowSub: { color: p.textMuted, fontSize: 9 },
-  badge: { backgroundColor: p.background, borderRadius: 99, bottom: 8, paddingHorizontal: 9, paddingVertical: 3, position: 'absolute' },
-  badgeText: { fontSize: 10.5, fontWeight: '800' },
+  arrow: { alignItems: 'center', borderColor: p.border, borderRadius: 15, borderWidth: 1, height: 54, justifyContent: 'center', width: 54 },
+  arrowGlyph: { color: p.primary, fontSize: 20, fontWeight: '800', lineHeight: 23 },
+  arrowSub: { color: p.textMuted, fontSize: 12, fontWeight: '700' },
+  badge: { backgroundColor: p.background, borderRadius: 99, bottom: 14, paddingHorizontal: 9, paddingVertical: 3, position: 'absolute' },
+  badgeText: { fontSize: 12, fontWeight: '800' },
 });

@@ -30,6 +30,8 @@ export const entryTypeOf = (task: Pick<Task, 'valueConfig'> & Partial<Pick<Task,
   const v = task.valueConfig?.entryType;
   if (v === 'pulse' || v === 'programmee' || v === 'libre') return v;
   const c = task.valueConfig;
+  // Valeur simple qu'on ajoute : le bouton intelligent par défaut.
+  if (task.trackingType === 'valeur_simple') return !c?.valueEntryMode || c.valueEntryMode === 'realized' ? 'pulse' : 'libre';
   return task.trackingType === 'execution' && task.reporting?.frequency !== 'once' && c?.executionPreciseTimeEnabled && c.executionTimes?.length ? 'programmee' : 'libre';
 };
 export const presentationOf = (task: Pick<Task, 'valueConfig'>): EntryPresentation => {

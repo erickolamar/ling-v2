@@ -31,12 +31,12 @@ const num = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 /** « unités », « fois » et « points » n'apprennent rien : on ne les écrit pas. */
 const unitOf = (day: RealDay, type?: TrackingType) => type === 'chronometer' ? 'min' : /^(unités?|fois|points?)?$/i.test(day.unit?.trim() ?? '') ? '' : day.unit.trim();
 const isMissed = (item: Realisation) => (item.raw ?? item.status) === 'n';
-const isLate = (item: Realisation) => { const s = item.raw ?? item.status; return s === 'late' || s === 'off'; };
+export const isLateItem = (item: Realisation) => { const s = item.raw ?? item.status; return s === 'late' || s === 'off'; };
 
 /** Un écart : jour non validé ; en Rigoureux, une réalisation faite hors de l'heure en est aussi un. */
 export function hasGap(day: RealDay, level: FollowLevel): boolean {
   if (!isValidated(day.progress, day.threshold)) return true;
-  return level === 'rigoureux' && day.items.some((item) => item.time && isLate(item));
+  return level === 'rigoureux' && day.items.some((item) => item.time && isLateItem(item));
 }
 
 function dayFact(day: RealDay, level: FollowLevel, type?: TrackingType): WhereDay {
@@ -47,7 +47,7 @@ function dayFact(day: RealDay, level: FollowLevel, type?: TrackingType): WhereDa
   const timed = day.items.filter((item) => item.time);
   if (timed.length) {
     const missed = timed.filter(isMissed);
-    const late = level === 'rigoureux' ? timed.filter(isLate) : [];
+    const late = level === 'rigoureux' ? timed.filter(isLateItem) : [];
     if (gap && missed.length > 1) return { ...base, main: String(missed.length), sub: 'pas faits', tone: judged ? 'bad' : 'plain' };
     if (gap && missed.length === 1) return { ...base, main: missed[0].time!, sub: 'pas fait', tone: judged ? 'bad' : 'plain' };
     if (gap && late.length > 1) return { ...base, main: String(late.length), sub: 'hors de l’heure', tone: 'warn' };
@@ -106,7 +106,7 @@ export function whereIAm(days: readonly RealDay[], level: FollowLevel, today: st
 export type Fact = { date: string; time: string; text: string; tone: WhereTone };
 const clock = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
 
-const durationText = (minutes: number) => minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${String(minutes % 60).padStart(2, '0')}` : ''}`;
+export const durationText = (minutes: number) => minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${String(minutes % 60).padStart(2, '0')}` : ''}`;
 
 /** « Pas fait », « Fait à 07:10, 1 h 10 après l'heure », « Fait à l'heure ». */
 export function realisationText(item: Realisation): string {
@@ -131,7 +131,7 @@ export function whereFacts(days: readonly RealDay[], level: FollowLevel): WhereF
     if (day.progress == null || day.excluded) continue;
     for (const item of day.items) {
       if (isMissed(item)) missed.push({ date: day.date, time: item.time ?? '', text: realisationText(item), tone: 'bad' });
-      else if (item.time && isLate(item)) late.push({ date: day.date, time: item.time, text: realisationText(item), tone: 'warn' });
+      else if (item.time && isLateItem(item)) late.push({ date: day.date, time: item.time, text: realisationText(item), tone: 'warn' });
     }
   }
   const byTime = new Map<string, Fact[]>();

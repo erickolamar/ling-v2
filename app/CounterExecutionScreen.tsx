@@ -21,6 +21,7 @@ import { LingTextInput as TextInput } from '@/components/kit/LingTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { EntryBand, useEntryAmount } from '@/components/standard/EntryBand';
 import { ExecutionProofPicker } from '@/components/ExecutionProofPicker';
 import {
   getExecutionsForTask,
@@ -197,6 +198,9 @@ export default function CounterExecutionScreen() {
     }
     fallback();
   };
+
+  const entryAmount = useEntryAmount(task?.trackingType === 'counter' ? task : null, executions, sessionDelta || null, onDate);
+  const standard = !!task && !embedded && usesStandardPath(task);
 
   if (loading) {
     return (
@@ -496,7 +500,7 @@ export default function CounterExecutionScreen() {
     }
   };
 
-  const moreItems: {
+  const allItems: {
     key: string;
     label: string;
     description: string;
@@ -539,6 +543,9 @@ export default function CounterExecutionScreen() {
       onPress: () => setSheet('proof'),
     },
   ];
+
+  /* Parcours standard : la photo et l'observation se mettent dans le rapport d'exécution. */
+  const moreItems = allItems.filter((item) => !(standard && item.key === 'proof'));
 
   const stats: {
     key: string;
@@ -629,6 +636,7 @@ export default function CounterExecutionScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        <EntryBand amount={entryAmount} />
         <View style={styles.counterCard}>
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
@@ -846,7 +854,7 @@ export default function CounterExecutionScreen() {
           ))}
         </View>
 
-        <View style={styles.commentCard}>
+        {standard ? null : <View style={styles.commentCard}>
           <View style={styles.commentLabelRow}>
             <Ionicons name="chatbubble-outline" size={14} color={p.textMuted} />
             <Text style={styles.commentLabel}>Commentaire</Text>
@@ -864,7 +872,7 @@ export default function CounterExecutionScreen() {
             accessibilityLabel="Commentaire"
             maxLength={500}
           />
-        </View>
+        </View>}
 
         <View style={styles.actionsRow}>
           <Pressable

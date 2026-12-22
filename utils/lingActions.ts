@@ -38,7 +38,7 @@ export function keepsOwnDashboard(task: Pick<Task, 'trackingType' | 'toolOnly'>)
  * Parcours standard : tableau de bord → exécution → rapport d'exécution → rapport de suivi (s'il est exigible) → tableau de bord.
  * Les types y sont rattachés un par un ; Programme et Todo gardent leur parcours.
  */
-const STANDARD_TYPES: TrackingType[] = ['execution', 'counter'];
+const STANDARD_TYPES: TrackingType[] = ['execution', 'counter', 'valeur_simple'];
 export function usesStandardPath(task: Pick<Task, 'trackingType'> & Partial<Pick<Task, 'toolOnly' | 'reporting' | 'scheduleRules'>>) {
   return STANDARD_TYPES.includes(task.trackingType) && !task.toolOnly;
 }

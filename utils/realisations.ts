@@ -13,7 +13,7 @@ const MAX_COUNTABLE = 20;
 export type RealisationStatus = 'y' | 'late' | 'off' | 'n' | 'skip' | 'todo';
 export type Realisation = {
   /** Statut brut (avant adoucissement du suivi Libre), pour le barème de discipline. */
-  raw?: RealisationStatus; key: string; time: string | null; label: string; status: RealisationStatus; doneAt?: string; note?: string };
+  raw?: RealisationStatus; /** Exécution qui a rempli cette réalisation. */ rowId?: string; key: string; time: string | null; label: string; status: RealisationStatus; doneAt?: string; note?: string };
 export type RealDay = LingDay & {
   /** Vrai si la journée se compte en réalisations (7/10) ; sinon en quantité (45/60 min). */
   countable: boolean;
@@ -63,11 +63,11 @@ export function dayItems(task: Task, rows: readonly Execution[], day: LingDay, n
   const windows = windowsOn(task, day.date);
   const slots = Math.max(target, times.length);
   const used = new Set<number>();
-  const units: { time?: string; plannedTime?: string; delay?: number }[] = [];
+  const units: { id: string; time?: string; plannedTime?: string; delay?: number }[] = [];
   for (const row of mine) {
     const count = Math.max(1, Math.round(getExecutionEffectiveValue(row) || 1));
     for (let i = 0; i < count && units.length < slots + 5; i += 1) {
-      units.push({ time: clockOfIso(row.actualEndAt ?? row.createdAt), plannedTime: row.plannedTime, delay: row.executionDelayMinutes });
+      units.push({ id: row.id, time: clockOfIso(row.actualEndAt ?? row.createdAt), plannedTime: row.plannedTime, delay: row.executionDelayMinutes });
     }
   }
   // Chaque réalisation va à l'heure pour laquelle elle a été faite ; sans heure prévue, à l'heure libre la plus proche.
@@ -86,11 +86,11 @@ export function dayItems(task: Task, rows: readonly Execution[], day: LingDay, n
     const time = times[index] ?? null;
     const match = time ? forTime.get(time) ?? -1 : units.findIndex((_, i) => !used.has(i));
     const base = { key: `${day.date}-${index}`, time, label: `${word} ${index + 1}` };
-    let raw: RealisationStatus; let note: string; let doneAt: string | undefined;
+    let raw: RealisationStatus; let note: string; let doneAt: string | undefined; let rowId: string | undefined;
     if (match >= 0) {
       used.add(match);
       const u = units[match];
-      doneAt = u.time;
+      doneAt = u.time; rowId = u.id;
       const delay = u.delay ?? (time && u.time ? minutesOf(u.time) - minutesOf(time) : 0);
       const at = u.time ? minutesOf(u.time) : null;
       const outside = at != null && windows.length > 0 && !windows.some((w) => (at >= w.start && at <= w.end + tolerance) || (at + 1440 >= w.start && at + 1440 <= w.end + tolerance));
@@ -105,7 +105,7 @@ export function dayItems(task: Task, rows: readonly Execution[], day: LingDay, n
     }
     // Libre : aucune faute en route. Le retard et le hors-plage comptent comme faits, le manqué reste neutre.
     const status: RealisationStatus = level === 'libre' ? (raw === 'late' || raw === 'off' ? 'y' : raw === 'n' ? 'skip' : raw) : raw;
-    items.push({ ...base, raw, status, doneAt, note: level === 'libre' && raw === 'n' ? 'pas faite' : note });
+    items.push({ ...base, raw, status, doneAt, ...(rowId ? { rowId } : {}), note: level === 'libre' && raw === 'n' ? 'pas faite' : note });
   }
   return items;
 }

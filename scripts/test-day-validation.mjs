@@ -318,5 +318,21 @@ console.log('pulse et saisie programmée OK');
   assert.equal(Q.quantityFacts({ ...cnt, rhythmCarry: false }, crow, cdays, 'vigilant', '2026-12-22').balance, null, 'jour par jour : rien à rattraper');
   assert.equal(Q.withUnit(1, 'verres'), '1 verre'); assert.equal(Q.withUnit(1, 'pas'), '1 pas'); assert.equal(Q.withUnit(1250.5, 'min'), '1\u202f250,5 min');
   assert.equal(LA.dashboardRoute(cnt).pathname, '/LingDashboardScreen'); assert.equal(LA.usesStandardPath({ ...cnt, toolOnly: true }), false);
+  // La valeur à droite : « 1/2 », et ce qu'elle veut dire.
+  const A = load('utils/appreciation.ts'); const RD = (t, r, d, now) => R.realisationDays(t, r, [d], DS.defaultDayScoreSettings, new Date(now))[0];
+  const eat = { id: 'eat', trackingType: 'valeur_simple', startDate: '2026-12-01', endDate: '2026-12-30', targetValue: 60, valueConfig: { valueUnit: 'repas', durationDays: 30 }, reporting: { frequency: 'daily' }, followLevel: 'vigilant' };
+  const er = (id, date, v, h = '12:00') => ({ id, taskId: 'eat', date, status: 'done', trackingType: 'valeur_simple', simpleValue: v, value: v, createdAt: new Date(`${date}T${h}:00`).toISOString() });
+  const eats = [er('a', '2026-12-20', 1), er('b', '2026-12-21', 1), er('c', '2026-12-21', 1), er('d', '2026-12-22', 1, '08:00')];
+  const vd = (d) => { const v = A.dayVerdict(eat, eats.filter((x) => x.date === d), RD(eat, eats, d, '2026-12-22T14:00:00')); return v && [v.value, v.label, v.tone, v.sub]; };
+  assert.deepEqual(vd('2026-12-19'), ['0/2', 'Pas fait', 'bad', 'Rien de saisi']); assert.deepEqual(vd('2026-12-20'), ['1/2', 'Incomplet', 'warn', 'Il a manqué 1 repas']);
+  assert.deepEqual(vd('2026-12-21'), ['2/2', 'Atteint', 'ok', '']); assert.deepEqual(vd('2026-12-22'), ['1/2', 'En cours', 'warn', 'Encore 1 repas']);
+  const range = ['2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22'].map((d) => RD(eat, eats, d, '2026-12-22T14:00:00'));
+  assert.equal(A.periodVerdict(eat, eats, range, (d) => d >= '2026-12-21', '2026-12-22', false).value, '3/4');
+  const v3 = A.dayVerdict(p3, [done('06:00', '06:00'), done('18:00', '18:00')], midi); assert.deepEqual([v3.value, v3.label, v3.sub], ['2/3', 'Incomplet', 'Il a manqué 12:00']);
+  assert.equal(midi.items[0].rowId, '06:00'); assert.equal(A.rowVerdict(p3, done('06:00', '06:00'), midi.items[0]).text, 'À l’heure'); assert.equal(A.rowVerdict(p3, undefined, midi.items[1]).text, 'Pas fait');
+  const kg = { ...eat, targetValue: 70, valueConfig: { valueUnit: 'kg', valueEntryMode: 'cumulative_total', simpleStartValue: 75, valueDirection: 'negative' } };
+  const wr = [{ ...er('w1', '2026-12-20', -3), cumulativeValue: 72 }, { ...er('w2', '2026-12-22', -0.4), cumulativeValue: 71.6 }];
+  const rf = Q.readingFacts(kg, wr); assert.deepEqual([rf.latest, rf.change, rf.gap, rf.reached], [71.6, -0.4, 1.6, false]); assert.equal(Q.isQuantity(kg), false); assert.equal(Q.isQuantity(eat), true);
+  assert.equal(PE.entryTypeOf(eat), 'pulse'); assert.equal(PE.entryTypeOf(kg), 'libre'); assert.equal(PE.entryTypeOf({ ...eat, valueConfig: { entryType: 'libre' } }), 'libre', 'le choix fait est gardé');
   console.log('où j’en suis OK');
 }

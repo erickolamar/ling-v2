@@ -27,7 +27,8 @@ import { executionRoute } from '@/utils/executionNavigation';
 import { FOLLOW_LEVELS, followLevelOf, timeToleranceOf } from '@/utils/followLevel';
 import { settingsRoute } from '@/utils/lingActions';
 import { suspensionsFor } from '@/utils/suspensions';
-import { quantityFacts, quantityText, quantityUnit, withUnit } from '@/utils/quantityFacts';
+import { entryTimesOf, entryTypeOf } from '@/utils/programmedEntry';
+import { isDown, isQuantity, isReading, quantityFacts, quantityText, quantityUnit, readingFacts, withUnit } from '@/utils/quantityFacts';
 import { getExecutionEffectiveValue, type Execution, type Task } from '@/utils/types';
 import { whereFacts, type Fact, type WhereTone } from '@/utils/whereIAm';
 
@@ -40,10 +41,12 @@ const TONES: Record<WhereTone, { fg: string; bg: string }> = {
 };
 
 /** Tableau de bord standard : l'engagement, où j'en suis, les faits, le calendrier, puis les autres fenêtres. */
-export function StandardDashboardPage({ task, rows, details, onInvite, onColor, onCombine }: {
+export function StandardDashboardPage({ task, rows, details, onDetails, onInvite, onColor, onCombine }: {
   task: Task; rows: Execution[]; onInvite: () => void; onColor: () => void; onCombine: () => void;
   /** Ancien tableau complet du type, gardé dans « Tableau détaillé ». */
   details?: (close: () => void) => ReactNode;
+  /** Quand l'ancien tableau est un écran à part. */
+  onDetails?: () => void;
 }) {
   const router = useRouter();
   const today = todayKey();
@@ -58,10 +61,13 @@ export function StandardDashboardPage({ task, rows, details, onInvite, onColor, 
   const model = useMemo(() => whereFacts(days, level), [days, level]);
   const once = isOnce(task);
   const oneTime = useMemo(() => (once ? onceState(task, rows, today) : null), [once, task, rows, today]);
-  /* Une seule fois : seuls les jours où c'est fait se marquent, aucun jour n'est « raté ». */
-  const calendarDays = useMemo(() => (oneTime ? days.map((day) => (oneTime.done.includes(day.date) ? { ...day, progress: 100, mark: 'y' as const, closed: true, excluded: false } : { ...day, progress: null, mark: '' as const })) : days), [oneTime, days]);
-  const counting = task.trackingType === 'counter';
-  const down = counting && task.valueConfig?.counterDirection === 'down';
+  const marked = useMemo(() => (oneTime ? new Set(oneTime.done) : isReading(task) ? new Set(rows.filter((row) => row.status === 'done').map((row) => row.date)) : null), [oneTime, task, rows]);
+  /* Une seule fois, ou valeur relevée : seuls les jours où c'est fait se marquent, aucun jour n'est « raté ». */
+  const calendarDays = useMemo(() => (marked ? days.map((day) => (marked.has(day.date) ? { ...day, progress: 100, mark: 'y' as const, closed: true, excluded: false } : { ...day, progress: null, mark: '' as const })) : days), [marked, days]);
+  const counting = isQuantity(task);
+  const down = isDown(task);
+  const reading = isReading(task);
+  const read = useMemo(() => (reading ? readingFacts(task, rows) : null), [reading, task, rows]);
   const unit = quantityUnit(task);
   const amount = useMemo(() => (counting ? quantityFacts(task, rows, days, level, today) : null), [counting, task, rows, days, level, today]);
   const times = plannedExecutionTimesOnDate(task, today);
@@ -87,7 +93,7 @@ export function StandardDashboardPage({ task, rows, details, onInvite, onColor, 
   /* Compteur : des quantités, pas des heures. Chaque valeur ouvre les jours qui l'expliquent. */
   const amountWidgets: Widget[] = !amount || level === 'sans_suivi' ? [] : [
     { key: 'today', value: amount.today.target && !down ? `${quantityText(amount.today.done)}/${quantityText(amount.today.target)}` : quantityText(Math.abs(amount.today.done)), label: down ? 'Retirés aujourd’hui' : 'Aujourd’hui', tone: amount.today.target && amount.today.left === 0 ? 'ok' : 'plain', onPress: todayFacts.length ? () => setFacts({ title: 'Aujourd’hui', list: todayFacts }) : undefined },
-    { key: 'total', value: quantityText(amount.total), label: down ? 'Restent au compteur' : amount.goal ? `En tout, sur ${quantityText(amount.goal)}` : 'En tout', tone: amount.goal && amount.total >= amount.goal && !down ? 'ok' : 'plain', onPress: () => setSheet('objective') },
+    { key: 'total', value: quantityText(amount.total), label: down ? 'Reste en tout' : amount.goal ? `En tout, sur ${quantityText(amount.goal)}` : 'En tout', tone: amount.goal && amount.total >= amount.goal && !down ? 'ok' : 'plain', onPress: () => setSheet('objective') },
     ...(down ? [] : [
       ...(amount.balance != null ? [{ key: 'balance', value: quantityText(Math.abs(amount.balance)), label: late ? 'À rattraper' : amount.balance > 0 ? 'D’avance' : 'Juste à jour', tone: (late ? (judged ? 'warn' : 'plain') : 'ok') as WhereTone,
         onPress: late || amount.balance > 0 ? () => setFacts({ title: late ? 'À rattraper' : 'D’avance', list: late ? amount.short : [], intro: late ? `Jusqu’à hier, il manque ${withUnit(-amount.balance!, unit)}. Les jours où il a manqué quelque chose :` : `Jusqu’à hier, tu as fait ${withUnit(amount.balance!, unit)} de plus que prévu.` }) : undefined }] : []),
@@ -96,7 +102,17 @@ export function StandardDashboardPage({ task, rows, details, onInvite, onColor, 
       { key: 'best', value: amount.series ? `${amount.series.count} j` : '0 j', label: 'Ta meilleure série', tone: (amount.series ? 'ok' : 'plain') as WhereTone, onPress: amount.series ? () => setFacts({ title: 'Ta meilleure série', list: [], intro: seriesIntro(amount.series!) }) : undefined },
     ]),
   ];
-  const widgets: Widget[] = counting ? amountWidgets : level === 'sans_suivi' ? [] : [
+  /* Valeur relevée : le dernier relevé, ce qui a bougé, ce qui reste jusqu'à l'objectif. */
+  const readFacts = (): Fact[] => (read?.list ?? []).map((entry) => ({ date: entry.date, time: '', text: `${withUnit(entry.value, unit)}${entry.change ? `, ${entry.change > 0 ? '+' : ''}${quantityText(entry.change)}` : ''}`, tone: 'plain' }));
+  const readWidgets: Widget[] = !read ? [] : [
+    { key: 'latest', value: quantityText(read.latest), label: 'Dernier relevé', tone: read.reached ? 'ok' : 'plain', onPress: () => setDate(read.date) },
+    ...(read.change != null ? [{ key: 'change', value: `${read.change > 0 ? '+' : ''}${quantityText(read.change)}`, label: 'Depuis le relevé d’avant', tone: 'plain' as WhereTone, onPress: () => setFacts({ title: 'Mes relevés', list: readFacts() }) }] : []),
+    ...(read.gap != null ? [{ key: 'gap', value: read.reached ? '✓' : quantityText(read.gap), label: read.reached ? 'Objectif atteint' : `Jusqu’à ${withUnit(read.goal, unit)}`, tone: (read.reached ? 'ok' : 'warn') as WhereTone, onPress: () => setSheet('objective') }] : []),
+    { key: 'count', value: String(read.count), label: read.count > 1 ? 'Relevés faits' : 'Relevé fait', tone: 'plain', onPress: () => setFacts({ title: 'Mes relevés', list: readFacts() }) },
+  ];
+  const slotHours = task.trackingType === 'valeur_simple' && entryTypeOf(task) === 'programmee' ? entryTimesOf(task) : [];
+  const amountChips = [...(amount?.today.target && !down ? [`${withUnit(amount.today.target, unit)} par jour`] : []), ...(counting && amount?.goal ? [`${withUnit(amount.goal, unit)} en tout`] : []), ...(reading && task.targetValue ? [`Objectif ${withUnit(task.targetValue, unit)}`] : []), ...slotHours, ...(windows.length ? [hoursText] : [])];
+  const widgets: Widget[] = reading ? readWidgets : counting ? amountWidgets : level === 'sans_suivi' ? [] : [
     { key: 'missed', value: String(model.missed.length), label: 'Pas faites', tone: model.missed.length ? (judged ? 'bad' : 'plain') : 'ok', onPress: model.missed.length ? () => setFacts({ title: 'Pas faites', list: model.missed }) : undefined },
     ...(times.length || model.late.length ? [{ key: 'late', value: String(model.late.length), label: 'Faites en retard', tone: (model.late.length ? (judged ? 'warn' : 'plain') : 'ok') as WhereTone, onPress: model.late.length ? () => setFacts({ title: 'Faites en retard', list: model.late }) : undefined }] : []),
     ...(model.weak ? [{ key: 'weak', value: model.weak.time, label: 'Ton heure fragile', tone: (judged ? 'warn' : 'plain') as WhereTone, onPress: () => setFacts({ title: `Ton heure fragile : ${model.weak!.time}`, list: model.weak!.facts, intro: 'C’est à cette heure que tu as eu le plus d’écarts.' }) }] : []),
@@ -105,10 +121,10 @@ export function StandardDashboardPage({ task, rows, details, onInvite, onColor, 
   const windowsList: { title: string; links: { icon: IconName; label: string; onPress: () => void }[] }[] = [
     { title: 'Comprendre', links: [
       { icon: 'stats-chart-outline', label: 'Comprendre mes résultats', onPress: () => setSheet('periods') },
-      { icon: 'grid-outline', label: 'Tableau détaillé', onPress: () => setSheet('details') },
+      { icon: 'grid-outline', label: 'Tableau détaillé', onPress: onDetails ?? (() => setSheet('details')) },
     ] },
     { title: 'Agir', links: [
-      { icon: 'calendar-outline', label: 'Déclarer une autre date', onPress: () => { setDeclareOn(today); setSheet('declare'); } },
+      ...(reading ? [] : [{ icon: 'calendar-outline' as const, label: 'Déclarer une autre date', onPress: () => { setDeclareOn(today); setSheet('declare'); } }]),
       { icon: 'time-outline', label: 'Heures et plages', onPress: () => setSheet('hours') },
       { icon: 'flag-outline', label: 'Objectif', onPress: () => setSheet('objective') },
       { icon: 'speedometer-outline', label: 'Suivi et seuil', onPress: () => setSheet('threshold') },
@@ -130,9 +146,9 @@ export function StandardDashboardPage({ task, rows, details, onInvite, onColor, 
         <View style={st.between}><Text style={st.goldK}>MON ENGAGEMENT</Text><View style={st.goldPill}><Text style={st.goldPillT}>{dayOfEngagement(task, today)}</Text></View></View>
         <Text style={st.goldTitle}>{task.title}{times.length > 1 ? `, ${times.length} fois par jour` : ''}</Text>
         <View style={st.goldRow}>
-          {(amount ? [...(amount.today.target && !down ? [`${withUnit(amount.today.target, unit)} par jour`] : []), ...(amount.goal ? [`${withUnit(amount.goal, unit)} en tout`] : []), ...(windows.length ? [hoursText] : [])] : times.length ? times : [hoursText]).map((time) => <View key={time} style={st.goldChip}><Text style={st.goldChipT}>{time}</Text></View>)}
+          {(counting || reading ? (amountChips.length ? amountChips : ['Sans objectif chiffré']) : times.length ? times : [hoursText]).map((time) => <View key={time} style={st.goldChip}><Text style={st.goldChipT}>{time}</Text></View>)}
         </View>
-        <Text style={st.goldS}>{[rule, plannedDaysText(task, today), counting && task.rhythmCarry !== undefined ? (task.rhythmCarry ? 'Ce qui manque se rattrape' : 'Un jour raté reste raté') : null].filter(Boolean).join(' · ')}</Text>
+        <Text style={st.goldS}>{[rule, plannedDaysText(task, today), counting && !down && task.rhythmCarry !== undefined ? (task.rhythmCarry ? 'Ce qui manque se rattrape' : 'Un jour raté reste raté') : null].filter(Boolean).join(' · ')}</Text>
         <Text style={st.goldS}>{`${formatHumanDate(task.startDate)} → ${task.endDate ? formatHumanDate(task.endDate) : 'sans fin'} · Suivi ${FOLLOW_LEVELS.find((l) => l.id === level)?.label.toLowerCase() ?? ''}`}</Text>
         {paused ? <Text style={[st.goldS, { color: GOLD }]}>En pause : ces jours ne comptent pas.</Text> : null}
       </Press>
@@ -154,9 +170,9 @@ export function StandardDashboardPage({ task, rows, details, onInvite, onColor, 
           </View>
         </View>
       ) : null}
-      {showNumbers && !once ? <WhereIAmCard task={task} rows={rows} days={days} level={level} /> : null}
+      {showNumbers && !once && !reading ? <WhereIAmCard task={task} rows={rows} days={days} level={level} /> : null}
 
-      {showNumbers && !once && widgets.length && (counting || days.some((d) => d.closed && d.progress != null)) ? (
+      {showNumbers && !once && widgets.length && (counting || reading || days.some((d) => d.closed && d.progress != null)) ? (
         <View style={st.widgets}>
           {widgets.map((w) => (
             <Press key={w.key} accessibilityRole="button" accessibilityLabel={`${w.value} ${w.label}`} disabled={!w.onPress} onPress={w.onPress} style={st.widget}>
@@ -167,7 +183,7 @@ export function StandardDashboardPage({ task, rows, details, onInvite, onColor, 
         </View>
       ) : null}
 
-      <OccurrenceCalendar task={task} days={calendarDays} once={once} level={once ? 'libre' : level} onDay={setDate} />
+      <OccurrenceCalendar task={task} days={calendarDays} once={once} level={once || reading ? 'libre' : level} onDay={setDate} />
 
       <View style={st.card}>
         <Text style={st.k}>AUTRES FENÊTRES</Text>

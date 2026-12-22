@@ -1,15 +1,18 @@
 import { DaysValidatedCard } from '@/components/day/DaysValidated';
 import { openWindowOptions } from '@/utils/windowOptionsBus';
 import { LingFocusOverview } from '@/components/reports/LingFocusOverview';
-import { settingsRoute } from '@/utils/lingActions';
+import { dashboardRoute, settingsRoute, usesStandardPath } from '@/utils/lingActions';
 import { SimpleGate } from '@/components/day/SimpleDashboards';
-import { useExecutionParams } from '@/utils/embeddedExecution';
+import { useExecutionParams, useIsEmbeddedExecution } from '@/utils/embeddedExecution';
 import { FocusButton } from '@/components/FocusLayout';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { ProgrammedEntry } from '@/components/ProgrammedEntry';
 import { PulseButton } from '@/components/PulseButton';
+import { OptionsSheet } from '@/components/kit/OptionsSheet';
+import { EntryBand, useEntryAmount } from '@/components/standard/EntryBand';
+import { quantityUnit, withUnit } from '@/utils/quantityFacts';
 import { EntrySwitch } from '@/components/EntrySwitch';
 import { useEntryChoice } from '@/utils/entryMemory';
 import { amountOf as slotAmountOf, defaultValueOf, doneTimesOn, entryTimesOf, entryToleranceOf, openMinOf } from '@/utils/programmedEntry';
@@ -59,7 +62,11 @@ function ValeurSimpleScreenOriginal() {
   const [moreDashboard, setMoreDashboard] = useState(false);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { taskId, openExecution } = useExecutionParams<{ taskId?: string; openExecution?: string }>();
+  const { taskId, openExecution, smartDate } = useExecutionParams<{ taskId?: string; openExecution?: string; smartDate?: string }>();
+  const embedded = useIsEmbeddedExecution();
+  /** Jour déclaré : aujourd'hui, ou la date choisie depuis le tableau de bord (jamais dans le futur). */
+  const onDate = smartDate && /^\d{4}-\d{2}-\d{2}$/.test(smartDate) && smartDate <= todayKey() ? smartDate : todayKey();
+  const [entryOptions, setEntryOptions] = useState(false);
   const [task, setTask] = useState<Task | null>(null);
   const [executions, setExecutions] = useState<Execution[]>([]);
   const [loading, setLoading] = useState(true);
@@ -266,6 +273,12 @@ function ValeurSimpleScreenOriginal() {
   const slotTimes = task ? entryTimesOf(task) : [];
   const doneSlots = useMemo(() => doneTimesOn(executions, todayKey()), [executions]);
 
+  const standard = !!task && !embedded && usesStandardPath(task);
+  const adding = entryMode === 'pulse' ? (buffer.length ? bufferSum : null) : entryMode === 'libre' && entryValid ? entered : null;
+  const amount = useEntryAmount(task, executions, adding, onDate);
+  /** Fermer la saisie ramène au tableau de bord quand elle a été ouverte depuis le parcours. */
+  const closeEntry = () => { setExecuteOpen(false); if (standard && openExecution === '1' && task) router.dismissTo(dashboardRoute(task) as never); };
+
   const save = async (override?: { value: number; plannedTime?: string }) => {
     const entryOk = override ? Number.isFinite(override.value) : entryValid;
     if (!task || !data || saving || !entryOk || !['valeur_simple', 'evolution'].includes(task.trackingType)) return;
@@ -284,7 +297,7 @@ function ValeurSimpleScreenOriginal() {
           : await uploadExecutionProofImage(task.id, proofUri)
         : undefined;
       const saved = await saveExecution(task.id, {
-        date: todayKey(),
+        date: onDate,
         createdAt: new Date().toISOString(),
         value: realized,
         simpleValue: realized,
@@ -301,7 +314,8 @@ function ValeurSimpleScreenOriginal() {
       setBuffer([]);
       setComment('');
       setProofUri(null);
-      router.push({ pathname: '/reportDetail', params: { taskId: task.id, executionId: saved.id, saved: '1' } });
+      const report = { pathname: '/reportDetail' as const, params: { taskId: task.id, executionId: saved.id, saved: '1' } };
+      if (standard) router.replace(report); else router.push(report);
     } catch (saveError) {
       Alert.alert(
         'Enregistrement impossible',
@@ -506,25 +520,46 @@ function ValeurSimpleScreenOriginal() {
         </Pressable>
       </View>
 
-      <Modal visible={executeOpen} transparent animationType={reducedMotion ? 'none' : 'slide'} onRequestClose={() => setExecuteOpen(false)}>
+      <Modal visible={executeOpen} transparent animationType={reducedMotion ? 'none' : 'slide'} onRequestClose={closeEntry}>
         <View style={styles.overlay}>
-          <Pressable style={styles.backdrop} onPress={() => setExecuteOpen(false)} />
+          <Pressable style={styles.backdrop} onPress={closeEntry} />
           <View style={styles.sheet}>
             <View style={styles.sheetHandle} />
             <View style={styles.sheetHeader}>
-              <View style={styles.sheetIcon}>
-                <Ionicons name="trending-up-outline" size={22} color={activePalette.primaryText}/>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text numberOfLines={2} style={styles.sheetTitle}>{task.title}</Text>
+                <Text style={styles.sheetSubtitle}>{data.mode === 'realized' ? 'Ajouter' : 'Relever la valeur'} · {onDate === todayKey() ? 'aujourd’hui' : formatHumanDate(onDate)}</Text>
               </View>
-              <View style={{ flex: 1 }}>
-                {task.toolOnly?<FocusButton label="Options" onPress={()=>{setExecuteOpen(false);openWindowOptions(task.id);}} />:null}
-                <Text style={styles.sheetTitle}>{data.mode === 'realized' ? 'Ajouter une valeur' : 'Relever la valeur actuelle'}</Text>
-                <Text style={styles.sheetSubtitle}>{task.title}</Text>
-              </View>
-              <Pressable onPress={() => setExecuteOpen(false)}>
-                <Ionicons name="close" size={22} color={activePalette.textSecondary} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Façon de saisir" onPress={() => setEntryOptions(true)} style={styles.gear}>
+                <Ionicons name="settings-outline" size={21} color={activePalette.primary} />
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={closeEntry} style={styles.close}>
+                <Ionicons name="close" size={24} color={activePalette.text} />
               </Pressable>
             </View>
-
+            <EntryBand amount={amount} />
+            <OptionsSheet visible={entryOptions} onClose={() => setEntryOptions(false)} title="Façon de saisir">
+              <View style={{ gap: 9 }}>
+                {data.mode === 'realized' ? ENTRY_CHOICES.map((option) => {
+                  const on = switchId === option.id;
+                  return (
+                    <Pressable key={option.id} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={option.label}
+                      onPress={() => { setEntryChoice(option.id === 'prog' ? { type: 'programmee' } : option.id === 'free' ? { type: 'libre' } : { type: 'pulse', shape: option.id }); setEntryOptions(false); }}
+                      style={[styles.choice, on && styles.choiceOn]}>
+                      <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? activePalette.primary : activePalette.textMuted} />
+                      <View style={{ flex: 1 }}><Text style={styles.choiceT}>{option.label}</Text><Text style={styles.choiceS}>{option.hint}</Text></View>
+                      {option.id === 'round' ? <Text style={styles.choiceDefault}>Par défaut</Text> : null}
+                    </Pressable>
+                  );
+                }) : <Text style={styles.choiceS}>Cette Ling relève une valeur : elle se tape au clavier.</Text>}
+            {entryMode === 'programmee' && slotTimes.length ? (
+              <EntrySwitch active={entryChoice.presentation} onChange={(id) => setEntryChoice({ presentation: id })}
+                options={[{ id: 'cards', label: 'Cartes' }, { id: 'timeline', label: 'Frise' }, { id: 'button', label: 'Bouton' }]} />
+            ) : null}
+                {data.mode === 'realized' ? <Text style={styles.choiceS}>Ton choix est gardé pour cette Ling.</Text> : null}
+                <FocusButton label="Valeur proposée, heures et limites" onPress={() => { setEntryOptions(false); closeEntry(); openWindowOptions(task.id); }} />
+              </View>
+            </OptionsSheet>
             <ScrollView style={styles.sheetFields} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
             {entryMode === 'pulse' ? (
               <View style={{ alignItems: 'center', gap: 10, paddingVertical: 6 }}>
@@ -534,7 +569,7 @@ function ValeurSimpleScreenOriginal() {
                   minStep={task.valueConfig?.pulseMinStep ?? 1} maxStep={task.valueConfig?.pulseMaxStep ?? 100000}
                   onCommit={(v) => setBuffer((b) => [...b, v])} onClear={() => setBuffer([])} />
                 <Text style={styles.previewLabel}>
-                  {buffer.length ? `${buffer.length} ajout${buffer.length > 1 ? 's' : ''} · total ${compact(bufferSum)} ${data.unit}` : 'Touche pour ajouter la valeur proposée'}
+                  {buffer.length ? `${buffer.length} ajout${buffer.length > 1 ? 's' : ''} : ${bufferSum > 0 ? '+' : ''}${withUnit(bufferSum, quantityUnit(task))}` : 'Touche le bouton pour ajouter'}
                 </Text>
                 {buffer.length ? (
                   <Pressable accessibilityRole="button" onPress={() => setBuffer((b) => b.slice(0, -1))}>
@@ -555,10 +590,6 @@ function ValeurSimpleScreenOriginal() {
                   <FocusButton label="Définir les heures" onPress={() => { setExecuteOpen(false); openWindowOptions(task.id); }} />
                 </View>
               )
-            ) : null}
-            {entryMode === 'programmee' && slotTimes.length ? (
-              <EntrySwitch active={entryChoice.presentation} onChange={(id) => setEntryChoice({ presentation: id })}
-                options={[{ id: 'cards', label: 'Cartes' }, { id: 'timeline', label: 'Frise' }, { id: 'button', label: 'Bouton' }]} />
             ) : null}
             {entryMode === 'libre' ? (<>
             <Text style={styles.inputLabel}>
@@ -582,25 +613,17 @@ function ValeurSimpleScreenOriginal() {
               <View style={styles.previewBox}>
                 <View style={styles.previewRow}>
                   <Text style={styles.previewLabel}>Valeur précédente</Text>
-                  <Text style={styles.previewValue}>{compact(previousCumulative)}</Text>
+                  <Text style={styles.previewValue}>{withUnit(previousCumulative, quantityUnit(task))}</Text>
                 </View>
-                <View style={styles.previewRow}>
-                  <Text style={styles.previewLabel}>Valeur réalisée</Text>
-                  <Text style={[styles.previewValue, { color: computedRealized >= 0 ? activePalette.primary : activePalette.danger }]}>
-                    {signed(computedRealized)}
-                  </Text>
-                </View>
+                {entryValid ? <View style={styles.previewRow}>
+                  <Text style={styles.previewLabel}>Changement</Text>
+                  <Text style={styles.previewValue}>{`${computedRealized > 0 ? '+' : ''}${withUnit(computedRealized, quantityUnit(task))}`}</Text>
+                </View> : null}
               </View>
             ) : null}
 
             </>) : null}
-            {data.mode === 'realized' ? (
-              <EntrySwitch active={switchId} onChange={(id) => {
-                if (id === 'round' || id === 'rect') setEntryChoice({ type: 'pulse', shape: id });
-                else if (id === 'prog') setEntryChoice({ type: 'programmee' });
-                else setEntryChoice({ type: 'libre' });
-              }} options={[{ id: 'round', label: 'Rond' }, { id: 'rect', label: 'Rectangle' }, { id: 'prog', label: 'Programmée' }, { id: 'free', label: '⌨ Clavier' }]} />
-            ) : null}
+            {standard ? null : <>
             <FocusButton label={detailsOpen ? 'Masquer l’observation et la preuve' : comment.trim() || proofUri ? 'Voir l’observation et la preuve' : 'Ajouter une observation ou une preuve'}
               onPress={() => setDetailsOpen((open) => !open)} />
             {detailsOpen ? <><ExecutionProofPicker value={proofUri} onChange={setProofUri} disabled={saving} />
@@ -613,20 +636,21 @@ function ValeurSimpleScreenOriginal() {
               multiline
               style={[styles.input, styles.commentInput]}
             /></> : null}
+            </>}
             </ScrollView>
             <View style={styles.sheetActions}>
-              <Pressable onPress={() => setExecuteOpen(false)} style={styles.cancelButton}>
+              <Pressable accessibilityRole="button" onPress={closeEntry} style={styles.cancelButton}>
                 <Text style={styles.cancelText}>Annuler</Text>
               </Pressable>
               {entryMode === 'programmee' ? null : entryMode === 'pulse' ? (
                 <Pressable accessibilityRole="button" onPress={() => { void save({ value: bufferSum }); }} disabled={saving || !buffer.length}
                   style={({ pressed }) => [styles.saveButton, { opacity: !buffer.length ? 0.55 : pressed ? 0.76 : 1 }]}>
-                  {saving ? <ActivityIndicator color={activePalette.primaryText}/> : <Text style={styles.saveText}>{buffer.length ? `Valider · +${compact(bufferSum)} ${data.unit}` : 'Valider'}</Text>}
+                  {saving ? <ActivityIndicator color={activePalette.primaryText}/> : <Text style={styles.saveText}>{buffer.length && amount ? `Valider · ${amount.short}` : 'Valider'}</Text>}
                 </Pressable>
               ) : (
                             <Pressable accessibilityRole="button" onPress={() => { void save(); }} disabled={saving || !entryValid}
                 style={({ pressed }) => [styles.saveButton, { opacity: !entryValid ? 0.55 : pressed ? 0.76 : 1 }]}>
-                {saving ? <ActivityIndicator color={activePalette.primaryText}/> : <Text style={styles.saveText}>{entryValid ? 'Enregistrer ' + compact(entered) + ' ' + data.unit : 'Enregistrer'}</Text>}
+                {saving ? <ActivityIndicator color={activePalette.primaryText}/> : <Text style={styles.saveText}>{entryValid && amount ? `Valider · ${amount.short}` : 'Valider'}</Text>}
               </Pressable>
               )}
             </View>
@@ -637,7 +661,21 @@ function ValeurSimpleScreenOriginal() {
   );
 }
 
+const ENTRY_CHOICES = [
+  { id: 'round', label: 'Bouton intelligent', hint: 'Touche pour ajouter, flèches pour changer la valeur' },
+  { id: 'rect', label: 'Rectangle', hint: 'Le même bouton, en large' },
+  { id: 'prog', label: 'Programmée', hint: 'Une carte par heure prévue' },
+  { id: 'free', label: 'Clavier', hint: 'Tape la valeur exacte' },
+] as const;
+
 const styles = StyleSheet.create({
+  gear: { alignItems: 'center', borderColor: activePalette.border, borderRadius: 14, borderWidth: 1.5, height: 46, justifyContent: 'center', width: 46 },
+  close: { alignItems: 'center', height: 46, justifyContent: 'center', width: 42 },
+  choice: { alignItems: 'center', borderColor: activePalette.border, borderRadius: 16, borderWidth: 1.5, flexDirection: 'row', gap: 12, minHeight: 58, paddingHorizontal: 14, paddingVertical: 11 },
+  choiceOn: { backgroundColor: activePalette.surfaceSecondary, borderColor: activePalette.primary },
+  choiceT: { color: activePalette.text, fontSize: 16, fontWeight: '800' },
+  choiceS: { color: activePalette.textMuted, fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  choiceDefault: { color: activePalette.primary, fontSize: 12, fontWeight: '800' },
   root: { backgroundColor: activePalette.background, flex: 1 },
   center: { alignItems: 'center', backgroundColor: activePalette.background, flex: 1, justifyContent: 'center' },
   header: { alignItems: 'center', flexDirection: 'row', paddingHorizontal: 8 },
@@ -749,6 +787,16 @@ const styles = StyleSheet.create({
 
 
 export default function ValeurSimpleScreen() {
-  const { taskId, openExecution } = useExecutionParams<{ taskId?: string; openExecution?: string }>();
-  return <SimpleGate kind="dashboard" taskId={taskId} enabled={openExecution !== "1"}><ValeurSimpleScreenOriginal /></SimpleGate>;
+  const { taskId, openExecution, view } = useExecutionParams<{ taskId?: string; openExecution?: string; view?: string }>();
+  const embedded = useIsEmbeddedExecution();
+  const router = useRouter();
+  /* Parcours standard : sans saisie demandée, on arrive au tableau de bord ; « Tableau détaillé » garde l'ancien écran. */
+  const mayRedirect = !embedded && openExecution !== '1' && view !== 'detail' && !!taskId;
+  const [stay, setStay] = useState(!mayRedirect);
+  useEffect(() => {
+    if (!mayRedirect || !taskId) { setStay(true); return undefined; }
+    return subscribeTaskById(taskId, (found) => { if (found && usesStandardPath(found)) router.replace(dashboardRoute(found) as never); else setStay(true); }, () => setStay(true));
+  }, [mayRedirect, taskId, router]);
+  if (!stay) return null;
+  return <SimpleGate kind="dashboard" taskId={taskId} enabled={openExecution !== '1' && view !== 'detail'}><ValeurSimpleScreenOriginal /></SimpleGate>;
 }

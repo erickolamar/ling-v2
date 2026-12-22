@@ -20,6 +20,10 @@ import { subscribeTaskChangeLog, type TaskChange } from '@/services/taskChangeLo
 import { activePalette } from '@/utils/activePalette';
 import { addDays, formatHumanDate, todayKey } from '@/utils/date';
 import { fmtMin, fmtSignedMin } from '@/utils/chronoStats';
+import { useDaySettings } from '@/components/day/useDaySettings';
+import { ValueBox } from '@/components/standard/ValueBox';
+import { reportVerdict } from '@/utils/appreciation';
+import { realisationDays } from '@/utils/realisations';
 import { cardLook } from '@/components/kit/elevation';
 import {
   getExecutionEffectiveValue,
@@ -45,6 +49,13 @@ function valueLabel(execution: Execution, listTotal = 0) {
     if (total) return `${Math.min(total, execution.pointedCount ?? execution.pointageCheckedItems?.length ?? 0)}/${total}`;
   }
   return `${Math.round(getExecutionEffectiveValue(execution) * 100) / 100}`;
+}
+
+/** L'appréciation du jour de ce rapport, à droite : « 1/2 · Incomplet ». */
+function DayValue({ task, rows, row }: { task: Task; rows: Execution[]; row: Execution }) {
+  const settings = useDaySettings();
+  const verdict = useMemo(() => reportVerdict(task, row, rows, realisationDays(task, rows, [row.date], settings, new Date())[0]), [task, rows, row, settings]);
+  return verdict ? <ValueBox value={verdict.value} label={verdict.label} tone={verdict.tone} /> : null;
 }
 
 export default function LingReportsScreen() {
@@ -144,7 +155,7 @@ export default function LingReportsScreen() {
           <Text style={styles.eyebrow}>JOURNAL DES RAPPORTS</Text>
           <Text style={styles.heroValue}>{rows.length}</Text>
           <Text style={styles.heroLabel}>
-            rapport{rows.length > 1 ? 's' : ''} envoyé{rows.length > 1 ? 's' : ''}
+            rapport{rows.length > 1 ? 's' : ''} d’exécution
             {task?.trackingType === 'pointage' && task.valueConfig.pointageFollowMode === 'occurrence' && rows.length > 0 ? <Text style={{ color: activePalette.success, fontWeight: '800' }}>{` · ${rows.filter((e) => e.pointedTotal && (e.pointedCount ?? 0) >= e.pointedTotal).length} complet${rows.filter((e) => e.pointedTotal && (e.pointedCount ?? 0) >= e.pointedTotal).length > 1 ? 's' : ''}`}</Text> : null}
             {isChrono && chronoObjective > 0 ? <Text style={{ color: activePalette.success, fontWeight: '800' }}>{` · ${reachedDays} objectif${reachedDays > 1 ? 's' : ''} atteint${reachedDays > 1 ? 's' : ''}`}</Text> : null}
           </Text>
@@ -213,7 +224,7 @@ export default function LingReportsScreen() {
                 <Text style={styles.rowTitle}>{formatHumanDate(execution.date)}</Text>
                 <Text style={styles.rowMeta}>
                   {execution.status === 'done'
-                    ? (isChrono ? `${chronoDay.get(execution.date)?.count ?? 1} session${(chronoDay.get(execution.date)?.count ?? 1) > 1 ? 's' : ''}` : 'Envoyé')
+                    ? (isChrono ? `${chronoDay.get(execution.date)?.count ?? 1} session${(chronoDay.get(execution.date)?.count ?? 1) > 1 ? 's' : ''}` : execution.reportStatus === 'sent' ? 'Envoyé' : execution.reportStatus === 'saved' ? 'Enregistré' : 'À enregistrer')
                     : execution.status === 'not_done'
                       ? 'Non fait'
                       : 'En cours'}
@@ -229,6 +240,7 @@ export default function LingReportsScreen() {
                   );
                 })}
               </View>
+              {task && task.trackingType !== 'list_calculated' ? <DayValue task={task} rows={executions} row={execution} /> : (
               <View style={styles.valueBox}>
                 <Text style={styles.value}>{valueLabel(execution, (task?.valueConfig.pointageItems ?? []).filter((l) => !l.startsWith('§ ')).length)}</Text>
                 {isChrono && chronoObjective > 0 ? (() => {
@@ -242,6 +254,7 @@ export default function LingReportsScreen() {
                   </Text>
                 )}
               </View>
+              )}
               <Ionicons name="chevron-forward" size={15} color={activePalette.textMuted} />
             </Pressable>
           ))
